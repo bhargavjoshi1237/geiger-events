@@ -74,6 +74,7 @@ export function Segmented({
   placeholder,
   className,
   disabled,
+  fill = false,
 }) {
   if (!options?.length) return null;
 
@@ -83,7 +84,9 @@ export function Segmented({
         // The component ships `w-full sm:w-auto`; inside a Field (a stretched
         // flex column) `w-auto` resolves back to full width, so both
         // breakpoints have to be overridden to actually fit the content.
-        className={cn("w-fit sm:w-fit", disabled && "opacity-50", className)}
+        // `fill` stretches the rail to its column and shares the width between the tabs.
+        fullWidth={fill}
+        className={cn(!fill && "w-fit sm:w-fit", disabled && "opacity-50", className)}
         buttonClassName={disabled ? "pointer-events-none" : undefined}
         value={value === undefined || value === null ? "" : String(value)}
         // SegmentedTabs has no disabled prop, so a readonly control drops both

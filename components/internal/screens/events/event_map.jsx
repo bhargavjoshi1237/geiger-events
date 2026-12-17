@@ -493,14 +493,16 @@ function packForGrid(groups, limit) {
   }));
 }
 
-export function NearbyList({ groups = [], className, collapse = false }) {
+export function NearbyList({ groups = [], className, collapse = false, columns = 2 }) {
   const [expanded, setExpanded] = useState(false);
   const shown = groups.filter((g) => g.items?.length);
   if (!shown.length) return null;
+  const single = columns === 1;
+  const gridCols = single ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
 
   if (!collapse) {
     return (
-      <div className={cn("gap-4 sm:columns-2 [&>*]:mb-4", className)}>
+      <div className={cn("gap-4 [&>*]:mb-4", !single && "sm:columns-2", className)}>
         {shown.map((g) => (
           <div key={g.label} className="break-inside-avoid">
             <NearbyGroup group={g} collapse={false} />
@@ -515,7 +517,7 @@ export function NearbyList({ groups = [], className, collapse = false }) {
 
   return (
     <div className={className}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className={cn("grid gap-4", gridCols)}>
         {visible.map((g) => (
           <NearbyGroup key={g.label} group={g} collapse />
         ))}
@@ -523,8 +525,8 @@ export function NearbyList({ groups = [], className, collapse = false }) {
       {rest.length ? (
         <>
           {expanded ? (
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {packForGrid(rest, COLLAPSE_LIMIT).map(({ group, limit }) => (
+            <div className={cn("mt-4 grid gap-4", gridCols)}>
+              {(single ? rest.map((group) => ({ group, limit: COLLAPSE_LIMIT })) : packForGrid(rest, COLLAPSE_LIMIT)).map(({ group, limit }) => (
                 <NearbyGroup key={group.label} group={group} collapse limit={limit} />
               ))}
             </div>

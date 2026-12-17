@@ -53,16 +53,92 @@ import {
   GUEST_SHAPE_CLASS,
   GUEST_FIT_CLASS,
   DEFAULT_GUEST_DISPLAY,
+  GUEST_FOCUS_OPTIONS,
+  GUEST_ZOOM_OPTIONS,
+  GUEST_ROW_OPTIONS,
+  GUEST_BIO_FORMATS,
+  guestCrop,
+  guestCropStyle,
   resolveGuestDisplay,
 } from "@/lib/events/guests";
 import { cn } from "@/lib/utils";
 import { ChoiceRow } from "./schedule_style";
 import { initials } from "./sample_data";
 import { PageHeadingLine } from "./section_heading";
+import { Segmented } from "./theme_controls";
 
-const EMPTY_GUEST = { name: "", role: "", company: "", bio: "", image: "" };
+const EMPTY_GUEST = { name: "", role: "", company: "", bio: "", bioFormat: "text", bioHtml: "", image: "" };
 
-function GuestDialog({ open, onOpenChange, eventId, initial, onSave }) {
+function CropSlider({ label, value, min, max, step, format, onChange }) {
+  return (
+    <label className="block space-y-1">
+      <span className="flex items-baseline justify-between text-xs">
+        <span className="font-medium text-foreground">{label}</span>
+        <span className="tabular-nums text-text-secondary">{format(value)}</span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-active accent-primary"
+      />
+    </label>
+  );
+}
+
+// Per-guest crop: drag the focus down to a face and zoom in, previewed in the page's own frame shape.
+function GuestCropEditor({ image, crop, display, custom, onChange, onReset }) {
+  return (
+    <div className="flex items-start gap-4 rounded-lg border border-border bg-surface-card p-3">
+      <div
+        className={cn(
+          "w-24 shrink-0 overflow-hidden border border-border bg-surface-subtle",
+          GUEST_SHAPE_CLASS[display.imageShape],
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" className="block h-full w-full object-cover" style={guestCropStyle(crop)} />
+      </div>
+      <div className="min-w-0 flex-1 space-y-3">
+        <CropSlider
+          label="Focus"
+          value={crop.focusY}
+          min={0}
+          max={100}
+          step={1}
+          format={(v) => (v <= 5 ? "Top" : v >= 95 ? "Bottom" : `${v}%`)}
+          onChange={(focusY) => onChange({ focusY })}
+        />
+        <CropSlider
+          label="Zoom"
+          value={crop.zoom}
+          min={1}
+          max={3}
+          step={0.05}
+          format={(v) => `${v.toFixed(2)}×`}
+          onChange={(zoom) => onChange({ zoom })}
+        />
+        <p className="flex items-center justify-between gap-2 text-[11px] text-text-tertiary">
+          {custom ? "Custom crop for this guest" : "Using the section's crop"}
+          {custom ? (
+            <button
+              type="button"
+              onClick={onReset}
+              className="font-medium text-text-secondary underline-offset-2 hover:text-foreground hover:underline"
+            >
+              Use section crop
+            </button>
+          ) : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) {
   const [draft, setDraft] = useState(EMPTY_GUEST);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef(null);
@@ -102,6 +178,18 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave }) {
     if (path) removeEventImage(path);
   };
 
+  const htmlBio = draft.bioFormat === "html";
+  const customCrop = draft.focusY != null || draft.zoom != null;
+  const crop = guestCrop(draft, display);
+  const setCrop = (patch) => setDraft((d) => ({ ...d, ...crop, ...patch }));
+  const resetCrop = () =>
+    setDraft((d) => {
+      const next = { ...d };
+      delete next.focusY;
+      delete next.zoom;
+      return next;
+    });
+
   const submit = () => {
     if (!draft.name.trim()) {
       toast.error("Give the guest a name first.");
@@ -112,14 +200,19 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave }) {
       role: draft.role.trim(),
       company: (draft.company || "").trim(),
       bio: draft.bio.trim(),
+      bioFormat: htmlBio ? "html" : "text",
+      bioHtml: String(draft.bioHtml || "").trim(),
       image: draft.image || "",
+      // Null clears a custom crop when the guest is merged back over its old copy.
+      focusY: customCrop && draft.image ? crop.focusY : null,
+      zoom: customCrop && draft.image ? crop.zoom : null,
     });
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg bg-background">
+      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto bg-background">
         <DialogHeader>
           <DialogTitle>{initial ? "Edit guest" : "Add guest"}</DialogTitle>
           <DialogDescription>
@@ -184,6 +277,16 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave }) {
               </div>
             </div>
           </div>
+          {draft.image && display.imageFit === "cover" ? (
+            <GuestCropEditor
+              image={draft.image}
+              crop={crop}
+              display={display}
+              custom={customCrop}
+              onChange={setCrop}
+              onReset={resetCrop}
+            />
+          ) : null}
           <Field label="Name" htmlFor="guest-name">
             <Input
               id="guest-name"
@@ -211,15 +314,58 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave }) {
               />
             </Field>
           </div>
-          <Field label="Bio" hint="Optional" htmlFor="guest-bio">
-            <Textarea
-              id="guest-bio"
-              rows={3}
-              value={draft.bio}
-              onChange={(e) => set("bio")(e.target.value)}
-              placeholder="A short introduction shown beneath their name."
-            />
-          </Field>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <label
+                htmlFor={htmlBio ? "guest-bio-html" : "guest-bio"}
+                className="text-sm font-medium text-foreground"
+              >
+                Bio <span className="font-normal text-text-tertiary">· Optional</span>
+              </label>
+              <Segmented
+                value={htmlBio ? "html" : "text"}
+                onChange={set("bioFormat")}
+                options={GUEST_BIO_FORMATS}
+              />
+            </div>
+            {htmlBio ? (
+              <>
+                <Textarea
+                  id="guest-bio-html"
+                  rows={10}
+                  spellCheck={false}
+                  value={draft.bioHtml || ""}
+                  onChange={(e) => set("bioHtml")(e.target.value)}
+                  placeholder={'<p style="margin:0">…</p>'}
+                  className="font-mono text-xs leading-relaxed"
+                />
+                <p className="text-xs text-text-tertiary">
+                  Rendered as written under the guest&apos;s name. Scripts don&apos;t run; inline
+                  styles and a &lt;style&gt; block do — prefix class names so they can&apos;t clash.
+                  Your plain-text bio is kept for when you switch back.
+                </p>
+                {String(draft.bioHtml || "").trim() ? (
+                  <div className="rounded-lg border border-border bg-surface-subtle p-4">
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                      Preview
+                    </p>
+                    <div
+                      className="ev-raw-html max-w-[18rem]"
+                      dangerouslySetInnerHTML={{ __html: draft.bioHtml }}
+                    />
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <Textarea
+                id="guest-bio"
+                rows={3}
+                value={draft.bio}
+                onChange={(e) => set("bio")(e.target.value)}
+                placeholder="A short introduction shown beneath their name."
+              />
+            )}
+          </div>
         </div>
 
         <DialogFooter>
@@ -325,6 +471,44 @@ function GuestArt({ kind, value }) {
       </div>
     );
   }
+  if (kind === "focus") {
+    // A head-and-shoulders figure inside a frame, shifted to where the crop anchors.
+    const top = { 0: "-2px", 20: "-8px", 50: "-16px" }[value] ?? "-8px";
+    return (
+      <div className="flex h-7 items-center justify-center opacity-70">
+        <span className="relative h-7 w-7 overflow-hidden rounded-[3px] border border-current">
+          <span className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center" style={{ top }}>
+            <span className="h-3 w-3 rounded-full bg-current" />
+            <span className="mt-0.5 h-6 w-5 rounded-t-[4px] bg-current" />
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (kind === "zoom") {
+    const size = 8 + (Number(value) - 1) * 10;
+    return (
+      <div className="flex h-7 items-center justify-center opacity-70">
+        <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-[3px] border border-current">
+          <span className="rounded-full bg-current" style={{ height: size, width: size }} />
+        </span>
+      </div>
+    );
+  }
+  if (kind === "rows") {
+    const rows = value || 4;
+    return (
+      <div className="flex h-7 w-full flex-col justify-start gap-0.5 opacity-70">
+        {Array.from({ length: Math.min(rows, 4) }, (_, i) => (
+          <span key={i} className="grid flex-1 grid-cols-3 gap-0.5">
+            {[0, 1, 2].map((c) => (
+              <span key={c} className={ART_BAR} />
+            ))}
+          </span>
+        ))}
+      </div>
+    );
+  }
   if (kind === "card") {
     return (
       <div
@@ -375,25 +559,42 @@ function GridOnly({ active, children }) {
   );
 }
 
+// Crop choices only apply to "Fill frame" photos; dimmed in place otherwise.
+function CropOnly({ active, children }) {
+  return (
+    <GridOnly active={active}>
+      <div className="space-y-4">{children}</div>
+    </GridOnly>
+  );
+}
+
 function PreviewPhoto({ guest, display, className }) {
   const frame = cn(
     "overflow-hidden border border-border bg-surface-card",
     GUEST_SHAPE_CLASS[display.imageShape],
     className,
   );
-  if (guest.image) {
+  if (guest.image && display.imageFit === "contain") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={guest.image}
         alt=""
-        className={cn(
-          frame,
-          "block",
-          GUEST_FIT_CLASS[display.imageFit],
-          display.imageFit === "contain" && "bg-white p-1",
-        )}
+        className={cn(frame, "block bg-white p-1", GUEST_FIT_CLASS.contain)}
       />
+    );
+  }
+  if (guest.image) {
+    return (
+      <div className={frame}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={guest.image}
+          alt=""
+          className="block h-full w-full object-cover"
+          style={guestCropStyle(guestCrop(guest, display))}
+        />
+      </div>
     );
   }
   return (
@@ -507,6 +708,18 @@ function GuestDisplayDialog({ open, onOpenChange, display, onChange, onReset, gu
                   render={(o) => <GuestArt kind="columns" value={o.key} />}
                 />
               </GridOnly>
+              <ChoiceRow
+                label="Show before expanding"
+                hint={
+                  display.visibleRows
+                    ? `First ${display.visibleRows * display.columns}, then “Show all”`
+                    : "Everyone, always"
+                }
+                value={display.visibleRows}
+                onChange={onChange("visibleRows")}
+                options={GUEST_ROW_OPTIONS}
+                render={(o) => <GuestArt kind="rows" value={o.key} />}
+              />
             </SettingsGroup>
 
             <SettingsGroup title="Photos">
@@ -525,6 +738,24 @@ function GuestDisplayDialog({ open, onOpenChange, display, onChange, onReset, gu
                 options={GUEST_IMAGE_FITS}
                 render={(o) => <GuestArt kind="fit" value={o.key} />}
               />
+              <CropOnly active={display.imageFit === "cover"}>
+                <ChoiceRow
+                  label="Focus"
+                  hint="Where the crop anchors — Face suits full-length portraits"
+                  value={display.focusY}
+                  onChange={onChange("focusY")}
+                  options={GUEST_FOCUS_OPTIONS}
+                  render={(o) => <GuestArt kind="focus" value={o.key} />}
+                />
+                <ChoiceRow
+                  label="Zoom"
+                  hint="Each guest can fine-tune their own"
+                  value={display.zoom}
+                  onChange={onChange("zoom")}
+                  options={GUEST_ZOOM_OPTIONS}
+                  render={(o) => <GuestArt kind="zoom" value={o.key} />}
+                />
+              </CropOnly>
             </SettingsGroup>
 
             <SettingsGroup title="Card">
@@ -675,6 +906,7 @@ export function GuestsSection({ event, headerItem, onPatch }) {
                   src={g.image}
                   alt=""
                   className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
+                  style={{ objectPosition: `50% ${guestCrop(g, display).focusY}%` }}
                 />
               ) : (
                 <Avatar className="h-11 w-11 shrink-0 border border-border">
@@ -765,11 +997,13 @@ export function GuestsSection({ event, headerItem, onPatch }) {
         onOpenChange={setAddOpen}
         eventId={event.id}
         onSave={addGuest}
+        display={display}
       />
       <GuestDialog
         open={!!editing}
         onOpenChange={(o) => !o && setEditing(null)}
         eventId={event.id}
+        display={display}
         initial={editing?.guest}
         onSave={(guest) => {
           updateGuest(editing.index, guest);

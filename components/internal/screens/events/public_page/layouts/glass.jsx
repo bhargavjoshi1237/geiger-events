@@ -4,7 +4,7 @@ import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, OVER_COVER, StickyBuyBar } from "./shared";
+import { Shell, EventMetaLine, OVER_COVER, StickyBuyBar, splitGrid } from "./shared";
 
 export function GlassLayout({ ctx }) {
   const {
@@ -21,6 +21,7 @@ export function GlassLayout({ ctx }) {
     coverClass,
     coverStyle,
   } = ctx;
+  const split = splitGrid(ctx, true, "lg:grid-cols-[380px_minmax(0,1fr)]");
 
   return (
     <>
@@ -69,7 +70,10 @@ export function GlassLayout({ ctx }) {
               {parts.hostsBlock}
               {parts.gallery}
               {blocks.map((b) => b.node)}
-              <div className="grid items-start gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+              <div
+                className={cn("grid items-start gap-6", split.className)}
+                style={split.style}
+              >
                 <div>{register}</div>
                 <div className="space-y-4">{sidebarRest.map((b) => b.node)}</div>
               </div>

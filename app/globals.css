@@ -302,6 +302,142 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
   text-decoration-color: color-mix(in srgb, var(--ev-link) 45%, transparent);
 }
 
+/* Highlights ("What to expect"): outlined numerals, an accent rule that draws in, a soft hover wash. */
+.ev-hl-num {
+  font-family: var(--ev-font-heading, inherit);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--foreground) 38%, transparent);
+  transition:
+    color 0.35s var(--fx-ease, ease),
+    -webkit-text-stroke-color 0.35s var(--fx-ease, ease);
+}
+.ev-hl-item::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  height: 2px;
+  width: 2.5rem;
+  background: var(--hl-accent);
+  transition: width 0.6s var(--fx-ease, ease);
+}
+.ev-hl-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hl-accent) 9%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s var(--fx-ease, ease);
+  pointer-events: none;
+}
+.ev-hl-title {
+  transition: transform 0.35s var(--fx-ease, ease);
+}
+.ev-hl-item:hover::before {
+  width: 100%;
+}
+.ev-hl-item:hover::after {
+  opacity: 1;
+}
+.ev-hl-item:hover .ev-hl-num {
+  color: var(--hl-accent);
+  -webkit-text-stroke-color: var(--hl-accent);
+}
+.ev-hl-item:hover .ev-hl-title {
+  transform: translateX(4px);
+}
+.ev-hl-item {
+  isolation: isolate;
+}
+@keyframes ev-hl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes ev-hl-rule {
+  from {
+    width: 0;
+  }
+}
+.ev-hl[data-reveal="pending"] .ev-hl-item {
+  opacity: 0;
+}
+.ev-hl[data-reveal="pending"] .ev-hl-item::before {
+  width: 0;
+}
+.ev-hl[data-reveal="shown"] .ev-hl-item {
+  animation: ev-hl-rise 0.7s var(--fx-ease, ease) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+.ev-hl[data-reveal="shown"] .ev-hl-item::before {
+  animation: ev-hl-rule 0.9s var(--fx-ease, ease) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+}
+
+/* Tile accordion: image tiles open one shared panel below, with a caret under the open tile. */
+.ev-tiles-tile {
+  transition:
+    transform 0.35s var(--fx-ease, ease),
+    opacity 0.35s var(--fx-ease, ease),
+    box-shadow 0.35s var(--fx-ease, ease);
+}
+.ev-tiles-tile img {
+  transition: transform 0.6s var(--fx-ease, ease);
+}
+.ev-tiles-tile:hover img {
+  transform: scale(1.05);
+}
+.ev-tiles[data-open="true"] .ev-tiles-tile:not([aria-expanded="true"]) {
+  opacity: 0.55;
+}
+.ev-tiles[data-open="true"] .ev-tiles-tile:not([aria-expanded="true"]):hover {
+  opacity: 0.85;
+}
+.ev-tiles-tile[aria-expanded="true"] {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px var(--tile-accent);
+}
+.ev-tiles-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s var(--fx-ease, ease);
+}
+.ev-tiles-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.ev-tiles-caret {
+  transition: left 0.45s var(--fx-ease, ease);
+}
+@keyframes ev-tiles-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ev-tiles-content {
+  animation: ev-tiles-swap 0.4s var(--fx-ease, ease) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-hl-item,
+  .ev-hl-item::before,
+  .ev-hl-num,
+  .ev-hl-title,
+  .ev-tiles-tile,
+  .ev-tiles-tile img,
+  .ev-tiles-panel,
+  .ev-tiles-caret,
+  .ev-tiles-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 
 .scrollbar-subtle {
   scrollbar-width: thin;

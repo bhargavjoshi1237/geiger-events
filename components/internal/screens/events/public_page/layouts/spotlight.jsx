@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CoverImage } from "../hero";
 import {
   Shell,
+  splitGrid,
   StickyBuyBar,
   EventMetaLine,
   OVER_COVER,
@@ -32,6 +33,8 @@ export function SpotlightLayout({ ctx }) {
     coverClass,
     coverStyle,
   } = ctx;
+
+  const split = splitGrid(ctx, true, "lg:grid-cols-[380px_minmax(0,1fr)]");
 
   return (
     <>
@@ -115,7 +118,10 @@ export function SpotlightLayout({ ctx }) {
           {parts.hostsBlock}
           {parts.gallery}
           {blocks.map((b) => b.node)}
-          <div className="grid items-start gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-10">
+          <div
+            className={cn("grid items-start gap-6 lg:gap-10", split.className)}
+            style={split.style}
+          >
             <div>{register}</div>
             <div className="space-y-4">{sidebarRest.map((b) => b.node)}</div>
           </div>

@@ -4,7 +4,7 @@ import { galleryItem } from "@/lib/events/gallery";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, BlockSlot, EventMetaLine, StickyBuyBar } from "./shared";
+import { Shell, BlockSlot, EventMetaLine, StickyBuyBar, splitGrid } from "./shared";
 
 function featureImages(event) {
   return (Array.isArray(event.gallery) ? event.gallery : [])
@@ -30,6 +30,7 @@ export function ZigzagLayout({ ctx }) {
   } = ctx;
 
   const images = featureImages(event);
+  const split = splitGrid(ctx, true, "lg:grid-cols-[380px_minmax(0,1fr)]");
 
   return (
     <div className="relative z-10">
@@ -100,7 +101,13 @@ export function ZigzagLayout({ ctx }) {
           })}
         </div>
 
-        <div className="mt-16 grid items-start gap-6 border-t border-border pt-12 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
+        <div
+          className={cn(
+            "mt-16 grid items-start gap-6 border-t border-border pt-12 lg:gap-12",
+            split.className,
+          )}
+          style={split.style}
+        >
           <div>{register}</div>
           <div className="space-y-4">{sidebarRest.map((b) => b.node)}</div>
         </div>

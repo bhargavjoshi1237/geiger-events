@@ -28,6 +28,16 @@ import {
 } from "@geiger/ui/dialog";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { PageHeadingLine } from "./section_heading";
+import { Segmented } from "./theme_controls";
+import {
+  HIGHLIGHT_STYLES,
+  HIGHLIGHT_VISIBLE_OPTIONS,
+  DEFAULT_HIGHLIGHTS_DISPLAY,
+  resolveHighlightsDisplay,
+  FAQ_VISIBLE_OPTIONS,
+  DEFAULT_FAQ_DISPLAY,
+  resolveFaqDisplay,
+} from "@/lib/events/section_display";
 
 const MARKDOWN_HINT =
   "Supports **bold**, *italic*, [links](https://…), and - bullet lists.";
@@ -129,6 +139,7 @@ function ListSection({
   addLabel,
   emptyLabel,
   emptyIcon: EmptyIcon,
+  settings = null,
 }) {
   const [items, , saveItems] = useEventConfig(event, configKey, []);
   const [addOpen, setAddOpen] = useState(false);
@@ -181,6 +192,8 @@ function ListSection({
           </Button>
         }
       />
+
+      {settings}
 
       {rows.length ? (
         <div className="space-y-2">
@@ -278,9 +291,44 @@ function ListSection({
   );
 }
 
+// One page-display choice for a section, saved as soon as it changes.
+function DisplayRow({ title, description, value, onChange, options }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-xs text-text-secondary">{description}</p>
+      </div>
+      <div className="w-full shrink-0 sm:w-60">
+        <Segmented fill value={value} onChange={onChange} options={options} />
+      </div>
+    </div>
+  );
+}
+
 export function HighlightsSection({ event, headerItem, onPatch }) {
+  const [raw, , saveDisplay] = useEventConfig(event, "highlightsDisplay", DEFAULT_HIGHLIGHTS_DISPLAY);
+  const display = resolveHighlightsDisplay(raw);
   return (
     <ListSection
+      settings={
+        <div className="space-y-2">
+          <DisplayRow
+            title="Page style"
+            description="How the highlights are laid out on your public page."
+            value={display.style}
+            onChange={(style) => saveDisplay({ ...display, style })}
+            options={HIGHLIGHT_STYLES}
+          />
+          <DisplayRow
+            title="Show before collapsing"
+            description="The rest stay behind a “Show all” button on your public page."
+            value={display.visible}
+            onChange={(visible) => saveDisplay({ ...display, visible })}
+            options={HIGHLIGHT_VISIBLE_OPTIONS}
+          />
+        </div>
+      }
       event={event}
       headerItem={headerItem}
       onPatch={onPatch}
@@ -288,7 +336,7 @@ export function HighlightsSection({ event, headerItem, onPatch }) {
       configKey="highlights"
       idPrefix="hl"
       title="What to expect"
-      description="The handful of things attendees get out of this event. Shown as a highlights card near the top of your public page."
+      description="The handful of things attendees get out of this event. Shown as a numbered list near the top of your public page."
       itemLabel="Highlight"
       itemDescription="A short label and, optionally, a line explaining it."
       addLabel="Add highlight"
@@ -313,8 +361,19 @@ export function HighlightsSection({ event, headerItem, onPatch }) {
 }
 
 export function FaqSection({ event, headerItem, onPatch }) {
+  const [raw, , saveDisplay] = useEventConfig(event, "faqDisplay", DEFAULT_FAQ_DISPLAY);
+  const display = resolveFaqDisplay(raw);
   return (
     <ListSection
+      settings={
+        <DisplayRow
+          title="Show before collapsing"
+          description="The rest stay behind a “Show all” button on your public page."
+          value={display.visible}
+          onChange={(visible) => saveDisplay({ ...display, visible })}
+          options={FAQ_VISIBLE_OPTIONS}
+        />
+      }
       event={event}
       headerItem={headerItem}
       onPatch={onPatch}

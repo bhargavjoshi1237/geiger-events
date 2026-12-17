@@ -47,6 +47,14 @@ import {
 } from "./event_map";
 import { LocationPicker, LocationModeTabs, photoKey } from "./location_picker";
 import { PageHeadingLine } from "./section_heading";
+import { ChoiceRow } from "./schedule_style";
+import { cn } from "@/lib/utils";
+import {
+  LOCATION_LAYOUTS,
+  MAP_WIDTHS,
+  DEFAULT_LOCATION_DISPLAY,
+  resolveLocationDisplay,
+} from "@/lib/events/section_display";
 import { resolveEventLocation, geocodeAddress } from "@/lib/map/geo";
 
 function eventAddress(event) {
@@ -362,6 +370,49 @@ function directionProviders(address, coords) {
   ];
 }
 
+const ART_BAR = "rounded-[2px] bg-current";
+
+// Diagram of the map (solid block) against the list of places (bars) for each layout choice.
+function LocationLayoutArt({ value }) {
+  const mapBlock = <span className="rounded-[3px] bg-current" />;
+  const list = (
+    <span className="flex flex-col justify-center gap-1">
+      <span className={cn(ART_BAR, "h-1")} />
+      <span className={cn(ART_BAR, "h-1")} />
+      <span className={cn(ART_BAR, "h-1 w-2/3")} />
+    </span>
+  );
+  if (value === "stacked") {
+    return (
+      <div className="grid h-7 w-full grid-rows-[1fr_auto] gap-1 opacity-70">
+        {mapBlock}
+        <span className={cn(ART_BAR, "h-1")} />
+      </div>
+    );
+  }
+  return (
+    <div className="grid h-7 w-full grid-cols-[3fr_2fr] gap-1 opacity-70">
+      {value === "list-left" ? list : mapBlock}
+      {value === "list-left" ? mapBlock : list}
+    </div>
+  );
+}
+
+function MapWidthArt({ value }) {
+  return (
+    <div
+      className="grid h-7 w-full gap-1 opacity-70"
+      style={{ gridTemplateColumns: `${value}fr ${100 - value}fr` }}
+    >
+      <span className="rounded-[3px] bg-current" />
+      <span className="flex flex-col justify-center gap-1">
+        <span className={cn(ART_BAR, "h-1")} />
+        <span className={cn(ART_BAR, "h-1 w-2/3")} />
+      </span>
+    </div>
+  );
+}
+
 export function MapDirectionsSection({ event, headerItem, onPatch }) {
   const [map, setMap, saveMap, saving] = useEventConfig(event, "map", {
     transport: "",
@@ -371,6 +422,12 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
   });
   const setMapField = (key) => (value) => setMap({ ...map, [key]: value });
   const [detecting, setDetecting] = useState(false);
+  const [rawLocDisplay, , saveLocDisplay] = useEventConfig(
+    event,
+    "locationDisplay",
+    DEFAULT_LOCATION_DISPLAY,
+  );
+  const locDisplay = resolveLocationDisplay(rawLocDisplay);
 
   const address = eventAddress(event);
   const coords = map.coords;
@@ -494,6 +551,37 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
           </div>
         </div>
       </div>
+
+      <SectionCard
+        title="On your event page"
+        description="How the map and the nearby places sit together on your public page. Saved as you choose."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <ChoiceRow
+            label="Layout"
+            value={locDisplay.layout}
+            onChange={(layout) => saveLocDisplay({ ...locDisplay, layout })}
+            options={LOCATION_LAYOUTS}
+            render={(o) => <LocationLayoutArt value={o.key} />}
+          />
+          <div
+            aria-disabled={locDisplay.layout === "stacked"}
+            className={cn(
+              "transition-opacity",
+              locDisplay.layout === "stacked" && "pointer-events-none opacity-40",
+            )}
+          >
+            <ChoiceRow
+              label="Map width"
+              hint={locDisplay.layout === "stacked" ? "Side-by-side only" : "Share of the row"}
+              value={locDisplay.mapWidth}
+              onChange={(mapWidth) => saveLocDisplay({ ...locDisplay, mapWidth })}
+              options={MAP_WIDTHS}
+              render={(o) => <MapWidthArt value={o.key} />}
+            />
+          </div>
+        </div>
+      </SectionCard>
 
       <SectionCard
         title="Getting there"

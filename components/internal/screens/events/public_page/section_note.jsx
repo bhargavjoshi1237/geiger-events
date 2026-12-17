@@ -50,7 +50,7 @@ export function SectionNoteBadge({ text, align = "end" }) {
         </button>
       </PopoverTrigger>
       <PopoverContent align={align} className="w-64 p-3">
-        <p className="whitespace-pre-line text-xs leading-relaxed text-text-secondary">
+        <p className="whitespace-pre-line text-[13px] leading-relaxed text-foreground/90">
           {text}
         </p>
       </PopoverContent>

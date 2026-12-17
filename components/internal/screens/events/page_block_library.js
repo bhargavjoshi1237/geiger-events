@@ -53,8 +53,42 @@ export const FONTS = [
 
 export const COLUMN_RATIO_OPTIONS = [
   { key: "1:1", label: "Even" },
+  { key: "2:3", label: "40 / 60" },
+  { key: "3:2", label: "60 / 40" },
   { key: "1:2", label: "Narrow / wide" },
   { key: "2:1", label: "Wide / narrow" },
+];
+
+export const ACCORDION_STYLES = [
+  { key: "list", label: "List" },
+  { key: "tiles", label: "Tiles" },
+];
+
+export const ACCORDION_TILE_COLUMNS = [
+  { key: "2", label: "2" },
+  { key: "3", label: "3" },
+  { key: "4", label: "4" },
+  { key: "5", label: "5" },
+  { key: "6", label: "6" },
+];
+
+export const ACCORDION_TILE_SHAPES = [
+  { key: "landscape", label: "Landscape" },
+  { key: "square", label: "Square" },
+  { key: "portrait", label: "Portrait" },
+];
+
+export const ACCORDION_FIRST_OPEN = [
+  { key: "open", label: "First tile open" },
+  { key: "closed", label: "All closed" },
+];
+
+export const COLUMN_IMAGE_ASPECTS = [
+  { key: "auto", label: "Original" },
+  { key: "16/9", label: "16:9" },
+  { key: "4/3", label: "4:3" },
+  { key: "1/1", label: "Square" },
+  { key: "3/4", label: "Portrait" },
 ];
 
 export const COLUMN_ALIGN_OPTIONS = [
@@ -145,6 +179,7 @@ export const BLOCK_LIBRARY = [
     defaultProps: {
       ratio: "1:1",
       align: "start",
+      imageAspect: "auto",
       leftKind: "image",
       leftUrl: "",
       leftCaption: "",
@@ -157,6 +192,7 @@ export const BLOCK_LIBRARY = [
     fields: [
       { key: "ratio", label: "Column widths", type: "select", options: COLUMN_RATIO_OPTIONS },
       { key: "align", label: "Vertical alignment", type: "select", options: COLUMN_ALIGN_OPTIONS },
+      { key: "imageAspect", label: "Image shape", type: "select", options: COLUMN_IMAGE_ASPECTS, hint: "Crops image columns to a fixed shape so a tall photo can't stretch the row." },
       { key: "leftKind", label: "Left column", type: "select", options: COLUMN_KIND_OPTIONS, group: "Left column" },
       { key: "leftText", label: "Left content", type: "richtext", bindable: true, showWhen: { leftKind: "text" } },
       { key: "leftUrl", label: "Left image URL", type: "text", bindable: true, showWhen: { leftKind: "image" } },
@@ -172,9 +208,13 @@ export const BLOCK_LIBRARY = [
     label: "Accordion",
     icon: ListCollapse,
     category: "content",
-    defaultProps: { title: "Pricing & policies", items: [] },
+    defaultProps: { title: "Pricing & policies", style: "list", columns: "4", tileShape: "square", firstOpen: "open", items: [] },
     fields: [
       { key: "title", label: "Section title", type: "text", bindable: true, hint: "Leave empty for no heading." },
+      { key: "style", label: "Style", type: "select", options: ACCORDION_STYLES, hint: "Tiles are image cards that open one shared panel below the row." },
+      { key: "columns", label: "Tiles per row", type: "select", options: ACCORDION_TILE_COLUMNS, showWhen: { style: "tiles" } },
+      { key: "tileShape", label: "Tile shape", type: "select", options: ACCORDION_TILE_SHAPES, showWhen: { style: "tiles" } },
+      { key: "firstOpen", label: "On load", type: "select", options: ACCORDION_FIRST_OPEN, showWhen: { style: "tiles" } },
       {
         key: "items",
         label: "Rows",
@@ -182,6 +222,7 @@ export const BLOCK_LIBRARY = [
         addLabel: "Add row",
         itemFields: [
           { key: "q", label: "Label", type: "text", bindable: true },
+          { key: "image", label: "Tile image URL", type: "text", hint: "Shown on the tile in the Tiles style." },
           { key: "a", label: "Content", type: "richtext", bindable: true },
         ],
       },

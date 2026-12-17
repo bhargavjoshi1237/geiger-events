@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { BannerHero } from "../hero";
-import { Shell } from "./shared";
+import { Shell, splitGrid } from "./shared";
 
 export function ClassicLayout({ ctx }) {
   const {
@@ -23,6 +23,11 @@ export function ClassicLayout({ ctx }) {
     coverStyle,
     bannerOverlay,
   } = ctx;
+  const split = splitGrid(
+    ctx,
+    sidebarLeft,
+    sidebarLeft ? "lg:grid-cols-[380px_1fr]" : "lg:grid-cols-[1fr_380px]",
+  );
 
   return (
     <Shell width={contentWidth} className="relative z-10 py-16">
@@ -39,10 +44,8 @@ export function ClassicLayout({ ctx }) {
       ) : null}
 
       <div
-        className={cn(
-          "grid grid-cols-1 gap-10 lg:gap-16",
-          sidebarLeft ? "lg:grid-cols-[380px_1fr]" : "lg:grid-cols-[1fr_380px]",
-        )}
+        className={cn("grid grid-cols-1 gap-10 lg:gap-16", split.className)}
+        style={split.style}
       >
         <div
           className={cn("min-w-0", themed ? "flex flex-col" : "space-y-10")}

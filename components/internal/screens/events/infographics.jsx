@@ -137,6 +137,20 @@ const SHOWCASE_ITEM_FIELDS = [
     type: "textarea",
     hint: "Only shown when the card opens in its full showcase.",
   },
+  {
+    key: "video",
+    label: "Background video",
+    type: "text",
+    hint: "Plays muted on a loop behind the full showcase — an .mp4/.webm link, YouTube or Vimeo. The image stays the card's cover.",
+  },
+];
+
+const RADIUS_OPTIONS = [
+  { key: "0", label: "None" },
+  { key: "8", label: "S" },
+  { key: "16", label: "M" },
+  { key: "24", label: "L" },
+  { key: "32", label: "XL" },
 ];
 
 const FOOTER_ITEM_FIELDS = [
@@ -230,7 +244,7 @@ export const INFOGRAPHIC_TYPES = [
     icon: LayoutGrid,
     description:
       "A title with adjustable cards below — grid or flex, 1–6 columns, each card with title, text, image, link, and button.",
-    defaultProps: { title: "", titleAlign: "left", layoutMode: "grid", columns: "3", showOne: false, clickOpen: false, items: [] },
+    defaultProps: { title: "", titleAlign: "left", layoutMode: "grid", columns: "3", showOne: false, clickOpen: false, cardRadius: "16", modalRadius: "16", items: [] },
     fields: [
       SECTION_TITLE_FIELD,
       { key: "titleAlign", label: "Title alignment", type: "select", options: TITLE_ALIGN_OPTIONS },
@@ -238,6 +252,8 @@ export const INFOGRAPHIC_TYPES = [
       { key: "columns", label: "Columns per row", type: "select", options: COLUMNS_OPTIONS, showWhen: { showOne: false } },
       { key: "showOne", label: "Show one card at a time", type: "switch", hint: "Rotates a single card instead of laying them all out." },
       { key: "clickOpen", label: "Open full showcase on click", type: "switch", hint: "Cards open a full-screen preview of the image and details instead of (or in addition to) linking out." },
+      { key: "cardRadius", label: "Card corners", type: "select", options: RADIUS_OPTIONS },
+      { key: "modalRadius", label: "Showcase corners", type: "select", options: RADIUS_OPTIONS, showWhen: { clickOpen: true }, hint: "The rounding of the full showcase that opens on click." },
       { key: "items", label: "Cards", type: "items", addLabel: "Add card", itemFields: SHOWCASE_ITEM_FIELDS },
     ],
   },
@@ -597,6 +613,11 @@ function ShowcasePreview({ props }) {
   const items = Array.isArray(props.items) ? props.items : [];
   const columns = Number(props.columns) || 3;
   const flexMode = props.layoutMode === "flex";
+  const px = Number(props.cardRadius);
+  const radius =
+    props.cardRadius !== undefined && props.cardRadius !== "" && Number.isFinite(px)
+      ? { borderRadius: `${px}px` }
+      : undefined;
   const card = (it) => {
     const info = (
       <div className="space-y-1.5">
@@ -621,7 +642,7 @@ function ShowcasePreview({ props }) {
       </div>
     );
     return it.image ? (
-      <div className="relative flex min-h-[11rem] overflow-hidden rounded-xl">
+      <div className="relative flex min-h-[11rem] overflow-hidden">
         <img
           src={it.image}
           alt=""
@@ -669,7 +690,7 @@ function ShowcasePreview({ props }) {
         <SingleRotatorPreview
           items={items}
           render={(it) => (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
+            <div style={radius} className="overflow-hidden rounded-xl border border-border bg-surface-card">
               {card(it)}
             </div>
           )}
@@ -679,6 +700,7 @@ function ShowcasePreview({ props }) {
           {items.map((it, i) => (
             <div
               key={i}
+              style={radius}
               className={cn(
                 "w-full overflow-hidden rounded-xl border border-border bg-surface-card",
                 FLEX_WIDTH_CLASS[columns],
@@ -693,6 +715,7 @@ function ShowcasePreview({ props }) {
           {items.map((it, i) => (
             <div
               key={i}
+              style={radius}
               className="overflow-hidden rounded-xl border border-border bg-surface-card"
             >
               {card(it)}

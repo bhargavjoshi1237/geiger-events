@@ -1,17 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Share2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 export function BrandBar({ headerCfg, barLogo, primaryBtnStyle, ctaHover, onShare }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const transparent = !!headerCfg?.transparent;
+
+  // A transparent bar only needs to know when the page has scrolled, so a sticky bar can fill in behind its links.
+  useEffect(() => {
+    if (!transparent) return undefined;
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [transparent]);
 
   if (!headerCfg) return null;
 
-  const barFill = headerCfg.fill || null;
-  const painted = headerCfg.surface || null;
+  const clear = transparent && !(headerCfg.sticky && scrolled);
+  const barFill = clear ? null : headerCfg.fill || null;
+  const painted = headerCfg.surface
+    ? { ...headerCfg.surface, ...(clear ? { backgroundColor: "transparent" } : null) }
+    : null;
   const hasLinks = headerCfg.links.length > 0;
   const centered = headerCfg.align === "center";
   const brandMark = barLogo ? (
@@ -47,9 +61,10 @@ export function BrandBar({ headerCfg, barLogo, primaryBtnStyle, ctaHover, onShar
     <div
       className={cn(
         "mb-8 flex flex-wrap items-center gap-x-6 gap-y-3",
-        headerCfg.border && "border-b border-border",
+        headerCfg.border && !clear && "border-b border-border",
         centered && "justify-center text-center",
-        barFill ? "py-4" : "pb-5",
+        headerCfg.fill ? "py-4" : "pb-5",
+        transparent && "transition-[background-color,box-shadow,border-color] duration-300",
         headerCfg.sticky && "sticky z-20",
       )}
       style={{

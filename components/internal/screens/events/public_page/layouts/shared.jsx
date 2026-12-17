@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "../../sample_data";
 import { getBlockMeta } from "../../page_block_library";
 import { venueLine } from "../hero";
+import { sidebarSplitColumns } from "@/lib/events/theme";
 
 export function Shell({ width, className, style, children }) {
   return (
@@ -19,6 +20,16 @@ export function Shell({ width, className, style, children }) {
       {children}
     </div>
   );
+}
+
+// Grid props for a ticket/details row: the organiser's width ratio when set, else the layout's own column class.
+export function splitGrid(ctx, ticketFirst, fallbackClass) {
+  const cols = ctx.themed ? sidebarSplitColumns(ctx.theme, ticketFirst) : null;
+  if (!cols) return { className: fallbackClass, style: undefined };
+  return {
+    className: "lg:[grid-template-columns:var(--ev-split)]",
+    style: { "--ev-split": cols },
+  };
 }
 
 export function priceLabel(tickets) {

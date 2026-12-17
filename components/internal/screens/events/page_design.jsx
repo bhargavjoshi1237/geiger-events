@@ -61,6 +61,7 @@ import {
   HERO_STYLES,
   OVERLAY_STYLES,
   SIDEBAR_SIDES,
+  SIDEBAR_RATIOS,
   BG_TYPES,
   BG_OVERLAYS,
   HEADER_ALIGNS,
@@ -79,6 +80,7 @@ import {
 } from "@/lib/events/page_presets";
 import { Segmented, ColorField, withIcons } from "./theme_controls";
 import { HeadingInput } from "./section_heading";
+import { RichTextToolbar, RICHTEXT_HINT } from "./rich_text_toolbar";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
   SECTION_TITLE_DEFAULTS,
@@ -127,6 +129,12 @@ function SiteHeaderEditor({ header, onChange }) {
           description="Keep the bar visible as the page scrolls."
           checked={h.sticky}
           onCheckedChange={(v) => patch({ sticky: v })}
+        />
+        <SettingRow
+          title="Transparent over the cover"
+          description="No background or rule at the top of the page; the bar background fades in once a sticky bar starts to scroll."
+          checked={!!h.transparent}
+          onCheckedChange={(v) => patch({ transparent: v })}
         />
         <SettingRow
           title="Bottom rule"
@@ -252,6 +260,7 @@ export {
   COVER_STYLES,
   FONTS,
   COLUMN_RATIO_OPTIONS,
+  COLUMN_IMAGE_ASPECTS,
   COLUMN_ALIGN_OPTIONS,
   COLUMN_KIND_OPTIONS,
   BUTTON_ITEM_STYLES,
@@ -328,14 +337,32 @@ function AddBlockDialog({ open, onOpenChange, surface, existingTypes, onAdd }) {
   );
 }
 
-const RICHTEXT_HINT =
-  "Supports **bold**, *italic*, [links](https://…), ## headings, and - bullet lists.";
+function RichTextField({ field, value, onChange }) {
+  const ref = useRef(null);
+  return (
+    <Field label={field.label} hint={field.hint || RICHTEXT_HINT}>
+      <div className="space-y-1.5">
+        <RichTextToolbar textareaRef={ref} value={value || ""} onChange={onChange} />
+        <Textarea
+          ref={ref}
+          rows={8}
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    </Field>
+  );
+}
 
 function BlockField({ field, value, onChange }) {
+  if (field.type === "richtext") {
+    return <RichTextField field={field} value={value} onChange={onChange} />;
+  }
   if (field.type === "select") {
     return (
       <Field label={field.label} hint={field.hint}>
         <Segmented
+          fill
           value={value ?? field.options[0].key}
           onChange={onChange}
           options={field.options}
@@ -343,17 +370,10 @@ function BlockField({ field, value, onChange }) {
       </Field>
     );
   }
-  if (field.type === "textarea" || field.type === "richtext") {
+  if (field.type === "textarea") {
     return (
-      <Field
-        label={field.label}
-        hint={field.type === "richtext" ? field.hint || RICHTEXT_HINT : field.hint}
-      >
-        <Textarea
-          rows={field.type === "richtext" ? 6 : 4}
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-        />
+      <Field label={field.label} hint={field.hint}>
+        <Textarea rows={4} value={value || ""} onChange={(e) => onChange(e.target.value)} />
       </Field>
     );
   }
@@ -567,7 +587,8 @@ function BlockList({
       {blocks.map((b, i) => {
         const meta = getBlockMeta(b.type);
         const Icon = meta?.icon;
-        const editable = isCustom && meta?.category === "content";
+        // Content blocks keep their settings editable in Themed mode too; only adding and removing is Custom-only.
+        const editable = meta?.category === "content";
         const locked = meta?.locked;
         const renamable = !!onRename && isRenamableSection(b.type);
         const heading = renamable ? String(titles?.[b.type] || "").trim() : "";
@@ -1370,6 +1391,16 @@ export function PageDesignSection({
                     value={theme.sidebar}
                     onChange={(v) => setTheme({ sidebar: v })}
                     options={SIDEBAR_OPTIONS}
+                  />
+                </Field>
+                <Field
+                  label="Ticket column width"
+                  hint="Ticket card's share of the row beside Good to know and the other side cards."
+                >
+                  <Segmented
+                    value={theme.sidebarRatio || "auto"}
+                    onChange={(v) => setTheme({ sidebarRatio: v })}
+                    options={SIDEBAR_RATIOS}
                   />
                 </Field>
               </div>

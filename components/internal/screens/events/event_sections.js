@@ -221,6 +221,7 @@ export const NAV_GROUPS = [
         label: "Section Notes",
         icon: Info,
         desc: "Attach a short note to any page section — it shows as an “i” next to the section's heading.",
+        ownHeader: true,
       },
       {
         key: "disclaimer",

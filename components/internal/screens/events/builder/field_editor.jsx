@@ -12,9 +12,7 @@ import { hasTokens } from "@/lib/events/bindings";
 import { cn } from "@/lib/utils";
 import { Segmented } from "../theme_controls";
 import { BindingPicker } from "./binding_picker";
-
-export const RICHTEXT_HINT =
-  "Supports **bold**, *italic*, [links](https://…), ## headings, and - bullet lists.";
+import { RichTextToolbar, RICHTEXT_HINT } from "../rich_text_toolbar";
 
 function moveItem(arr, index, dir) {
   const next = index + dir;
@@ -80,6 +78,9 @@ function TextControl({ field, value, onChange, multiline, mono }) {
         onInsert={insert}
         tokenized={hasTokens(value)}
       />
+      {field.type === "richtext" ? (
+        <RichTextToolbar textareaRef={ref} value={value || ""} onChange={onChange} />
+      ) : null}
       {multiline ? (
         <Textarea
           ref={ref}
@@ -402,6 +403,7 @@ export function BuilderField({ field, value, onChange }) {
       return (
         <Field label={field.label} hint={field.hint}>
           <Segmented
+            fill
             value={value ?? field.options[0].key}
             onChange={onChange}
             options={field.options}

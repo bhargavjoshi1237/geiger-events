@@ -1,12 +1,12 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Clock, MapPin, Users, HelpCircle, Sparkles, Check, Train, Car, Image as ImgIcon, Play, Code as CodeIcon, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Quote, } from "lucide-react";
+import { Clock, MapPin, Users, HelpCircle, Train, Car, Image as ImgIcon, Play, Code as CodeIcon, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Quote, } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, } from "@geiger/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, } from "@geiger/ui/accordion";
 import { cn } from "@/lib/utils";
 import { parseRichText } from "@/lib/events/richtext";
-import { resolveGuestDisplay, GUEST_GRID_COLUMNS, GUEST_SHAPE_CLASS, GUEST_FIT_CLASS, } from "@/lib/events/guests";
+import { resolveGuestDisplay, guestCrop, guestCropStyle, isHtmlBio, GUEST_GRID_COLUMNS, GUEST_SHAPE_CLASS, GUEST_FIT_CLASS, } from "@/lib/events/guests";
 import { initials } from "./sample_data";
 import { getSectionNote, SectionNoteBadge } from "./public_page/section_note";
 import { sectionTitle } from "@/lib/events/section_titles";
@@ -18,6 +18,10 @@ import { videoEmbed } from "@/lib/events/gallery";
 import { ClipContent } from "@/components/internal/shared/web_clip/clip_content";
 import { isClipFilled } from "@/lib/clip/model";
 import { SponsorsBlock } from "./sponsorship/sponsors_block";
+import { HighlightsBlock } from "./public_page/highlights_block";
+import { TileAccordion } from "./public_page/tile_accordion";
+import { ShowAllToggle } from "./public_page/show_all_toggle";
+import { resolveFaqDisplay, resolveLocationDisplay } from "@/lib/events/section_display";
 function SectionTitle({ icon: Icon, children }) {
     return (<h2 className="flex items-center gap-2 text-xl font-semibold text-foreground">
       {Icon ? <Icon className="h-5 w-5 text-text-secondary"/> : null}
@@ -67,25 +71,6 @@ function AboutBlock({ event }) {
         <RichText source={event.description}/>
       </ClampedContent>
     </section>);
-}
-function ExpectBlock({ event }) {
-    const items = (Array.isArray(event.highlights) ? event.highlights : []).filter((h) => h?.title);
-    if (!items.length)
-        return null;
-    return (<div className="rounded-xl border border-border bg-surface-subtle p-5">
-      <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Sparkles className="h-4 w-4 text-muted-foreground"/> {sectionTitle(event, "expect")}
-      </p>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {items.map((h, i) => (<li key={h.id || i} className="flex items-start gap-2.5 text-sm">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"/>
-            <span className="min-w-0 text-muted-foreground">
-              <span className="font-medium text-foreground">{h.title}</span>
-              {h.detail ? <> — {h.detail}</> : null}
-            </span>
-          </li>))}
-      </ul>
-    </div>);
 }
 function ScheduleItemCopy({ slot, onBg = false }) {
     return (<div className="min-w-0 flex-1">
@@ -286,28 +271,48 @@ function LocationBlock({ event }) {
             alive = false;
         };
     }, [address, pin, isRemote]);
-    return (<section className="space-y-4">
-      <SectionTitle icon={MapPin}>{sectionTitle(event, "location")}</SectionTitle>
-      <div>
+    const { layout, mapWidth } = resolveLocationDisplay(event.locationDisplay);
+    const side = layout !== "stacked" && !isRemote;
+    const header = (<div>
         <p className="text-sm font-medium text-foreground">{event.venue}</p>
         {!isRemote ? (<p className="text-sm text-text-secondary">
             {event.address || event.city}
           </p>) : (<p className="text-sm text-text-secondary">
             Online — link sent after registration
           </p>)}
-      </div>
-
-      {!isRemote ? (<EventMap coords={pin} places={mapPlaces} fallbackCenter={autoCenter} label={event.venue || event.name || "Venue"} address={address} className="aspect-[21/9] w-full"/>) : null}
-
-      {!isRemote ? (<WeatherCard coords={pin || autoCenter} date={event.date}/>) : null}
-
-      <NearbyList groups={[...gettingThere, ...aroundVenue]} collapse/>
-
-      
-      {m.transport || m.parking ? (<div className={cn("grid gap-3", m.transport && m.parking ? "sm:grid-cols-2" : "grid-cols-1")}>
+      </div>);
+    // Pins beyond walking distance (airports, far stations) still show but don't zoom the map out to the whole city.
+    const map = !isRemote ? (<EventMap coords={pin} places={mapPlaces} fallbackCenter={autoCenter} fitRadiusKm={3} label={event.venue || event.name || "Venue"} address={address} className={side ? "aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[24rem]" : "aspect-[21/9] w-full"}/>) : null;
+    const weather = !isRemote ? (<WeatherCard coords={pin || autoCenter} date={event.date}/>) : null;
+    const nearby = (<NearbyList groups={[...gettingThere, ...aroundVenue]} collapse columns={side ? 1 : 2}/>);
+    const notes = m.transport || m.parking ? (<div className={cn("grid gap-3", !side && m.transport && m.parking ? "sm:grid-cols-2" : "grid-cols-1")}>
           {m.transport ? (<NoteCard icon={Train} title="Getting there" text={m.transport}/>) : null}
           {m.parking ? (<NoteCard icon={Car} title="Parking" text={m.parking}/>) : null}
-        </div>) : null}
+        </div>) : null;
+    if (side) {
+        const listLeft = layout === "list-left";
+        // The map takes the chosen share of the row; the list column fills the rest and scrolls if it runs long.
+        const cols = listLeft ? `minmax(0,1fr) ${mapWidth}%` : `${mapWidth}% minmax(0,1fr)`;
+        return (<section className="space-y-4">
+        <SectionTitle icon={MapPin}>{sectionTitle(event, "location")}</SectionTitle>
+        {header}
+        <div className="grid gap-6 lg:[grid-template-columns:var(--ev-loc-cols)] lg:items-stretch" style={{ "--ev-loc-cols": cols }}>
+          <div className={cn("min-w-0", listLeft && "lg:order-2")}>{map}</div>
+          <div className={cn("min-w-0 space-y-5 lg:max-h-[36rem] lg:overflow-y-auto lg:pr-1 scrollbar-subtle", listLeft && "lg:order-1")}>
+            {weather}
+            {nearby}
+            {notes}
+          </div>
+        </div>
+      </section>);
+    }
+    return (<section className="space-y-4">
+      <SectionTitle icon={MapPin}>{sectionTitle(event, "location")}</SectionTitle>
+      {header}
+      {map}
+      {weather}
+      {nearby}
+      {notes}
     </section>);
 }
 function WhosGoingBlock({ event }) {
@@ -340,7 +345,13 @@ function GuestPhoto({ guest, display, className }) {
     const frame = cn("overflow-hidden border border-border bg-surface-card", GUEST_SHAPE_CLASS[display.imageShape], className);
     if (guest.image) {
         const logoMode = display.imageFit === "contain";
-        return (<img src={guest.image} alt="" className={cn(frame, "block", GUEST_FIT_CLASS[display.imageFit], logoMode && "bg-white p-2")}/>);
+        if (logoMode) {
+            return (<img src={guest.image} alt="" className={cn(frame, "block", GUEST_FIT_CLASS.contain, "bg-white p-2")}/>);
+        }
+        // Cropped photos sit in a frame so the zoom stays inside it.
+        return (<div className={cn(frame, "block")}>
+          <img src={guest.image} alt="" loading="lazy" className="block h-full w-full object-cover transition-transform duration-500" style={guestCropStyle(guestCrop(guest, display))}/>
+        </div>);
     }
     return (<div className={cn(frame, "flex items-center justify-center")}>
       <span className={cn("font-medium text-muted-foreground", display.layout === "grid" ? "text-xl" : "text-sm")}>
@@ -349,18 +360,23 @@ function GuestPhoto({ guest, display, className }) {
     </div>);
 }
 function GuestsBlock({ event }) {
+    const [expanded, setExpanded] = useState(false);
     const guests = Array.isArray(event.guests) ? event.guests : [];
     const display = resolveGuestDisplay(event.guestsDisplay);
     if (!guests.length)
         return null;
     const carded = display.cardStyle === "card";
     const isGrid = display.layout === "grid";
+    // Rows count against the widest column setting, so a collapsed grid ends on a full row.
+    const limit = display.visibleRows * display.columns;
+    const collapses = limit > 0 && guests.length > limit;
+    const shown = collapses && !expanded ? guests.slice(0, limit) : guests;
     return (<section className="space-y-4">
       <SectionTitle icon={Users}>{sectionTitle(event, "guests")}</SectionTitle>
       <div className={isGrid
             ? cn("grid gap-x-6 gap-y-8", GUEST_GRID_COLUMNS[display.columns])
             : "flex flex-col gap-4"}>
-        {guests.map((g, i) => (<div key={g.id || i} className={cn(isGrid ? "min-w-0" : "flex min-w-0 items-start gap-4", isGrid && display.align === "center" && "text-center", carded && "rounded-xl border border-border bg-surface-subtle p-4")}>
+        {shown.map((g, i) => (<div key={g.id || i} className={cn(isGrid ? "min-w-0" : "flex min-w-0 items-start gap-4", isGrid && display.align === "center" && "text-center", carded && "rounded-xl border border-border bg-surface-subtle p-4", collapses && i >= limit && "animate-in fade-in slide-in-from-bottom-2 duration-500")}>
             <GuestPhoto guest={g} display={display} className={isGrid ? "w-full" : "w-14 shrink-0"}/>
             <div className={cn("min-w-0", isGrid && "mt-4")}>
               <p className="text-base font-semibold text-foreground">{g.name}</p>
@@ -368,22 +384,29 @@ function GuestsBlock({ event }) {
               {g.company ? (<p className="text-sm font-semibold text-foreground">
                   {g.company}
                 </p>) : null}
-              {display.showBio && g.bio ? (<p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              {display.showBio && isHtmlBio(g) ? (
+            // Organiser-authored markup, same trust model as a schedule HTML item; <script> never runs.
+            <div className="ev-raw-html mt-3" dangerouslySetInnerHTML={{ __html: g.bioHtml }}/>) : display.showBio && g.bio ? (<p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {g.bio}
                 </p>) : null}
             </div>
           </div>))}
       </div>
+      {collapses ? (<ShowAllToggle expanded={expanded} total={guests.length} noun={sectionTitle(event, "guests").toLowerCase().replace(/^the\s+/, "")} onToggle={() => setExpanded((e) => !e)}/>) : null}
     </section>);
 }
 function FaqBlock({ event }) {
+    const [expanded, setExpanded] = useState(false);
     const items = (Array.isArray(event.faq) ? event.faq : []).filter((f) => f?.q);
     if (!items.length)
         return null;
+    const { visible } = resolveFaqDisplay(event.faqDisplay);
+    const collapses = visible > 0 && items.length > visible;
+    const shown = collapses && !expanded ? items.slice(0, visible) : items;
     return (<section className="space-y-4">
       <SectionTitle icon={HelpCircle}>{sectionTitle(event, "faq")}</SectionTitle>
       <Accordion type="single" collapsible className="w-full">
-        {items.map((f, i) => (<AccordionItem key={f.id || i} value={`faq-${i}`} className="border-border">
+        {shown.map((f, i) => (<AccordionItem key={f.id || i} value={`faq-${i}`} className={cn("border-border", i >= visible && collapses && "animate-in fade-in slide-in-from-top-1 duration-300")}>
             <AccordionTrigger className="text-left text-sm text-foreground hover:text-foreground hover:no-underline">
               {f.q}
             </AccordionTrigger>
@@ -392,6 +415,7 @@ function FaqBlock({ event }) {
             </AccordionContent>
           </AccordionItem>))}
       </Accordion>
+      {collapses ? (<ShowAllToggle expanded={expanded} total={items.length} noun="questions" onToggle={() => setExpanded((e) => !e)}/>) : null}
     </section>);
 }
 function renderSpans(spans) {
@@ -411,10 +435,12 @@ function renderSpans(spans) {
         return <React.Fragment key={i}>{content}</React.Fragment>;
     });
 }
+// A full type scale: display (#), section (##), sub-heading (###) and a small label (####).
 const RICH_HEADING_CLASS = {
-    2: "text-xl font-semibold text-foreground",
-    3: "text-base font-semibold text-foreground",
-    4: "text-sm font-semibold text-foreground",
+    1: "pt-1 text-4xl font-bold leading-[0.95] tracking-tight text-foreground sm:text-5xl lg:text-6xl",
+    2: "pt-1 text-xl font-semibold text-foreground sm:text-2xl",
+    3: "text-base font-semibold text-foreground sm:text-lg",
+    4: "text-xs font-semibold uppercase tracking-wider text-text-secondary",
 };
 export function RichText({ source, className }) {
     const nodes = useMemo(() => parseRichText(source), [source]);
@@ -435,6 +461,11 @@ export function RichText({ source, className }) {
                   {renderSpans(spans)}
                 </li>))}
             </Tag>);
+            }
+            if (n.type === "lead") {
+                return (<p key={i} className="text-base leading-relaxed text-foreground/90 sm:text-lg">
+              {renderSpans(n.spans)}
+            </p>);
             }
             return <p key={i}>{renderSpans(n.spans)}</p>;
         })}
@@ -514,40 +545,52 @@ function DividerBlock() {
 function RichTextBlock({ props }) {
     return <RichText source={props.text}/>;
 }
-function ColumnCell({ kind, text, url, caption }) {
+// Fixed image shapes for column images; "auto" keeps the photo's own proportions.
+const COLUMN_ASPECT_STYLE = {
+    "16/9": "16 / 9",
+    "4/3": "4 / 3",
+    "1/1": "1 / 1",
+    "3/4": "3 / 4",
+};
+function ColumnCell({ kind, text, url, caption, aspect }) {
     if (kind === "image") {
+        const ratio = COLUMN_ASPECT_STYLE[aspect];
         if (!url) {
             return (<div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-border bg-surface-card text-text-tertiary">
           <ImgIcon className="h-8 w-8"/>
         </div>);
         }
         return (<figure className="space-y-2">
-        
-        <img src={url} alt={caption || ""} className="w-full rounded-xl border border-border object-cover"/>
+        <img src={url} alt={caption || ""} style={ratio ? { aspectRatio: ratio } : undefined} className="block w-full rounded-xl border border-border object-cover"/>
         {caption ? (<figcaption className="text-xs text-text-secondary">{caption}</figcaption>) : null}
       </figure>);
     }
-    return <RichText source={text}/>;
+    return <RichText source={text} className="min-w-0"/>;
 }
 const COLUMN_RATIOS = {
-    "1:1": "sm:grid-cols-2",
-    "1:2": "sm:grid-cols-[1fr_2fr]",
-    "2:1": "sm:grid-cols-[2fr_1fr]",
+    "1:1": "md:grid-cols-2",
+    "2:3": "md:grid-cols-[2fr_3fr]",
+    "3:2": "md:grid-cols-[3fr_2fr]",
+    "1:2": "md:grid-cols-[1fr_2fr]",
+    "2:1": "md:grid-cols-[2fr_1fr]",
 };
 const COLUMN_ALIGN = {
-    start: "items-start",
-    center: "items-center",
+    start: "md:items-start",
+    center: "md:items-center",
 };
 function ColumnsBlock({ props }) {
-    return (<div className={cn("grid grid-cols-1 gap-6", COLUMN_RATIOS[props.ratio] || COLUMN_RATIOS["1:1"], COLUMN_ALIGN[props.align] || COLUMN_ALIGN.start)}>
-      <ColumnCell kind={props.leftKind} text={props.leftText} url={props.leftUrl} caption={props.leftCaption}/>
-      <ColumnCell kind={props.rightKind} text={props.rightText} url={props.rightUrl} caption={props.rightCaption}/>
+    return (<div className={cn("grid grid-cols-1 gap-6 md:gap-10 lg:gap-14", COLUMN_RATIOS[props.ratio] || COLUMN_RATIOS["1:1"], COLUMN_ALIGN[props.align] || COLUMN_ALIGN.start)}>
+      <ColumnCell kind={props.leftKind} text={props.leftText} url={props.leftUrl} caption={props.leftCaption} aspect={props.imageAspect}/>
+      <ColumnCell kind={props.rightKind} text={props.rightText} url={props.rightUrl} caption={props.rightCaption} aspect={props.imageAspect}/>
     </div>);
 }
-function AccordionBlock({ props }) {
+function AccordionBlock({ props, accent }) {
     const items = Array.isArray(props.items) ? props.items.filter((i) => i?.q) : [];
     if (!items.length)
         return null;
+    if (props.style === "tiles") {
+        return (<TileAccordion title={props.title} items={items} columns={Number(props.columns) || 4} shape={props.tileShape} firstOpen={props.firstOpen} accent={accent} Heading={SectionTitle} renderContent={(item) => <RichText source={item.a}/>}/>);
+    }
     return (<section className="space-y-4">
       {props.title ? <SectionTitle>{props.title}</SectionTitle> : null}
       <Accordion type="single" collapsible className="w-full">
@@ -947,13 +990,35 @@ function showcaseCard(it) {
         </>)}
     </div>);
 }
-function ShowcaseLightbox({ item, accent, onClose }) {
-    const hasImage = !!item.image;
+// Organiser-chosen corner radius in px; unset keeps the component's own rounding.
+function radiusStyle(value) {
+    if (value === undefined || value === null || value === "")
+        return undefined;
+    const px = Number(value);
+    return Number.isFinite(px) ? { borderRadius: `${px}px` } : undefined;
+}
+// A muted, looping video that fills its box like object-cover; iframes are oversized to crop their letterbox.
+function BackgroundVideo({ url, poster }) {
+    const video = videoEmbed(url, { autoplay: true, muted: true, loop: true });
+    if (!video)
+        return null;
+    if (video.kind === "file") {
+        return (<video src={video.embedUrl} poster={poster || undefined} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover"/>);
+    }
+    const src = `${video.embedUrl}${video.embedUrl.includes("?") ? "&" : "?"}controls=0&playsinline=1&background=1`;
+    // Container units size a 16:9 frame to cover whatever shape the box is.
+    return (<div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ containerType: "size" }}>
+      <iframe src={src} title={video.title} allow="autoplay; encrypted-media" tabIndex={-1} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border-0" style={{ width: "max(100cqw, 177.78cqh)", height: "max(100cqh, 56.25cqw)" }}/>
+    </div>);
+}
+function ShowcaseLightbox({ item, accent, radius, onClose }) {
+    const hasVideo = !!videoEmbed(item.video);
+    const hasImage = !!item.image || hasVideo;
     return (<Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent className={cn("max-w-5xl overflow-hidden p-0", hasImage ? "border-black/40 bg-black" : "bg-surface-subtle")}>
+      <DialogContent style={radiusStyle(radius)} className={cn("max-w-5xl overflow-hidden p-0", hasImage ? "border-black/40 bg-black" : "bg-surface-subtle")}>
         <div className={cn("relative", hasImage && "min-h-[24rem] sm:min-h-[30rem]")}>
           {hasImage ? (<>
-            <InfoImage src={item.image} className="absolute inset-0 h-full w-full object-cover" iconSize="h-10 w-10"/>
+            {hasVideo ? (<BackgroundVideo url={item.video} poster={item.image}/>) : (<InfoImage src={item.image} className="absolute inset-0 h-full w-full object-cover" iconSize="h-10 w-10"/>)}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/85 to-black/30 sm:bg-gradient-to-r sm:from-black sm:via-black/85 sm:to-transparent"/>
           </>) : null}
 
@@ -1001,18 +1066,19 @@ function InfographicShowcaseGrid({ props, accent }) {
         return null;
     const columns = Math.min(6, Math.max(1, Number(props.columns) || 3));
     const flexMode = props.layoutMode === "flex";
+    const cardStyle = radiusStyle(props.cardRadius);
     return (<section className="space-y-4">
       <InfoHeading title={props.title} align={props.titleAlign}/>
       {flexMode ? (<div className="flex flex-wrap gap-4">
-          {items.map((it, i) => (<div key={i} className={cn("w-full overflow-hidden rounded-2xl border border-border bg-surface-subtle", INFO_FLEX_WIDTHS[columns])}>
+          {items.map((it, i) => (<div key={i} style={cardStyle} className={cn("w-full overflow-hidden rounded-2xl border border-border bg-surface-subtle", INFO_FLEX_WIDTHS[columns])}>
               <ShowcaseCardBody it={it} clickOpen={props.clickOpen} onShow={setOpenItem}/>
             </div>))}
         </div>) : (<div className={cn("grid grid-cols-1 gap-4", INFO_GRID_COLS[columns])}>
-          {items.map((it, i) => (<div key={i} className="overflow-hidden rounded-2xl border border-border bg-surface-subtle">
+          {items.map((it, i) => (<div key={i} style={cardStyle} className="overflow-hidden rounded-2xl border border-border bg-surface-subtle">
               <ShowcaseCardBody it={it} clickOpen={props.clickOpen} onShow={setOpenItem}/>
             </div>))}
         </div>)}
-      {openItem ? (<ShowcaseLightbox item={openItem} accent={accent} onClose={() => setOpenItem(null)}/>) : null}
+      {openItem ? (<ShowcaseLightbox item={openItem} accent={accent} radius={props.modalRadius} onClose={() => setOpenItem(null)}/>) : null}
     </section>);
 }
 function InfographicShowcaseSingle({ props, accent }) {
@@ -1030,13 +1096,13 @@ function InfographicShowcaseSingle({ props, accent }) {
     const it = items[Math.min(index, count - 1)];
     return (<section className="space-y-4">
       <InfoHeading title={props.title} align={props.titleAlign}/>
-      <div key={index} className={cn("mx-auto max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle", dir > 0
+      <div key={index} style={radiusStyle(props.cardRadius)} className={cn("mx-auto max-w-md overflow-hidden rounded-2xl border border-border bg-surface-subtle", dir > 0
             ? "animate-in slide-in-from-right-8 duration-300"
             : "animate-in slide-in-from-left-8 duration-300")}>
         <ShowcaseCardBody it={it} clickOpen={props.clickOpen} onShow={setOpenItem}/>
       </div>
       {count > 1 ? (<SingleRotatorControl count={count} index={index} onChange={move} label="card"/>) : null}
-      {openItem ? (<ShowcaseLightbox item={openItem} accent={accent} onClose={() => setOpenItem(null)}/>) : null}
+      {openItem ? (<ShowcaseLightbox item={openItem} accent={accent} radius={props.modalRadius} onClose={() => setOpenItem(null)}/>) : null}
     </section>);
 }
 function InfographicShowcase({ props, accent }) {
@@ -1062,7 +1128,7 @@ function InfographicsBlock({ event, accent }) {
 }
 export const BLOCK_RENDERERS = {
     about: AboutBlock,
-    expect: ExpectBlock,
+    expect: HighlightsBlock,
     schedule: ScheduleBlock,
     location: LocationBlock,
     whosgoing: WhosGoingBlock,
