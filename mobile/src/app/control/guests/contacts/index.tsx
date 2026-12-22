@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ContactRow } from "@/components/control/guests/ContactRow";
@@ -22,7 +22,8 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { GuestContact } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
@@ -43,6 +44,8 @@ function byLetter(contacts: GuestContact[]): { letter: string; items: GuestConta
 }
 
 export default function ContactBookScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { tag: tagParam } = useLocalSearchParams<{ tag?: string }>();
   const { project } = useControl();
@@ -71,7 +74,7 @@ export default function ContactBookScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load contacts" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={8} variant="divided" />;
+    body = <SkeletonList rows={8} />;
   } else if (!contacts.length) {
     body = filtered ? (
       <EmptyState
@@ -153,6 +156,7 @@ export default function ContactBookScreen() {
 
 // Lives inside the sheet's body, which remounts on every open, so each opening starts blank.
 function AddContactForm({ projectId, onClose, onAdded }: { projectId: string; onClose: () => void; onAdded: (contact: GuestContact) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -178,31 +182,29 @@ function AddContactForm({ projectId, onClose, onAdded }: { projectId: string; on
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="Ada Lovelace" autoCapitalize="words" />
-        </Field>
-        <Field label="Email">
-          <Input value={email} onChangeText={setEmail} placeholder="ada@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-        </Field>
-        <Field label="Phone">
-          <Input value={phone} onChangeText={setPhone} placeholder="Optional" keyboardType="phone-pad" />
-        </Field>
-        <Field label="Company">
-          <Input value={company} onChangeText={setCompany} placeholder="Optional" />
-        </Field>
-        <Text style={styles.formNote}>Add tags and notes from their page once they&apos;re in the book.</Text>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Add contact" icon="user-plus" onPress={() => void submit()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="Ada Lovelace" autoCapitalize="words" />
+      </Field>
+      <Field label="Email">
+        <Input value={email} onChangeText={setEmail} placeholder="ada@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      </Field>
+      <Field label="Phone">
+        <Input value={phone} onChangeText={setPhone} placeholder="Optional" keyboardType="phone-pad" />
+      </Field>
+      <Field label="Company">
+        <Input value={company} onChangeText={setCompany} placeholder="Optional" />
+      </Field>
+      <Text style={styles.formNote}>Add tags and notes from their page once they&apos;re in the book.</Text>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Add contact" icon="user-plus" onPress={() => void submit()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.lg,
@@ -245,4 +247,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

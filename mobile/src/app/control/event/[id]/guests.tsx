@@ -26,7 +26,8 @@ import { controlApi } from "@/lib/control_api";
 import { GUEST_STATUS_META } from "@/lib/control_meta";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlAdmitResult, ControlEventDetail, ControlGuest } from "@/types/portal";
 
 type GuestPage = { guests: ControlGuest[]; nextOffset: number | null };
@@ -55,6 +56,7 @@ function guestsPath(eventId: string, filter: string, term: string, offset = 0): 
 }
 
 export default function ControlGuestsScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reduced = useReducedMotion();
   const toast = useToast();
@@ -119,7 +121,7 @@ export default function ControlGuestsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load guests" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (list.loading || !list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!guests.length) {
     body = filtered ? (
       <EmptyState
@@ -243,6 +245,7 @@ function statusOf(guest: ControlGuest) {
 }
 
 function GuestRow({ guest, divided, onPress }: { guest: ControlGuest; divided: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const status = statusOf(guest);
   const party = guest.partySize > 1 ? `party of ${guest.partySize}, ` : "";
   return (
@@ -274,6 +277,7 @@ function GuestRow({ guest, divided, onPress }: { guest: ControlGuest; divided: b
 
 // Like DetailRow, but selectable and two lines so codes, emails and phone numbers can be copied whole.
 function Fact({ label, value, mono, divider }: { label: string; value: string; mono?: boolean; divider: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.fact, divider && styles.divided]}>
       <Text style={styles.factLabel}>{label}</Text>
@@ -294,6 +298,7 @@ type GuestSheetProps = {
 };
 
 function GuestSheet({ eventId, guest, canEdit, canCheckIn, onClose, onChanged }: GuestSheetProps) {
+  const styles = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState<"approve" | "decline" | "checkin" | null>(null);
   const [override, setOverride] = useState<{ guestId: string; reason: string } | null>(null);
@@ -464,6 +469,7 @@ type AddGuestSheetProps = {
 };
 
 function AddGuestSheet({ eventId, visible, onClose, onAdded }: AddGuestSheetProps) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -534,7 +540,7 @@ function AddGuestSheet({ eventId, visible, onClose, onAdded }: AddGuestSheetProp
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -555,7 +561,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -661,4 +667,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
-});
+}));

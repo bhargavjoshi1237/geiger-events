@@ -9,13 +9,16 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { eventDateLine } from "@/lib/control_meta";
 import { selectionFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEvent } from "@/types/portal";
 
 type Props = { projectId: string; value: string | null; onChange: (event: ControlEvent) => void };
 
 // Picks one of the project's events; starts on the first (today's, else the soonest) so the screen is useful at once.
 export function EventPicker({ projectId, value, onChange }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const list = useControlQuery<{ events: ControlEvent[] }>(`/api/control/projects/${projectId}/events`, { refetchOnFocus: false });
   const events = list.data?.events ?? [];
@@ -56,7 +59,7 @@ export function EventPicker({ projectId, value, onChange }: Props) {
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="Choose an event">
         <ListGroup>
-          <ScrollView style={styles.list}>
+          <ScrollView nestedScrollEnabled style={styles.list}>
             {events.map((event, i) => {
               const place = [event.venue, event.city].filter(Boolean).join(", ");
               return (
@@ -92,15 +95,14 @@ export function EventPicker({ projectId, value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   trigger: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingLeft: spacing.md,
     paddingRight: spacing.lg,
     paddingVertical: spacing.md,
@@ -135,7 +137,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowName: {
     ...type.label,
@@ -148,4 +150,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,11 +1,14 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 // A quiet dashed note above a screen's content, e.g. why its switches are locked for this role.
 export function Notice({ text, icon = "lock" }: { text: string; icon?: IconName }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.row} accessible accessibilityLabel={text}>
       <Icon name={icon} size={15} color={colors.textTertiary} />
@@ -14,7 +17,7 @@ export function Notice({ text, icon = "lock" }: { text: string; icon?: IconName 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -33,4 +36,4 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, radius, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, type } from "@/theme/tokens";
 
 type Props = {
   date: string | null;
@@ -22,6 +23,7 @@ function parts(date: string | null): { month: string; day: string } | null {
 
 // The ticket-stub date that leads every event row: month over a mono day number.
 export function DateStub({ date, today = false, muted = false, size = "md" }: Props) {
+  const styles = useStyles();
   const p = parts(date);
   const large = size === "lg";
   return (
@@ -36,7 +38,7 @@ export function DateStub({ date, today = false, muted = false, size = "md" }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stub: {
     width: 46,
     height: 50,
@@ -44,8 +46,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 1,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surfaceActive,
   },
   large: {
@@ -62,10 +62,6 @@ const styles = StyleSheet.create({
   },
   month: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
     color: colors.textSecondary,
   },
   monthToday: {
@@ -84,4 +80,4 @@ const styles = StyleSheet.create({
   dayMuted: {
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { DateStub } from "@/components/control/DateStub";
@@ -23,7 +23,8 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CapacityPayload, CapacityRow } from "@/types/control_final";
 
 const SORTS = [
@@ -47,6 +48,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 // Live fill across every event: confirmed seats against capacity plus the overbook buffer, as on the dashboard.
 export default function CapacityLimitsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const query = useControlQuery<CapacityPayload>(project ? `/api/control/final/projects/${project.id}/capacity` : null);
   const [search, setSearch] = useState("");
@@ -69,7 +71,7 @@ export default function CapacityLimitsScreen() {
   } else if (query.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load capacity" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={5} variant="card" />;
+    body = <SkeletonList rows={5} />;
   } else if (!data.events.length) {
     body = <EmptyState icon="gauge" title="No events yet" message="Create an event to start tracking its capacity and fill." />;
   } else if (!rows.length) {
@@ -154,6 +156,8 @@ export default function CapacityLimitsScreen() {
 
 // One event's limit: date stub, seats taken against cap plus buffer on the tick scale, and the rest of its registrations.
 function CapacityItem({ row, canEdit, onPress, divider }: { row: CapacityRow; canEdit: boolean; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const breakdown = [
     row.buffer ? `cap ${num(row.capacity)} + ${num(row.buffer)} buffer` : "",
     row.checkedIn ? `${num(row.checkedIn)} in` : "",
@@ -217,6 +221,7 @@ function CapacityItem({ row, canEdit, onPress, divider }: { row: CapacityRow; ca
 }
 
 function AdjustForm({ row, onClose, onSaved }: { row: CapacityRow; onClose: () => void; onSaved: (capacity: number, buffer: number) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [capacity, setCapacity] = useState(String(row.capacity));
   const [buffer, setBuffer] = useState(String(row.buffer));
@@ -240,45 +245,43 @@ function AdjustForm({ row, onClose, onSaved }: { row: CapacityRow; onClose: () =
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <View style={styles.sheetHead}>
-          <DateStub date={row.date} muted={!row.date} />
-          <View style={styles.sheetHeadText}>
-            <Text style={styles.name} numberOfLines={2}>
-              {row.name}
-            </Text>
-            <Text style={styles.fact}>{`${num(row.seats)} seats taken now`}</Text>
-          </View>
-        </View>
-        <View style={styles.pair}>
-          <View style={styles.half}>
-            <Field label="Capacity" hint="0 means no cap.">
-              <Input value={capacity} onChangeText={setCapacity} keyboardType="number-pad" selectTextOnFocus />
-            </Field>
-          </View>
-          <View style={styles.half}>
-            <Field label="Overbook buffer" hint="Extra seats beyond it.">
-              <Input value={buffer} onChangeText={setBuffer} keyboardType="number-pad" selectTextOnFocus />
-            </Field>
-          </View>
-        </View>
-        {valid ? (
-          <View style={styles.preview}>
-            <Text style={styles.previewLabel}>Sells up to</Text>
-            <Text style={styles.previewValue}>{cap + buf > 0 ? num(cap + buf) : "No cap"}</Text>
-          </View>
-        ) : null}
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Save capacity" onPress={() => void save()} loading={busy} />
+    <View style={styles.form}>
+      <View style={styles.sheetHead}>
+        <DateStub date={row.date} muted={!row.date} />
+        <View style={styles.sheetHeadText}>
+          <Text style={styles.name} numberOfLines={2}>
+            {row.name}
+          </Text>
+          <Text style={styles.fact}>{`${num(row.seats)} seats taken now`}</Text>
         </View>
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <Field label="Capacity" hint="0 means no cap.">
+            <Input value={capacity} onChangeText={setCapacity} keyboardType="number-pad" selectTextOnFocus />
+          </Field>
+        </View>
+        <View style={styles.half}>
+          <Field label="Overbook buffer" hint="Extra seats beyond it.">
+            <Input value={buffer} onChangeText={setBuffer} keyboardType="number-pad" selectTextOnFocus />
+          </Field>
+        </View>
+      </View>
+      {valid ? (
+        <View style={styles.preview}>
+          <Text style={styles.previewLabel}>Sells up to</Text>
+          <Text style={styles.previewValue}>{cap + buf > 0 ? num(cap + buf) : "No cap"}</Text>
+        </View>
+      ) : null}
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Save capacity" onPress={() => void save()} loading={busy} />
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -300,7 +303,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -387,11 +390,7 @@ const styles = StyleSheet.create({
   },
   previewLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   previewValue: {
     ...type.figureSmall,
@@ -402,4 +401,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

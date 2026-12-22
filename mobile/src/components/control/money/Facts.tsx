@@ -2,10 +2,12 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { ListGroup } from "@/components/ui/ListGroup";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 // A record's details as an inset group of label/value lines, hairlines between them.
 export function Facts({ children, title }: { children: React.ReactNode; title?: string }) {
+  const styles = useStyles();
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <ListGroup title={title}>
@@ -20,6 +22,7 @@ export function Facts({ children, title }: { children: React.ReactNode; title?: 
 
 // Long or multi-line values stack under their label instead of squeezing into the right-hand column.
 export function Fact({ label, value, mono = false, block }: { label: string; value: string; mono?: boolean; block?: boolean }) {
+  const styles = useStyles();
   const stacked = block ?? (value.length > 34 || value.includes("\n"));
   if (stacked) {
     return (
@@ -39,10 +42,10 @@ export function Fact({ label, value, mono = false, block }: { label: string; val
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceHover,
+    borderBottomColor: colors.borderStrong,
   },
   row: {
     flexDirection: "row",
@@ -69,11 +72,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   body: {
     ...type.body,
@@ -85,4 +84,4 @@ const styles = StyleSheet.create({
     ...type.mono,
     color: colors.foreground,
   },
-});
+}));

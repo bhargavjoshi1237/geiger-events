@@ -1,16 +1,18 @@
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { IconButton } from "@/components/ui/IconButton";
 import { useToast } from "@/components/ui/Toast";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = { code: string; label?: string };
 
 // An access code opens the scanner for anyone holding it, so it stays masked until asked for; sits as a row in a ListGroup.
 export function SecretCode({ code, label = "Access code" }: Props) {
+  const styles = useStyles();
   const [shown, setShown] = useState(false);
   const toast = useToast();
 
@@ -47,7 +49,7 @@ export function SecretCode({ code, label = "Access code" }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -61,11 +63,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   code: {
     ...type.figureSmall,
@@ -74,4 +72,4 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     color: colors.foreground,
   },
-});
+}));

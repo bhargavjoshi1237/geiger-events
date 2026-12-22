@@ -2,10 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,9 +15,12 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import * as auth from "@/lib/auth";
 import { useSession } from "@/state/session";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 export default function SetPasswordScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useSession();
@@ -42,7 +43,7 @@ export default function SetPasswordScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ScrollView
         contentContainerStyle={[
@@ -66,7 +67,6 @@ export default function SetPasswordScreen() {
             placeholder="••••••••"
             onSubmitEditing={submit}
             returnKeyType="go"
-            style={styles.tallInput}
           />
         </Field>
         <Button title="Set password & sign in" onPress={submit} loading={busy} fullWidth />
@@ -84,7 +84,7 @@ export default function SetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   flex: {
     flex: 1,
     backgroundColor: colors.background,
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     gap: spacing.md,
-    paddingHorizontal: spacing.xl + 4,
+    paddingHorizontal: spacing.gutter,
   },
   headline: {
     ...type.hero,
@@ -106,16 +106,13 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginBottom: spacing.xl,
   },
-  tallInput: {
-    minHeight: 56,
-  },
   link: {
     alignSelf: "flex-start",
     paddingVertical: spacing.xs,
   },
   linkText: {
-    ...type.caption,
-    fontSize: 13,
-    color: colors.textSecondary,
+    ...type.label,
+    color: colors.foreground,
+    textDecorationLine: "underline",
   },
-});
+}));

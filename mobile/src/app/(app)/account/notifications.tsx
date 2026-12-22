@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -15,7 +15,8 @@ import { Switch } from "@/components/ui/Switch";
 import type { PushPermission } from "@/lib/push";
 import { PUSH_CATEGORIES } from "@/lib/push_catalog";
 import { usePushPermission, usePushPreferences, usePushToggle } from "@/lib/use_push_settings";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
 
@@ -50,6 +51,7 @@ const PERMISSION_COPY: Record<
 };
 
 export default function NotificationSettingsScreen() {
+  const styles = useStyles();
   const { pushOn, unsupported, busy, toggle } = usePushToggle();
   const { permission, refresh, request, openSettings } = usePushPermission();
   const { prefs, failed, retry, setCategory } = usePushPreferences();
@@ -131,7 +133,7 @@ export default function NotificationSettingsScreen() {
           onAction={retry}
         />
       ) : !prefs ? (
-        <SkeletonList rows={PUSH_CATEGORIES.length} variant="divided" />
+        <SkeletonList rows={PUSH_CATEGORIES.length} />
       ) : (
         <Animated.View layout={LinearTransition} style={[styles.card, styles.categories]}>
           {PUSH_CATEGORIES.map((c, idx) => (
@@ -160,13 +162,8 @@ export default function NotificationSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
     marginBottom: spacing.xl,
   },
   categories: {
@@ -177,4 +174,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.md,
   },
-});
+}));

@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, spring } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, spring } from "@/theme/tokens";
 
 type CardProps = {
   children: React.ReactNode;
@@ -15,6 +16,7 @@ type CardProps = {
 };
 
 export function Card({ children, onPress, tone = "card", style }: CardProps) {
+  const styles = useStyles();
   const toneStyle = tone === "subtle" ? styles.subtle : null;
   const scaleRef = useSharedValue(1);
   const pressIn = () => {
@@ -46,15 +48,13 @@ export function Card({ children, onPress, tone = "card", style }: CardProps) {
   return <View style={[styles.card, toneStyle, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     backgroundColor: colors.surfaceCard,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     padding: spacing.lg,
   },
   subtle: {
     backgroundColor: colors.surfaceSubtle,
   },
-});
+}));

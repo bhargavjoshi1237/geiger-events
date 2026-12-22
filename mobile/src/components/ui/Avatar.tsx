@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { initials } from "@/lib/format";
-import { colors, fonts, radius } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { fonts, radius } from "@/theme/tokens";
 
 type AvatarProps = {
   name?: string | null;
@@ -14,6 +15,7 @@ type AvatarProps = {
 };
 
 export function Avatar({ name, email, size = 40, shape = "circle", inverted = false }: AvatarProps) {
+  const styles = useStyles();
   return (
     <View
       style={[
@@ -39,20 +41,20 @@ export function Avatar({ name, email, size = 40, shape = "circle", inverted = fa
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   tile: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surfaceStrong,
+    backgroundColor: colors.surfaceHover,
   },
   inverted: {
     backgroundColor: colors.foreground,
   },
   initial: {
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.medium,
     color: colors.foreground,
   },
   initialInverted: {
     color: colors.primaryForeground,
   },
-});
+}));

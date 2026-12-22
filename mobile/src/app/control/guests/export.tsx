@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventPicker } from "@/components/control/guests/EventPicker";
@@ -16,7 +16,8 @@ import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { AttendeeExport } from "@/types/control_guests";
 
 // The server's column order for the file, so the list reads left to right like the spreadsheet will.
@@ -26,6 +27,8 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // The event's attendee list as a CSV, built on the server and handed to the share sheet (mail, Drive, Files…).
 export default function AttendeeExportScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { project } = useControl();
   const toast = useToast();
   const [eventId, setEventId] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export default function AttendeeExportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -123,8 +126,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceActive,
     paddingHorizontal: spacing.sm + 2,
@@ -156,4 +157,4 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     textAlign: "center",
   },
-});
+}));

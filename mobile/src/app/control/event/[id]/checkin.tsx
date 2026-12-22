@@ -27,7 +27,8 @@ import { fmtClock } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused, usePoll } from "@/lib/use_poll";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 import type { ControlAdmitResult, ControlCheckinStats, ControlEventDetail } from "@/types/portal";
 
 const STATS_POLL_MS = 10_000;
@@ -49,10 +50,10 @@ const OUTCOME: Record<ControlAdmitResult["status"], { tone: OutcomeTone; icon: I
 
 const PAYMENT_DUE = { tone: "warning", icon: "circle-alert", label: "Payment outstanding" } as const;
 
-const TONE_COLOR: Record<OutcomeTone, string> = {
-  success: colors.success,
-  warning: colors.warning,
-  danger: colors.danger,
+const TONE_COLOR: Record<OutcomeTone, keyof Colors> = {
+  success: "success",
+  warning: "warning",
+  danger: "danger",
 };
 
 const METHOD_LABEL: Record<string, string> = { qr: "Scanned", manual: "Typed", api: "API", door: "Door", kiosk: "Kiosk", self: "Self" };
@@ -62,6 +63,8 @@ const count = (n: number) => n.toLocaleString("en-US");
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function ControlCheckinScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reduced = useReducedMotion();
   const toast = useToast();
@@ -155,7 +158,7 @@ export default function ControlCheckinScreen() {
   const lastIn = stats?.recent[0];
   const outcome = shown ? (shown.outcome.paymentDue ? PAYMENT_DUE : OUTCOME[shown.outcome.status]) : null;
   // The viewfinder and frame take the last result's colour so the door can read it at a glance.
-  const tint = outcome ? TONE_COLOR[outcome.tone] : colors.primary;
+  const tint = outcome ? colors[TONE_COLOR[outcome.tone]] : colors.onMedia;
   const recent = stats?.recent.slice(0, RECENT_LIMIT) ?? [];
 
   return (
@@ -212,7 +215,7 @@ export default function ControlCheckinScreen() {
                   style={styles.torch}
                 />
                 <View style={styles.hint} pointerEvents="none">
-                  <Icon name="scan-line" size={14} color={colors.foreground} />
+                  <Icon name="scan-line" size={14} color={colors.onMedia} />
                   <Text style={styles.hintText}>{busy ? "Checking…" : "Point at a ticket QR"}</Text>
                 </View>
               </>
@@ -285,7 +288,7 @@ export default function ControlCheckinScreen() {
 
         <Animated.View entering={FadeInDown.delay(stagger(2)).springify()}>
           {!stats ? (
-            <SkeletonList rows={3} variant="divided" />
+            <SkeletonList rows={3} />
           ) : recent.length ? (
             <ListGroup title="Recent check-ins" footer="Counts and this list refresh every 10 seconds.">
               {recent.map((entry, i) => (
@@ -370,7 +373,7 @@ export default function ControlCheckinScreen() {
 const CORNER = 30;
 const CORNER_WIDTH = 3;
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -384,8 +387,6 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 1,
     borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surfaceSubtle,
     overflow: "hidden",
     justifyContent: "center",
@@ -443,13 +444,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs + 2,
     borderRadius: radius.pill,
-    backgroundColor: colors.chipScrim,
+    backgroundColor: colors.scrim,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
   },
   hintText: {
     ...type.captionStrong,
-    color: colors.foreground,
+    color: colors.onMedia,
   },
   permission: {
     alignItems: "center",
@@ -484,7 +485,6 @@ const styles = StyleSheet.create({
   },
   resultKicker: {
     ...type.kicker,
-    textTransform: "uppercase",
   },
   resultTitle: {
     ...type.heading,
@@ -546,4 +546,4 @@ const styles = StyleSheet.create({
   codeInput: {
     ...type.monoLarge,
   },
-});
+}));

@@ -83,7 +83,7 @@ export default function EventSettingsScreen() {
   if (query.error && !query.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load event settings" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   } else if (!query.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!settings.length) {
     body = <EmptyState icon="settings" title="Nothing here yet" message="This event's editor sections will appear here." actionLabel="Check again" onAction={() => void query.reload()} />;
   } else if (q) {

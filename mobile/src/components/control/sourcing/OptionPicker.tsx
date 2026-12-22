@@ -5,7 +5,8 @@ import { Icon } from "@/components/ui/icons";
 import { ListGroup } from "@/components/ui/ListGroup";
 import { Sheet } from "@/components/ui/Sheet";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 export type PickerOption = { value: string; label: string; hint?: string };
 
@@ -20,6 +21,8 @@ type Props = {
 
 // A field-shaped trigger that opens a sheet of choices; long lists (venues, events, spaces) scroll.
 export function OptionPicker({ label, options, value, onChange, placeholder = "Choose…", noneLabel }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   const all = noneLabel ? [{ value: "", label: noneLabel }, ...options] : options;
@@ -40,7 +43,7 @@ export function OptionPicker({ label, options, value, onChange, placeholder = "C
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
         <ListGroup>
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+          <ScrollView nestedScrollEnabled style={styles.list} keyboardShouldPersistTaps="handled">
             {all.map((o, i) => (
               <Pressable
                 key={o.value || "none"}
@@ -74,7 +77,7 @@ export function OptionPicker({ label, options, value, onChange, placeholder = "C
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   trigger: {
     minHeight: 48,
     flexDirection: "row",
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowText: {
     flex: 1,
@@ -122,4 +125,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

@@ -21,7 +21,8 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { OrganiserProfile } from "@/types/control_team";
 
 type ProfileResponse = { profile: OrganiserProfile; followers: number };
@@ -42,7 +43,7 @@ export default function DiscoveryScreen() {
       {query.error ? (
         <EmptyState icon="circle-alert" title="Couldn't load the profile" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
       ) : (
-        <SkeletonList rows={6} variant="card" />
+        <SkeletonList rows={6} />
       )}
     </FormFrame>
   );
@@ -63,6 +64,7 @@ const IMAGE_FIELDS: TextField[] = [
 ];
 
 function ProfileForm({ data, path, onSaved }: { data: ProfileResponse; path: string; onSaved: (profile: OrganiserProfile) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState<OrganiserProfile>(data.profile);
   const [saving, setSaving] = useState(false);
@@ -179,7 +181,7 @@ function ProfileForm({ data, path, onSaved }: { data: ProfileResponse; path: str
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -190,8 +192,6 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   heroText: {
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   index: {
     ...type.monoSmall,
@@ -243,4 +243,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     paddingVertical: spacing.lg,
   },
-});
+}));

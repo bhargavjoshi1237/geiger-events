@@ -18,7 +18,8 @@ import { pluralize } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { OpsVenue } from "@/types/control_ops";
 
 function capacityLine(v: OpsVenue): string {
@@ -30,6 +31,7 @@ function capacityLine(v: OpsVenue): string {
 }
 
 export default function VenuesScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [query, setQuery] = useState("");
@@ -50,7 +52,7 @@ export default function VenuesScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load venues" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!venues.length) {
     body = term ? (
       <EmptyState icon="search" title="No venues match" message="Try another name or city." actionLabel="Clear search" onAction={() => setQuery("")} />
@@ -79,6 +81,8 @@ export default function VenuesScreen() {
 
 // A venue with its photo when it has one, where it is, and its capacities in mono.
 function VenueRow({ venue: v, onPress, divider }: { venue: OpsVenue; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const status = venueStatus(v.status);
   const place = [v.city, v.country].filter(Boolean).join(", ");
   const capacity = capacityLine(v);
@@ -118,7 +122,7 @@ function VenueRow({ venue: v, onPress, divider }: { venue: OpsVenue; onPress: ()
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   search: {
     marginBottom: spacing.lg,
   },
@@ -130,7 +134,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -139,8 +143,6 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surfaceActive,
   },
   stack: {
@@ -170,4 +172,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textTertiary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -15,7 +15,7 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 
 import { BRAND_ASPECT, BRAND_BARS, BRAND_VIEW_BOX } from "@/components/BrandMark";
-import { colors } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
 
 // Same width as the native splash image (app.json imageWidth) so the hand-off doesn't jump.
 const MARK_WIDTH = 96;
@@ -36,6 +36,8 @@ type SplashProps = {
 };
 
 function PulseBar({ d, index, animate }: { d: string; index: number; animate: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const opacity = useSharedValue(1);
 
   useEffect(() => {
@@ -66,6 +68,7 @@ function PulseBar({ d, index, animate }: { d: string; index: number; animate: bo
 }
 
 export function Splash({ ready, onFinish }: SplashProps) {
+  const styles = useStyles();
   const reduced = useReducedMotion();
   const startedAt = useRef(0);
   const overlayOpacity = useSharedValue(1);
@@ -104,7 +107,7 @@ export function Splash({ ready, onFinish }: SplashProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   overlay: {
     position: "absolute",
     top: 0,
@@ -124,4 +127,4 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
   },
-});
+}));

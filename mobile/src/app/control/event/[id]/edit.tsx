@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CoverWash } from "@/components/control/CoverWash";
@@ -24,7 +24,8 @@ import { controlApi } from "@/lib/control_api";
 import { eventDateLine, eventDayNumeral, eventStatusMeta } from "@/lib/control_meta";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEventDetail, ControlEventPatch, ControlEventType, ControlVisibility } from "@/types/portal";
 
 const TYPE_OPTIONS: { value: ControlEventType; label: string }[] = [
@@ -126,6 +127,7 @@ export default function EditEventScreen() {
 }
 
 function EditForm({ id, detail }: { id: string; detail: ControlEventDetail }) {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const seed = useMemo(() => toDraft(detail), [detail]);
@@ -322,13 +324,11 @@ function EditForm({ id, detail }: { id: string; detail: ControlEventDetail }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   thumb: {
     width: 62,
     height: 62,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   when: {
@@ -368,4 +368,4 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     textAlignVertical: "top",
   },
-});
+}));

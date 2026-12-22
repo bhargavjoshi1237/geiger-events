@@ -1,18 +1,20 @@
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { teamOrgsLabel } from "@/lib/control_hint";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 const DISMISSED_KEY = "geiger.team.hint.dismissed";
 
 // Shown once to an attendee the server recognises as a teammate; "Not now" is remembered on this device.
 export function TeamCard() {
+  const styles = useStyles();
   const router = useRouter();
   const { hint, teamStatus } = useControl();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
@@ -44,7 +46,7 @@ export function TeamCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   title: {
     ...type.bodyStrong,
     color: colors.foreground,
@@ -60,4 +62,4 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
-});
+}));

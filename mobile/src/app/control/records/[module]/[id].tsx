@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { CoverWash } from "@/components/control/CoverWash";
 import { FieldEditor } from "@/components/control/fields/FieldEditor";
@@ -21,7 +21,8 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlCatalog } from "@/lib/use_control_catalog";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlModule, ControlRecord } from "@/types/portal";
 
 export default function RecordScreen() {
@@ -55,6 +56,7 @@ function Frame({ title, body, backdrop, footer }: { title: string; body: React.R
 }
 
 function Editor({ module, record, projectId, onSaved }: { module: ControlModule; record: ControlRecord; projectId: string; onSaved: (next: ControlRecord) => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const [draft, setDraft] = useState<Draft>(() => draftFrom(module, record));
@@ -153,7 +155,7 @@ function Editor({ module, record, projectId, onSaved }: { module: ControlModule;
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -166,8 +168,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   headText: {
@@ -202,4 +202,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

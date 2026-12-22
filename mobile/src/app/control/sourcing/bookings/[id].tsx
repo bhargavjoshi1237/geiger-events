@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CoverWash } from "@/components/control/CoverWash";
@@ -29,7 +29,8 @@ import { eventDayNumeral } from "@/lib/control_meta";
 import { capitalize, fmtDateTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { BookingEmailResult, VenueBooking } from "@/types/control_sourcing";
 
 type Result = { booking: VenueBooking; email: BookingEmailResult };
@@ -39,6 +40,8 @@ type Tool = { key: string; icon: IconName; title: string; subtitle: string; onPr
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function BookingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const path = `/api/control/sourcing/bookings/${id}`;
@@ -81,7 +84,7 @@ export default function BookingScreen() {
   if (!booking) {
     return (
       <Screen scroll header={<ScreenHeader title="Booking" />}>
-        <SkeletonList rows={5} variant="card" />
+        <SkeletonList rows={5} />
       </Screen>
     );
   }
@@ -279,29 +282,29 @@ export default function BookingScreen() {
 }
 
 function CancelForm({ busy, onClose, onCancel }: { busy: boolean; onClose: () => void; onCancel: (reason: string, notify: boolean) => void }) {
+  const styles = useStyles();
   const [reason, setReason] = useState("");
   const [notify, setNotify] = useState(true);
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.body}>The slot goes back on the calendar straight away.</Text>
-        <Field label="Reason (optional)">
-          <Input value={reason} onChangeText={setReason} placeholder="e.g. Event moved online" />
-        </Field>
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Email the venue and the booker</Text>
-          <Switch value={notify} onValueChange={setNotify} label="Email the venue and the booker" />
-        </View>
-        <View style={styles.sheetActions}>
-          <Button title="Keep it" variant="ghost" onPress={onClose} />
-          <Button title="Cancel booking" variant="destructive" loading={busy} onPress={() => onCancel(reason, notify)} />
-        </View>
+    <View style={styles.form}>
+      <Text style={styles.body}>The slot goes back on the calendar straight away.</Text>
+      <Field label="Reason (optional)">
+        <Input value={reason} onChangeText={setReason} placeholder="e.g. Event moved online" />
+      </Field>
+      <View style={styles.switchRow}>
+        <Text style={styles.switchLabel}>Email the venue and the booker</Text>
+        <Switch value={notify} onValueChange={setNotify} label="Email the venue and the booker" />
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.sheetActions}>
+        <Button title="Keep it" variant="ghost" onPress={onClose} />
+        <Button title="Cancel booking" variant="destructive" loading={busy} onPress={() => onCancel(reason, notify)} />
+      </View>
+    </View>
   );
 }
 
 function EditForm({ booking, path, onClose, onSaved }: { booking: VenueBooking; path: string; onClose: () => void; onSaved: (next: VenueBooking) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState({
     title: booking.title,
@@ -327,34 +330,32 @@ function EditForm({ booking, path, onClose, onSaved }: { booking: VenueBooking; 
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.body}>Time, space and price change only by cancelling and booking again.</Text>
-        <Field label="Title">
-          <Input value={draft.title} onChangeText={set("title")} />
-        </Field>
-        <Field label="Contact name">
-          <Input value={draft.contactName} onChangeText={set("contactName")} />
-        </Field>
-        <Field label="Contact email">
-          <Input value={draft.contactEmail} onChangeText={set("contactEmail")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-        </Field>
-        <Field label="Contact phone">
-          <Input value={draft.contactPhone} onChangeText={set("contactPhone")} keyboardType="phone-pad" />
-        </Field>
-        <Field label="Notes">
-          <Input value={draft.notes} onChangeText={set("notes")} multiline textAlignVertical="top" style={styles.multiline} />
-        </Field>
-        <View style={styles.sheetActions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Save" onPress={() => void save()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Text style={styles.body}>Time, space and price change only by cancelling and booking again.</Text>
+      <Field label="Title">
+        <Input value={draft.title} onChangeText={set("title")} />
+      </Field>
+      <Field label="Contact name">
+        <Input value={draft.contactName} onChangeText={set("contactName")} />
+      </Field>
+      <Field label="Contact email">
+        <Input value={draft.contactEmail} onChangeText={set("contactEmail")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      </Field>
+      <Field label="Contact phone">
+        <Input value={draft.contactPhone} onChangeText={set("contactPhone")} keyboardType="phone-pad" />
+      </Field>
+      <Field label="Notes">
+        <Input value={draft.notes} onChangeText={set("notes")} multiline textAlignVertical="top" style={styles.multiline} />
+      </Field>
+      <View style={styles.sheetActions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Save" onPress={() => void save()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -445,4 +446,4 @@ const styles = StyleSheet.create({
     minHeight: 90,
     paddingTop: spacing.md,
   },
-});
+}));

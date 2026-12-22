@@ -1,12 +1,13 @@
 import { usePathname, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icons";
 import { selectionFeedback } from "@/lib/haptics";
 import { useLivePlayer } from "@/state/live_player";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 function elapsed(startedAt: number): string {
   const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
@@ -18,6 +19,8 @@ function elapsed(startedAt: number): string {
 }
 
 export function DockedPlayer({ bottom }: { bottom: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { playing, clear } = useLivePlayer();
   const pathname = usePathname();
   const router = useRouter();
@@ -76,16 +79,16 @@ export function DockedPlayer({ bottom }: { bottom: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   wrap: {
     position: "absolute",
-    left: spacing.md,
-    right: spacing.md,
+    left: spacing.gutter,
+    right: spacing.gutter,
   },
   bar: {
     height: 58,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceHover,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bar,
     borderWidth: 1,
     borderColor: colors.border,
     flexDirection: "row",
@@ -96,7 +99,7 @@ const styles = StyleSheet.create({
   thumb: {
     width: 34,
     height: 34,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceActive,
     alignItems: "center",
     justifyContent: "center",
@@ -131,4 +134,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

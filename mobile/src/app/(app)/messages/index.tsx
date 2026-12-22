@@ -13,7 +13,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { fmtCompactTime } from "@/lib/format";
 import { THREAD_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { fonts, spacing, type } from "@/theme/tokens";
 import type { Thread } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -41,7 +42,7 @@ export default function MessagesScreen() {
       {loading.threads && threads === null ? (
         <SkeletonList rows={4} />
       ) : threads?.length ? (
-        <Animated.View layout={LinearTransition} style={styles.list}>
+        <Animated.View layout={LinearTransition}>
           {threads.map((t, idx) => (
             <Animated.View
               key={t.id}
@@ -56,7 +57,7 @@ export default function MessagesScreen() {
         <EmptyState
           icon="mail"
           title="No messages"
-          message="Reach out to an organiser about any order — replies land here and in your inbox."
+          message="Reach out to an organiser about any order. Replies land here and in your inbox."
           actionLabel="New message"
           onAction={() => router.push("/messages/new")}
         />
@@ -66,15 +67,16 @@ export default function MessagesScreen() {
 }
 
 function ThreadRow({ t, onPress }: { t: Thread; onPress: () => void }) {
+  const styles = useStyles();
   const pill = statusPill(THREAD_STATUS, t.status);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.unread ? `${t.subject}, unread` : t.subject}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Avatar name={t.subject} size={40} shape="square" />
+      <Avatar name={t.subject} size={48} />
       <View style={styles.stack}>
         <View style={styles.titleRow}>
           <Text style={[styles.subject, t.unread && styles.subjectUnread]} numberOfLines={1}>
@@ -94,20 +96,14 @@ function ThreadRow({ t, onPress }: { t: Thread; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: {
-    gap: spacing.md,
-  },
-  card: {
+const useStyles = createStyles((colors) => ({
+  row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+    paddingVertical: spacing.lg,
   },
   pressed: {
     opacity: 0.7,
@@ -123,25 +119,23 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   subject: {
-    ...type.label,
-    fontSize: 15,
-    lineHeight: 20,
+    ...type.subhead,
+    fontFamily: fonts.regular,
     flex: 1,
     color: colors.foreground,
   },
   subjectUnread: {
-    ...type.bodyStrong,
-    flex: 1,
+    fontFamily: fonts.semibold,
   },
   time: {
     ...type.caption,
-    fontSize: 11,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   preview: {
-    ...type.caption,
-    fontSize: 13,
-    color: colors.mutedForeground,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   dot: {
     width: 9,
@@ -150,4 +144,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     marginTop: 6,
   },
-});
+}));

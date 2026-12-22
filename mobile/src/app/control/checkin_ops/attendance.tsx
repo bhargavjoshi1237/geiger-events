@@ -19,7 +19,8 @@ import { selectionFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused } from "@/lib/use_poll";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { LiveAttendance } from "@/types/control_checkin_ops";
 
 type DoorEvent = LiveAttendance["events"][number];
@@ -30,6 +31,7 @@ const count = (n: number) => n.toLocaleString("en-US");
 const pctOf = (admitted: number, expected: number) => (expected ? Math.round((admitted / expected) * 100) : 0);
 
 export default function LiveAttendanceScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const focused = useAppFocused();
@@ -54,7 +56,7 @@ export default function LiveAttendanceScreen() {
   if (live.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load attendance" message={live.error} actionLabel="Try again" onAction={() => void live.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else if (!data.events.length) {
     body = <EmptyState icon="calendar" title="Nothing on today" message="Live door numbers appear here on the day of an event." />;
   } else {
@@ -121,6 +123,8 @@ export default function LiveAttendanceScreen() {
 
 // One event at the door: its date, who's inside against who's expected on the tick scale, and the way into check-in.
 function DoorRow({ event, live, onPress, divider }: { event: DoorEvent; live: boolean; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const pct = pctOf(event.admitted, event.expected);
   const line = [event.time?.slice(0, 5), event.venue].filter(Boolean).join(" · ");
   return (
@@ -169,7 +173,7 @@ function DoorRow({ event, live, onPress, divider }: { event: DoorEvent; live: bo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -234,4 +238,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-});
+}));

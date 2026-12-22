@@ -1,5 +1,5 @@
 import type { StatusMeta, Tone } from "@/lib/status";
-import { colors } from "@/theme/tokens";
+import { type Colors } from "@/theme/tokens";
 import type { DisputeStatus, EnquiryStatus, RefundRequestStatus } from "@/types/control_money";
 
 // Labels and tones for the money screens, matching the dashboard's status pills.
@@ -25,12 +25,12 @@ export const ENQUIRY_STATUS: Record<EnquiryStatus, StatusMeta> = {
   declined: { label: "Declined", tone: "neutral" },
 };
 
-export const TONE_COLOR: Record<Tone, string> = {
-  success: colors.success,
-  danger: colors.danger,
-  info: colors.info,
-  warning: colors.warning,
-  neutral: colors.mutedForeground,
+export const TONE_COLOR: Record<Tone, keyof Colors> = {
+  success: "success",
+  danger: "danger",
+  info: "info",
+  warning: "warning",
+  neutral: "mutedForeground",
 };
 
 export function metaOf<K extends string>(map: Record<K, StatusMeta>, status: string): StatusMeta {

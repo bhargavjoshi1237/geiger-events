@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { eventDateLine } from "@/lib/control_meta";
 import { selectionFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEvent } from "@/types/portal";
 
 type Props = { projectId: string; value: string | null; onChange: (event: ControlEvent) => void };
@@ -19,6 +20,8 @@ const placeOf = (event: ControlEvent) => [event.venue, event.city].filter(Boolea
 
 // Per-event reports open on today's or the next event, which is the first in the server's order.
 export function EventPicker({ projectId, value, onChange }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const list = useControlQuery<{ events: ControlEvent[] }>(`/api/control/projects/${projectId}/events`, { refetchOnFocus: false });
   const events = useMemo(() => list.data?.events ?? [], [list.data]);
@@ -70,7 +73,7 @@ export function EventPicker({ projectId, value, onChange }: Props) {
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="Choose an event">
         <ListGroup footer="Today and upcoming first, then recent past events.">
-          <ScrollView style={styles.list}>
+          <ScrollView nestedScrollEnabled style={styles.list}>
             {events.map((event, i) => {
               const current = event.id === value;
               const where = placeOf(event);
@@ -112,15 +115,14 @@ export function EventPicker({ projectId, value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   trigger: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md + 2,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.md + 2,
     paddingVertical: spacing.md,
   },
@@ -134,11 +136,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   name: {
     ...type.bodyStrong,
@@ -180,6 +178,6 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
-});
+}));

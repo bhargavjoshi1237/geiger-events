@@ -21,12 +21,14 @@ import { fmtDateTime, isToday, pluralize } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { BookingStats, VenueBooking } from "@/types/control_sourcing";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function BookingsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [filter, setFilter] = useState("upcoming");
@@ -54,7 +56,7 @@ export default function BookingsScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load bookings" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!bookings.length) {
     body = filtered ? (
       <EmptyState
@@ -135,6 +137,8 @@ export default function BookingsScreen() {
 
 // A booking in the list: date stub on the venue's calendar, mono times and total, the space and its status.
 function BookingRow({ booking: b, onPress, divider }: { booking: VenueBooking; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = BOOKING_STATUS[b.displayStatus];
   const date = venueDate(b.startsAt, b.timezone);
   const done = b.displayStatus === "Completed" || b.displayStatus === "Cancelled" || b.displayStatus === "Hold expired";
@@ -184,7 +188,7 @@ function BookingRow({ booking: b, onPress, divider }: { booking: VenueBooking; o
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -199,7 +203,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -251,4 +255,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.warning,
   },
-});
+}));

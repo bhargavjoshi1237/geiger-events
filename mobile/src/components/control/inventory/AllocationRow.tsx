@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { TickMeter } from "@/components/ui/TickMeter";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { AllocationStatus } from "@/types/control_inventory";
 
 type Props = {
@@ -21,6 +22,8 @@ type Props = {
 
 // Stock committed to an event: issued against planned on the tick scale, with its allocation status.
 export function AllocationRow({ title, subtitle, issued, planned, status, onPress, divider = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = ALLOCATION_META[status] ?? { label: status, tone: "neutral" as const };
   const body = (
     <>
@@ -80,7 +83,7 @@ export function AllocationRow({ title, subtitle, issued, planned, status, onPres
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -89,7 +92,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -132,4 +135,4 @@ const styles = StyleSheet.create({
   countOf: {
     color: colors.textTertiary,
   },
-});
+}));

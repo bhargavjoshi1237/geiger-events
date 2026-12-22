@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { DetailRow } from "@/components/DetailRow";
@@ -17,12 +17,14 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { fmtCompactTime, fmtDateTime } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Lead } from "@/types/control_checkin_ops";
 
 const distinct = (values: string[]) => new Set(values.map((v) => v.trim().toLowerCase()).filter(Boolean)).size;
 
 export default function LeadsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
@@ -42,7 +44,7 @@ export default function LeadsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load leads" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!leads.length) {
     body = term ? (
       <EmptyState icon="search" title="No matching leads" message="Try another name or exhibitor." actionLabel="Clear search" onAction={() => setQuery("")} />
@@ -134,7 +136,7 @@ export default function LeadsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   readout: {
     marginBottom: spacing.lg,
   },
@@ -155,4 +157,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Fact, Facts } from "@/components/control/money/Facts";
@@ -25,7 +25,8 @@ import { fmtDateTime, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Enquiry, EnquiryKind, EnquiryStatus } from "@/types/control_money";
 
 const FILTERS = [
@@ -51,6 +52,7 @@ const OPEN: EnquiryStatus[] = ["new", "contacted"];
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export function EnquiryInbox({ kind }: { kind: EnquiryKind }) {
+  const styles = useStyles();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function EnquiryInbox({ kind }: { kind: EnquiryKind }) {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load enquiries" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!enquiries.length) {
     body =
       status === "all" ? (
@@ -136,6 +138,7 @@ export function EnquiryInbox({ kind }: { kind: EnquiryKind }) {
 }
 
 function EnquiryDetail({ enquiry, onChanged }: { enquiry: Enquiry; onChanged: (e: Enquiry) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState<EnquiryStatus | null>(null);
   const locked = enquiry.kind === "sponsors" && enquiry.status === "converted";
@@ -214,7 +217,7 @@ function EnquiryDetail({ enquiry, onChanged }: { enquiry: Enquiry; onChanged: (e
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   filters: {
     marginBottom: spacing.lg,
   },
@@ -238,4 +241,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

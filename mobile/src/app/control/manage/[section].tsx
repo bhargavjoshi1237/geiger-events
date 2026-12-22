@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -13,7 +13,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { iconOf } from "@/lib/control_records";
 import { pluralize } from "@/lib/format";
 import { useControlCatalog } from "@/lib/use_control_catalog";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlSection } from "@/types/portal";
 
 const stagger = (i: number) => i * 60;
@@ -29,6 +30,7 @@ function countLine(section: ControlSection): string {
 }
 
 export default function ManageSectionScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { section: key } = useLocalSearchParams<{ section: string }>();
   const catalog = useControlCatalog();
@@ -40,7 +42,7 @@ export default function ManageSectionScreen() {
       {catalog.error && !catalog.data ? (
         <EmptyState icon="circle-alert" title="Couldn't load this area" message={catalog.error} actionLabel="Try again" onAction={() => void catalog.reload()} />
       ) : !catalog.data ? (
-        <SkeletonList rows={4} variant="divided" />
+        <SkeletonList rows={4} />
       ) : !section ? (
         <EmptyState icon="shield" title="Not available" message="Your role can't open this area in this project." />
       ) : (
@@ -111,7 +113,7 @@ export default function ManageSectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -134,4 +136,4 @@ const styles = StyleSheet.create({
     ...type.monoSmall,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,20 +8,22 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { PulseDot } from "@/components/ui/PulseDot";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { useCountdown } from "@/lib/countdown";
-import { colors, radius, spacing, timing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, timing, type } from "@/theme/tokens";
 
 const DIGIT_H = 26;
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function Countdown({ dateStr }: { dateStr: string | null }) {
+  const styles = useStyles();
   const parts = useCountdown(dateStr);
   if (!parts) return null;
   if (parts.done) {
     return (
       <View style={styles.donePill}>
-        <PulseDot size={6} />
+        <LiveDot size={6} />
         <Text style={styles.doneText}>Happening now</Text>
       </View>
     );
@@ -42,12 +44,15 @@ export function Countdown({ dateStr }: { dateStr: string | null }) {
 }
 
 function Cell({ value, label }: { value: number; label: string }) {
-  const clamped = Math.min(99, Math.max(0, value));
+  const styles = useStyles();
+  const digits = String(Math.max(0, value)).padStart(2, "0").split("").map(Number);
   return (
     <View style={styles.cell}>
       <View style={styles.valueFrame}>
-        <RollingDigit digit={Math.floor(clamped / 10)} />
-        <RollingDigit digit={clamped % 10} />
+        {/* Keyed from the right, so a third digit appears without shifting the others. */}
+        {digits.map((digit, i) => (
+          <RollingDigit key={digits.length - i} digit={digit} />
+        ))}
       </View>
       <Text style={styles.label}>{label}</Text>
     </View>
@@ -56,6 +61,7 @@ function Cell({ value, label }: { value: number; label: string }) {
 
 // An odometer: a 0-9 strip slides behind a one-digit window.
 function RollingDigit({ digit }: { digit: number }) {
+  const styles = useStyles();
   const reduced = useReducedMotion();
   const y = useSharedValue(-digit * DIGIT_H);
 
@@ -81,7 +87,7 @@ function RollingDigit({ digit }: { digit: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -89,9 +95,9 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     alignItems: "center",
-    backgroundColor: colors.surfaceActive,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm + 2,
+    backgroundColor: colors.surfaceCard,
+    borderRadius: radius.sm,
+    paddingVertical: spacing.md,
   },
   valueFrame: {
     height: DIGIT_H,
@@ -111,13 +117,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   label: {
-    ...type.micro,
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
+    ...type.caption,
+    lineHeight: 16,
     color: colors.textSecondary,
-    marginTop: 5,
+    marginTop: 2,
   },
   donePill: {
     flexDirection: "row",
@@ -125,8 +128,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     alignSelf: "flex-start",
     backgroundColor: `${colors.success}1A`,
-    borderWidth: 1,
-    borderColor: `${colors.success}40`,
     borderRadius: radius.pill,
     paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
@@ -135,4 +136,4 @@ const styles = StyleSheet.create({
     ...type.labelStrong,
     color: colors.success,
   },
-});
+}));

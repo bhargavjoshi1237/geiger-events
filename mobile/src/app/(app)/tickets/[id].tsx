@@ -1,12 +1,11 @@
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { Href } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { BackHandler, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BackHandler, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
+import { DetailHero } from "@/components/DetailHero";
 import { DetailRow } from "@/components/DetailRow";
 import { RefundSheet } from "@/components/RefundSheet";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -14,7 +13,6 @@ import { ShareTicketSheet } from "@/components/ShareTicketSheet";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
-import { IconTile } from "@/components/ui/IconTile";
 import { ListRow } from "@/components/ui/ListRow";
 import { Pill } from "@/components/ui/Pill";
 import { Screen } from "@/components/ui/Screen";
@@ -24,7 +22,8 @@ import { fmtDateTime, fmtShortDay, money } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { Entitlement, Order } from "@/types/portal";
 
 function addonLabel(o: Record<string, unknown>): string {
@@ -44,6 +43,7 @@ function pushMessage(router: ReturnType<typeof useRouter>, order: Order) {
 }
 
 export default function TicketDetailScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data } = usePortalData();
@@ -52,12 +52,6 @@ export default function TicketDetailScreen() {
 
   const ticket = data?.tickets?.find((t) => t.id === id);
   const loading = data === null;
-  const { height: winHeight } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  // Same landing banner as the receipt: 20% of the viewport, clamped for small/large screens.
-  const heroHeight = Math.max(160, Math.min(240, Math.round(winHeight * 0.2)));
-  // Pull the hero under the status bar so the cover extends to the top edge.
-  const bleedTop = insets.top + spacing.md;
 
   // Hardware back should match the in-app back: ticket list, not the previous tab.
   // Let open sheets close themselves first (Modal onRequestClose).
@@ -105,50 +99,14 @@ export default function TicketDetailScreen() {
 
   return (
     <Screen scroll>
-      <View
-        style={[
-          styles.hero,
-          { height: heroHeight + bleedTop + 56, marginTop: -bleedTop, paddingTop: bleedTop },
-        ]}
-      >
-        {ticket.coverUrl ? (
-          <Image
-            source={{ uri: ticket.coverUrl }}
-            contentFit="cover"
-            contentPosition="center"
-            transition={200}
-            style={[StyleSheet.absoluteFill, styles.heroImage]}
-          />
-        ) : null}
-        {/* Top scrim keeps the back button legible; bottom fades into the page. */}
-        <LinearGradient
-          colors={[colors.scrim, "transparent", colors.scrim, colors.background]}
-          locations={[0, 0.35, 0.62, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        />
-        {/* Transparent nav over the cover so the image runs edge to edge. */}
-        <View style={styles.heroNav}>
-          <ScreenHeader
-            title="Ticket"
-            subtitle={`${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""} · ${ticket.buyerName || ticket.buyerEmail}`}
-            onBack={() => goBack("/(app)/tickets" as Href)}
-          />
-        </View>
-        <View style={styles.heroContent} pointerEvents="none">
-          {ticket.coverUrl ? null : (
-            <Icon name="file-text" size={19} color={colors.mutedForeground} />
-          )}
-          <Text style={styles.heroName} numberOfLines={2}>
-            {ticket.eventName}
-          </Text>
-          <Text style={styles.heroMeta} numberOfLines={1}>
-            {when}
-          </Text>
-        </View>
-      </View>
+      <DetailHero
+        navTitle="Ticket"
+        cover={ticket.coverUrl}
+        kicker={`${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`}
+        name={ticket.eventName}
+        meta={when}
+        onBack={() => goBack("/(app)/tickets" as Href)}
+      />
 
       <View style={styles.actions}>
         <View style={styles.primary}>
@@ -162,35 +120,31 @@ export default function TicketDetailScreen() {
         <IconButton
           icon="share"
           label="Share"
-          shape="square"
-          size={48}
-          variant="solid"
+          size={52}
           onPress={() => setSharing(true)}
         />
         {directionsUrl(ticket) ? (
           <IconButton
             icon="navigation"
             label="Directions"
-            shape="square"
-            size={48}
-            variant="solid"
+            size={52}
             onPress={() => void openDirections(ticket)}
           />
         ) : null}
       </View>
 
       <View style={styles.card}>
-        <DetailRow icon="calendar" label="When" value={when} />
-        <DetailRow icon="map-pin" label="Where" value={loc || "To be announced"} />
-        <DetailRow icon="briefcase" label="Organiser" value={ticket.organizer || "—"} />
-        <DetailRow icon="dollar-sign" label="Paid" value={ticket.paid ? money(ticket.total) : "Free"} />
-        <DetailRow icon="file-text" label="Order" value={ticket.orderCode} mono divider={false} />
+        <DetailRow label="When" value={when} />
+        <DetailRow label="Where" value={loc || "To be announced"} />
+        <DetailRow label="Attendee" value={ticket.buyerName || ticket.buyerEmail} />
+        <DetailRow label="Organiser" value={ticket.organizer || "—"} />
+        <DetailRow label="Paid" value={ticket.paid ? money(ticket.total) : "Free"} />
+        <DetailRow label="Order" value={ticket.orderCode} mono divider={false} />
       </View>
 
       {ticket.eventId ? (
         <View style={styles.card}>
           <ListRow
-            leading={<IconTile icon="calendar" size={34} />}
             title="Event details"
             subtitle="Rooms, recordings, chat and everything you hold"
             onPress={() => router.push(`/events/${ticket.eventId}` as Href)}
@@ -280,6 +234,8 @@ export default function TicketDetailScreen() {
 }
 
 function EntitlementRow({ e }: { e: Entitlement }) {
+  const styles = useStyles();
+  const colors = useColors();
   const done = e.remaining <= 0;
   return (
     <View style={styles.entRow}>
@@ -306,68 +262,30 @@ function EntitlementRow({ e }: { e: Entitlement }) {
 }
 
 // Refund status colour comes from the Pill; this screen only owns layout.
-const styles = StyleSheet.create({
-  hero: {
-    alignSelf: "stretch",
-    overflow: "hidden",
-    marginHorizontal: -spacing.lg,
-    marginBottom: spacing.lg + 2,
-    backgroundColor: colors.background,
-  },
-  heroImage: {
-    opacity: 0.4,
-  },
-  // Restores the page padding the full-bleed hero escapes, so the nav
-  // sits exactly where it does on every other pushed screen.
-  heroNav: {
-    paddingHorizontal: spacing.lg,
-  },
-  heroContent: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-  },
-  heroName: {
-    ...type.title,
-    textAlign: "center",
-    color: colors.primary,
-  },
-  heroMeta: {
-    ...type.caption,
-    textAlign: "center",
-    color: colors.mutedForeground,
-  },
+const useStyles = createStyles((colors) => ({
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md - 2,
-    marginTop: -spacing.xl - 4,
-    marginBottom: spacing.lg + 4,
+    gap: spacing.sm,
+    marginBottom: spacing.xl,
   },
   primary: {
     flex: 1,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceCard,
-    paddingHorizontal: spacing.lg,
-    marginBottom: 14,
+    marginBottom: spacing.xl,
   },
   cardPadded: {
-    paddingVertical: spacing.lg,
     gap: spacing.sm,
   },
   cardTitle: {
-    ...type.labelStrong,
+    ...type.heading,
     color: colors.foreground,
   },
   cardHint: {
-    ...type.caption,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
   entRow: {
@@ -377,17 +295,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   entImage: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.sm + 2,
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   entImageFallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: colors.surfaceCard,
   },
   entStack: {
     flex: 1,
@@ -432,13 +348,13 @@ const styles = StyleSheet.create({
   },
   refundMeta: {
     ...type.caption,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   footerActions: {
     flexDirection: "row",
-    gap: spacing.md - 2,
+    gap: spacing.sm,
   },
   footerHalf: {
     flex: 1,
   },
-});
+}));

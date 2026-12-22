@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,7 +24,8 @@ import { statusPill, THREAD_STATUS } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused } from "@/lib/use_poll";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ChatMessage, ControlConversation, ControlThread } from "@/types/portal";
 
 const POLL_MS = 5_000;
@@ -51,6 +52,7 @@ function asBubble(m: { id: string; sender: string; body: string; createdAt: stri
 }
 
 export default function ControlThreadScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -151,7 +153,7 @@ export default function ControlThreadScreen() {
   return (
     // No tab bar on pushed Control screens, so this frame skips Screen's tab-bar clearance and sits the composer on the inset.
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.sm }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScreenHeader
           title={thread ? buyer : "Conversation"}
           subtitle={subtitle}
@@ -218,6 +220,7 @@ export default function ControlThreadScreen() {
 
 // The head of the conversation: who wrote in, where it stands, and the event and order it's about.
 function ThreadIntro({ thread, buyer, count, onOpenOrder }: { thread: ControlThread; buyer: string; count: number; onOpenOrder?: () => void }) {
+  const styles = useStyles();
   const status = statusPill(THREAD_STATUS, thread.status);
   const hasContext = Boolean(thread.eventName) || Boolean(onOpenOrder);
   return (
@@ -253,6 +256,7 @@ function ThreadIntro({ thread, buyer, count, onOpenOrder }: { thread: ControlThr
 }
 
 function DayRule({ label }: { label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.dayRule} accessibilityRole="header" accessibilityLabel={label}>
       <View style={styles.dayLine} />
@@ -262,11 +266,11 @@ function DayRule({ label }: { label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
   },
   flex: {
     flex: 1,
@@ -328,9 +332,7 @@ const styles = StyleSheet.create({
     ...type.monoSmall,
     fontSize: 11,
     lineHeight: 14,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   listContent: {
     paddingVertical: spacing.sm,
@@ -347,4 +349,4 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     textAlign: "center",
   },
-});
+}));

@@ -1,44 +1,44 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 
 type Tone = "neutral" | "success" | "warning" | "info" | "danger";
 
-const TINT: Record<Tone, string> = {
-  neutral: colors.foreground,
-  success: colors.success,
-  warning: colors.warning,
-  info: colors.info,
-  danger: colors.danger,
+const TINT: Record<Tone, keyof Colors> = {
+  neutral: "foreground",
+  success: "success",
+  warning: "warning",
+  info: "info",
+  danger: "danger",
 };
 
-// A small mono count in a tinted capsule: pending approvals, unread threads, items waiting.
+// A small count in a tinted capsule: pending approvals, unread threads, items waiting.
 export function CountBadge({ value, tone = "neutral" }: { value: string | number; tone?: Tone }) {
-  const tint = TINT[tone];
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = colors[TINT[tone]];
   return (
-    <View style={[styles.badge, tone === "neutral" ? styles.neutral : { borderColor: `${tint}59`, backgroundColor: `${tint}1A` }]}>
+    <View style={[styles.badge, tone !== "neutral" && { backgroundColor: `${tint}1A` }]}>
       <Text style={[styles.text, { color: tint }]}>{value}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   badge: {
     minWidth: 24,
     alignItems: "center",
-    borderWidth: 1,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  neutral: {
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceActive,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
   },
   text: {
-    ...type.monoSmall,
-    fontSize: 11,
-    lineHeight: 15,
+    ...type.captionStrong,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
   },
-});
+}));

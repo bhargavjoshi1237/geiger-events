@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { MemberRow } from "@/components/control/team/MemberRow";
@@ -24,7 +24,8 @@ import { fmtDate, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { TeamMember, TeamRoster } from "@/types/control_team";
 
 const TABS = [
@@ -35,6 +36,7 @@ const TABS = [
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function TeamMembersScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const base = project ? `/api/control/team/${project.id}/members` : null;
   const roster = useControlQuery<TeamRoster>(base);
@@ -52,7 +54,7 @@ export default function TeamMembersScreen() {
   if (roster.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load the team" message={roster.error} actionLabel="Try again" onAction={() => void roster.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!members.length) {
     body =
       tab === "invites" ? (
@@ -161,6 +163,7 @@ function SeatsReadout({ data, invited }: { data: TeamRoster; invited: number }) 
 
 // Rendered inside the sheet body, which remounts on each open, so the form always starts blank.
 function InviteForm({ data, path, onClose, onDone }: { data: TeamRoster; path: string; onClose: () => void; onDone: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const fallback = data.roles.find((r) => r.name.toLowerCase() === "member") ?? data.roles.find((r) => !r.isOwner) ?? data.roles[0];
   const [emails, setEmails] = useState("");
@@ -183,38 +186,37 @@ function InviteForm({ data, path, onClose, onDone }: { data: TeamRoster; path: s
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Emails" hint="Separate several with commas or new lines.">
-          <Input
-            value={emails}
-            onChangeText={setEmails}
-            placeholder="ada@company.com, grace@company.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            multiline
-            style={styles.multiline}
-            textAlignVertical="top"
-          />
-        </Field>
-        <Field label="Role">
-          <FilterChips options={data.roles.map((r) => ({ value: r.id, label: r.name }))} value={roleId} onChange={setRoleId} />
-        </Field>
-        <View style={styles.seatLine}>
-          <Text style={styles.seatLabel}>Seats left</Text>
-          <Text style={[styles.seatValue, left <= 0 && styles.seatValueOut]}>{left}</Text>
-        </View>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Invite" onPress={() => void send()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Emails" hint="Separate several with commas or new lines.">
+        <Input
+          value={emails}
+          onChangeText={setEmails}
+          placeholder="ada@company.com, grace@company.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          multiline
+          style={styles.multiline}
+          textAlignVertical="top"
+        />
+      </Field>
+      <Field label="Role">
+        <FilterChips options={data.roles.map((r) => ({ value: r.id, label: r.name }))} value={roleId} onChange={setRoleId} />
+      </Field>
+      <View style={styles.seatLine}>
+        <Text style={styles.seatLabel}>Seats left</Text>
+        <Text style={[styles.seatValue, left <= 0 && styles.seatValueOut]}>{left}</Text>
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Invite" onPress={() => void send()} loading={busy} />
+      </View>
+    </View>
   );
 }
 
 function MemberForm({ member, data, path, onDone }: { member: TeamMember; data: TeamRoster; path: string; onDone: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [roleId, setRoleId] = useState(member.roleId ?? "");
   const [busy, setBusy] = useState<"role" | "remove" | null>(null);
@@ -278,7 +280,7 @@ function MemberForm({ member, data, path, onDone }: { member: TeamMember; data: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -299,10 +301,7 @@ const styles = StyleSheet.create({
   },
   seatLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   seatValue: {
     ...type.figureSmall,
@@ -315,8 +314,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceSubtle,
     padding: spacing.md,
@@ -347,4 +344,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

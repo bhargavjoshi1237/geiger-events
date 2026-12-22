@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ITEM_CATEGORIES, parseQty } from "@/components/control/inventory/meta";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { InventoryItem } from "@/types/control_inventory";
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 
 // A new item, or a variant of `parent` (which takes the parent's name and category); opening stock is recorded as a receive.
 export function ItemForm({ projectId, parent = null, onClose, onCreated }: Props) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [variantLabel, setVariantLabel] = useState("");
@@ -62,62 +64,60 @@ export function ItemForm({ projectId, parent = null, onClose, onCreated }: Props
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        {parent ? (
-          <>
-            <Text style={styles.note}>{`A variant of ${parent.name}, sharing its name and category.`}</Text>
-            <Field label="Variant">
-              <Input value={variantLabel} onChangeText={setVariantLabel} placeholder="e.g. Large" />
-            </Field>
-          </>
-        ) : (
-          <>
-            <Field label="Name">
-              <Input value={name} onChangeText={setName} placeholder="e.g. Event tee" />
-            </Field>
-            <Field label="Category">
-              <FilterChips options={ITEM_CATEGORIES.map((c) => ({ value: c, label: c }))} value={category} onChange={setCategory} />
-            </Field>
-          </>
-        )}
-        <Field label="SKU (optional)">
-          <Input value={sku} onChangeText={setSku} placeholder="e.g. TEE-L" autoCapitalize="characters" />
-        </Field>
-        <View style={styles.row}>
-          <View style={styles.cell}>
-            <Field label="Unit cost">
-              <Input value={unitCost} onChangeText={setUnitCost} keyboardType="decimal-pad" placeholder="0" />
-            </Field>
-          </View>
-          <View style={styles.cell}>
-            <Field label="Unit price">
-              <Input value={unitPrice} onChangeText={setUnitPrice} keyboardType="decimal-pad" placeholder="0" />
-            </Field>
-          </View>
+    <View style={styles.form}>
+      {parent ? (
+        <>
+          <Text style={styles.note}>{`A variant of ${parent.name}, sharing its name and category.`}</Text>
+          <Field label="Variant">
+            <Input value={variantLabel} onChangeText={setVariantLabel} placeholder="e.g. Large" />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label="Name">
+            <Input value={name} onChangeText={setName} placeholder="e.g. Event tee" />
+          </Field>
+          <Field label="Category">
+            <FilterChips options={ITEM_CATEGORIES.map((c) => ({ value: c, label: c }))} value={category} onChange={setCategory} />
+          </Field>
+        </>
+      )}
+      <Field label="SKU (optional)">
+        <Input value={sku} onChangeText={setSku} placeholder="e.g. TEE-L" autoCapitalize="characters" />
+      </Field>
+      <View style={styles.row}>
+        <View style={styles.cell}>
+          <Field label="Unit cost">
+            <Input value={unitCost} onChangeText={setUnitCost} keyboardType="decimal-pad" placeholder="0" />
+          </Field>
         </View>
-        <View style={styles.row}>
-          <View style={styles.cell}>
-            <Field label="Reorder at">
-              <Input value={reorderPoint} onChangeText={setReorderPoint} keyboardType="decimal-pad" placeholder="0" />
-            </Field>
-          </View>
-          <View style={styles.cell}>
-            <Field label="Opening stock">
-              <Input value={openingStock} onChangeText={setOpeningStock} keyboardType="decimal-pad" placeholder="0" />
-            </Field>
-          </View>
-        </View>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title={parent ? "Add variant" : "Create item"} onPress={() => void submit()} loading={busy} />
+        <View style={styles.cell}>
+          <Field label="Unit price">
+            <Input value={unitPrice} onChangeText={setUnitPrice} keyboardType="decimal-pad" placeholder="0" />
+          </Field>
         </View>
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.row}>
+        <View style={styles.cell}>
+          <Field label="Reorder at">
+            <Input value={reorderPoint} onChangeText={setReorderPoint} keyboardType="decimal-pad" placeholder="0" />
+          </Field>
+        </View>
+        <View style={styles.cell}>
+          <Field label="Opening stock">
+            <Input value={openingStock} onChangeText={setOpeningStock} keyboardType="decimal-pad" placeholder="0" />
+          </Field>
+        </View>
+      </View>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title={parent ? "Add variant" : "Create item"} onPress={() => void submit()} loading={busy} />
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   form: {
     gap: spacing.lg,
   },
@@ -137,4 +137,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

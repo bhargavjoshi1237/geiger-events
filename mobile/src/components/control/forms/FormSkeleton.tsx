@@ -3,10 +3,12 @@ import { StyleSheet, View } from "react-native";
 
 import { ListGroup } from "@/components/ui/ListGroup";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { colors, radius, spacing } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing } from "@/theme/tokens";
 
 // Mirrors a form page while it loads: the header block, then panels of labelled inputs.
 export function FormSkeleton({ panels = 2 }: { panels?: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.stack}>
       <View style={styles.head}>
@@ -33,7 +35,7 @@ export function FormSkeleton({ panels = 2 }: { panels?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -56,6 +58,6 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
-});
+}));

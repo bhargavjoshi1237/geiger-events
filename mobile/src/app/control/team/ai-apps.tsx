@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CodeRow } from "@/components/control/team/CodeRow";
@@ -22,12 +22,14 @@ import { fmtDate } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { TeamAiApp, TeamAiApps } from "@/types/control_team";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function AiAppsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const path = project ? `/api/control/team/${project.id}/ai-apps` : null;
@@ -56,7 +58,7 @@ export default function AiAppsScreen() {
   if (apps.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load AI apps" message={apps.error} actionLabel="Try again" onAction={() => void apps.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={3} variant="divided" />;
+    body = <SkeletonList rows={3} />;
   } else {
     body = (
       <>
@@ -134,6 +136,7 @@ export default function AiAppsScreen() {
 
 // An app by name with its client ID in mono, so it can be read off and pasted into the app's settings.
 function AppRow({ app, onCopy, onRemove, divider }: { app: TeamAiApp; onCopy: () => void; onRemove: () => void; divider: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]}>
       <IconTile icon="sparkles" size={36} />
@@ -159,6 +162,7 @@ function AppRow({ app, onCopy, onRemove, divider }: { app: TeamAiApp; onCopy: ()
 }
 
 function AddAppForm({ path, onClose, onAdded }: { path: string; onClose: () => void; onAdded: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [redirectUri, setRedirectUri] = useState("");
@@ -179,24 +183,22 @@ function AddAppForm({ path, onClose, onAdded }: { path: string; onClose: () => v
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="e.g. Our support bot" />
-        </Field>
-        <Field label="Callback URL" hint="Optional. Only if the app asks for one; it must start with https://.">
-          <Input value={redirectUri} onChangeText={setRedirectUri} placeholder="https://…" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Add app" onPress={() => void add()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="e.g. Our support bot" />
+      </Field>
+      <Field label="Callback URL" hint="Optional. Only if the app asks for one; it must start with https://.">
+        <Input value={redirectUri} onChangeText={setRedirectUri} placeholder="https://…" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Add app" onPress={() => void add()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -214,7 +216,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -253,4 +255,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

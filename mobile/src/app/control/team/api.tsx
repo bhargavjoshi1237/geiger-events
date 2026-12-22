@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CodeRow } from "@/components/control/team/CodeRow";
@@ -29,7 +29,8 @@ import { fmtDate, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { TeamApi, TeamApiKey, TeamWebhook } from "@/types/control_team";
 
 const KEY_META = {
@@ -42,6 +43,7 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 const failing = (hook: TeamWebhook) => Boolean(hook.disabledReason || hook.failureStreak);
 
 export default function ApiScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const base = project ? `/api/control/team/${project.id}/api` : null;
@@ -84,7 +86,7 @@ export default function ApiScreen() {
   if (api.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load API settings" message={api.error} actionLabel="Try again" onAction={() => void api.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else {
     const activeKeys = data.keys.filter((k) => k.status === "active").length;
     const liveHooks = data.webhooks.filter((h) => h.active).length;
@@ -232,6 +234,8 @@ export default function ApiScreen() {
 
 // A key by its mono prefix, with when it was last used and when it runs out.
 function KeyRow({ apiKey, onPress, divider }: { apiKey: TeamApiKey; onPress?: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = KEY_META[apiKey.status];
   const facts = [
     `${apiKey.scopes.length} ${pluralize(apiKey.scopes.length, "scope", "scopes")}`,
@@ -276,6 +280,7 @@ function KeyRow({ apiKey, onPress, divider }: { apiKey: TeamApiKey; onPress?: ()
 
 // A failing endpoint lights amber so it reads as needing attention before anything else.
 function HookRow({ hook, disabled, onToggle, divider }: { hook: TeamWebhook; disabled: boolean; onToggle: (on: boolean) => void; divider: boolean }) {
+  const styles = useStyles();
   const bad = failing(hook);
   const problem = hook.disabledReason || (hook.failureStreak ? `${hook.failureStreak} failures in a row` : "");
   return (
@@ -306,6 +311,7 @@ function HookRow({ hook, disabled, onToggle, divider }: { hook: TeamWebhook; dis
 
 // Inside the sheet body, which remounts on each open, so every new key starts from a blank form.
 function CreateKeyForm({ data, path, onClose, onCreated }: { data: TeamApi; path: string; onClose: () => void; onCreated: (secret: string) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<string[]>([]);
@@ -327,44 +333,42 @@ function CreateKeyForm({ data, path, onClose, onCreated }: { data: TeamApi; path
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="e.g. Warehouse sync" />
-        </Field>
-        <Field label={`Permissions · ${scopes.length} chosen`}>
-          {/* The sheet doesn't scroll, so the permission list scrolls inside a fixed height. */}
-          <ScrollView style={styles.scopes} nestedScrollEnabled>
-            {data.scopes.map((scope, i) => (
-              <ListRow
-                key={scope.key}
-                title={scope.label}
-                subtitle={scope.description}
-                trailing={
-                  <Switch
-                    value={scopes.includes(scope.key)}
-                    onValueChange={(on) => setScopes((prev) => (on ? [...prev, scope.key] : prev.filter((s) => s !== scope.key)))}
-                    label={scope.label}
-                  />
-                }
-                divider={i < data.scopes.length - 1}
-              />
-            ))}
-          </ScrollView>
-        </Field>
-        <Field label="Expires">
-          <FilterChips options={data.expiries} value={expiry} onChange={setExpiry} />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Create key" onPress={() => void create()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="e.g. Warehouse sync" />
+      </Field>
+      <Field label={`Permissions · ${scopes.length} chosen`}>
+        {/* The sheet doesn't scroll, so the permission list scrolls inside a fixed height. */}
+        <ScrollView style={styles.scopes} nestedScrollEnabled>
+          {data.scopes.map((scope, i) => (
+            <ListRow
+              key={scope.key}
+              title={scope.label}
+              subtitle={scope.description}
+              trailing={
+                <Switch
+                  value={scopes.includes(scope.key)}
+                  onValueChange={(on) => setScopes((prev) => (on ? [...prev, scope.key] : prev.filter((s) => s !== scope.key)))}
+                  label={scope.label}
+                />
+              }
+              divider={i < data.scopes.length - 1}
+            />
+          ))}
+        </ScrollView>
+      </Field>
+      <Field label="Expires">
+        <FilterChips options={data.expiries} value={expiry} onChange={setExpiry} />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Create key" onPress={() => void create()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -376,7 +380,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -422,8 +426,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   scopes: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceSubtle,
     paddingHorizontal: spacing.lg,
@@ -445,4 +447,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

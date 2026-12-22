@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Switch } from "@/components/ui/Switch";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -14,6 +15,7 @@ type Props = {
 
 // An on/off setting as a row: what it does on the left, the switch on the right.
 export function ToggleRow({ label, hint, value, onValueChange, disabled = false }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.text}>
@@ -25,7 +27,7 @@ export function ToggleRow({ label, hint, value, onValueChange, disabled = false 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -46,4 +48,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

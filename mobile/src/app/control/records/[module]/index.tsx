@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { FieldEditor } from "@/components/control/fields/FieldEditor";
 import { ChoicePicker } from "@/components/control/forms/ChoicePicker";
@@ -25,10 +25,12 @@ import { appliesTo, changesFrom, draftFrom, draftValue, fieldsOf, iconOf, status
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlCatalog } from "@/lib/use_control_catalog";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlModule, ControlRecord } from "@/types/portal";
 
 export default function RecordsListScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { module: moduleId } = useLocalSearchParams<{ module: string }>();
   const catalog = useControlCatalog();
@@ -62,13 +64,13 @@ export default function RecordsListScreen() {
   if (catalog.error && !catalog.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load this area" message={catalog.error} actionLabel="Try again" onAction={() => void catalog.reload()} />;
   } else if (!catalog.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!mod) {
     body = <EmptyState icon="shield" title="Not available" message="Your role can't open this area in this project." />;
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title={`Couldn't load ${mod.title.toLowerCase()}`} message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!records.length) {
     body = filtered ? (
       <EmptyState
@@ -149,6 +151,7 @@ function CreateSheet({ visible, module, projectId, onClose, onCreated }: { visib
 
 // Lives inside the sheet's body, which remounts on every open, so each opening starts blank.
 function CreateForm({ module, projectId, onClose, onCreated }: { module: ControlModule; projectId: string; onClose: () => void; onCreated: (record: ControlRecord) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState<Draft>(() => draftFrom(module, null));
   const [kind, setKind] = useState(module.kinds?.[0]?.value ?? "");
@@ -173,27 +176,25 @@ function CreateForm({ module, projectId, onClose, onCreated }: { module: Control
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        {(module.kinds?.length ?? 0) > 1 ? (
-          <Field label="Type">
-            <ChoicePicker options={module.kinds ?? []} value={kind} onChange={setKind} label="Type" />
-          </Field>
-        ) : null}
-        {fields.map((field) => (
-          <FieldEditor key={field.key} field={field} statuses={module.statuses} projectId={projectId} value={draftValue(draft, field)} onChange={(v) => setDraft((d) => withValue(d, field, v))} />
-        ))}
-        <Text style={styles.note}>{"You can fill in the rest after it's created."}</Text>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Create" onPress={() => void submit()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      {(module.kinds?.length ?? 0) > 1 ? (
+        <Field label="Type">
+          <ChoicePicker options={module.kinds ?? []} value={kind} onChange={setKind} label="Type" />
+        </Field>
+      ) : null}
+      {fields.map((field) => (
+        <FieldEditor key={field.key} field={field} statuses={module.statuses} projectId={projectId} value={draftValue(draft, field)} onChange={(v) => setDraft((d) => withValue(d, field, v))} />
+      ))}
+      <Text style={styles.note}>{"You can fill in the rest after it's created."}</Text>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Create" onPress={() => void submit()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.lg,
@@ -222,4 +223,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 
 import { api } from "@/lib/api";
 import { PUSH_CATEGORIES } from "@/lib/push_catalog";
-import { colors } from "@/theme/tokens";
+import { darkColors } from "@/theme/tokens";
 
 const PUSH_TOKEN_KEY = "geiger.portal.pushToken";
 
@@ -94,7 +94,7 @@ async function setupNotificationChannels(): Promise<void> {
     await Notifications.setNotificationChannelAsync("default", {
       name: "Default",
       importance: Notifications.AndroidImportance.MAX,
-      lightColor: colors.primary,
+      lightColor: darkColors.primary,
     });
     await Promise.all(
       PUSH_CATEGORIES.map((c) =>
@@ -104,7 +104,7 @@ async function setupNotificationChannels(): Promise<void> {
           importance: c.urgent
             ? Notifications.AndroidImportance.HIGH
             : Notifications.AndroidImportance.DEFAULT,
-          lightColor: colors.primary,
+          lightColor: darkColors.primary,
         }),
       ),
     );

@@ -11,18 +11,31 @@ the only Supabase use is **Auth** for the team sign-in (`src/lib/team_auth.ts`).
 - **TypeScript, strict.** No `any` unless there is genuinely no type; prefer
   `unknown` + a narrow. Every API response gets a type in `src/types/portal.ts`.
 - **Theme tokens only.** Every colour comes from `src/theme/tokens.ts`. Never
-  write a hex literal in a screen or component. The palette mirrors the web
-  app's dark theme exactly (`#161616` canvas, `#1a1a1a` subtle, `#202020` card,
-  `#333333` border) so the app reads as part of the same suite. The `paper*`
-  tokens are the deliberate exception: the QR pass is white so scanners read it.
+  write a hex literal in a screen or component. There are two palettes with the
+  same keys, `lightColors` (the default) and `darkColors`, so a colour added to one
+  is added to both. Three groups are the same in both: `paper*` (the QR pass is
+  white so scanners read it), and `media*` / `onMedia*` / `scrim*` for anything
+  drawn on a photo or video. Text on an image is never `primary` or `foreground`.
+- **Themed styles.** Use `const useStyles = createStyles((colors) => ({ … }))` at the
+  bottom of the file and `const styles = useStyles()` inside each component;
+  `useColors()` for a colour passed as a prop. Plain `StyleSheet.create` is for
+  styles with no colour in them. `ThemeScope` forces one theme on a subtree (the
+  pass, toasts, the membership card). The user's choice lives in `useTheme()` and is
+  set by `DarkModeRow` in More. There is no "System" option: `app.json` pins
+  `userInterfaceStyle`, and changing it needs a new build.
 - **Typography comes from `type.*`.** Geist ships as separate files per weight,
   so a `fontWeight` override without a matching `fontFamily` renders the wrong
   face — use `type.labelStrong` / `type.bodyStrong` / `fonts.semibold` instead.
   Import font weights from their per-weight subpath, never the package barrel.
-- **StyleSheet, not inline objects.** `StyleSheet.create` at the bottom of each
-  file. Inline styles only for values computed at render (animated, measured).
+- **No inline style objects.** Inline styles only for values computed at render
+  (animated, measured).
+- **Flat before boxed.** Lists are rows split by hairlines on the canvas, not
+  bordered cards. A block that needs to stand apart gets a soft fill
+  (`surfaceSubtle` / `surfaceCard`), never a border. Buttons are pills, inputs are
+  outlined, covers run edge to edge (`-spacing.gutter`), and the page margin is
+  `spacing.gutter`.
 - **Shared primitives before bespoke layout.** Build from `src/components/ui/*`
-  (`Screen`, `Card`, `Button`, `Input`, `Field`, `Pill`, `PulseDot`, `Meter`,
+  (`Screen`, `Card`, `Button`, `Input`, `Field`, `Pill`, `LiveDot`, `Meter`,
   `SectionTitle`, `EmptyState`, `Skeleton`, `ListRow`, `Segmented`, `Sheet`,
   `FilterChips`, `IconButton`, `IconTile`, `Perforation`). If one is *almost*
   right, extend it — do not fork layout into a screen.
@@ -33,8 +46,11 @@ the only Supabase use is **Auth** for the team sign-in (`src/lib/team_auth.ts`).
   and registered in `ICONS`. Adding an icon means adding it there first. Names
   are lucide v1's, which differ from Feather's (`circle-play`, `square-pen`,
   `funnel`, `house`, `circle-check`).
-- **Headers:** tab roots use `ScreenTitle` (large 28pt title); pushed screens use
-  `ScreenHeader` (44pt back target, 17pt title).
+- **Headers:** tab roots use `ScreenTitle` (large title); pushed screens use
+  `ScreenHeader` (44pt back target, compact title; pass `inset` when the screen
+  isn't built on `Screen`). Event, ticket and order pages open with `DetailHero`.
+- **Keyboard:** `Screen scroll`, `Sheet` and `ChatComposer` already make room for the
+  keyboard. Don't wrap their contents in another `KeyboardAvoidingView`.
 - **Three list states, always:** loading (skeletons, not a bare spinner), empty
   (`EmptyState` with an action), and content. Filtered lists get a fourth
   "no results" state.
@@ -77,7 +93,7 @@ src/
   components/   ui/ primitives + shared feature components
   lib/          api client, auth, formatters, push, realtime — no JSX
   state/        React context providers
-  theme/        tokens.ts (colours, spacing, radii, type scale)
+  theme/        tokens.ts (both palettes, spacing, radii, type scale), theme.tsx (provider, createStyles)
   types/        portal.ts — the API's view models
 ```
 
@@ -114,19 +130,19 @@ of translating, and skip the splash draw-in.
 
 ## Control design language
 
-Control is an instrument panel for running a live event, inside the suite's neutral dark palette.
+Control is an instrument panel for running a live event, in the same light and dark palettes as the rest of the app.
 Colour only ever encodes state (success = live / on sale / inside, warning = needs a decision,
 info = messages, danger = destructive); everything else is neutral.
 
 - **Figures are mono.** Live counts, money, dates, times and codes use `type.figure` (lead
-  figure), `type.figureSmall` (secondary figures) or `type.mono*`. Labels above figures are the
-  10pt uppercase micro label.
+  figure), `type.figureSmall` (secondary figures) or `type.mono*`. Labels above figures use
+  `type.micro` in sentence case.
 - **`Readout`** (`ui/Readout`) is the figures panel: one `lead` figure, a row of `items` split by
   hairlines, and optional children under the lead (usually a `TickMeter`). Prefer it over a row of
   `StatTile`s whenever one number matters most.
 - **`TickMeter`** (`ui/TickMeter`) is the signature: a ruler of ticks that fills for
   value/max (sold/capacity, inside/expected, used/limit). Use it wherever there's a capacity.
-- **`ListGroup`** (`ui/ListGroup`) is the inset grouped list (kicker `title`, `action`,
+- **`ListGroup`** (`ui/ListGroup`) is the flat grouped list (`title`, `action`,
   `footer`). Never re-declare a local `group` style; wrap rows in `ListGroup`.
 - **`ToolTile` + `ToolGrid`** (`control/ToolTile`) lay out an area's main tools two to a row,
   with a live `detail` line and a `badge` count. Use a grid for 2–6 primary actions, a
@@ -136,7 +152,7 @@ info = messages, danger = destructive); everything else is neutral.
 - **Detail screens** open with a header block, not a bare form: a 52–64pt thumb/`IconTile`/
   `DateStub`, the name in `type.title`/`display`, then a meta row (status + mono facts). Pass
   `backdrop={<CoverWash uri=… numeral=… />}` to `Screen` when the record has a cover or a date.
-- **Sections are titled.** Group content under kicker titles that say what's inside ("Run the
+- **Sections are titled.** Group content under titles that say what's inside ("Run the
   event", "Set up", "Details"); show read-only facts with `DetailRow` inside a `ListGroup`.
 - **Motion:** stagger a screen's top-level blocks in with `FadeInDown.delay(i * 50).springify()`
   (cap the index); no other decorative motion. No glows, no decorative gradients — the only

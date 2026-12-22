@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -12,7 +12,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { fmtDate } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { usePortalData } from "@/state/data";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { WatchItem } from "@/types/portal";
 
 export default function WatchDetailScreen() {
@@ -46,16 +47,15 @@ export default function WatchDetailScreen() {
 
   return (
     <Screen scroll>
-      <ScreenHeader
-        title={item.name}
-        subtitle={[item.session, item.eventName].filter(Boolean).join(" · ")}
-      />
+      <ScreenHeader title="Watch" />
       <PlayerView item={item} />
     </Screen>
   );
 }
 
 function PlayerView({ item }: { item: WatchItem }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <>
       <View style={styles.playerSlot}>
@@ -66,6 +66,7 @@ function PlayerView({ item }: { item: WatchItem }) {
         />
       </View>
 
+      <Text style={styles.name}>{item.name}</Text>
       <Text style={styles.meta}>
         {[item.session, item.speaker ? `with ${item.speaker}` : null, item.eventName]
           .filter(Boolean)
@@ -90,19 +91,24 @@ function PlayerView({ item }: { item: WatchItem }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   playerSlot: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
+  },
+  name: {
+    ...type.title,
+    color: colors.foreground,
+    marginBottom: spacing.xs,
   },
   meta: {
-    ...type.caption,
+    ...type.body,
     color: colors.textSecondary,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
   description: {
     ...type.body,
-    color: colors.mutedForeground,
-    marginBottom: spacing.md,
+    color: colors.foreground,
+    marginBottom: spacing.lg,
   },
   tags: {
     flexDirection: "row",
@@ -116,12 +122,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
   },
   accessText: {
-    ...type.caption,
+    ...type.body,
     color: colors.textSecondary,
   },
   until: {
-    ...type.caption,
-    color: colors.textTertiary,
+    ...type.body,
+    color: colors.textSecondary,
     marginTop: spacing.xs,
   },
-});
+}));

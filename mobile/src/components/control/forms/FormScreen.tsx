@@ -1,9 +1,10 @@
 import React from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
-import { colors, spacing } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -18,9 +19,10 @@ type Props = {
 
 // The frame for Control's forms: a padded nav header, a keyboard-aware body of spaced blocks and an optional pinned action bar.
 export function FormScreen({ title, subtitle, right, backdrop, footer, children }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       {backdrop ? (
         <View pointerEvents="none" style={styles.backdrop}>
           {backdrop}
@@ -42,7 +44,7 @@ export function FormScreen({ title, subtitle, right, backdrop, footer, children 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -57,11 +59,11 @@ const styles = StyleSheet.create({
     right: 0,
   },
   header: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
   },
   scroll: {
     gap: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.sm,
   },
-});
+}));

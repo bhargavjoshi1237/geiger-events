@@ -1,11 +1,12 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { DateStub } from "@/components/control/DateStub";
 import { StatusButton } from "@/components/control/StatusButton";
 import { localDay, todayKey } from "@/components/control/money/ledger";
 import type { StatusMeta } from "@/lib/status";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   // When the record came in, as an ISO timestamp.
@@ -18,6 +19,7 @@ type Props = {
 
 // The top of a money record's sheet: the day it came in, who, its status and the amount as a mono figure.
 export function RecordHead({ at, title, subtitle, amount, status }: Props) {
+  const styles = useStyles();
   const day = localDay(at);
   return (
     <View style={styles.head}>
@@ -46,7 +48,7 @@ export function RecordHead({ at, title, subtitle, amount, status }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   head: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -81,4 +83,4 @@ const styles = StyleSheet.create({
   status: {
     marginTop: spacing.sm,
   },
-});
+}));

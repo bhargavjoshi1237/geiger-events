@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ContactRow } from "@/components/control/guests/ContactRow";
@@ -21,7 +21,8 @@ import { fmtClock, fmtDate, fmtShortDay, isToday, pluralize } from "@/lib/format
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { GuestContact, GuestFeedNote } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
@@ -50,6 +51,7 @@ function byDay(notes: GuestFeedNote[]): { day: string; items: GuestFeedNote[] }[
 }
 
 export default function NotesScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const feed = useControlQuery<{ notes: GuestFeedNote[] }>(project ? `/api/control/guests/projects/${project.id}/notes` : null);
@@ -63,7 +65,7 @@ export default function NotesScreen() {
   if (feed.error && !feed.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load notes" message={feed.error} actionLabel="Try again" onAction={() => void feed.reload()} />;
   } else if (!feed.data) {
-    body = <SkeletonList rows={6} variant="card" />;
+    body = <SkeletonList rows={6} />;
   } else if (!notes.length) {
     body = <EmptyState icon="file-text" title="No notes yet" message="Notes your team leaves on contacts show up here." actionLabel="Add a note" onAction={() => setAdding(true)} />;
   } else if (!shown.length) {
@@ -120,6 +122,7 @@ export default function NotesScreen() {
 
 // A note as a line in the feed: who it's on, the mono time it was left, then the note in full.
 function NoteRow({ note, onPress, divider }: { note: GuestFeedNote; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
   const who = note.contactName || note.contactEmail || "Contact";
   return (
     <Pressable
@@ -147,6 +150,7 @@ function NoteRow({ note, onPress, divider }: { note: GuestFeedNote; onPress: () 
 
 // Pick the contact first, then write; notes always belong to someone in the Contact Book.
 function AddNoteForm({ projectId, onClose, onAdded }: { projectId: string; onClose: () => void; onAdded: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
@@ -185,12 +189,12 @@ function AddNoteForm({ projectId, onClose, onAdded }: { projectId: string; onClo
       <View style={styles.form}>
         <Input leftIcon="search" value={query} onChangeText={setQuery} placeholder="Find a contact…" autoCapitalize="none" autoFocus />
         {term && results.loading ? (
-          <SkeletonList rows={3} variant="divided" />
+          <SkeletonList rows={3} />
         ) : term && results.data && !found.length ? (
           <Text style={styles.hint}>Nobody matches that. Try a name, email or company.</Text>
         ) : term && found.length ? (
           <ListGroup title="Who is it about?">
-            <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+            <ScrollView nestedScrollEnabled style={styles.results} keyboardShouldPersistTaps="handled">
               {found.map((c, i) => (
                 <ContactRow
                   key={c.id}
@@ -210,37 +214,35 @@ function AddNoteForm({ projectId, onClose, onAdded }: { projectId: string; onClo
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <ListGroup title="Note on">
-          <View style={styles.picked}>
-            <Avatar name={contact.name} email={contact.email} size={36} />
-            <View style={styles.pickedText}>
-              <Text style={styles.pickedName} numberOfLines={1}>
-                {contact.name || contact.email}
+    <View style={styles.form}>
+      <ListGroup title="Note on">
+        <View style={styles.picked}>
+          <Avatar name={contact.name} email={contact.email} size={36} />
+          <View style={styles.pickedText}>
+            <Text style={styles.pickedName} numberOfLines={1}>
+              {contact.name || contact.email}
+            </Text>
+            {contact.name && contact.email ? (
+              <Text style={styles.hint} numberOfLines={1}>
+                {contact.email}
               </Text>
-              {contact.name && contact.email ? (
-                <Text style={styles.hint} numberOfLines={1}>
-                  {contact.email}
-                </Text>
-              ) : null}
-            </View>
-            <Button title="Change" size="sm" variant="ghost" onPress={() => setContact(null)} />
+            ) : null}
           </View>
-        </ListGroup>
-        <Field label="Note">
-          <Input value={text} onChangeText={setText} placeholder="What should the team know?" multiline textAlignVertical="top" style={styles.multiline} autoFocus />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Add note" icon="plus" onPress={() => void save()} loading={busy} />
+          <Button title="Change" size="sm" variant="ghost" onPress={() => setContact(null)} />
         </View>
+      </ListGroup>
+      <Field label="Note">
+        <Input value={text} onChangeText={setText} placeholder="What should the team know?" multiline textAlignVertical="top" style={styles.multiline} autoFocus />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Add note" icon="plus" onPress={() => void save()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   search: {
     marginBottom: spacing.lg,
   },
@@ -260,7 +262,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -325,4 +327,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

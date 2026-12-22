@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,7 +26,8 @@ import { controlApi } from "@/lib/control_api";
 import { moneyIn } from "@/lib/control_meta";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { OpsSpace, OpsVenue, OpsVenueDetail } from "@/types/control_ops";
 
 const TYPES = ["Indoor", "Outdoor", "Hybrid", "Virtual"].map((v) => ({ value: v, label: v }));
@@ -76,6 +77,7 @@ function draftOf(v: OpsVenue): Draft {
 }
 
 export default function VenueScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const detail = useControlQuery<OpsVenueDetail>(`/api/control/ops/venues/${id}`, { refetchOnFocus: false });
@@ -86,12 +88,12 @@ export default function VenueScreen() {
   }
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScreenHeader title="Venue" />
+      <ScreenHeader inset title="Venue" />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]}>
         {detail.error ? (
           <EmptyState icon="circle-alert" title="Couldn't open this venue" message={detail.error} actionLabel="Try again" onAction={() => void detail.reload()} />
         ) : (
-          <SkeletonList rows={4} variant="card" />
+          <SkeletonList rows={4} />
         )}
       </ScrollView>
     </View>
@@ -99,6 +101,7 @@ export default function VenueScreen() {
 }
 
 function VenueEditor({ detail, onSaved }: { detail: OpsVenueDetail; onSaved: (next: OpsVenueDetail) => void }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const original = draftOf(detail.venue);
@@ -151,13 +154,13 @@ function VenueEditor({ detail, onSaved }: { detail: OpsVenueDetail; onSaved: (ne
   );
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       {venue.coverUrl ? (
         <View pointerEvents="none" style={styles.backdrop}>
           <CoverWash uri={venue.coverUrl} height={320} />
         </View>
       ) : null}
-      <ScreenHeader title="Venue" right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
+      <ScreenHeader inset title="Venue" right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} keyboardShouldPersistTaps="handled">
         <View style={styles.stack}>
           {/* The header shows the saved venue; the form below holds the edits until Save. */}
@@ -278,6 +281,7 @@ function VenueEditor({ detail, onSaved }: { detail: OpsVenueDetail; onSaved: (ne
 
 // A room or hall: what it is and where, with its capacity and hourly rate in mono on the right.
 function SpaceRow({ space: s, divider }: { space: OpsSpace; divider: boolean }) {
+  const styles = useStyles();
   const line = [s.kind, s.floor ? `Floor ${s.floor}` : ""].filter(Boolean).join(" · ");
   return (
     <View style={[styles.spaceRow, divider && styles.divided]}>
@@ -305,7 +309,7 @@ function SpaceRow({ space: s, divider }: { space: OpsSpace; divider: boolean }) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -317,7 +321,7 @@ const styles = StyleSheet.create({
     right: 0,
   },
   scroll: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   stack: {
@@ -336,8 +340,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   heroText: {
@@ -389,7 +391,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   spaceStack: {
     flex: 1,
@@ -424,4 +426,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -17,13 +17,15 @@ import { fmtDate, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { RegistrationForm } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // Publish or unpublish reusable forms; building their questions stays on the dashboard.
 export default function RegistrationFormsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const list = useControlQuery<{ forms: RegistrationForm[] }>(project ? `/api/control/guests/projects/${project.id}/forms` : null);
@@ -50,7 +52,7 @@ export default function RegistrationFormsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load forms" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={4} variant="divided" />;
+    body = <SkeletonList rows={4} />;
   } else if (!forms.length) {
     body = <EmptyState icon="clipboard-list" title="No forms yet" message="Registration forms are built on the dashboard." />;
   } else {
@@ -96,7 +98,7 @@ export default function RegistrationFormsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -107,4 +109,4 @@ const styles = StyleSheet.create({
   stack: {
     gap: spacing.xl,
   },
-});
+}));

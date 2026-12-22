@@ -6,12 +6,15 @@ import { IconTile } from "@/components/ui/IconTile";
 import { Sheet } from "@/components/ui/Sheet";
 import { selectionFeedback } from "@/lib/haptics";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = { visible: boolean; onClose: () => void };
 
 // Every tab in Control reads the active project, so switching here re-scopes the whole mode.
 export function ProjectSwitcher({ visible, onClose }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile, project, setProjectId } = useControl();
   const projects = profile?.projects ?? [];
 
@@ -51,13 +54,8 @@ export function ProjectSwitcher({ visible, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   list: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
   },
   row: {
     flexDirection: "row",
@@ -67,7 +65,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -86,4 +84,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

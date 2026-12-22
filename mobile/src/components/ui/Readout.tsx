@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 
 type Tone = "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -19,23 +20,25 @@ type ReadoutProps = {
   children?: React.ReactNode;
 };
 
-const TONE_TEXT: Record<Tone, string> = {
-  success: colors.success,
-  warning: colors.warning,
-  danger: colors.danger,
-  info: colors.info,
-  neutral: colors.foreground,
+const TONE_TEXT: Record<Tone, keyof Colors> = {
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+  info: "info",
+  neutral: "foreground",
 };
 
 // The instrument panel: one lead figure, then a row of secondary figures split by hairlines.
 export function Readout({ lead, items = [], children }: ReadoutProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.panel}>
       {lead ? (
         <View style={styles.lead} accessible accessibilityLabel={`${lead.label}: ${lead.value}${lead.hint ? `, ${lead.hint}` : ""}`}>
           <Text style={styles.label}>{lead.label}</Text>
           <View style={styles.leadRow}>
-            <Text style={[styles.figure, { color: TONE_TEXT[lead.tone ?? "neutral"] }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.figure, { color: colors[TONE_TEXT[lead.tone ?? "neutral"]] }]} numberOfLines={1} adjustsFontSizeToFit>
               {lead.value}
             </Text>
             {lead.hint ? (
@@ -61,7 +64,7 @@ export function Readout({ lead, items = [], children }: ReadoutProps) {
               <Text style={styles.label} numberOfLines={1}>
                 {item.label}
               </Text>
-              <Text style={[styles.small, { color: TONE_TEXT[item.tone ?? "neutral"] }]} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={[styles.small, { color: colors[TONE_TEXT[item.tone ?? "neutral"]] }]} numberOfLines={1} adjustsFontSizeToFit>
                 {item.value}
               </Text>
               {item.hint ? (
@@ -77,11 +80,9 @@ export function Readout({ lead, items = [], children }: ReadoutProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceSubtle,
     overflow: "hidden",
   },
@@ -126,12 +127,8 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.borderStrong,
   },
   label: {
-    ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    ...type.caption,
+    color: colors.textSecondary,
   },
   small: {
     ...type.figureSmall,
@@ -143,4 +140,4 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     color: colors.textSecondary,
   },
-});
+}));

@@ -7,7 +7,8 @@ import { Pill } from "@/components/ui/Pill";
 import { TickMeter } from "@/components/ui/TickMeter";
 import { eventStatusMeta } from "@/lib/control_meta";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlEvent } from "@/types/portal";
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
 
 // An event in a list: date stub, name, where and when, and sold against capacity on the tick scale.
 export function EventRow({ event, onPress, divider = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const status = eventStatusMeta(event.status);
   const time = event.time ? event.time.slice(0, 5) : "";
   const place = [event.venue, event.city].filter(Boolean).join(", ");
@@ -69,7 +72,7 @@ export function EventRow({ event, onPress, divider = true }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -78,7 +81,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -122,4 +125,4 @@ const styles = StyleSheet.create({
   countOf: {
     color: colors.textTertiary,
   },
-});
+}));

@@ -10,7 +10,8 @@ import { tapFeedback } from "@/lib/haptics";
 import { useHeartbeat } from "@/lib/use_heartbeat";
 import { useAppFocused } from "@/lib/use_poll";
 import { resolveVideo } from "@/lib/video";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 type VideoPlayerProps = {
   url: string | null | undefined;
@@ -21,6 +22,8 @@ type VideoPlayerProps = {
 // Direct media plays inline; a YouTube/Vimeo page can only open out, so it gets
 // a poster and a hand-off rather than a player that silently stays black.
 export function VideoPlayer({ url, heartbeatId, thumbnailUrl }: VideoPlayerProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const source = resolveVideo(url);
 
   if (source.type === "file") {
@@ -38,6 +41,7 @@ export function VideoPlayer({ url, heartbeatId, thumbnailUrl }: VideoPlayerProps
 }
 
 function NativeVideo({ src, heartbeatId }: { src: string; heartbeatId: string }) {
+  const styles = useStyles();
   const player = useVideoPlayer(src, (p) => {
     p.loop = false;
   });
@@ -57,6 +61,8 @@ function NativeVideo({ src, heartbeatId }: { src: string; heartbeatId: string })
 }
 
 function EmbedVideo({ src, thumbnailUrl }: { src: string; thumbnailUrl?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -75,20 +81,18 @@ function EmbedVideo({ src, thumbnailUrl }: { src: string; thumbnailUrl?: string 
         <Icon name="play" size={24} color={colors.paperForeground} style={styles.playGlyph} />
       </View>
       <View style={styles.embedCaption}>
-        <Icon name="external-link" size={12} color={colors.mutedForeground} />
+        <Icon name="external-link" size={13} color={colors.onMedia} />
         <Text style={styles.embedCaptionText}>Opens in your browser</Text>
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   frame: {
     overflow: "hidden",
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    backgroundColor: colors.media,
   },
   video: {
     aspectRatio: 16 / 9,
@@ -97,7 +101,6 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surfaceActive,
   },
   pressed: {
     opacity: 0.85,
@@ -116,7 +119,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: colors.mediaControl,
   },
   playGlyph: {
     marginLeft: 3,
@@ -128,13 +131,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.chipScrim,
+    backgroundColor: colors.scrim,
     paddingVertical: 5,
     paddingHorizontal: spacing.md - 2,
   },
   embedCaptionText: {
-    ...type.micro,
-    color: colors.mutedForeground,
+    ...type.captionStrong,
+    color: colors.onMedia,
   },
   placeholder: {
     aspectRatio: 16 / 9,
@@ -145,8 +148,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   placeholderText: {
-    ...type.caption,
+    ...type.body,
     textAlign: "center",
     color: colors.textSecondary,
   },
-});
+}));

@@ -20,7 +20,8 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { WorkflowTemplate } from "@/types/control_final";
 
 type Category = WorkflowTemplate["category"];
@@ -40,6 +41,8 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // Start from a proven automation: a template becomes a Draft workflow; its steps are tuned in the dashboard's builder.
 export default function WorkflowTemplatesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const toast = useToast();
   const { project } = useControl();
@@ -82,7 +85,7 @@ export default function WorkflowTemplatesScreen() {
   } else if (query.error && !query.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load templates" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   } else if (!query.data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else if (!templates.length) {
     body = (
       <EmptyState
@@ -157,7 +160,7 @@ export default function WorkflowTemplatesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -179,7 +182,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   templateText: {
     flex: 1,
@@ -232,4 +235,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

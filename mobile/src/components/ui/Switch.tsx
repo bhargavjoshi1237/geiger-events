@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spring, timing } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spring, timing } from "@/theme/tokens";
 
 const TRACK_W = 44;
 const TRACK_H = 26;
@@ -26,6 +27,8 @@ type SwitchProps = {
 };
 
 export function Switch({ value, onValueChange, label, disabled = false }: SwitchProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const on = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export function Switch({ value, onValueChange, label, disabled = false }: Switch
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      [colors.surfaceActive, colors.foreground],
+      [colors.borderStrong, colors.foreground],
     ),
   }));
 
@@ -47,7 +50,7 @@ export function Switch({ value, onValueChange, label, disabled = false }: Switch
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      [colors.textSecondary, colors.background],
+      [colors.background, colors.background],
     ),
   }));
 
@@ -72,6 +75,7 @@ export function Switch({ value, onValueChange, label, disabled = false }: Switch
 
 // A static stand-in for the knob while a toggle is mid-request.
 export function SwitchPlaceholder() {
+  const styles = useStyles();
   return (
     <View style={[styles.track, styles.disabled]}>
       <View style={[styles.knob, styles.knobIdle]} />
@@ -79,13 +83,14 @@ export function SwitchPlaceholder() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: {
     width: TRACK_W,
     height: TRACK_H,
     borderRadius: radius.pill,
     padding: PAD,
     justifyContent: "center",
+    backgroundColor: colors.borderStrong,
   },
   disabled: {
     opacity: 0.5,
@@ -96,6 +101,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   knobIdle: {
-    backgroundColor: colors.textSecondary,
+    backgroundColor: colors.background,
   },
-});
+}));

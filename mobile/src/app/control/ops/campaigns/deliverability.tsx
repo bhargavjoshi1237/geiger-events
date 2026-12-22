@@ -14,13 +14,15 @@ import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsDeliverability } from "@/types/control_ops";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // A domain check: green when it's set up, amber when it still needs doing.
 function CheckRow({ icon, title, detail, mono = false, ok, divider = true }: { icon: IconName; title: string; detail: string; mono?: boolean; ok: boolean; divider?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]}>
       <IconTile icon={icon} size={36} tone={ok ? "success" : "warning"} />
@@ -36,6 +38,7 @@ function CheckRow({ icon, title, detail, mono = false, ok, divider = true }: { i
 }
 
 export default function DeliverabilityScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const query = useControlQuery<{ deliverability: OpsDeliverability }>(project ? `/api/control/ops/projects/${project.id}/deliverability` : null);
   const d = query.data?.deliverability;
@@ -44,7 +47,7 @@ export default function DeliverabilityScreen() {
   if (query.error && !d) {
     body = <EmptyState icon="circle-alert" title="Couldn't load deliverability" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   } else if (!d) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else {
     const passed = [d.domainVerified, d.dkim, d.spf].filter(Boolean).length;
     let step = 0;
@@ -89,7 +92,7 @@ export default function DeliverabilityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -129,4 +132,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

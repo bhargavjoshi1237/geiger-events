@@ -5,7 +5,8 @@ import { ListGroup } from "@/components/ui/ListGroup";
 import { Segmented } from "@/components/ui/Segmented";
 import { selectionFeedback } from "@/lib/haptics";
 import type { Tone } from "@/lib/status";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 
 export type Choice = { value: string; label: string; tone?: Tone };
 
@@ -18,16 +19,18 @@ type Props = {
   layout?: "auto" | "chips";
 };
 
-const TINT: Record<Tone, string> = {
-  success: colors.success,
-  danger: colors.danger,
-  info: colors.info,
-  warning: colors.warning,
-  neutral: colors.mutedForeground,
+const TINT: Record<Tone, keyof Colors> = {
+  success: "success",
+  danger: "danger",
+  info: "info",
+  warning: "warning",
+  neutral: "mutedForeground",
 };
 
 // One-of-many: a segmented track for a few short options, wrapping chips for more, a radio list when labels are sentences.
 export function ChoicePicker({ options, value, onChange, label, layout = "auto" }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!options.length) return <Text style={styles.empty}>No options to choose from yet.</Text>;
 
   const longest = options.reduce((n, o) => Math.max(n, o.label.length), 0);
@@ -75,7 +78,7 @@ export function ChoicePicker({ options, value, onChange, label, layout = "auto" 
     <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((o) => {
         const active = o.value === value;
-        const tint = o.tone && o.tone !== "neutral" ? TINT[o.tone] : null;
+        const tint = o.tone && o.tone !== "neutral" ? colors[TINT[o.tone]] : null;
         const activeStyle = tint ? { backgroundColor: `${tint}1F`, borderColor: `${tint}66` } : styles.chipOn;
         return (
           <Pressable
@@ -87,7 +90,7 @@ export function ChoicePicker({ options, value, onChange, label, layout = "auto" 
             onPress={() => pick(o.value)}
             style={({ pressed }) => [styles.chip, active && activeStyle, pressed && styles.pressed]}
           >
-            {o.tone ? <View style={[styles.dot, { backgroundColor: TINT[o.tone] }]} /> : null}
+            {o.tone ? <View style={[styles.dot, { backgroundColor: colors[TINT[o.tone]] }]} /> : null}
             <Text style={[styles.chipLabel, active && (tint ? { color: tint } : styles.chipLabelOn)]} numberOfLines={1}>
               {o.label}
             </Text>
@@ -98,7 +101,7 @@ export function ChoicePicker({ options, value, onChange, label, layout = "auto" 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   empty: {
     ...type.caption,
     color: colors.textTertiary,
@@ -115,16 +118,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
-    height: 34,
+    height: 38,
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs + 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.lg,
   },
   chipOn: {
     backgroundColor: colors.primary,
@@ -139,9 +141,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   chipLabel: {
-    ...type.captionStrong,
+    ...type.label,
     flexShrink: 1,
-    color: colors.mutedForeground,
+    color: colors.foreground,
   },
   chipLabelOn: {
     color: colors.primaryForeground,
@@ -155,7 +157,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   radio: {
     width: 20,
@@ -176,11 +178,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.foreground,
   },
   radioLabel: {
-    ...type.label,
+    ...type.body,
     flex: 1,
-    color: colors.mutedForeground,
+    color: colors.foreground,
   },
   radioLabelOn: {
     color: colors.foreground,
   },
-});
+}));

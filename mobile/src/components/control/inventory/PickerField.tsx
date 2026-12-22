@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { PickerSheet, type PickerOption } from "@/components/control/inventory/PickerSheet";
 import { Icon } from "@/components/ui/icons";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -17,6 +18,8 @@ type Props = {
 
 // A select-style trigger that opens a searchable PickerSheet; the pick's detail (stock, date) rides along in mono.
 export function PickerField({ label, placeholder, options, value, onChange, emptyText }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   return (
@@ -45,16 +48,15 @@ export function PickerField({ label, placeholder, options, value, onChange, empt
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   trigger: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg - 2,
-    backgroundColor: colors.surfaceSubtle,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.lg,
   },
   pressed: {
@@ -75,4 +77,4 @@ const styles = StyleSheet.create({
     maxWidth: "45%",
     color: colors.textSecondary,
   },
-});
+}));

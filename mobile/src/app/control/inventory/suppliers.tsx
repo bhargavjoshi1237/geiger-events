@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { PO_META, parseQty, qtyText } from "@/components/control/inventory/meta";
@@ -29,7 +29,8 @@ import { fmtDate } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { PurchaseOrder, Supplier } from "@/types/control_inventory";
 
 type Payload = { suppliers: Supplier[]; orders: PurchaseOrder[] };
@@ -46,6 +47,7 @@ const unitsOf = (o: PurchaseOrder) => o.lines.reduce((sum, l) => sum + l.qty, 0)
 const receivedOf = (o: PurchaseOrder) => o.lines.reduce((sum, l) => sum + l.receivedQty, 0);
 
 export default function SuppliersScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [tab, setTab] = useState("orders");
   const [adding, setAdding] = useState(false);
@@ -63,7 +65,7 @@ export default function SuppliersScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load suppliers" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (tab === "orders") {
     const openOrders = orders.filter((o) => !isClosed(o));
     const closedOrders = orders.filter(isClosed);
@@ -186,6 +188,8 @@ export default function SuppliersScreen() {
 
 // A purchase order: mono reference and total, received against ordered on the tick scale while it's still open.
 function OrderRow({ order, onPress, divider }: { order: PurchaseOrder; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = PO_META[order.status] ?? { label: order.status, tone: "neutral" as const };
   const units = unitsOf(order);
   const received = receivedOf(order);
@@ -232,6 +236,7 @@ function OrderRow({ order, onPress, divider }: { order: PurchaseOrder; onPress: 
 }
 
 function SupplierForm({ projectId, onClose, onCreated }: { projectId: string; onClose: () => void; onCreated: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState({ name: "", contactName: "", email: "", phone: "", website: "", leadTimeDays: "" });
   const [busy, setBusy] = useState(false);
@@ -255,39 +260,38 @@ function SupplierForm({ projectId, onClose, onCreated }: { projectId: string; on
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Name">
-          <Input value={draft.name} onChangeText={set("name")} placeholder="e.g. Northline Print" />
-        </Field>
-        <Field label="Contact">
-          <Input value={draft.contactName} onChangeText={set("contactName")} placeholder="Who you deal with" />
-        </Field>
-        <Field label="Email">
-          <Input value={draft.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" placeholder="orders@supplier.com" />
-        </Field>
-        <View style={styles.row}>
-          <View style={styles.cell}>
-            <Field label="Phone">
-              <Input value={draft.phone} onChangeText={set("phone")} keyboardType="phone-pad" />
-            </Field>
-          </View>
-          <View style={styles.cell}>
-            <Field label="Lead time (days)">
-              <Input value={draft.leadTimeDays} onChangeText={set("leadTimeDays")} keyboardType="number-pad" placeholder="0" />
-            </Field>
-          </View>
+    <View style={styles.form}>
+      <Field label="Name">
+        <Input value={draft.name} onChangeText={set("name")} placeholder="e.g. Northline Print" />
+      </Field>
+      <Field label="Contact">
+        <Input value={draft.contactName} onChangeText={set("contactName")} placeholder="Who you deal with" />
+      </Field>
+      <Field label="Email">
+        <Input value={draft.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" placeholder="orders@supplier.com" />
+      </Field>
+      <View style={styles.row}>
+        <View style={styles.cell}>
+          <Field label="Phone">
+            <Input value={draft.phone} onChangeText={set("phone")} keyboardType="phone-pad" />
+          </Field>
         </View>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Add supplier" onPress={() => void submit()} loading={busy} />
+        <View style={styles.cell}>
+          <Field label="Lead time (days)">
+            <Input value={draft.leadTimeDays} onChangeText={set("leadTimeDays")} keyboardType="number-pad" placeholder="0" />
+          </Field>
         </View>
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Add supplier" onPress={() => void submit()} loading={busy} />
+      </View>
+    </View>
   );
 }
 
 function SupplierDetail({ projectId, supplier, onDeleted }: { projectId: string; supplier: Supplier; onDeleted: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -343,6 +347,7 @@ function SupplierDetail({ projectId, supplier, onDeleted }: { projectId: string;
 }
 
 function PurchaseOrderActions({ projectId, order, onChanged, onDeleted }: { projectId: string; order: PurchaseOrder; onChanged: () => void; onDeleted: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState<"status" | "receive" | "delete" | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -438,7 +443,7 @@ function PurchaseOrderActions({ projectId, order, onChanged, onDeleted }: { proj
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     marginBottom: spacing.xl,
   },
@@ -453,7 +458,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -547,4 +552,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { type IconName } from "@/components/ui/icons";
 import { IconTile } from "@/components/ui/IconTile";
 import { Switch } from "@/components/ui/Switch";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -18,6 +19,7 @@ type Props = {
 
 // One permission inside a ListGroup: what it allows and its switch; the glyph dims to an outline while it's off.
 export function SwitchRow({ title, detail, icon, value, onValueChange, disabled = false, divider = true }: Props) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]}>
       {icon ? <IconTile icon={icon} size={36} tone={value ? "neutral" : "outline"} /> : null}
@@ -30,7 +32,7 @@ export function SwitchRow({ title, detail, icon, value, onValueChange, disabled 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -39,7 +41,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   text: {
     flex: 1,
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

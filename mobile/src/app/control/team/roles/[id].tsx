@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Notice } from "@/components/control/team/Notice";
@@ -21,12 +21,14 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, selectionFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { TeamRoleDetail } from "@/types/control_team";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function RoleScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { project } = useControl();
   const toast = useToast();
@@ -54,7 +56,7 @@ export default function RoleScreen() {
   if (detail.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load this role" message={detail.error} actionLabel="Try again" onAction={() => void detail.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={8} variant="divided" />;
+    body = <SkeletonList rows={8} />;
   } else {
     const { role } = data;
     const total = data.groups.reduce((n, g) => n + g.permissions.length, 0);
@@ -132,7 +134,7 @@ export default function RoleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -172,8 +174,6 @@ const styles = StyleSheet.create({
   },
   meterBlock: {
     gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceSubtle,
     padding: spacing.lg,
@@ -185,10 +185,7 @@ const styles = StyleSheet.create({
   },
   meterLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   meterValue: {
     ...type.figureSmall,
@@ -197,4 +194,4 @@ const styles = StyleSheet.create({
   meterOf: {
     color: colors.textTertiary,
   },
-});
+}));

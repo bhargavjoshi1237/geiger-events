@@ -1,14 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { RoomRounds } from "@/components/RoomRounds";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PulseDot } from "@/components/ui/PulseDot";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { api } from "@/lib/api";
@@ -17,12 +17,14 @@ import { goBack } from "@/lib/nav_history";
 import { usePoll } from "@/lib/use_poll";
 import { useLivePlayer } from "@/state/live_player";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { LiveRoom } from "@/types/portal";
 
 const POLL_MS = 30_000;
 
 export default function LiveRoomScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token } = useSession();
   const { dock, clear } = useLivePlayer();
@@ -80,9 +82,9 @@ export default function LiveRoomScreen() {
         right={
           room.openNow ? (
             <View style={styles.liveChip}>
-              <PulseDot size={6} />
+              <LiveDot size={6} />
               <Text style={styles.liveChipText}>
-                LIVE{room.liveNow > 0 ? ` · ${room.liveNow}` : ""}
+                Live{room.liveNow > 0 ? ` · ${room.liveNow}` : ""}
               </Text>
             </View>
           ) : null
@@ -98,7 +100,7 @@ export default function LiveRoomScreen() {
           </Text>
           <Text style={styles.offAirBody}>
             {room.openNow
-              ? "Join in the browser — your seat is held."
+              ? "Join in the browser. Your seat is held."
               : room.startsAt
                 ? `Opens ${fmtDateTime(room.startsAt)}.`
                 : "The organiser hasn't opened this room yet."}
@@ -126,37 +128,28 @@ function RoomPlayer({ room }: { room: LiveRoom }) {
   return <VideoPlayer url={room.watchUrl} heartbeatId={room.id} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   liveChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    borderRadius: radius.sm - 2,
-    backgroundColor: colors.scrim,
-    paddingVertical: 5,
-    paddingHorizontal: spacing.sm + 1,
   },
   liveChipText: {
-    ...type.kicker,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: colors.primary,
+    ...type.label,
+    color: colors.foreground,
   },
   offAir: {
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceSubtle,
-    padding: spacing.lg + 2,
+    padding: spacing.xl,
   },
   offAirTitle: {
-    ...type.bodyStrong,
+    ...type.heading,
     color: colors.foreground,
   },
   offAirBody: {
     ...type.body,
-    fontSize: 14,
     color: colors.textSecondary,
   },
   body: {
@@ -167,4 +160,4 @@ const styles = StyleSheet.create({
     ...type.body,
     color: colors.mutedForeground,
   },
-});
+}));

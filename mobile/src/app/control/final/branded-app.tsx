@@ -23,7 +23,8 @@ import { capitalize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { AppSectionKey, BrandedAppConfig, ShortcutKey } from "@/types/control_final";
 
 type Section = { key: AppSectionKey; label: string; desc: string; icon: IconName };
@@ -88,13 +89,14 @@ export default function BrandedAppScreen() {
       ) : query.error ? (
         <EmptyState icon="circle-alert" title="Couldn't load the app settings" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
       ) : (
-        <SkeletonList rows={6} variant="divided" />
+        <SkeletonList rows={6} />
       )}
     </Screen>
   );
 }
 
 function BrandedAppForm({ saved, path, onSaved }: { saved: BrandedAppConfig; path: string; onSaved: (config: BrandedAppConfig) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [config, setConfig] = useState<BrandedAppConfig>(saved);
   const [busy, setBusy] = useState(false);
@@ -296,7 +298,7 @@ function BrandedAppForm({ saved, path, onSaved }: { saved: BrandedAppConfig; pat
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -344,7 +346,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   welcomeHead: {
     flexDirection: "row",
@@ -353,8 +355,6 @@ const styles = StyleSheet.create({
   },
   welcomeLabel: {
     ...type.micro,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
     color: colors.textSecondary,
   },
   counter: {
@@ -377,4 +377,4 @@ const styles = StyleSheet.create({
   moves: {
     flexDirection: "row",
   },
-});
+}));

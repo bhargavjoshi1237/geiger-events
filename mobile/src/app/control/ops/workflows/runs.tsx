@@ -16,7 +16,8 @@ import { fmtClock, fmtShortDay, isToday } from "@/lib/format";
 import type { StatusMeta } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsRun } from "@/types/control_ops";
 
 const RUN_STATUS: Record<OpsRun["status"], StatusMeta & { icon: IconName; tile: "success" | "danger" | "info" | "outline" }> = {
@@ -60,6 +61,7 @@ function byDay(runs: OpsRun[]): { key: string; label: string; runs: OpsRun[] }[]
 }
 
 export default function RunHistoryScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
   const list = useControlQuery<{ runs: OpsRun[] }>(
@@ -71,7 +73,7 @@ export default function RunHistoryScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load runs" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!runs.length) {
     body =
       status !== "all" ? (
@@ -110,6 +112,7 @@ export default function RunHistoryScreen() {
 
 // One run: its result as the tile's tone, the start time and progress in mono, and the error when it failed.
 function RunRow({ run: r, divider }: { run: OpsRun; divider: boolean }) {
+  const styles = useStyles();
   const meta = RUN_STATUS[r.status] ?? { label: r.status, tone: "neutral" as const, icon: "workflow" as const, tile: "outline" as const };
   const facts = [fmtClock(r.startedAt), r.stepsTotal ? `${r.stepsCompleted}/${r.stepsTotal} steps` : "", duration(r.durationMs)].filter(Boolean).join(" · ");
   return (
@@ -142,7 +145,7 @@ function RunRow({ run: r, divider }: { run: OpsRun; divider: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   filters: {
     marginBottom: spacing.lg,
   },
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -189,4 +192,4 @@ const styles = StyleSheet.create({
     color: colors.danger,
     marginTop: 2,
   },
-});
+}));

@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, Text } from "react-native";
 
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 export type FilterChip = { value: string; label: string; count?: number | null };
 
@@ -13,6 +14,7 @@ type FilterChipsProps = {
 };
 
 export function FilterChips({ options, value, onChange }: FilterChipsProps) {
+  const styles = useStyles();
   return (
     <ScrollView
       horizontal
@@ -50,36 +52,36 @@ export function FilterChips({ options, value, onChange }: FilterChipsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     gap: spacing.sm,
-    paddingRight: spacing.lg,
+    paddingRight: spacing.gutter,
   },
   chip: {
-    height: 32,
+    height: 36,
     justifyContent: "center",
     borderRadius: radius.pill,
-    paddingHorizontal: 14,
+    borderWidth: 1,
+    paddingHorizontal: spacing.lg,
   },
   chipActive: {
     backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipIdle: {
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.7,
   },
   label: {
-    ...type.captionStrong,
+    ...type.label,
   },
   labelActive: {
     color: colors.primaryForeground,
   },
   labelIdle: {
-    color: colors.mutedForeground,
+    color: colors.foreground,
   },
-});
+}));

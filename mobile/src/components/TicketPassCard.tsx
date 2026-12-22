@@ -8,7 +8,8 @@ import { Perforation } from "@/components/ui/Perforation";
 import { Pill } from "@/components/ui/Pill";
 import { tapFeedback } from "@/lib/haptics";
 import type { Tone } from "@/lib/status";
-import { colors, radius, spacing, spring, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, spring, type } from "@/theme/tokens";
 
 type TicketPassCardProps = {
   image?: string | null;
@@ -36,6 +37,8 @@ export function TicketPassCard({
   onPress,
   onShowPass,
 }: TicketPassCardProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const scaleRef = useSharedValue(1);
   const pressIn = () => {
     scaleRef.value = withSpring(0.985, spring);
@@ -74,7 +77,7 @@ export function TicketPassCard({
             <Text style={styles.name} numberOfLines={2}>
               {name || "Untitled event"}
             </Text>
-            <Text style={styles.ticketLine} numberOfLines={1}>
+            <Text style={styles.ticketLine} numberOfLines={2}>
               {ticketLine}
             </Text>
             {venue ? (
@@ -88,7 +91,7 @@ export function TicketPassCard({
         <Perforation notchColor={colors.background} />
 
         <View style={styles.stub}>
-          <View>
+          <View style={styles.stubStatus}>
             {/* Status takes the timing slot when present: same footprint, date stays in the head. */}
             {status ? (
               <Pill label={status.label} tone={status.tone} />
@@ -96,7 +99,7 @@ export function TicketPassCard({
               <Pill label={timing} tone={muted ? "neutral" : "success"} dot={false} />
             )}
           </View>
-          <Text style={styles.price}>{price}</Text>
+          <Text style={styles.price} numberOfLines={1}>{price}</Text>
           {onShowPass ? (
             <Pressable
               accessibilityRole="button"
@@ -126,10 +129,10 @@ export function TicketPassCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     backgroundColor: colors.surfaceCard,
-    borderRadius: radius.xl - 2,
+    borderRadius: radius.md,
     overflow: "hidden",
   },
   cardMuted: {
@@ -142,18 +145,17 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   cover: {
-    width: 56,
-    height: 56,
+    width: 72,
+    height: 72,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceActive,
+    borderRadius: radius.sm,
+    backgroundColor: colors.media,
   },
   coverInitial: {
     ...type.title,
-    fontSize: 18,
-    color: colors.mutedForeground,
+    color: colors.onMedia,
   },
   headStack: {
     flex: 1,
@@ -161,20 +163,20 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: {
-    ...type.bodyStrong,
-    fontSize: 16,
-    lineHeight: 20,
+    ...type.subhead,
     color: colors.foreground,
   },
   ticketLine: {
-    ...type.caption,
-    fontSize: 13,
-    lineHeight: 17,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
   venue: {
-    ...type.caption,
-    color: colors.textTertiary,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   stub: {
     flexDirection: "row",
@@ -183,9 +185,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: spacing.lg,
   },
+  stubStatus: {
+    flexShrink: 1,
+  },
   price: {
     ...type.label,
-    color: colors.mutedForeground,
+    color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
   passBtn: {
@@ -194,24 +199,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    borderRadius: radius.md - 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.lg,
   },
   passBtnMuted: {
-    backgroundColor: colors.surfaceActive,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: "transparent",
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.7,
   },
   passBtnText: {
     ...type.labelStrong,
-    fontSize: 13,
     color: colors.primaryForeground,
   },
   passBtnTextMuted: {
     color: colors.foreground,
   },
-});
+}));

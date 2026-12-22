@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -16,6 +17,7 @@ type Props = {
 
 // A stacked field: micro label with an optional figure on the right, the control, live status, then the hint.
 export function FormField({ label, hint, aside, required = false, status, children }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <View style={styles.head}>
@@ -33,7 +35,7 @@ export function FormField({ label, hint, aside, required = false, status, childr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   field: {
     gap: spacing.sm,
   },
@@ -46,8 +48,6 @@ const styles = StyleSheet.create({
   label: {
     ...type.micro,
     flexShrink: 1,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
     color: colors.textSecondary,
   },
   required: {
@@ -69,4 +69,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textTertiary,
   },
-});
+}));

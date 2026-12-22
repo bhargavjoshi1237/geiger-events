@@ -1,11 +1,10 @@
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -21,23 +20,27 @@ import { useToast } from "@/components/ui/Toast";
 import * as auth from "@/lib/auth";
 import { useControl } from "@/state/control";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 type Step = "email" | "password" | "setup-prompt" | "check-email" | "no-account";
 
-// A percentage margin in RN resolves against parent width, so take it off height.
-const INTRO_TOP_RATIO = 0.1;
+// The brand slab takes this share of the window; the sheet has the rest.
+const HERO_RATIO = 0.38;
 
 const PROMISES = [
-  { icon: "qr-code" as const, label: "Scan To Get In At The Door" },
-  { icon: "geiger" as const, label: "Push For Gate Changes & Refunds" },
-  { icon: "wifi-off" as const, label: "Passes Work With No Signal" },
+  { icon: "qr-code" as const, label: "Scan to get in at the door" },
+  { icon: "geiger" as const, label: "Alerts for gate changes and refunds" },
+  { icon: "wifi-off" as const, label: "Passes work with no signal" },
 ];
 
 export default function SignInScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const focused = useIsFocused();
   const session = useSession();
   const { setMode } = useControl();
   const { error } = useToast();
@@ -77,26 +80,24 @@ export default function SignInScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      {/* Only while this screen is on top: the Control sign-in opens over it on a light page. */}
+      {focused ? <StatusBar style="light" /> : null}
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: insets.top + 44, paddingBottom: insets.bottom + spacing.xxl },
-        ]}
+        contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.intro, { marginTop: height * INTRO_TOP_RATIO }]}>
-          <BrandMark size={36} color={colors.foreground} />
-
+        <View style={[styles.hero, { minHeight: height * HERO_RATIO, paddingTop: insets.top + spacing.xl }]}>
+          <BrandMark size={36} color={colors.onMedia} />
           <Text style={styles.headline}>
             Your tickets,{"\n"}ready at the door.
           </Text>
+        </View>
+
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
           <Text style={styles.lede}>
-            Sign in with the email you bought with — your account already exists.
+            Sign in with the email you bought with. Your account already exists.
           </Text>
 
           <Animated.View
@@ -118,7 +119,6 @@ export default function SignInScreen() {
                 autoFocus
                 onSubmitEditing={submitEmail}
                 returnKeyType="go"
-                style={styles.tallInput}
               />
               <Button
                 title="Continue"
@@ -142,8 +142,7 @@ export default function SignInScreen() {
                   placeholder="Password"
                   onSubmitEditing={submitPassword}
                   returnKeyType="go"
-                  style={styles.tallInput}
-                />
+                  />
               <Button title="Log in" onPress={submitPassword} loading={busy} fullWidth />
               <TextLink label="Forgot password?" onPress={sendSetup} />
             </>
@@ -162,9 +161,7 @@ export default function SignInScreen() {
 
           {step === "check-email" ? (
             <>
-              <View style={styles.noticeIcon}>
-                <Icon name="mail" size={22} color={colors.mutedForeground} />
-              </View>
+              <Icon name="mail" size={34} strokeWidth={1.5} color={colors.foreground} />
               <Text style={styles.body}>
                 If <Text style={styles.emphasis}>{email}</Text> has an account, a link is on its
                 way. Check your inbox to set your password.
@@ -190,15 +187,15 @@ export default function SignInScreen() {
               onPress={() => router.push("/team-sign-in")}
             />
           </View>
-        </View>
 
-        <View style={styles.promises}>
-          {PROMISES.map((p) => (
-            <View key={p.label} style={styles.promise}>
-              <Icon name={p.icon} size={18} color={colors.mutedForeground} />
-              <Text style={styles.promiseLabel}>{p.label}</Text>
-            </View>
-          ))}
+          <View style={styles.promises}>
+            {PROMISES.map((p) => (
+              <View key={p.label} style={styles.promise}>
+                <Icon name={p.icon} size={20} color={colors.foreground} />
+                <Text style={styles.promiseLabel}>{p.label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -206,6 +203,7 @@ export default function SignInScreen() {
 }
 
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -219,41 +217,41 @@ function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   flex: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.media,
   },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xl + 4,
   },
-  // Top offset only — set at render from window height, see INTRO_TOP_RATIO.
-  intro: {
-    marginTop: 0,
+  hero: {
+    justifyContent: "space-between",
+    gap: spacing.xl,
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.xl,
+  },
+  sheet: {
+    flexGrow: 1,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.xxl,
   },
   headline: {
     ...type.hero,
-    color: colors.foreground,
-    marginTop: spacing.xxl + spacing.lg,
+    color: colors.onMedia,
   },
   lede: {
     ...type.body,
     fontSize: 16,
-    lineHeight: 24,
-    color: colors.mutedForeground,
-    marginTop: 14,
+    lineHeight: 23,
+    color: colors.foreground,
   },
   step: {
     gap: spacing.md,
-    marginTop: 40,
-  },
-  tallInput: {
-    minHeight: 56,
-  },
-  emailEcho: {
-    ...type.label,
-    color: colors.textSecondary,
+    marginTop: spacing.xl,
   },
   body: {
     ...type.body,
@@ -263,14 +261,6 @@ const styles = StyleSheet.create({
     ...type.bodyStrong,
     color: colors.foreground,
   },
-  noticeIcon: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.lg - 2,
-    backgroundColor: colors.surfaceActive,
-  },
   link: {
     alignSelf: "flex-start",
     paddingVertical: spacing.xs,
@@ -279,14 +269,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   linkText: {
-    ...type.caption,
-    fontSize: 13,
-    color: colors.textSecondary,
+    ...type.label,
+    color: colors.foreground,
+    textDecorationLine: "underline",
   },
   promises: {
-    gap: 14,
+    gap: spacing.lg,
     marginTop: "auto",
-    paddingTop: 40,
+    paddingTop: spacing.xxl,
   },
   promise: {
     flexDirection: "row",
@@ -295,7 +285,6 @@ const styles = StyleSheet.create({
   },
   promiseLabel: {
     ...type.body,
-    fontSize: 14,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -23,7 +23,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Bookables, BookingEmailResult, BookingQuote, VenueBooking } from "@/types/control_sourcing";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -36,6 +37,8 @@ function tomorrow(): string {
 }
 
 export default function NewBookingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -128,7 +131,7 @@ export default function NewBookingScreen() {
   } else if (data.error && !data.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load your spaces" message={data.error} actionLabel="Try again" onAction={() => void data.reload()} />;
   } else if (!data.data) {
-    body = <SkeletonList rows={5} variant="card" />;
+    body = <SkeletonList rows={5} />;
   } else if (!venues.length) {
     body = (
       <EmptyState
@@ -313,8 +316,8 @@ export default function NewBookingScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScreenHeader title="Book a space" />
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
+      <ScreenHeader inset title="Book a space" />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} keyboardShouldPersistTaps="handled">
         {body}
       </ScrollView>
@@ -322,13 +325,13 @@ export default function NewBookingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
   },
   scroll: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   stack: {
@@ -366,7 +369,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md + 2,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   verdictAlone: {
     borderBottomWidth: 0,
@@ -383,7 +386,7 @@ const styles = StyleSheet.create({
   holdFor: {
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   submit: {
     gap: spacing.sm,
@@ -392,4 +395,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

@@ -2,7 +2,7 @@ import * as Brightness from "expo-brightness";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -14,7 +14,8 @@ import { tapFeedback } from "@/lib/haptics";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, ThemeScope, useColors } from "@/theme/theme";
+import { lightColors, radius, spacing, type } from "@/theme/tokens";
 
 const SHEET_GAP = spacing.sm;
 const SHEET_RADIUS = radius.xxxl + 8;
@@ -27,6 +28,17 @@ const QR_MAX = 300;
 
 // The pass is deliberately white and brightened: scanners need contrast and light.
 export default function PassScreen() {
+  // The paper stands on a dark backdrop in both themes, so the screen isn't one white glare.
+  return (
+    <ThemeScope scheme="dark">
+      <Pass />
+    </ThemeScope>
+  );
+}
+
+function Pass() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -67,13 +79,15 @@ export default function PassScreen() {
       <View style={styles.backdrop}>
         <StatusBar style="light" />
         <View style={[styles.sheet, sheetInset, styles.sheetCentered]}>
-          <EmptyState
-            icon="credit-card"
-            title="Pass unavailable"
-            message="This ticket isn't on your account anymore."
-            actionLabel="Go back"
-            onAction={() => router.back()}
-          />
+          <ThemeScope scheme="light">
+            <EmptyState
+              icon="credit-card"
+              title="Pass unavailable"
+              message="This ticket isn't on your account anymore."
+              actionLabel="Go back"
+              onAction={() => router.back()}
+            />
+          </ThemeScope>
         </View>
       </View>
     );
@@ -86,10 +100,10 @@ export default function PassScreen() {
   const refundState = ticket.refund?.status?.toLowerCase();
   const showRefundStatus = refundState === "requested" || refundState === "refunded";
   const refundLabel = showRefundStatus
-    ? statusPill(REFUND_STATUS, ticket.refund?.status).label.toUpperCase()
+    ? statusPill(REFUND_STATUS, ticket.refund?.status).label
     : null;
   // Stamp takes its colour from the status: requested is yellow, refunded is red.
-  const refundColor = refundState === "refunded" ? colors.danger : colors.warning;
+  const refundColor = refundState === "refunded" ? lightColors.danger : lightColors.warning;
   // The pass never scrolls, so the QR has to shrink to whatever height is left.
   const qrSize = Math.max(
     QR_MIN,
@@ -141,7 +155,7 @@ export default function PassScreen() {
           />
           <View style={styles.stub}>
             <View style={styles.admitRow}>
-              <Text style={styles.admit}>Admit one</Text>
+              <Text style={styles.admit}>Admit {ticket.quantity > 1 ? ticket.quantity : "one"}</Text>
               <View style={styles.passCount}>
                 <Icon name="users" size={13} color={colors.paperMuted} />
                 <Text style={styles.passCountText}>
@@ -169,6 +183,8 @@ function RoundButton({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -185,6 +201,7 @@ function RoundButton({
 }
 
 function DetailLine({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -195,7 +212,7 @@ function DetailLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   backdrop: {
     flex: 1,
     backgroundColor: colors.background,
@@ -240,7 +257,6 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...type.kicker,
-    textTransform: "uppercase",
     color: colors.paperSecondary,
   },
   eventName: {
@@ -266,10 +282,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg + 2,
     marginBottom: spacing.lg + 2,
   },
-  // Big capital stamp for refund-requested/refunded passes; normal tickets render nothing.
+  // Large stamp for refund-requested/refunded passes; normal tickets render nothing.
   refundStatus: {
     ...type.title,
-    textTransform: "uppercase",
     textAlign: "center",
     marginBottom: spacing.lg + 2,
   },
@@ -292,8 +307,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   admit: {
-    ...type.kicker,
-    textTransform: "uppercase",
+    ...type.subhead,
     color: colors.paperForeground,
   },
   passCount: {
@@ -322,4 +336,4 @@ const styles = StyleSheet.create({
     textAlign: "right",
     color: colors.paperForeground,
   },
-});
+}));

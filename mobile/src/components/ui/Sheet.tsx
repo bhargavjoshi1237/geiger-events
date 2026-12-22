@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Extrapolation,
   FadeIn,
-  FadeInUp,
   interpolate,
   runOnJS,
+  SlideInDown,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -14,7 +14,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, radius, spacing, spring, timing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, spring, timing, type } from "@/theme/tokens";
 
 const DISMISS_DISTANCE = 140;
 const DISMISS_VELOCITY = 900;
@@ -38,7 +39,7 @@ export function Sheet({ visible, onClose, title, children, snapToContent = true 
   }, [visible]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       {visible ? (
         <SheetBody
           key={openCount}
@@ -63,6 +64,7 @@ type SheetBodyProps = {
 };
 
 function SheetBody({ onClose, title, bottomPad, snapToContent, children }: SheetBodyProps) {
+  const styles = useStyles();
   const translateYRef = useSharedValue(0);
   const overlayOpacityRef = useSharedValue(1);
 
@@ -97,8 +99,9 @@ function SheetBody({ onClose, title, bottomPad, snapToContent, children }: Sheet
   }));
 
   return (
-    <GestureDetector gesture={pan}>
-      <View style={styles.fill}>
+    // A Modal is its own window on Android, so gestures need their own root inside it.
+    <GestureHandlerRootView style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <Animated.View entering={FadeIn.duration(timing.base)} style={[styles.overlay, overlayStyle]}>
           <Pressable
             accessibilityRole="button"
@@ -107,25 +110,33 @@ function SheetBody({ onClose, title, bottomPad, snapToContent, children }: Sheet
             onPress={onClose}
           />
         </Animated.View>
-        <Animated.View
-          entering={FadeInUp.duration(timing.slow)}
-          style={[
-            styles.sheet,
-            !snapToContent && styles.fixedHeight,
-            sheetStyle,
-            { paddingBottom: bottomPad },
-          ]}
-        >
-          <View style={styles.handle} />
-          {title ? <Text style={styles.title}>{title}</Text> : null}
-          {children}
+        <Animated.View entering={SlideInDown.duration(timing.slow)} style={[styles.sheet, !snapToContent && styles.fixedHeight, sheetStyle]}>
+          {/* Only the top drags, so the body stays free to scroll. */}
+          <GestureDetector gesture={pan}>
+            <View style={styles.grab}>
+              <View style={styles.handle} />
+              {title ? <Text style={styles.title}>{title}</Text> : null}
+            </View>
+          </GestureDetector>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={[styles.body, { paddingBottom: bottomPad }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
-      </View>
-    </GestureDetector>
+      </KeyboardAvoidingView>
+    </GestureHandlerRootView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
+  root: {
+    flex: 1,
+  },
   fill: {
     flex: 1,
     justifyContent: "flex-end",
@@ -142,29 +153,37 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
-    backgroundColor: colors.surfaceCard,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    backgroundColor: colors.surfaceDialog,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
     maxHeight: "88%",
+    overflow: "hidden",
   },
   fixedHeight: {
     minHeight: "45%",
+  },
+  grab: {
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
   },
   handle: {
     alignSelf: "center",
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.surfaceStrong,
-    marginBottom: spacing.lg,
+    backgroundColor: colors.borderStrong,
   },
   title: {
-    ...type.heading,
+    ...type.title,
     color: colors.foreground,
-    marginBottom: spacing.md,
+    marginTop: spacing.lg + spacing.xs,
   },
-});
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  body: {
+    paddingHorizontal: spacing.gutter,
+  },
+}));

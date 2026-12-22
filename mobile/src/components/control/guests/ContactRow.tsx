@@ -5,7 +5,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { GuestContact } from "@/types/control_guests";
 
 type Props = {
@@ -20,6 +21,8 @@ const TAG_LIMIT = 3;
 
 // An address-book entry: initials, name, email and company, the first few tags and a mono note count.
 export function ContactRow({ contact, onPress, divider = true, showTags = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const name = contact.name || contact.email || "Unnamed";
   const line = [contact.name ? contact.email : "", contact.company].filter(Boolean).join(" · ");
   const tags = showTags ? contact.tags.slice(0, TAG_LIMIT) : [];
@@ -69,7 +72,7 @@ export function ContactRow({ contact, onPress, divider = true, showTags = true }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -78,7 +81,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -126,4 +129,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-});
+}));

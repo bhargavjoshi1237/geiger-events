@@ -1,11 +1,10 @@
-import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { use } from "react";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TAB_BAR_HEIGHT } from "@/components/TabBar";
-import { colors, spacing } from "@/theme/tokens";
-
-const TAB_BAR_CLEARANCE = TAB_BAR_HEIGHT + spacing.lg;
+import { TabBarContext, TAB_BAR_CLEARANCE } from "@/components/TabBar";
+import { createStyles } from "@/theme/theme";
+import { spacing } from "@/theme/tokens";
 
 type ScreenProps = {
   children: React.ReactNode;
@@ -25,15 +24,19 @@ export function Screen({
   onScroll,
   backdrop,
 }: ScreenProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const padStyle = padded ? styles.padded : null;
   const topPad = { paddingTop: insets.top + spacing.md };
-  const bottomPad = { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE };
+  // Pushed Control screens have no tab bar under them, so they only need to clear the system bar.
+  const underTabs = use(TabBarContext);
+  const bottomPad = { paddingBottom: insets.bottom + (underTabs ? TAB_BAR_CLEARANCE : spacing.xl) };
 
   if (scroll) {
     return (
-      <View style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" style={styles.root}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[padStyle, topPad, bottomPad]}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -51,7 +54,7 @@ export function Screen({
           {header}
           {children}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -63,13 +66,13 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
   },
   padded: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
   },
   backdrop: {
     position: "absolute",
@@ -77,4 +80,4 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
   },
-});
+}));

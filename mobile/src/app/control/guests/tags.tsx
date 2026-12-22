@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -22,13 +22,15 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { GuestTag } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 const n = (value: number) => value.toLocaleString("en-US");
 
 export default function TagsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const list = useControlQuery<{ tags: GuestTag[] }>(project ? `/api/control/guests/projects/${project.id}/tags` : null);
@@ -39,7 +41,7 @@ export default function TagsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load tags" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!tags.length) {
     body = <EmptyState icon="tag" title="No tags yet" message="Tag contacts from their page in the Contact Book." />;
   } else {
@@ -103,6 +105,7 @@ export default function TagsScreen() {
 }
 
 function TagForm({ projectId, tag, onDone, onViewContacts }: { projectId: string; tag: GuestTag; onDone: () => void; onViewContacts: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState(tag.name);
   const [confirming, setConfirming] = useState(false);
@@ -122,48 +125,46 @@ function TagForm({ projectId, tag, onDone, onViewContacts }: { projectId: string
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <View style={styles.head}>
-          <IconTile icon="tag" size={44} />
-          <View style={styles.headText}>
-            <Text style={styles.headCount}>{`${n(tag.count)} ${pluralize(tag.count, "contact", "contacts")}`}</Text>
-            {tag.description ? (
-              <Text style={styles.headDescription} numberOfLines={2}>
-                {tag.description}
-              </Text>
-            ) : null}
-          </View>
-          <Button title="See contacts" size="sm" variant="secondary" icon="users" onPress={onViewContacts} />
+    <View style={styles.form}>
+      <View style={styles.head}>
+        <IconTile icon="tag" size={44} />
+        <View style={styles.headText}>
+          <Text style={styles.headCount}>{`${n(tag.count)} ${pluralize(tag.count, "contact", "contacts")}`}</Text>
+          {tag.description ? (
+            <Text style={styles.headDescription} numberOfLines={2}>
+              {tag.description}
+            </Text>
+          ) : null}
         </View>
-        <Field label="Name" hint="Renaming changes it on every contact that has it.">
-          <Input value={name} onChangeText={setName} autoCapitalize="none" />
-        </Field>
-        <View style={styles.actions}>
-          <Button
-            title="Rename tag"
-            onPress={() => void send("rename", { from: tag.name, to: name, catalogId: tag.id })}
-            loading={busy === "rename"}
-            disabled={busy !== null || !name.trim() || name.trim() === tag.name}
-          />
-        </View>
-        {confirming ? (
-          <View style={styles.confirm}>
-            <Text style={styles.warning}>{`This takes "${tag.name}" off ${tag.count} ${pluralize(tag.count, "contact", "contacts")}. The contacts stay.`}</Text>
-            <View style={styles.actions}>
-              <Button title="Keep it" variant="ghost" onPress={() => setConfirming(false)} />
-              <Button title="Delete tag" variant="destructive" onPress={() => void send("delete", { name: tag.name, catalogId: tag.id })} loading={busy === "delete"} />
-            </View>
-          </View>
-        ) : (
-          <Button title="Delete tag" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirming(true)} fullWidth />
-        )}
+        <Button title="See contacts" size="sm" variant="secondary" icon="users" onPress={onViewContacts} />
       </View>
-    </KeyboardAvoidingView>
+      <Field label="Name" hint="Renaming changes it on every contact that has it.">
+        <Input value={name} onChangeText={setName} autoCapitalize="none" />
+      </Field>
+      <View style={styles.actions}>
+        <Button
+          title="Rename tag"
+          onPress={() => void send("rename", { from: tag.name, to: name, catalogId: tag.id })}
+          loading={busy === "rename"}
+          disabled={busy !== null || !name.trim() || name.trim() === tag.name}
+        />
+      </View>
+      {confirming ? (
+        <View style={styles.confirm}>
+          <Text style={styles.warning}>{`This takes "${tag.name}" off ${tag.count} ${pluralize(tag.count, "contact", "contacts")}. The contacts stay.`}</Text>
+          <View style={styles.actions}>
+            <Button title="Keep it" variant="ghost" onPress={() => setConfirming(false)} />
+            <Button title="Delete tag" variant="destructive" onPress={() => void send("delete", { name: tag.name, catalogId: tag.id })} loading={busy === "delete"} />
+          </View>
+        </View>
+      ) : (
+        <Button title="Delete tag" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirming(true)} fullWidth />
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -200,4 +201,4 @@ const styles = StyleSheet.create({
     ...type.body,
     color: colors.textSecondary,
   },
-});
+}));

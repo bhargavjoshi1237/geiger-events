@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Notice } from "@/components/control/team/Notice";
@@ -20,11 +20,13 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsTemplate } from "@/types/control_ops";
 import type { ControlEvent } from "@/types/portal";
 
 export default function TemplatesScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const { project } = useControl();
@@ -51,7 +53,7 @@ export default function TemplatesScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load templates" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!templates.length) {
     body = <EmptyState icon="layers" title="No templates yet" message="Save an event's format, capacity and summary as a template on the dashboard, then start events from it here." />;
   } else {
@@ -101,6 +103,7 @@ export default function TemplatesScreen() {
 
 // How often a template has been used, as a small mono tally.
 function Uses({ count }: { count: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.uses} accessible accessibilityLabel={`Used ${count} ${pluralize(count, "time", "times")}`}>
       <Text style={styles.usesValue}>{count}</Text>
@@ -109,7 +112,7 @@ function Uses({ count }: { count: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   uses: {
     alignItems: "flex-end",
   },
@@ -119,11 +122,7 @@ const styles = StyleSheet.create({
   },
   usesLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   sheetBody: {
     gap: spacing.lg,
@@ -136,4 +135,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

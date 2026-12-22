@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Notice } from "@/components/control/team/Notice";
@@ -18,12 +18,14 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, selectionFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { TeamNotifications } from "@/types/control_team";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function NotificationsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const path = project ? `/api/control/team/${project.id}/notifications` : null;
@@ -50,7 +52,7 @@ export default function NotificationsScreen() {
   if (settings.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load notifications" message={settings.error} actionLabel="Try again" onAction={() => void settings.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else {
     let step = 0;
     body = (
@@ -118,7 +120,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -131,4 +133,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textTertiary,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { MOVEMENT_KINDS, parseQty, qtyText } from "@/components/control/inventory/meta";
 import { PickerField } from "@/components/control/inventory/PickerField";
@@ -11,7 +11,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { InventoryItem, InventoryMovement, MovementKind } from "@/types/control_inventory";
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
 
 // Records one ledger movement; the server signs it by kind and refuses to take stock below zero.
 export function MovementForm({ projectId, items, itemId: fixedItem, onClose, onRecorded }: Props) {
+  const styles = useStyles();
   const toast = useToast();
   const [itemId, setItemId] = useState(fixedItem ?? "");
   const [kind, setKind] = useState<MovementKind>("receive");
@@ -66,53 +68,51 @@ export function MovementForm({ projectId, items, itemId: fixedItem, onClose, onR
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.note}>The ledger is append-only. Correct a mistake with an opposite movement.</Text>
-        {fixedItem ? null : (
-          <Field label="Item">
-            <PickerField
-              label="Item"
-              placeholder="Choose an item"
-              options={items.map((i) => ({ value: i.id, label: i.label, detail: `${qtyText(i.onHand)} on hand` }))}
-              value={itemId}
-              onChange={setItemId}
-              emptyText="Add an item first."
-            />
-          </Field>
-        )}
-        <Field label="Movement">
-          <FilterChips options={MOVEMENT_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={kind} onChange={(v) => setKind(v as MovementKind)} />
-        </Field>
-        {meta?.direction === "either" ? (
-          <Segmented
-            options={[
-              { value: "in", label: "Add to stock" },
-              { value: "out", label: "Take from stock" },
-            ]}
-            value={direction}
-            onChange={(v) => setDirection(v === "out" ? "out" : "in")}
+    <View style={styles.form}>
+      <Text style={styles.note}>The ledger is append-only. Correct a mistake with an opposite movement.</Text>
+      {fixedItem ? null : (
+        <Field label="Item">
+          <PickerField
+            label="Item"
+            placeholder="Choose an item"
+            options={items.map((i) => ({ value: i.id, label: i.label, detail: `${qtyText(i.onHand)} on hand` }))}
+            value={itemId}
+            onChange={setItemId}
+            emptyText="Add an item first."
           />
-        ) : null}
-        <Field label="Quantity" hint={qtyHint}>
-          <Input value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" />
         </Field>
-        <Field label="Reason (optional)">
-          <Input value={reason} onChangeText={setReason} placeholder="e.g. Delivery from supplier" />
-        </Field>
-        <Field label="Note (optional)">
-          <Input value={note} onChangeText={setNote} placeholder="Anything your team should know" />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Record movement" onPress={() => void submit()} loading={busy} />
-        </View>
+      )}
+      <Field label="Movement">
+        <FilterChips options={MOVEMENT_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={kind} onChange={(v) => setKind(v as MovementKind)} />
+      </Field>
+      {meta?.direction === "either" ? (
+        <Segmented
+          options={[
+            { value: "in", label: "Add to stock" },
+            { value: "out", label: "Take from stock" },
+          ]}
+          value={direction}
+          onChange={(v) => setDirection(v === "out" ? "out" : "in")}
+        />
+      ) : null}
+      <Field label="Quantity" hint={qtyHint}>
+        <Input value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" />
+      </Field>
+      <Field label="Reason (optional)">
+        <Input value={reason} onChangeText={setReason} placeholder="e.g. Delivery from supplier" />
+      </Field>
+      <Field label="Note (optional)">
+        <Input value={note} onChangeText={setNote} placeholder="Anything your team should know" />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Record movement" onPress={() => void submit()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   form: {
     gap: spacing.lg,
   },
@@ -125,4 +125,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

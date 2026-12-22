@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/ui/icons";
 import { tapFeedback } from "@/lib/haptics";
 import { goBack } from "@/lib/nav_history";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type ScreenHeaderProps = {
   title: string;
@@ -13,6 +14,8 @@ type ScreenHeaderProps = {
   right?: React.ReactNode;
   onBack?: () => void;
   bordered?: boolean;
+  // For screens whose frame has no side padding of its own.
+  inset?: boolean;
 };
 
 // The nav bar for pushed screens: 44pt back target, compact title, optional trailing actions.
@@ -23,9 +26,12 @@ export function ScreenHeader({
   right,
   onBack,
   bordered = false,
+  inset = false,
 }: ScreenHeaderProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
-    <View style={[styles.header, bordered && styles.bordered]}>
+    <View style={[styles.header, bordered && styles.bordered, inset && styles.inset]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back"
@@ -36,7 +42,7 @@ export function ScreenHeader({
         }}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
-        <Icon name="chevron-left" size={22} color={colors.foreground} />
+        <Icon name="chevron-left" size={26} color={colors.foreground} />
       </Pressable>
       {leading}
       <View style={styles.stack}>
@@ -54,7 +60,7 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   header: {
     height: 56,
     flexDirection: "row",
@@ -63,7 +69,10 @@ const styles = StyleSheet.create({
   },
   bordered: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
+  },
+  inset: {
+    paddingHorizontal: spacing.gutter,
   },
   back: {
     width: 44,
@@ -88,8 +97,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...type.caption,
-    fontSize: 11,
-    lineHeight: 14,
+    lineHeight: 16,
     color: colors.textSecondary,
   },
   actions: {
@@ -97,4 +105,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-});
+}));

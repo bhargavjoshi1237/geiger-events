@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventRow } from "@/components/control/EventRow";
@@ -25,7 +25,8 @@ import { fmtDay, pluralize } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlEvent, ControlSummary } from "@/types/portal";
 
 const UPCOMING_LIMIT = 5;
@@ -34,6 +35,8 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 type Attention = { key: string; icon: IconName; tone: "warning" | "info" | "neutral"; count: number; title: string; subtitle: string; onPress: () => void };
 
 export default function ControlTodayScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { profile, profileError, refreshProfile, teamEmail, project } = useControl();
   const [switching, setSwitching] = useState(false);
@@ -48,7 +51,7 @@ export default function ControlTodayScreen() {
   if (profileError && !profile) {
     body = <EmptyState icon="circle-alert" title="Couldn't load your projects" message={profileError} actionLabel="Try again" onAction={() => void refreshProfile()} />;
   } else if (!profile) {
-    body = <SkeletonList rows={3} variant="card" />;
+    body = <SkeletonList rows={3} />;
   } else if (!project) {
     body = (
       <EmptyState
@@ -70,7 +73,7 @@ export default function ControlTodayScreen() {
   } else if (summary.error && !summary.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load today" message={summary.error} actionLabel="Try again" onAction={() => void summary.reload()} />;
   } else if (!summary.data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else {
     const data = summary.data;
     const attention = (
@@ -163,7 +166,7 @@ export default function ControlTodayScreen() {
               </View>
             ) : (
               <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()} style={styles.quiet}>
-                <Icon name="sun" size={18} color={colors.textTertiary} />
+                <Icon name="sun" size={20} color={colors.textSecondary} />
                 <Text style={styles.quietText}>No events on today.</Text>
               </Animated.View>
             )}
@@ -222,6 +225,8 @@ export default function ControlTodayScreen() {
 
 // Who you are here: the organisation and your role, so a scoped staffer knows why some tools are missing.
 function ProjectLine({ project, onPress }: { project: NonNullable<ReturnType<typeof useControl>["project"]>; onPress?: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const text = [project.organizationName, project.role?.name ?? "No role yet"].filter(Boolean).join(" · ");
   return (
     <Pressable
@@ -231,7 +236,7 @@ function ProjectLine({ project, onPress }: { project: NonNullable<ReturnType<typ
       onPress={onPress}
       style={({ pressed }) => [styles.projectLine, pressed && styles.pressed]}
     >
-      <Icon name="shield-check" size={14} color={colors.success} />
+      <Icon name="shield-check" size={16} color={colors.textSecondary} />
       <Text style={styles.projectText} numberOfLines={1}>
         {text}
       </Text>
@@ -239,9 +244,9 @@ function ProjectLine({ project, onPress }: { project: NonNullable<ReturnType<typ
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   cards: {
     gap: spacing.md,
@@ -251,18 +256,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: spacing.xs + 2,
-    marginTop: -spacing.sm,
+    marginTop: -spacing.lg,
     marginBottom: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingVertical: 5,
-    paddingHorizontal: spacing.md - 2,
     maxWidth: "100%",
   },
   projectText: {
-    ...type.captionStrong,
-    color: colors.mutedForeground,
+    ...type.body,
+    color: colors.textSecondary,
     flexShrink: 1,
   },
   pressed: {
@@ -271,16 +271,10 @@ const styles = StyleSheet.create({
   quiet: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm + 2,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md + 2,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
   },
   quietText: {
-    ...type.label,
+    ...type.body,
     color: colors.textSecondary,
   },
   allLink: {
@@ -296,4 +290,4 @@ const styles = StyleSheet.create({
     ...type.body,
     color: colors.textSecondary,
   },
-});
+}));

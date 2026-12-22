@@ -24,7 +24,8 @@ import { fmtCompactTime, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CommunityBoard, CommunityBoards, CommunityModeration, CommunityPost, CommunityReport, CommunityTopic } from "@/types/control_community";
 
 const STATUS_CHIPS = [
@@ -37,6 +38,7 @@ const STATUS_CHIPS = [
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function BoardsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [tab, setTab] = useState("topics");
   const allowed = Boolean(project?.can.inbox);
@@ -68,6 +70,7 @@ export default function BoardsScreen() {
 }
 
 function Topics({ projectId }: { projectId: string }) {
+  const styles = useStyles();
   const router = useRouter();
   const [board, setBoard] = useState("all");
   const [status, setStatus] = useState("all");
@@ -105,7 +108,7 @@ function Topics({ projectId }: { projectId: string }) {
       {list.error && !list.data ? (
         <EmptyState icon="circle-alert" title="Couldn't load the boards" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />
       ) : !list.data ? (
-        <SkeletonList rows={5} variant="divided" />
+        <SkeletonList rows={5} />
       ) : !list.data.boards.length ? (
         <EmptyState icon="messages-square" title="No boards yet" message="Boards are created on the dashboard; their topics are moderated here." />
       ) : !topics.length ? (
@@ -144,6 +147,8 @@ function Topics({ projectId }: { projectId: string }) {
 
 // A topic: who started it, where and when, its flags, and replies as a count; an unanswered Q&A question is flagged.
 function TopicRow({ topic: t, board, onPress, divider }: { topic: CommunityTopic; board?: CommunityBoard; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = TOPIC_STATUS_META[t.status];
   const isQa = board?.format === "qa";
   const answered = Boolean(t.acceptedPostId);
@@ -189,11 +194,14 @@ function TopicRow({ topic: t, board, onPress, divider }: { topic: CommunityTopic
   );
 }
 
-function Flag({ icon, label, tint = colors.textSecondary }: { icon: "star" | "lock" | "circle-check"; label: string; tint?: string }) {
+function Flag({ icon, label, tint }: { icon: "star" | "lock" | "circle-check"; label: string; tint?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const color = tint ?? colors.textSecondary;
   return (
     <View style={styles.flag}>
-      <Icon name={icon} size={12} color={tint} />
-      <Text style={[styles.flagText, { color: tint }]}>{label}</Text>
+      <Icon name={icon} size={12} color={color} />
+      <Text style={[styles.flagText, { color }]}>{label}</Text>
     </View>
   );
 }
@@ -202,6 +210,7 @@ type ModerationQuery = { data: CommunityModeration | null; error: string | null;
 
 // Held topics and replies to approve or hide, and member reports to action or dismiss.
 function Moderation({ query, projectId }: { query: ModerationQuery; projectId: string }) {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -245,7 +254,7 @@ function Moderation({ query, projectId }: { query: ModerationQuery; projectId: s
   if (query.error && !query.data) {
     return <EmptyState icon="circle-alert" title="Couldn't load the queue" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   }
-  if (!query.data) return <SkeletonList rows={4} variant="card" />;
+  if (!query.data) return <SkeletonList rows={4} />;
   const { topics, posts } = query.data;
   if (!topics.length && !posts.length && !groups.length) {
     return <EmptyState icon="shield-check" title="All clear" message="Nothing is waiting for approval and no reports are open." actionLabel="Check again" onAction={() => void query.reload()} />;
@@ -382,6 +391,8 @@ type QueueItemProps = {
 
 // A held post or a reported one in the queue: who wrote it, what it says, and the two calls to make on it.
 function QueueItem({ author, organiser, at, context, title, body, badge, report, actions, divider, onOpen }: QueueItemProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const content = (
     <>
       <Byline name={author} at={at} organiser={organiser} context={context} trailing={badge} />
@@ -440,7 +451,7 @@ function QueueItem({ author, organiser, at, context, title, body, badge, report,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   tabs: {
     marginBottom: spacing.lg,
   },
@@ -458,7 +469,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -550,4 +561,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

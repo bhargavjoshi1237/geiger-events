@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -14,7 +14,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { api } from "@/lib/api";
 import { fmtTimeAgo } from "@/lib/format";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { PortalDevice } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -31,6 +32,7 @@ function deviceIcon(platform: string): "smartphone" | "monitor" {
 }
 
 export default function DevicesScreen() {
+  const styles = useStyles();
   const { token, pushToken, signOutEverywhere } = useSession();
   const [devices, setDevices] = useState<PortalDevice[] | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
@@ -124,13 +126,9 @@ export default function DevicesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
+    marginBottom: 0,
   },
   note: {
     ...type.caption,
@@ -152,4 +150,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { FieldEditor } from "@/components/control/fields/FieldEditor";
@@ -16,7 +16,8 @@ import { controlApi } from "@/lib/control_api";
 import { iconOf, READ_ONLY_TYPES } from "@/lib/control_records";
 import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlSetting } from "@/types/portal";
 
 export type SettingValues = Record<string, unknown>;
@@ -43,6 +44,7 @@ export function SettingsForm(props: Props) {
 
 // Save sends only what changed, and the server merges it into what's stored.
 function ObjectSettingsForm({ setting, values, path, projectId, canEdit = true, onSaved }: Props) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState<SettingValues>(values);
   const [saving, setSaving] = useState(false);
@@ -123,7 +125,7 @@ function ObjectSettingsForm({ setting, values, path, projectId, canEdit = true, 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panels: {
     gap: spacing.xl,
   },
@@ -140,4 +142,4 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.textSecondary,
   },
-});
+}));

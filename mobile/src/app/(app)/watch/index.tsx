@@ -11,10 +11,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Screen } from "@/components/ui/Screen";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { WatchSkeleton } from "@/components/ui/Skeleton";
 import { fmtDate, fmtDateTime, pluralize } from "@/lib/format";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { WatchItem } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -37,6 +39,7 @@ function accessLine(item: WatchItem): { label: string; leaving: boolean } {
 }
 
 export default function WatchScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { watch, loading } = usePortalData();
   const [searching, setSearching] = useState(false);
@@ -110,7 +113,7 @@ export default function WatchScreen() {
         <Animated.View layout={LinearTransition} style={styles.stack}>
           {featured ? (
             <Animated.View entering={FadeInDown.springify()}>
-              <Text style={styles.groupLabel}>Latest</Text>
+              <SectionTitle>Latest</SectionTitle>
               <FeaturedCard
                 item={featured}
                 onOpen={() => router.push(`/watch/${featured.id}`)}
@@ -120,9 +123,9 @@ export default function WatchScreen() {
 
           {groups.map(([plan, items]) => (
             <View key={plan}>
-              <Text style={styles.groupLabel}>
-                {plan} · {items.length} {pluralize(items.length, "recording", "recordings")}
-              </Text>
+              <SectionTitle action={<Text style={styles.count}>{`${items.length} ${pluralize(items.length, "recording", "recordings")}`}</Text>}>
+                {plan}
+              </SectionTitle>
               <View style={styles.rows}>
                 {items.map((item, idx) => (
                   <Animated.View
@@ -158,6 +161,8 @@ function ScreenHeaderRow({ searching, onToggle }: { searching: boolean; onToggle
 }
 
 function FeaturedCard({ item, onOpen }: { item: WatchItem; onOpen: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const premiere = item.kind === "simulive" && notYetPremiered(item.premiereAt);
 
   return (
@@ -170,9 +175,9 @@ function FeaturedCard({ item, onOpen }: { item: WatchItem; onOpen: () => void })
       style={({ pressed }) => [styles.featured, pressed && styles.pressed]}
     >
       <View style={styles.featuredPoster}>
-        <EventCover uri={item.thumbnailUrl} name={item.name} height={196} radius={0} />
+        <EventCover uri={item.thumbnailUrl} name={item.name} height={212} radius={0} />
         <LinearGradient
-          colors={["rgba(0,0,0,0.55)", "transparent"]}
+          colors={[colors.scrim, colors.scrimClear]}
           start={{ x: 0, y: 1 }}
           end={{ x: 0, y: 0.6 }}
           pointerEvents="none"
@@ -209,6 +214,8 @@ function FeaturedCard({ item, onOpen }: { item: WatchItem; onOpen: () => void })
 }
 
 function WatchRow({ item, onOpen }: { item: WatchItem; onOpen: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const premiere = item.kind === "simulive" && notYetPremiered(item.premiereAt);
   const access = accessLine(item);
 
@@ -222,12 +229,12 @@ function WatchRow({ item, onOpen }: { item: WatchItem; onOpen: () => void }) {
       style={({ pressed }) => [styles.row, premiere && styles.rowDim, pressed && styles.pressed]}
     >
       <View style={styles.thumb}>
-        <EventCover uri={item.thumbnailUrl} name={item.name} height={68} radius={0} />
+        <EventCover uri={item.thumbnailUrl} name={item.name} height={76} radius={0} />
         <View style={styles.thumbGlyph} pointerEvents="none">
           <Icon
             name={premiere ? "clock" : "circle-play"}
             size={22}
-            color="rgba(255,255,255,0.85)"
+            color={colors.onMedia}
           />
         </View>
         {item.duration && !premiere ? (
@@ -247,7 +254,7 @@ function WatchRow({ item, onOpen }: { item: WatchItem; onOpen: () => void }) {
           <Icon
             name="clock"
             size={12}
-            color={access.leaving ? colors.warning : colors.textTertiary}
+            color={access.leaving ? colors.warning : colors.textSecondary}
           />
           <Text style={[styles.accessText, access.leaving && styles.accessLeaving]} numberOfLines={1}>
             {premiere ? `Premieres ${fmtDateTime(item.premiereAt)}` : access.label}
@@ -258,9 +265,9 @@ function WatchRow({ item, onOpen }: { item: WatchItem; onOpen: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   pressed: {
     opacity: 0.75,
@@ -268,22 +275,19 @@ const styles = StyleSheet.create({
   search: {
     marginBottom: spacing.md,
   },
-  groupLabel: {
-    ...type.subhead,
-    fontSize: 13,
-    color: colors.mutedForeground,
-    marginBottom: spacing.md,
+  count: {
+    ...type.body,
+    color: colors.textSecondary,
   },
   featured: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
+    gap: spacing.md,
   },
   featuredPoster: {
+    overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
+    borderRadius: radius.md,
+    backgroundColor: colors.media,
   },
   playDisc: {
     position: "absolute",
@@ -292,7 +296,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: colors.mediaControl,
   },
   playGlyph: {
     marginLeft: 3,
@@ -302,14 +306,13 @@ const styles = StyleSheet.create({
     right: spacing.sm + 2,
     bottom: spacing.sm + 2,
     borderRadius: radius.sm - 2,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: colors.scrimStrong,
     paddingVertical: 3,
     paddingHorizontal: 7,
   },
   durationText: {
-    ...type.micro,
-    fontSize: 11,
-    color: colors.primary,
+    ...type.captionStrong,
+    color: colors.onMedia,
     fontVariant: ["tabular-nums"],
   },
   premiereChip: {
@@ -317,46 +320,42 @@ const styles = StyleSheet.create({
     left: spacing.md,
     bottom: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: `${colors.warning}26`,
-    borderWidth: 1,
-    borderColor: `${colors.warning}4D`,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.sm + 2,
+    backgroundColor: colors.scrimStrong,
+    paddingVertical: 5,
+    paddingHorizontal: spacing.md,
   },
   premiereText: {
-    ...type.micro,
-    fontSize: 11,
-    color: colors.warning,
+    ...type.captionStrong,
+    color: colors.onMedia,
   },
   featuredBody: {
-    padding: 14,
-    gap: 5,
+    gap: spacing.xs,
   },
   featuredName: {
-    ...type.bodyStrong,
+    ...type.heading,
     color: colors.foreground,
   },
   featuredMeta: {
-    ...type.caption,
+    ...type.body,
     color: colors.textSecondary,
   },
   rows: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   rowDim: {
     opacity: 0.7,
   },
   thumb: {
-    width: 120,
-    height: 68,
+    width: 136,
+    height: 76,
     overflow: "hidden",
-    borderRadius: radius.md - 2,
-    backgroundColor: colors.surfaceActive,
+    borderRadius: radius.sm,
+    backgroundColor: colors.media,
   },
   thumbGlyph: {
     position: "absolute",
@@ -372,15 +371,13 @@ const styles = StyleSheet.create({
     right: 6,
     bottom: 6,
     borderRadius: 4,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: colors.scrimStrong,
     paddingVertical: 2,
     paddingHorizontal: 5,
   },
   thumbDurationText: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    color: colors.primary,
+    color: colors.onMedia,
     fontVariant: ["tabular-nums"],
   },
   rowStack: {
@@ -389,11 +386,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   rowName: {
-    ...type.label,
+    ...type.subhead,
     color: colors.foreground,
   },
   rowMeta: {
-    ...type.caption,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
   accessRow: {
@@ -403,11 +402,10 @@ const styles = StyleSheet.create({
   },
   accessText: {
     ...type.caption,
-    fontSize: 11,
     flexShrink: 1,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   accessLeaving: {
     color: colors.warning,
   },
-});
+}));

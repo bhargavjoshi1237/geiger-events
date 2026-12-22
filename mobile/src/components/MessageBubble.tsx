@@ -1,13 +1,14 @@
 import * as Clipboard from "expo-clipboard";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { fmtTimeAgo } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ChatMessage, PollData, ThreadMessage } from "@/types/portal";
 
 const REACTION_EMOJIS = ["👍", "❤️", "🎉", "👏", "😂"] as const;
@@ -88,6 +89,8 @@ export function MessageBubble({
   onPickReaction,
   onVote,
 }: MessageBubbleProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const { success } = useToast();
   const system = isSystem(message);
   const deleted = isChatMessage(message) && message.deleted;
@@ -97,6 +100,9 @@ export function MessageBubble({
   if (system) {
     return <Text style={styles.system}>{textOf(message)}</Text>;
   }
+
+  // Polls and removed messages keep the neutral bubble on both sides: their contents are drawn for it.
+  const solid = isOwn && !poll && !deleted;
 
   const handleLongPress = () => {
     if (onLongPress) {
@@ -112,7 +118,8 @@ export function MessageBubble({
 
   return (
     <View style={[styles.row, isOwn && styles.rowOwn]}>
-      {!isOwn && !grouped ? <Avatar name={authorOf(message)} size={28} /> : null}
+      {/* Follow-ups keep the avatar's space so a run of bubbles stays in one column. */}
+      {isOwn ? null : grouped ? <View style={styles.avatarSpace} /> : <Avatar name={authorOf(message)} size={28} />}
       <View style={[styles.col, isOwn ? styles.colOwn : styles.colOther]}>
         {!grouped ? (
           <Text style={styles.author}>{isOwn ? "You" : authorOf(message)}</Text>
@@ -127,16 +134,17 @@ export function MessageBubble({
             <View
               style={[
                 styles.bubble,
-                isOwn ? styles.bubbleOwn : styles.bubbleOther,
+                isOwn ? styles.tailOwn : styles.tailOther,
+                solid && styles.bubbleOwn,
                 deleted && styles.bubbleDeleted,
               ]}
             >
               {quotedMessage ? (
-                <View style={styles.quote}>
-                  <Text style={styles.quoteAuthor} numberOfLines={1}>
+                <View style={[styles.quote, solid && styles.quoteOwn]}>
+                  <Text style={[styles.quoteAuthor, solid && styles.textOwn]} numberOfLines={1}>
                     {quotedMessage.authorName}
                   </Text>
-                  <Text style={styles.quoteText} numberOfLines={2}>
+                  <Text style={[styles.quoteText, solid && styles.textOwn]} numberOfLines={2}>
                     {quotedMessage.text}
                   </Text>
                 </View>
@@ -148,13 +156,13 @@ export function MessageBubble({
                   <Text
                     style={[
                       styles.text,
-                      isOwn && styles.textOwn,
+                      solid && styles.textOwn,
                       deleted && styles.textDeleted,
                     ]}
                   >
                     {deleted ? "Message removed" : textOf(message)}
                   </Text>
-                  <Text style={[styles.time, isOwn && styles.timeOwn]}>
+                  <Text style={[styles.time, isOwn && styles.timeRight, solid && styles.timeOwn]}>
                     {fmtTimeAgo(message.createdAt)}
                   </Text>
                 </>
@@ -225,6 +233,7 @@ function PollCard({
   meKey?: string;
   onVote?: (optionId: string) => void;
 }) {
+  const styles = useStyles();
   const total = pollVoterCount(poll);
   const closed = poll.closed;
   return (
@@ -265,7 +274,7 @@ function PollCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   system: {
     ...type.caption,
     fontStyle: "italic",
@@ -280,6 +289,9 @@ const styles = StyleSheet.create({
   },
   rowOwn: {
     flexDirection: "row-reverse",
+  },
+  avatarSpace: {
+    width: 28,
   },
   col: {
     maxWidth: "80%",
@@ -309,15 +321,17 @@ const styles = StyleSheet.create({
   },
   bubble: {
     borderRadius: 18,
+    backgroundColor: colors.surfaceCard,
     paddingVertical: 11,
     paddingHorizontal: 15,
   },
   bubbleOwn: {
     backgroundColor: colors.primary,
+  },
+  tailOwn: {
     borderBottomRightRadius: 6,
   },
-  bubbleOther: {
-    backgroundColor: colors.surfaceActive,
+  tailOther: {
     borderBottomLeftRadius: 6,
   },
   bubbleDeleted: {
@@ -340,6 +354,9 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     marginBottom: spacing.xs,
     gap: 1,
+  },
+  quoteOwn: {
+    borderLeftColor: `${colors.primaryForeground}80`,
   },
   quoteAuthor: {
     ...type.caption,
@@ -399,24 +416,24 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   pickerBtn: {
-    width: 30,
-    height: 30,
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
   },
   pickerEmoji: {
-    fontSize: 16,
+    fontSize: 20,
   },
   time: {
-    ...type.caption,
-    fontSize: 10,
-    lineHeight: 13,
+    ...type.micro,
     color: colors.textSecondary,
-    marginTop: 6,
+    marginTop: 4,
+  },
+  timeRight: {
+    textAlign: "right",
   },
   timeOwn: {
-    textAlign: "right",
-    color: "rgba(22,22,22,0.55)",
+    color: `${colors.primaryForeground}B3`,
   },
   poll: {
     gap: spacing.md,
@@ -426,7 +443,8 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   pollOption: {
-    height: 36,
+    minHeight: 44,
+    paddingVertical: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
@@ -460,7 +478,6 @@ const styles = StyleSheet.create({
   },
   pollMeta: {
     ...type.caption,
-    fontSize: 11,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
-});
+}));

@@ -1,13 +1,14 @@
 import { useRouter } from "expo-router";
 import type { Href } from "expo-router";
 import React, { useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 
-import { Icon, type IconName } from "@/components/ui/icons";
+import { DarkModeRow } from "@/components/DarkModeRow";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { IconTile } from "@/components/ui/IconTile";
+import { CountBadge } from "@/components/ui/CountBadge";
+import { ListGroup } from "@/components/ui/ListGroup";
 import { ListRow } from "@/components/ui/ListRow";
 import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
@@ -22,13 +23,15 @@ import { useControl } from "@/state/control";
 import { useAppConfig } from "@/state/app_config";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
-type MoreRow = { key: string; icon: IconName; title: string; trailing?: React.ReactNode; href: Href };
+type MoreRow = { key: string; title: string; trailing?: React.ReactNode; href: Href };
 
 const when = (on: boolean, row: MoreRow): MoreRow[] => (on ? [row] : []);
 
 export default function MoreScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { counts, data } = usePortalData();
   const { isOn } = useAppConfig();
@@ -41,62 +44,51 @@ export default function MoreScreen() {
   const library: MoreRow[] = [
     ...when(isOn("memberships"), {
       key: "memberships",
-      icon: "award",
       title: "Memberships",
       trailing: activePlan ? <Trailing label={activePlan.planName} /> : null,
       href: "/memberships",
     }),
     ...when(isOn("orders"), {
       key: "orders",
-      icon: "shopping-bag",
       title: "Orders & receipts",
       trailing: counts.orders ? <Trailing label={String(counts.orders)} /> : null,
       href: "/orders",
     }),
     ...when(isOn("watch"), {
       key: "watch",
-      icon: "circle-play",
       title: "Watch library",
       trailing: counts.watch ? <Trailing label={String(counts.watch)} /> : null,
       href: "/watch",
     }),
-    ...when(isOn("qa"), { key: "qa", icon: "circle-question-mark", title: "Q&A threads", href: "/qa" }),
+    ...when(isOn("qa"), { key: "qa", title: "Q&A threads", href: "/qa" }),
   ];
 
   const conversations: MoreRow[] = [
     ...when(isOn("community"), {
       key: "community",
-      icon: "message-circle",
       title: "Group chats",
-      trailing: counts.chats ? <Badge value={counts.chats} /> : null,
+      trailing: counts.chats ? <CountBadge value={counts.chats} /> : null,
       href: "/community",
     }),
     ...when(isOn("messages"), {
       key: "messages",
-      icon: "mail",
       title: "Organiser messages",
-      trailing: counts.messages ? <Badge value={counts.messages} /> : null,
+      trailing: counts.messages ? <CountBadge value={counts.messages} /> : null,
       href: "/messages",
     }),
     ...when(isOn("notifications"), {
       key: "notifications",
-      icon: "geiger",
       title: "Updates",
-      trailing: counts.notifications ? <Badge value={counts.notifications} /> : null,
+      trailing: counts.notifications ? <CountBadge value={counts.notifications} /> : null,
       href: "/notifications",
     }),
   ];
 
   return (
     <Screen scroll>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open account"
-        onPress={() => router.push("/account")}
-        style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
-      >
-        <Avatar name={member?.name} email={member?.email} size={60} />
-        <View style={styles.profileStack}>
+      <View style={styles.profile}>
+        <Avatar name={member?.name} email={member?.email} size={88} />
+        <View style={styles.profileText}>
           <Text style={styles.profileName} numberOfLines={1}>
             {member?.name || firstName(member?.name, member?.email)}
           </Text>
@@ -104,16 +96,18 @@ export default function MoreScreen() {
             {member?.email}
           </Text>
         </View>
-        <Icon name="chevron-right" size={19} color={colors.textTertiary} />
-      </Pressable>
+        <View style={styles.profileAction}>
+          <Button title="Edit profile" variant="secondary" size="sm" onPress={() => router.push("/account")} />
+        </View>
+      </View>
 
       <TeamEntry />
-      <RowGroup rows={library} onGo={(href) => router.push(href)} />
-      <RowGroup rows={conversations} onGo={(href) => router.push(href)} />
+      <RowGroup title="Your library" rows={library} onGo={(href) => router.push(href)} />
+      <RowGroup title="Conversations" rows={conversations} onGo={(href) => router.push(href)} />
 
-      <View style={styles.group}>
+      <ListGroup title="Settings" style={styles.group}>
+        <DarkModeRow />
         <ListRow
-          leading={<IconTile icon="geiger" size={34} tone={push.pushOn ? "neutral" : "outline"} />}
           title="Push notifications"
           subtitle={
             push.unsupported
@@ -130,28 +124,13 @@ export default function MoreScreen() {
           }
         />
         <ListRow
-          leading={<IconTile icon="settings" size={34} />}
           title="Notification settings"
           subtitle="Choose what you're notified about"
           onPress={() => router.push("/account/notifications" as Href)}
-          divider={false}
         />
-      </View>
-
-      <View style={styles.group}>
-        <ListRow
-          leading={<IconTile icon="shield" size={34} />}
-          title="Password & sessions"
-          onPress={() => router.push("/account/change-password")}
-        />
-        <ListRow
-          leading={<IconTile icon="log-out" size={34} tone="danger" />}
-          title="Sign out"
-          onPress={() => setConfirmOut(true)}
-          chevron={false}
-          divider={false}
-        />
-      </View>
+        <ListRow title="Password & sessions" onPress={() => router.push("/account/change-password")} />
+        <ListRow title="Sign out" onPress={() => setConfirmOut(true)} chevron={false} divider={false} />
+      </ListGroup>
 
       <Sheet visible={confirmOut} onClose={() => setConfirmOut(false)} title="Sign out?">
         <View style={styles.sheetBody}>
@@ -175,6 +154,7 @@ export default function MoreScreen() {
 
 // Always present so an organiser can reach Control even when detection misses them (a different dashboard email, a failed check).
 function TeamEntry() {
+  const styles = useStyles();
   const router = useRouter();
   const { teamStatus, hint, profile } = useControl();
   const { toControl } = useModeSwitch();
@@ -205,40 +185,38 @@ function TeamEntry() {
         }
       />
       {hint?.team.invited ? (
-        <View style={styles.group}>
-          <ListRow
-            leading={<IconTile icon="mail" size={34} />}
-            title="Team invitation waiting"
-            subtitle="Accept it on geiger.studio, then sign in to Control here"
-            onPress={() => void Linking.openURL(SUITE_ORIGIN)}
-            divider={false}
-          />
-        </View>
+        <ListRow
+          title="Team invitation waiting"
+          subtitle="Accept it on geiger.studio, then sign in to Control here"
+          onPress={() => void Linking.openURL(SUITE_ORIGIN)}
+          divider={false}
+        />
       ) : null}
     </View>
   );
 }
 
 // An organiser can switch every row of a group off, so an empty group renders nothing.
-function RowGroup({ rows, onGo }: { rows: MoreRow[]; onGo: (href: Href) => void }) {
+function RowGroup({ title, rows, onGo }: { title: string; rows: MoreRow[]; onGo: (href: Href) => void }) {
+  const styles = useStyles();
   if (!rows.length) return null;
   return (
-    <View style={styles.group}>
+    <ListGroup title={title} style={styles.group}>
       {rows.map((row, i) => (
         <ListRow
           key={row.key}
-          leading={<IconTile icon={row.icon} size={34} />}
           title={row.title}
           trailing={row.trailing}
           onPress={() => onGo(row.href)}
           divider={i < rows.length - 1}
         />
       ))}
-    </View>
+    </ListGroup>
   );
 }
 
 function Trailing({ label }: { label: string }) {
+  const styles = useStyles();
   return (
     <Text style={styles.trailing} numberOfLines={1}>
       {label}
@@ -246,74 +224,40 @@ function Trailing({ label }: { label: string }) {
   );
 }
 
-function Badge({ value }: { value: number }) {
-  return (
-    <View style={styles.badge}>
-      <Text style={styles.badgeText}>{value > 99 ? "99+" : value}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   teamBlock: {
-    gap: spacing.md,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxl,
   },
   profile: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingTop: spacing.md + 2,
-    paddingBottom: 22,
+    gap: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xxl,
   },
-  pressed: {
-    opacity: 0.7,
+  profileText: {
+    maxWidth: "100%",
+    gap: 2,
   },
-  profileStack: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
+  profileAction: {
+    alignItems: "center",
   },
   profileName: {
     ...type.title,
-    fontSize: 18,
-    lineHeight: 22,
+    textAlign: "center",
     color: colors.foreground,
   },
   profileEmail: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
+    textAlign: "center",
     color: colors.textSecondary,
   },
   group: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xxl,
   },
   trailing: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
     maxWidth: 140,
     color: colors.textSecondary,
-  },
-  badge: {
-    minWidth: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 6,
-  },
-  badgeText: {
-    ...type.micro,
-    fontSize: 11,
-    lineHeight: 14,
-    color: colors.primaryForeground,
-    fontVariant: ["tabular-nums"],
   },
   sheetBody: {
     gap: spacing.lg,
@@ -327,4 +271,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

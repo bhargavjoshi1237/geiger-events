@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { byDay, clock, totalIn } from "@/components/control/money/ledger";
@@ -19,7 +19,8 @@ import { useToast } from "@/components/ui/Toast";
 import { moneyIn, ORDER_STATUS_META } from "@/lib/control_meta";
 import { pluralize } from "@/lib/format";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlOrder } from "@/types/portal";
 
 type ReceiptPage = { receipts: ControlOrder[]; nextBefore: string | null };
@@ -28,6 +29,7 @@ const receiptsOf = (page: ReceiptPage) => page.receipts;
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function ReceiptsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const { project } = useControl();
@@ -47,7 +49,7 @@ export default function ReceiptsScreen() {
   if (pages.error && !pages.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load receipts" message={pages.error} actionLabel="Try again" onAction={() => void pages.reload()} />;
   } else if (!pages.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!pages.items.length) {
     body = term ? (
       <EmptyState icon="search" title="No matching receipts" message="Try another buyer, email or ticket." actionLabel="Clear search" onAction={() => setQuery("")} />
@@ -120,7 +122,7 @@ export default function ReceiptsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.lg,
@@ -140,4 +142,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
-});
+}));

@@ -2,12 +2,14 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { TickMeter } from "@/components/ui/TickMeter";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = { label: string; count: number; of: number; divider?: boolean };
 
 // One answer in a report breakdown: its label, its share of the total on a short tick scale, and the mono count.
 export function TallyRow({ label, count, of, divider = true }: Props) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]} accessible accessibilityLabel={`${label}: ${count} of ${of}`}>
       <Text style={styles.label} numberOfLines={2}>
@@ -21,7 +23,7 @@ export function TallyRow({ label, count, of, divider = true }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -30,7 +32,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   label: {
     ...type.label,
@@ -48,4 +50,4 @@ const styles = StyleSheet.create({
     textAlign: "right",
     color: colors.foreground,
   },
-});
+}));

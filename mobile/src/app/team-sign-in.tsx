@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -12,9 +12,11 @@ import type { TeamAuthResult } from "@/lib/team_auth";
 import { useModeSwitch } from "@/lib/use_mode_switch";
 import { useControl } from "@/state/control";
 import { useSession } from "@/state/session";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 export default function TeamSignInScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { member } = useSession();
   const control = useControl();
@@ -54,9 +56,9 @@ export default function TeamSignInScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.flex} behavior="padding">
       <View style={{ paddingTop: insets.top }}>
-        <ScreenHeader title="Control" />
+        <ScreenHeader inset title="Control" />
       </View>
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]}
@@ -65,7 +67,7 @@ export default function TeamSignInScreen() {
         <Text style={styles.headline}>Run your events{"\n"}from your phone.</Text>
         <Text style={styles.lede}>
           {orgs ? `You're on the team at ${orgs}. ` : ""}
-          Sign in with your Geiger account — the one you use for the dashboard.
+          Sign in with your Geiger account, the one you use for the dashboard.
         </Text>
 
         <View style={styles.form}>
@@ -101,7 +103,7 @@ export default function TeamSignInScreen() {
           />
           <Text style={styles.or}>or</Text>
           <Button
-            title="Continue with Google, SSO or passkey"
+            title="Google, SSO or passkey"
             icon="external-link"
             variant="secondary"
             onPress={continueInBrowser}
@@ -119,14 +121,14 @@ export default function TeamSignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   flex: {
     flex: 1,
     backgroundColor: colors.background,
   },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.xl,
   },
   headline: {
@@ -148,8 +150,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   note: {
-    ...type.caption,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
     marginTop: spacing.xxl,
   },
-});
+}));

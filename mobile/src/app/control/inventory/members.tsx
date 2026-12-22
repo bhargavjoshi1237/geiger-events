@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { MEMBER_META } from "@/components/control/inventory/meta";
@@ -26,7 +26,8 @@ import { fmtDate } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Member, MembershipPlan, MemberStatus } from "@/types/control_inventory";
 
 type Payload = { members: Member[]; plans: MembershipPlan[] };
@@ -53,6 +54,7 @@ function timing(member: Member): string {
 }
 
 export default function MembersScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
   const [query, setQuery] = useState("");
@@ -80,7 +82,7 @@ export default function MembersScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load members" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!members.length) {
     body = filtered ? (
       <EmptyState
@@ -178,6 +180,7 @@ export default function MembersScreen() {
 }
 
 function MemberForm({ projectId, plans, member, onClose, onSaved }: { projectId: string; plans: MembershipPlan[]; member?: Member; onClose: () => void; onSaved: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState(member?.name ?? "");
   const [email, setEmail] = useState(member?.email ?? "");
@@ -232,66 +235,64 @@ function MemberForm({ projectId, plans, member, onClose, onSaved }: { projectId:
   const meta = member ? (MEMBER_META[member.status] ?? { label: member.status, tone: "neutral" as const }) : null;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        {member && meta ? (
-          <View style={styles.metaRow}>
-            <Pill label={meta.label} tone={meta.tone} />
-            <Text style={styles.meta} numberOfLines={1}>
-              {timing(member)}
-            </Text>
-          </View>
-        ) : null}
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="Jane Doe" />
-        </Field>
-        <Field label="Email">
-          <Input value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="jane@example.com" />
-        </Field>
-        <Field label="Plan">
-          <PickerField
-            label="Plan"
-            placeholder="No plan"
-            options={[{ value: "", label: "No plan" }, ...plans.map((p) => ({ value: p.id, label: p.name, detail: p.active ? undefined : "Off" }))]}
-            value={planId}
-            onChange={setPlanId}
-          />
-        </Field>
-        <Field label="Status">
-          <FilterChips
-            options={[
-              { value: "Active", label: "Active" },
-              { value: "Expired", label: "Expired" },
-              { value: "Cancelled", label: "Cancelled" },
-            ]}
-            value={status}
-            onChange={(v) => setStatus(v as MemberStatus)}
-          />
-        </Field>
-        <Field label="Expires" hint={member?.startedAt ? `YYYY-MM-DD, or empty for lifetime. Member since ${fmtDate(member.startedAt)}.` : "YYYY-MM-DD. Leave empty for a lifetime membership."}>
-          <Input value={expires} onChangeText={setExpires} keyboardType="numbers-and-punctuation" placeholder="2027-12-31" />
-        </Field>
-        {member ? <Button title="Extend a year" icon="calendar-clock" variant="secondary" onPress={extendYear} fullWidth /> : null}
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title={member ? "Save" : "Add member"} onPress={() => void save()} loading={busy === "save"} disabled={busy !== null} />
+    <View style={styles.form}>
+      {member && meta ? (
+        <View style={styles.metaRow}>
+          <Pill label={meta.label} tone={meta.tone} />
+          <Text style={styles.meta} numberOfLines={1}>
+            {timing(member)}
+          </Text>
         </View>
-        {member ? (
-          confirmDelete ? (
-            <View style={styles.actions}>
-              <Button title="Keep" variant="ghost" onPress={() => setConfirmDelete(false)} />
-              <Button title="Remove member" variant="destructive" onPress={() => void remove()} loading={busy === "delete"} />
-            </View>
-          ) : (
-            <Button title="Remove from the roster" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirmDelete(true)} fullWidth />
-          )
-        ) : null}
+      ) : null}
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="Jane Doe" />
+      </Field>
+      <Field label="Email">
+        <Input value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="jane@example.com" />
+      </Field>
+      <Field label="Plan">
+        <PickerField
+          label="Plan"
+          placeholder="No plan"
+          options={[{ value: "", label: "No plan" }, ...plans.map((p) => ({ value: p.id, label: p.name, detail: p.active ? undefined : "Off" }))]}
+          value={planId}
+          onChange={setPlanId}
+        />
+      </Field>
+      <Field label="Status">
+        <FilterChips
+          options={[
+            { value: "Active", label: "Active" },
+            { value: "Expired", label: "Expired" },
+            { value: "Cancelled", label: "Cancelled" },
+          ]}
+          value={status}
+          onChange={(v) => setStatus(v as MemberStatus)}
+        />
+      </Field>
+      <Field label="Expires" hint={member?.startedAt ? `YYYY-MM-DD, or empty for lifetime. Member since ${fmtDate(member.startedAt)}.` : "YYYY-MM-DD. Leave empty for a lifetime membership."}>
+        <Input value={expires} onChangeText={setExpires} keyboardType="numbers-and-punctuation" placeholder="2027-12-31" />
+      </Field>
+      {member ? <Button title="Extend a year" icon="calendar-clock" variant="secondary" onPress={extendYear} fullWidth /> : null}
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title={member ? "Save" : "Add member"} onPress={() => void save()} loading={busy === "save"} disabled={busy !== null} />
       </View>
-    </KeyboardAvoidingView>
+      {member ? (
+        confirmDelete ? (
+          <View style={styles.actions}>
+            <Button title="Keep" variant="ghost" onPress={() => setConfirmDelete(false)} />
+            <Button title="Remove member" variant="destructive" onPress={() => void remove()} loading={busy === "delete"} />
+          </View>
+        ) : (
+          <Button title="Remove from the roster" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirmDelete(true)} fullWidth />
+        )
+      ) : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.xl,
@@ -314,4 +315,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ItemForm } from "@/components/control/inventory/ItemForm";
@@ -20,7 +20,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { TickMeter } from "@/components/ui/TickMeter";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { InventoryItemGroup } from "@/types/control_inventory";
 
 const FILTERS = [
@@ -46,6 +47,7 @@ function shelvesOf(items: InventoryItemGroup[]): { category: string; items: Inve
 }
 
 export default function InventoryItemsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [query, setQuery] = useState("");
@@ -75,7 +77,7 @@ export default function InventoryItemsScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load inventory" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!items.length) {
     body = <EmptyState icon="boxes" title="No items yet" message="Merch, swag and supplies you track appear here." actionLabel="Add an item" onAction={() => setCreating(true)} />;
   } else if (!shown.length) {
@@ -164,7 +166,7 @@ export default function InventoryItemsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.xl,
@@ -177,4 +179,4 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     marginTop: spacing.lg,
   },
-});
+}));

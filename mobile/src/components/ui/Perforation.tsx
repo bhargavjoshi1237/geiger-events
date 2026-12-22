@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
-import { colors } from "@/theme/tokens";
+import { useColors } from "@/theme/theme";
 
 const DASH_COUNT = 48;
 
@@ -13,16 +13,17 @@ type PerforationProps = {
 
 // A tear-off line: dashes plus two page-coloured circles that the parent card's overflow clips in half.
 export function Perforation({
-  dashColor = colors.border,
-  notchColor = colors.background,
+  dashColor,
+  notchColor,
   notchSize = 16,
 }: PerforationProps) {
+  const colors = useColors();
   const half = notchSize / 2;
   const notch = {
     width: notchSize,
     height: notchSize,
     borderRadius: half,
-    backgroundColor: notchColor,
+    backgroundColor: notchColor ?? colors.background,
     top: -half,
   };
 
@@ -30,7 +31,7 @@ export function Perforation({
     <View style={styles.rule} pointerEvents="none">
       <View style={styles.dashes}>
         {Array.from({ length: DASH_COUNT }).map((_, i) => (
-          <View key={i} style={[styles.dash, { backgroundColor: dashColor }]} />
+          <View key={i} style={[styles.dash, { backgroundColor: dashColor ?? colors.borderStrong }]} />
         ))}
       </View>
       <View style={[styles.notch, notch, { left: -half }]} />

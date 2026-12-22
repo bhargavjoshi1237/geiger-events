@@ -26,7 +26,8 @@ import { fmtClock, fmtTimeAgo, isToday, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CommunityMeeting, CommunityMeetingRequest, CommunityMeetings, MeetingStatus } from "@/types/control_community";
 import type { ControlEvent } from "@/types/portal";
 
@@ -47,6 +48,7 @@ function timeRange(m: CommunityMeeting): string {
 }
 
 export default function MeetingsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const allowed = Boolean(project?.can.inbox);
   const events = useControlQuery<{ events: ControlEvent[] }>(project && allowed ? `/api/control/projects/${project.id}/events` : null, { refetchOnFocus: false });
@@ -61,7 +63,7 @@ export default function MeetingsScreen() {
       ) : events.error && !events.data ? (
         <EmptyState icon="circle-alert" title="Couldn't load events" message={events.error} actionLabel="Try again" onAction={() => void events.reload()} />
       ) : !events.data ? (
-        <SkeletonList rows={4} variant="divided" />
+        <SkeletonList rows={4} />
       ) : !list.length ? (
         <EmptyState icon="calendar" title="No events yet" message="Meetings are booked between attendees of an event." />
       ) : (
@@ -75,6 +77,7 @@ export default function MeetingsScreen() {
 }
 
 function EventMeetings({ eventId }: { eventId: string }) {
+  const styles = useStyles();
   const toast = useToast();
   const [tab, setTab] = useState("meetings");
   // Whether the meeting is still ahead is decided when its sheet opens, not on every render.
@@ -148,7 +151,7 @@ function EventMeetings({ eventId }: { eventId: string }) {
       {query.error && !query.data ? (
         <EmptyState icon="circle-alert" title="Couldn't load meetings" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
       ) : !query.data ? (
-        <SkeletonList rows={4} variant="divided" />
+        <SkeletonList rows={4} />
       ) : tab === "meetings" ? (
         !meetings.length ? (
           <EmptyState icon="calendar-check" title="No meetings booked" message="Meetings attendees book with each other, or that you book on the dashboard, appear here." />
@@ -245,6 +248,8 @@ function EventMeetings({ eventId }: { eventId: string }) {
 
 // A booked meeting: date stub, who's meeting, mono times and the room, and where it stands.
 function MeetingRow({ meeting: m, onPress, divider }: { meeting: CommunityMeeting; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = MEETING_STATUS_META[m.status];
   const done = m.status !== "scheduled";
   const who = m.people.join(" & ") || "Meeting";
@@ -285,6 +290,7 @@ function MeetingRow({ meeting: m, onPress, divider }: { meeting: CommunityMeetin
 
 // A request between two attendees; only a pending one can be opened to cancel it.
 function RequestRow({ request: r, onPress, divider }: { request: CommunityMeetingRequest; onPress?: () => void; divider: boolean }) {
+  const styles = useStyles();
   const meta = REQUEST_STATUS_META[r.status] ?? { label: r.status, tone: "neutral" as const };
   const facts = [r.proposedSlots ? `${r.proposedSlots} ${pluralize(r.proposedSlots, "slot", "slots")}` : "", r.createdAt ? fmtTimeAgo(r.createdAt) : ""].filter(Boolean).join(" · ");
   const content = (
@@ -314,13 +320,13 @@ function RequestRow({ request: r, onPress, divider }: { request: CommunityMeetin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.lg,
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -421,4 +427,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

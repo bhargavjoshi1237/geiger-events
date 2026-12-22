@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type ScreenTitleProps = {
   title: string;
@@ -11,6 +12,7 @@ type ScreenTitleProps = {
 
 // The large tab-root title. Pushed screens use ScreenHeader instead.
 export function ScreenTitle({ title, eyebrow, right }: ScreenTitleProps) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.stack}>
@@ -24,24 +26,25 @@ export function ScreenTitle({ title, eyebrow, right }: ScreenTitleProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg + spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
   },
   stack: {
     flex: 1,
     minWidth: 0,
   },
   eyebrow: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
-    marginBottom: spacing.xs,
+    marginBottom: 2,
   },
   title: {
     ...type.display,
@@ -50,6 +53,6 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm + 2,
+    gap: spacing.sm,
   },
-});
+}));

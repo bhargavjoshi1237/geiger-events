@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeInUp,
@@ -20,7 +20,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, timing, type } from "@/theme/tokens";
+import { createStyles, ThemeScope, useColors } from "@/theme/theme";
+import { radius, spacing, timing, type, type Colors } from "@/theme/tokens";
 
 const TOAST_DURATION = 3200;
 const MAX_TOASTS = 3;
@@ -60,10 +61,10 @@ const KIND_ICON: Record<ToastKind, IconName> = {
   info: "info",
 };
 
-const KIND_COLOR: Record<ToastKind, string> = {
-  success: colors.success,
-  error: colors.danger,
-  info: colors.info,
+const KIND_COLOR: Record<ToastKind, keyof Colors> = {
+  success: "success",
+  error: "danger",
+  info: "info",
 };
 
 // Over the cap, the oldest transient toast goes first so a pending action survives a burst.
@@ -77,6 +78,7 @@ function capToasts(list: Toast[]): Toast[] {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -122,15 +124,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         pointerEvents="box-none"
         style={[styles.stack, { top: insets.top + spacing.md }]}
       >
-        {toasts.map((toast) => (
-          <ToastRow key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
-        ))}
+        {/* Dark in both themes, so it stands off a white page as well as a dark one. */}
+        <ThemeScope scheme="dark">
+          {toasts.map((toast) => (
+            <ToastRow key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
+          ))}
+        </ThemeScope>
       </View>
     </ToastContext.Provider>
   );
 }
 
 function ToastRow({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const offsetYRef = useSharedValue(0);
   const pan = Gesture.Pan()
     .activeOffsetY([-12, 12])
@@ -157,7 +164,7 @@ function ToastRow({ toast, onDismiss }: { toast: Toast; onDismiss: () => void })
         exiting={FadeOutUp.duration(timing.fast)}
         style={[styles.toast, animStyle]}
       >
-        <Icon name={KIND_ICON[toast.kind]} size={16} color={KIND_COLOR[toast.kind]} />
+        <Icon name={KIND_ICON[toast.kind]} size={16} color={colors[KIND_COLOR[toast.kind]]} />
         <Text style={styles.message} numberOfLines={3}>
           {toast.message}
         </Text>
@@ -201,14 +208,14 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     position: "absolute",
     left: 0,
     right: 0,
     alignItems: "center",
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     zIndex: 100,
   },
   toast: {
@@ -216,10 +223,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     backgroundColor: colors.surfaceDialog,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.lg,
     maxWidth: 440,
   },
@@ -229,7 +234,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   action: {
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
@@ -241,4 +246,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.6,
   },
-});
+}));

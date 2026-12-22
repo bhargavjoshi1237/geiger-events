@@ -2,7 +2,8 @@ import React from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ListGroup } from "@/components/ui/ListGroup";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   subject: string;
@@ -18,6 +19,8 @@ type Props = {
 
 // A document-style composer: a subject line over the message body in one panel, with a live character count.
 export function MessageComposer({ subject, onSubjectChange, subjectMax, subjectPlaceholder, body, onBodyChange, bodyMax, bodyPlaceholder, footer }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const nearLimit = body.length >= bodyMax * 0.9;
   return (
     <ListGroup title="Message" footer={footer} flush>
@@ -56,7 +59,7 @@ export function MessageComposer({ subject, onSubjectChange, subjectMax, subjectP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   subjectRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -64,7 +67,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   prefix: {
     ...type.label,
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
   },
   footNote: {
     ...type.caption,
@@ -109,4 +112,4 @@ const styles = StyleSheet.create({
   countOf: {
     color: colors.textTertiary,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -24,7 +24,8 @@ import { fmtCompactTime, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CommunityChannel, CommunityChannelKind } from "@/types/control_community";
 import type { ControlEvent } from "@/types/portal";
 
@@ -49,6 +50,7 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // Event chats and Q&A threads share one list: both are chat channels, told apart by kind.
 export function ChannelList({ kind }: { kind: CommunityChannelKind }) {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [status, setStatus] = useState("active");
@@ -81,7 +83,7 @@ export function ChannelList({ kind }: { kind: CommunityChannelKind }) {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title={`Couldn't load ${copy.title.toLowerCase()}`} message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!total) {
     body = (
       <EmptyState
@@ -182,6 +184,8 @@ export function ChannelList({ kind }: { kind: CommunityChannelKind }) {
 
 // One channel: name and its last word in mono time, the event it belongs to, the latest message, and who's in it.
 function ChannelRow({ channel: c, onPress, divider }: { channel: CommunityChannel; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const archived = c.status === "archived";
   const context = [c.eventName, c.postingMode === "announce" ? "Organisers post" : ""].filter(Boolean).join(" · ");
   return (
@@ -228,6 +232,7 @@ function ChannelRow({ channel: c, onPress, divider }: { channel: CommunityChanne
 
 // Lives inside the sheet body, which remounts on every open, so each opening starts blank.
 function CreateThreadForm({ projectId, onClose, onCreated }: { projectId: string; onClose: () => void; onCreated: (c: CommunityChannel) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const events = useControlQuery<{ events: ControlEvent[] }>(`/api/control/projects/${projectId}/events`, { refetchOnFocus: false });
   const choices = (events.data?.events ?? []).filter((e) => e.when !== "past" || e.status !== "Ended");
@@ -257,44 +262,42 @@ function CreateThreadForm({ projectId, onClose, onCreated }: { projectId: string
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Event">
-          {events.loading ? (
-            <SkeletonList rows={1} variant="divided" />
-          ) : choices.length ? (
-            <FilterChips options={choices.map((e) => ({ value: e.id, label: e.name }))} value={picked} onChange={setEventId} />
-          ) : (
-            <Text style={styles.note}>Create an event first.</Text>
-          )}
-        </Field>
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="e.g. Ask the panel" />
-        </Field>
-        <Field label="Topic (optional)">
-          <Input value={topic} onChangeText={setTopic} placeholder="What this thread is for" />
-        </Field>
-        <Field label="Who can post">
-          <Segmented
-            options={[
-              { value: "open", label: "Everyone" },
-              { value: "announce", label: "Organisers only" },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        </Field>
-        <Text style={styles.note}>Everyone holding a ticket to the event joins. Targeted audiences are set on the dashboard.</Text>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Start thread" onPress={() => void submit()} loading={busy} disabled={!choices.length} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Event">
+        {events.loading ? (
+          <SkeletonList rows={1} />
+        ) : choices.length ? (
+          <FilterChips options={choices.map((e) => ({ value: e.id, label: e.name }))} value={picked} onChange={setEventId} />
+        ) : (
+          <Text style={styles.note}>Create an event first.</Text>
+        )}
+      </Field>
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="e.g. Ask the panel" />
+      </Field>
+      <Field label="Topic (optional)">
+        <Input value={topic} onChangeText={setTopic} placeholder="What this thread is for" />
+      </Field>
+      <Field label="Who can post">
+        <Segmented
+          options={[
+            { value: "open", label: "Everyone" },
+            { value: "announce", label: "Organisers only" },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+      </Field>
+      <Text style={styles.note}>Everyone holding a ticket to the event joins. Targeted audiences are set on the dashboard.</Text>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Start thread" onPress={() => void submit()} loading={busy} disabled={!choices.length} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -377,4 +380,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import type { Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -18,9 +18,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { IconTile } from "@/components/ui/IconTile";
+import { ListRow } from "@/components/ui/ListRow";
 import { Perforation } from "@/components/ui/Perforation";
-import { Pill } from "@/components/ui/Pill";
-import { PulseDot } from "@/components/ui/PulseDot";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { HomeSkeleton } from "@/components/ui/Skeleton";
@@ -40,12 +40,15 @@ import { ORDER_STATUS, statusPill } from "@/lib/status";
 import { useAppConfig } from "@/state/app_config";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { AppSection, Entitlement, LiveRoom, Ticket } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
 
 export default function HomeScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { member } = useSession();
   const { data, live, channels, counts } = usePortalData();
@@ -191,42 +194,26 @@ export default function HomeScreen() {
                     hitSlop={12}
                     style={({ pressed }) => [styles.viewAllHit, pressed && styles.pressed]}
                   >
-                    <Text style={styles.viewAll}>All</Text>
-                    <Icon name="arrow-right" size={12} color={colors.primary} />
+                    <Text style={styles.viewAll}>View all</Text>
+                    <Icon name="chevron-right" size={16} color={colors.textSecondary} />
                   </Pressable>
                 }
               >
-                Recent Orders
+                Recent orders
               </SectionTitle>
-              <View style={styles.ordersCard}>
-                {recentOrders.map((o, idx) => {
-                  const pill = statusPill(ORDER_STATUS, o.status);
-                  return (
-                    <Pressable
-                      key={o.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${o.eventName}, ${pill.label}`}
-                      onPress={() => router.push(`/orders/${o.id}`)}
-                      style={({ pressed }) => [
-                        styles.orderRow,
-                        idx < recentOrders.length - 1 && styles.orderRowDivided,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <View style={styles.orderStack}>
-                        <Text style={styles.orderName} numberOfLines={1}>
-                          {o.eventName}
-                        </Text>
-                        <Text style={styles.orderDate}>{fmtDate(o.createdAt)}</Text>
-                      </View>
-                      <View style={styles.orderTrailing}>
-                        <Pill label={pill.label} tone={pill.tone} variant="outline" />
-                        <Text style={styles.orderTotal}>{money(o.total)}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {recentOrders.map((o, idx) => {
+                const pill = statusPill(ORDER_STATUS, o.status);
+                return (
+                  <ListRow
+                    key={o.id}
+                    title={o.eventName}
+                    subtitle={`${fmtDate(o.createdAt)} · ${pill.label}`}
+                    trailing={<Text style={styles.orderTotal}>{money(o.total)}</Text>}
+                    onPress={() => router.push(`/orders/${o.id}`)}
+                    divider={idx < recentOrders.length - 1}
+                  />
+                );
+              })}
             </Animated.View>
           ) : null}
         </Animated.View>
@@ -243,10 +230,12 @@ export default function HomeScreen() {
 }
 
 function TodayHeader() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.todayRow}>
       <View style={styles.todayLeft}>
-        <PulseDot size={8} />
+        <LiveDot size={8} />
         <Text style={styles.todayTitle}>Today</Text>
       </View>
       <View style={styles.offlinePill}>
@@ -268,32 +257,31 @@ function NextEventHero({
   onShare: () => void;
   onOpen: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const { width } = useWindowDimensions();
   const loc = [ticket.venue, ticket.city].filter(Boolean).join(", ");
   const when = [ticket.eventDate ? fmtShortDay(ticket.eventDate) : "Date TBA", ticket.eventTime]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <View style={styles.hero}>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${ticket.eventName}`}
         onPress={onOpen}
+        style={styles.hero}
       >
-        <EventCover uri={ticket.coverUrl} name={ticket.eventName} height={170} radius={0} />
-        {/* The poster dissolves into the card body instead of stopping at a hard edge. */}
+        <EventCover uri={ticket.coverUrl} name={ticket.eventName} height={Math.min(width, 440)} radius={0} />
         <LinearGradient
-          colors={["transparent", "rgba(26,26,26,0.55)", colors.surfaceSubtle]}
-          locations={[0.3, 0.72, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
+          colors={[colors.scrimClear, colors.scrimStrong]}
+          locations={[0.45, 1]}
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
         />
-        <View style={styles.heroChip} pointerEvents="none">
-          <Text style={styles.heroChipText}>Next up</Text>
-        </View>
         <View style={styles.heroText} pointerEvents="none">
+          <Text style={styles.heroKicker}>Next up</Text>
           <Text style={styles.heroName} numberOfLines={2}>
             {ticket.eventName}
           </Text>
@@ -311,18 +299,14 @@ function NextEventHero({
           <IconButton
             icon="share"
             label="Share"
-            shape="square"
-            size={48}
-            variant="solid"
+            size={52}
             onPress={onShare}
           />
           {directionsUrl(ticket) ? (
             <IconButton
               icon="navigation"
               label="Directions"
-              shape="square"
-              size={48}
-              variant="solid"
+              size={52}
               onPress={() => void openDirections(ticket)}
             />
           ) : null}
@@ -333,6 +317,8 @@ function NextEventHero({
 }
 
 function EventDayPass({ ticket, onOpenPass }: { ticket: Ticket; onOpenPass: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const loc = [ticket.venue, ticket.city].filter(Boolean).join(", ");
   const line = [
     `${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`,
@@ -381,18 +367,18 @@ function EventDayRows({ ticket, onOpenTicket }: { ticket: Ticket; onOpenTicket: 
   const loc = [ticket.venue, ticket.address, ticket.city].filter(Boolean).join(", ");
 
   return (
-    <View style={styles.rows}>
+    <View>
       {collectables.length ? (
-        <ActionRow
-          icon="package"
+        <ListRow
+          leading={<IconTile icon="package" />}
           title="Collect at the event"
           subtitle={collectables.map(collectSummary).join(" · ")}
           onPress={onOpenTicket}
         />
       ) : null}
       {directionsUrl(ticket) ? (
-        <ActionRow
-          icon="navigation"
+        <ListRow
+          leading={<IconTile icon="navigation" />}
           title={ticket.venue || "Venue"}
           subtitle={loc || "Get directions"}
           onPress={() => void openDirections(ticket)}
@@ -406,38 +392,6 @@ function collectSummary(e: Entitlement): string {
   return e.remaining <= 0
     ? `${e.name} · collected`
     : `${e.name} · ${e.collected} of ${e.entitled}`;
-}
-
-function ActionRow({
-  icon,
-  title,
-  subtitle,
-  onPress,
-}: {
-  icon: IconName;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={onPress}
-      style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
-    >
-      <IconTile icon={icon} size={40} />
-      <View style={styles.actionStack}>
-        <Text style={styles.actionTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.actionSub} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      <Icon name="chevron-right" size={18} color={colors.textSecondary} />
-    </Pressable>
-  );
 }
 
 type ShortcutCounts = {
@@ -501,7 +455,7 @@ const SHORTCUTS: Partial<Record<AppSection, ShortcutMeta>> = {
   },
 };
 
-// The design brief calls Home "next event, live, shortcuts" — this is the third, chosen per project in Branded App.
+// The design brief calls Home "next event, live, shortcuts"; this is the third, chosen per project in Branded App.
 function Shortcuts({
   keys,
   counts,
@@ -511,6 +465,7 @@ function Shortcuts({
   counts: ShortcutCounts;
   onGo: (href: Href) => void;
 }) {
+  const styles = useStyles();
   const items = keys.flatMap((key) => {
     const meta = SHORTCUTS[key];
     return meta ? [{ key, ...meta, valueText: meta.value(counts) }] : [];
@@ -534,7 +489,7 @@ function Shortcuts({
             onPress={() => onGo(s.href)}
             style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}
           >
-            <IconTile icon={s.icon} size={34} />
+            <Icon name={s.icon} size={26} strokeWidth={1.5} />
             <View style={styles.shortcutStack}>
               <Text style={styles.shortcutLabel} numberOfLines={1}>
                 {s.label}
@@ -551,6 +506,8 @@ function Shortcuts({
 }
 
 function LiveStrip({ room, onPress }: { room: LiveRoom; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = [room.liveNow > 0 ? `${room.liveNow} watching` : null, room.eventName]
     .filter(Boolean)
     .join(" · ");
@@ -562,10 +519,9 @@ function LiveStrip({ room, onPress }: { room: LiveRoom; onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.liveStrip, pressed && styles.pressed]}
     >
-      <IconTile icon="radio" size={40} tone="success" />
       <View style={styles.liveStack}>
         <View style={styles.liveTitleRow}>
-          <PulseDot size={7} />
+          <LiveDot size={7} />
           <Text style={styles.liveTitle} numberOfLines={1}>
             {room.name} is live
           </Text>
@@ -576,18 +532,18 @@ function LiveStrip({ room, onPress }: { room: LiveRoom; onPress: () => void }) {
           </Text>
         ) : null}
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textSecondary} />
+      <Icon name="chevron-right" size={20} color={colors.foreground} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   welcome: {
     ...type.body,
     color: colors.foreground,
   },
   stack: {
-    gap: spacing.xl,
+    gap: spacing.xxl + spacing.sm,
   },
   pressed: {
     opacity: 0.7,
@@ -606,94 +562,69 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   todayTitle: {
-    ...type.title,
-    fontSize: 20,
+    ...type.display,
     color: colors.foreground,
   },
   offlinePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md - 2,
   },
   offlineText: {
-    ...type.micro,
-    color: colors.mutedForeground,
+    ...type.caption,
+    color: colors.textSecondary,
   },
   hero: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surfaceSubtle,
-  },
-  heroChip: {
-    position: "absolute",
-    top: 14,
-    left: 14,
-    backgroundColor: colors.scrim,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.pill,
-    paddingVertical: 5,
-    paddingHorizontal: spacing.md - 2,
-  },
-  heroChipText: {
-    ...type.kicker,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
-    color: colors.primary,
+    // The photo runs edge to edge; the page margin comes back for the countdown under it.
+    marginHorizontal: -spacing.gutter,
+    backgroundColor: colors.media,
   },
   heroText: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    gap: 6,
-    padding: spacing.lg,
+    gap: 4,
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.xl,
+  },
+  heroKicker: {
+    ...type.bodyStrong,
+    color: colors.onMedia,
   },
   heroName: {
-    ...type.title,
-    fontSize: 21,
-    lineHeight: 25,
-    color: colors.primary,
+    ...type.hero,
+    fontSize: 30,
+    lineHeight: 35,
+    color: colors.onMedia,
   },
   heroLine: {
-    ...type.caption,
-    fontSize: 13,
-    lineHeight: 18,
-    color: "rgba(255,255,255,0.75)",
+    ...type.body,
+    color: colors.onMediaMuted,
   },
   heroBody: {
-    gap: 14,
-    padding: spacing.lg,
+    gap: spacing.lg,
+    paddingTop: spacing.lg,
   },
   heroActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md - 2,
+    gap: spacing.sm,
   },
   heroPrimary: {
     flex: 1,
   },
   pass: {
     backgroundColor: colors.paper,
-    borderRadius: radius.xxl,
+    // The edge keeps a white pass visible on the white page.
+    borderWidth: 1,
+    borderColor: colors.paperBorder,
+    borderRadius: radius.xl,
     padding: 22,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 10,
   },
   passKicker: {
-    ...type.kicker,
-    textTransform: "uppercase",
+    ...type.label,
     color: colors.paperSecondary,
   },
   passName: {
@@ -746,42 +677,13 @@ const styles = StyleSheet.create({
   passAction: {
     marginTop: spacing.xl - 4,
   },
-  rows: {
-    gap: spacing.md - 2,
-  },
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  actionStack: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  actionTitle: {
-    ...type.label,
-    color: colors.foreground,
-  },
-  actionSub: {
-    ...type.caption,
-    color: colors.textSecondary,
-  },
   liveStrip: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: `${colors.success}40`,
-    backgroundColor: `${colors.success}14`,
-    borderRadius: radius.lg,
-    padding: 14,
+    backgroundColor: colors.surfaceCard,
+    borderRadius: radius.md,
+    padding: spacing.lg,
   },
   liveStack: {
     flex: 1,
@@ -794,7 +696,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   liveTitle: {
-    ...type.labelStrong,
+    ...type.subhead,
     flexShrink: 1,
     color: colors.foreground,
   },
@@ -804,27 +706,26 @@ const styles = StyleSheet.create({
   },
   // Bleed past the screen padding so the row scrolls off both edges.
   shortcutScroll: {
-    marginHorizontal: -spacing.lg,
+    marginHorizontal: -spacing.gutter,
   },
   shortcutRow: {
     flexDirection: "row",
-    gap: spacing.md - 2,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.gutter,
   },
   shortcut: {
-    width: 132,
-    gap: spacing.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    padding: 14,
+    width: 148,
+    height: 132,
+    justifyContent: "space-between",
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceCard,
+    padding: spacing.lg,
   },
   shortcutStack: {
     gap: 2,
   },
   shortcutLabel: {
-    ...type.labelStrong,
+    ...type.subhead,
     color: colors.foreground,
   },
   shortcutValue: {
@@ -839,49 +740,12 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
   },
   viewAll: {
-    ...type.captionStrong,
-    color: colors.primary,
-  },
-  ordersCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    overflow: "hidden",
-  },
-  orderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  orderRowDivided: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
-  },
-  orderStack: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  orderName: {
-    ...type.label,
-    color: colors.foreground,
-  },
-  orderDate: {
-    ...type.caption,
-    color: colors.textTertiary,
-  },
-  orderTrailing: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm + 2,
+    ...type.body,
+    color: colors.textSecondary,
   },
   orderTotal: {
-    ...type.label,
+    ...type.body,
     color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
-});
+}));

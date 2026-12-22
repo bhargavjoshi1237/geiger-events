@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CoverWash } from "@/components/control/CoverWash";
@@ -31,7 +31,8 @@ import { eventDayNumeral } from "@/lib/control_meta";
 import { fmtDate, fmtDateTime, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Rfp, RfpDetail, RfpRecipient } from "@/types/control_sourcing";
 
 type Confirm = "send" | "remind" | "cancel" | "delete" | null;
@@ -52,6 +53,8 @@ const calendarDay = (d: string) => {
 };
 
 export default function ProposalScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -107,7 +110,7 @@ export default function ProposalScreen() {
   if (!data || !rfp) {
     return (
       <Screen scroll header={<ScreenHeader title="RFP" />}>
-        <SkeletonList rows={5} variant="card" />
+        <SkeletonList rows={5} />
       </Screen>
     );
   }
@@ -378,6 +381,8 @@ const CONFIRM_ACTION: Record<Exclude<Confirm, null>, string> = {
 
 // A venue on the RFP as a ledger line: who they are and where they stand, their bid right-aligned in mono.
 function VenueRow({ venue: r, onPress, divider }: { venue: RfpRecipient; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const status = RECIPIENT_STATUS[r.status];
   const contact = [r.contactName, r.email].filter(Boolean).join(" · ");
   return (
@@ -424,6 +429,7 @@ function VenueRow({ venue: r, onPress, divider }: { venue: RfpRecipient; onPress
 }
 
 function BriefForm({ rfp, path, onClose, onSaved }: { rfp: Rfp; path: string; onClose: () => void; onSaved: (next: RfpDetail) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState({
     title: rfp.title,
@@ -474,77 +480,76 @@ function BriefForm({ rfp, path, onClose, onSaved }: { rfp: Rfp; path: string; on
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.form}>
-          <Field label="Title">
-            <Input value={draft.title} onChangeText={set("title")} />
-          </Field>
-          <Field label="Summary">
-            <Input value={draft.summary} onChangeText={set("summary")} multiline textAlignVertical="top" style={styles.multiline} />
-          </Field>
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <Field label="Start date">
-                <Input value={draft.startDate} onChangeText={set("startDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
-              </Field>
-            </View>
-            <View style={styles.half}>
-              <Field label="End date">
-                <Input value={draft.endDate} onChangeText={set("endDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
-              </Field>
-            </View>
+    <ScrollView nestedScrollEnabled style={styles.formScroll} keyboardShouldPersistTaps="handled">
+      <View style={styles.form}>
+        <Field label="Title">
+          <Input value={draft.title} onChangeText={set("title")} />
+        </Field>
+        <Field label="Summary">
+          <Input value={draft.summary} onChangeText={set("summary")} multiline textAlignVertical="top" style={styles.multiline} />
+        </Field>
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Field label="Start date">
+              <Input value={draft.startDate} onChangeText={set("startDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+            </Field>
           </View>
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <Field label="Attendees">
-                <Input value={draft.attendees} onChangeText={set("attendees")} keyboardType="number-pad" />
-              </Field>
-            </View>
-            <View style={styles.half}>
-              <Field label="Location">
-                <Input value={draft.location} onChangeText={set("location")} />
-              </Field>
-            </View>
-          </View>
-          <Field label="Food & drink">
-            <Input value={draft.fnbRequirements} onChangeText={set("fnbRequirements")} multiline textAlignVertical="top" style={styles.multiline} />
-          </Field>
-          <Field label="AV needs">
-            <Input value={draft.avNeeds} onChangeText={set("avNeeds")} multiline textAlignVertical="top" style={styles.multiline} />
-          </Field>
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <Field label={`Budget min (${rfp.currency})`}>
-                <Input value={draft.budgetMin} onChangeText={set("budgetMin")} keyboardType="decimal-pad" />
-              </Field>
-            </View>
-            <View style={styles.half}>
-              <Field label={`Budget max (${rfp.currency})`}>
-                <Input value={draft.budgetMax} onChangeText={set("budgetMax")} keyboardType="decimal-pad" />
-              </Field>
-            </View>
-          </View>
-          <Field label="Response deadline" hint="Your local time, as YYYY-MM-DD HH:MM.">
-            <Input value={draft.deadline} onChangeText={set("deadline")} placeholder="2026-12-06 17:00" keyboardType="numbers-and-punctuation" />
-          </Field>
-          <Field label="Decision date">
-            <Input value={draft.decisionDate} onChangeText={set("decisionDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
-          </Field>
-          <Field label="Notes for venues">
-            <Input value={draft.notes} onChangeText={set("notes")} multiline textAlignVertical="top" style={styles.multiline} />
-          </Field>
-          <View style={styles.sheetActions}>
-            <Button title="Cancel" variant="ghost" onPress={onClose} />
-            <Button title="Save brief" onPress={() => void save()} loading={busy} />
+          <View style={styles.half}>
+            <Field label="End date">
+              <Input value={draft.endDate} onChangeText={set("endDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+            </Field>
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Field label="Attendees">
+              <Input value={draft.attendees} onChangeText={set("attendees")} keyboardType="number-pad" />
+            </Field>
+          </View>
+          <View style={styles.half}>
+            <Field label="Location">
+              <Input value={draft.location} onChangeText={set("location")} />
+            </Field>
+          </View>
+        </View>
+        <Field label="Food & drink">
+          <Input value={draft.fnbRequirements} onChangeText={set("fnbRequirements")} multiline textAlignVertical="top" style={styles.multiline} />
+        </Field>
+        <Field label="AV needs">
+          <Input value={draft.avNeeds} onChangeText={set("avNeeds")} multiline textAlignVertical="top" style={styles.multiline} />
+        </Field>
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Field label={`Budget min (${rfp.currency})`}>
+              <Input value={draft.budgetMin} onChangeText={set("budgetMin")} keyboardType="decimal-pad" />
+            </Field>
+          </View>
+          <View style={styles.half}>
+            <Field label={`Budget max (${rfp.currency})`}>
+              <Input value={draft.budgetMax} onChangeText={set("budgetMax")} keyboardType="decimal-pad" />
+            </Field>
+          </View>
+        </View>
+        <Field label="Response deadline" hint="Your local time, as YYYY-MM-DD HH:MM.">
+          <Input value={draft.deadline} onChangeText={set("deadline")} placeholder="2026-12-06 17:00" keyboardType="numbers-and-punctuation" />
+        </Field>
+        <Field label="Decision date">
+          <Input value={draft.decisionDate} onChangeText={set("decisionDate")} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+        </Field>
+        <Field label="Notes for venues">
+          <Input value={draft.notes} onChangeText={set("notes")} multiline textAlignVertical="top" style={styles.multiline} />
+        </Field>
+        <View style={styles.sheetActions}>
+          <Button title="Cancel" variant="ghost" onPress={onClose} />
+          <Button title="Save brief" onPress={() => void save()} loading={busy} />
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
 function AddVenue({ path, onClose, onAdded }: { path: string; onClose: () => void; onAdded: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [contactName, setContactName] = useState("");
@@ -566,28 +571,27 @@ function AddVenue({ path, onClose, onAdded }: { path: string; onClose: () => voi
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Venue">
-          <Input value={name} onChangeText={setName} placeholder="e.g. The Grand Hall" />
-        </Field>
-        <Field label="Contact name">
-          <Input value={contactName} onChangeText={setContactName} />
-        </Field>
-        <Field label="Email" hint="Where their private bid link is sent.">
-          <Input value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="events@venue.com" />
-        </Field>
-        <View style={styles.sheetActions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Add venue" onPress={() => void add()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Venue">
+        <Input value={name} onChangeText={setName} placeholder="e.g. The Grand Hall" />
+      </Field>
+      <Field label="Contact name">
+        <Input value={contactName} onChangeText={setContactName} />
+      </Field>
+      <Field label="Email" hint="Where their private bid link is sent.">
+        <Input value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="events@venue.com" />
+      </Field>
+      <View style={styles.sheetActions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Add venue" onPress={() => void add()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 // One venue: its bid, the dashboard's shortlist / reject / award moves, and removal.
 function VenueSheet({ rfp, venue, hasEvent, onChanged }: { rfp: Rfp; venue: RfpRecipient; hasEvent: boolean; onChanged: (message: string) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [awarding, setAwarding] = useState(false);
@@ -696,7 +700,7 @@ function VenueSheet({ rfp, venue, hasEvent, onChanged }: { rfp: Rfp; venue: RfpR
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -762,7 +766,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -839,11 +843,7 @@ const styles = StyleSheet.create({
   },
   paraLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   paraText: {
     ...type.body,
@@ -901,4 +901,4 @@ const styles = StyleSheet.create({
     minHeight: 90,
     paddingTop: spacing.md,
   },
-});
+}));

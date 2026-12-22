@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { fmtCompactTime } from "@/lib/format";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   name: string;
@@ -17,6 +18,7 @@ type Props = {
 
 // Who wrote it and when: avatar, name, an optional context line and a compact mono timestamp.
 export function Byline({ name, at, organiser = false, context, size = 32, trailing }: Props) {
+  const styles = useStyles();
   const when = fmtCompactTime(at);
   return (
     <View style={styles.row}>
@@ -40,7 +42,7 @@ export function Byline({ name, at, organiser = false, context, size = 32, traili
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -63,10 +65,6 @@ const styles = StyleSheet.create({
   },
   tag: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
     color: colors.textSecondary,
   },
   context: {
@@ -78,4 +76,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textTertiary,
   },
-});
+}));

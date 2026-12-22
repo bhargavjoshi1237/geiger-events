@@ -1,10 +1,10 @@
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { BrandMark } from "@/components/BrandMark";
-import { colors, radius, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius } from "@/theme/tokens";
 
 type EventCoverProps = {
   uri?: string | null;
@@ -14,6 +14,8 @@ type EventCoverProps = {
 };
 
 export function EventCover({ uri, name, height, radius: round = radius.lg }: EventCoverProps) {
+  const styles = useStyles();
+  const colors = useColors();
   if (uri) {
     return (
       <View style={[styles.frame, { height, borderRadius: round }]}>
@@ -22,49 +24,22 @@ export function EventCover({ uri, name, height, radius: round = radius.lg }: Eve
     );
   }
 
-  const initialSize = Math.max(28, Math.round(height * 0.42));
-  const markWidth = Math.round(height * 0.3);
+  // No artwork yet: a plain dark slab with the mark, so white titles over it stay readable in both themes.
   return (
-    <View style={[styles.frame, { height, borderRadius: round }]}>
-      <LinearGradient
-        colors={[colors.surfaceStrong, colors.muted]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[StyleSheet.absoluteFill, styles.fallback]}
-      >
-        <Text
-          style={[
-            styles.initial,
-            { fontSize: initialSize, lineHeight: Math.round(initialSize * 1.1) },
-          ]}
-          numberOfLines={1}
-        >
-          {(name || "E").slice(0, 1).toUpperCase()}
-        </Text>
-        <View style={[styles.markWrap, { marginTop: -Math.round(initialSize * 0.34) }]}>
-          <BrandMark size={markWidth} color={colors.borderStrong} />
-        </View>
-      </LinearGradient>
+    <View style={[styles.frame, styles.fallback, { height, borderRadius: round }]} accessible accessibilityLabel={name || "Event"}>
+      <BrandMark size={Math.round(Math.min(height * 0.4, 88))} color={colors.onMedia} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   frame: {
     width: "100%",
     overflow: "hidden",
-    backgroundColor: colors.surfaceCard,
+    backgroundColor: colors.media,
   },
   fallback: {
     alignItems: "center",
     justifyContent: "center",
   },
-  initial: {
-    ...type.display,
-    color: colors.surfaceDialog,
-    opacity: 0.9,
-  },
-  markWrap: {
-    alignItems: "center",
-  },
-});
+}));

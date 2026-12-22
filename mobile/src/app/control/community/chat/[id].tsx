@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChatComposer } from "@/components/ChatComposer";
@@ -25,7 +25,8 @@ import { fmtTimeAgo, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused } from "@/lib/use_poll";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CommunityChannelDetail, CommunityParticipant } from "@/types/control_community";
 import type { ChatMessage } from "@/types/portal";
 
@@ -33,6 +34,8 @@ const POLL_MS = 5_000;
 const GROUP_MS = 5 * 60 * 1000;
 
 export default function CommunityChatScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -114,7 +117,7 @@ export default function CommunityChatScreen() {
   return (
     // Pushed Control screens have no tab bar, so the composer sits on the bottom inset.
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.sm }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScreenHeader
           title={channel?.name ?? "Chat"}
           subtitle={subtitle}
@@ -224,6 +227,7 @@ type Write = <T>(run: () => Promise<T>) => Promise<T>;
 
 // Posting mode, archive/reopen, participants and (for Q&A threads) delete — the dashboard's chat controls.
 function ChatSettings({ detail, path, write, onChanged, onDeleted }: { detail: CommunityChannelDetail; path: string; write: Write; onChanged: (next: CommunityChannelDetail) => void; onDeleted: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const { channel } = detail;
   const [busy, setBusy] = useState(false);
@@ -277,7 +281,7 @@ function ChatSettings({ detail, path, write, onChanged, onDeleted }: { detail: C
   const muted = members.filter((p) => p.muted).length;
 
   return (
-    <ScrollView style={styles.settings} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+    <ScrollView nestedScrollEnabled style={styles.settings} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
       <ListGroup title="Who can post" footer={channel.postingMode === "open" ? "Attendees can post and reply." : "Only organisers can post; attendees read along."}>
         <View style={styles.segment}>
           <Segmented
@@ -302,7 +306,7 @@ function ChatSettings({ detail, path, write, onChanged, onDeleted }: { detail: C
 
       <View>
         {people.loading ? (
-          <SkeletonList rows={2} variant="divided" />
+          <SkeletonList rows={2} />
         ) : !members.length ? (
           <ListGroup title="Attendees">
             <Text style={styles.emptyGroup}>No attendees have joined yet; they join as they buy tickets.</Text>
@@ -345,11 +349,11 @@ function ChatSettings({ detail, path, write, onChanged, onDeleted }: { detail: C
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
   },
   flex: {
     flex: 1,
@@ -368,7 +372,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm + 2,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   stripFacts: {
     flex: 1,
@@ -433,4 +437,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-});
+}));

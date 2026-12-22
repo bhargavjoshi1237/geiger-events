@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/Pill";
 import { fmtDate, fmtTimeAgo } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { TeamMember } from "@/types/control_team";
 
 type Props = {
@@ -26,6 +27,8 @@ function dateLine(m: TeamMember): string {
 
 // One person on the roster: avatar, name and email, their role capsule and mono joined/seen dates.
 export function MemberRow({ member, isMe = false, onPress, divider = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const name = member.name || member.email;
   const role = member.roleName ?? "No role";
   const dates = dateLine(member);
@@ -78,7 +81,7 @@ export function MemberRow({ member, isMe = false, onPress, divider = true }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -87,7 +90,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -109,11 +112,7 @@ const styles = StyleSheet.create({
   },
   you: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   email: {
     ...type.caption,
@@ -153,4 +152,4 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.textTertiary,
   },
-});
+}));

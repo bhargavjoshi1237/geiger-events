@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { api } from "@/lib/api";
 import { useCountdown } from "@/lib/countdown";
 import { usePoll } from "@/lib/use_poll";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { RoundState } from "@/types/portal";
 
 type RoomRoundsProps = {
@@ -19,6 +20,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 // The round clock and host broadcasts a breakout room runs on, shown as the room's two stat tiles.
 export function RoomRounds({ parentSessionId, liveNow }: RoomRoundsProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const { token } = useSession();
   const [round, setRound] = useState<RoundState | null>(null);
 
@@ -88,6 +91,8 @@ function Stat({
   value: string;
   tone?: "success";
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.stat}>
       <View style={styles.statHead}>
@@ -99,7 +104,7 @@ function Stat({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   wrap: {
     gap: spacing.md,
   },
@@ -109,8 +114,6 @@ const styles = StyleSheet.create({
   },
   stat: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg - 2,
     backgroundColor: colors.surfaceSubtle,
     paddingVertical: spacing.md,
@@ -139,8 +142,6 @@ const styles = StyleSheet.create({
   },
   host: {
     gap: spacing.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg - 2,
     backgroundColor: colors.surfaceSubtle,
     padding: 14,
@@ -161,4 +162,4 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.foreground,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { DateStub } from "@/components/control/DateStub";
@@ -24,7 +24,8 @@ import { errorFeedback, successFeedback } from "@/lib/haptics";
 import type { StatusMeta } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { DataRequest, DataRequestStatus } from "@/types/control_guests";
 
 const STATUSES: DataRequestStatus[] = ["New", "In Progress", "Completed", "Rejected"];
@@ -51,6 +52,7 @@ function standing(r: DataRequest): string {
 
 // Privacy requests (export, erasure, rectification): track them here; the data work itself happens on the dashboard.
 export default function DataRequestsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const list = useControlQuery<{ requests: DataRequest[] }>(project ? `/api/control/guests/projects/${project.id}/data-requests` : null);
   const [filter, setFilter] = useState("open");
@@ -75,7 +77,7 @@ export default function DataRequestsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load requests" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!requests.length) {
     body = <EmptyState icon="shield-check" title="No data requests" message="Export, erasure and rectification requests are logged on the dashboard and tracked here." />;
   } else {
@@ -139,6 +141,7 @@ export default function DataRequestsScreen() {
 }
 
 function RequestForm({ request, onChanged }: { request: DataRequest; onChanged: (next: DataRequest) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const meta = metaOf(request);
@@ -192,7 +195,7 @@ function RequestForm({ request, onChanged }: { request: DataRequest; onChanged: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.lg,
   },
@@ -224,4 +227,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.mutedForeground,
   },
-});
+}));

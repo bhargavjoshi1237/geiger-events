@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventPicker } from "@/components/control/checkin_ops/EventPicker";
@@ -29,7 +29,8 @@ import type { StatusMeta } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused } from "@/lib/use_poll";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { CapacityBoard, CapacityCard, CapacityLevel, ReentryRule } from "@/types/control_checkin_ops";
 import type { ControlEvent } from "@/types/portal";
 
@@ -72,6 +73,7 @@ const REENTRY_OPTIONS = [
 ];
 
 export default function CapacityScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [eventId, setEventId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CapacityCard | null>(null);
@@ -96,7 +98,7 @@ export default function CapacityScreen() {
   } else if (board.error && !board.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load capacity" message={board.error} actionLabel="Try again" onAction={() => void board.reload()} />;
   } else if (!board.data) {
-    body = <SkeletonList rows={3} variant="card" />;
+    body = <SkeletonList rows={3} />;
   } else {
     const venue = cards.find((c) => c.venue) ?? null;
     const zones = cards.filter((c) => c !== venue);
@@ -198,6 +200,8 @@ export default function CapacityScreen() {
 }
 
 function EditCap({ name, onPress }: { name: string; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -217,6 +221,8 @@ function EditCap({ name, onPress }: { name: string; onPress: () => void }) {
 
 // One zone on the board: occupancy over its cap in mono, the tick scale, and the in/out tally underneath.
 function ZoneRow({ card, onEdit, divider }: { card: CapacityCard; onEdit: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = LEVEL_META[card.level];
   const facts = [
     `${count(card.admitted)} in`,
@@ -263,6 +269,7 @@ function ZoneRow({ card, onEdit, divider }: { card: CapacityCard; onEdit: () => 
 }
 
 function CapEditor({ card, eventId, onClose, onSaved }: { card: CapacityCard; eventId: string; onClose: () => void; onSaved: (board: CapacityBoard) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [cap, setCap] = useState(card.cap === null ? "" : String(card.cap));
   const [warn, setWarn] = useState(String(card.warnPct));
@@ -288,28 +295,26 @@ function CapEditor({ card, eventId, onClose, onSaved }: { card: CapacityCard; ev
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.now}>{`${count(card.occupancy)} inside now${card.cap !== null ? ` · cap ${count(card.cap)}` : " · no cap"}`}</Text>
-        <Field label="Hard cap" hint="People inside at once. Leave empty for no cap.">
-          <Input value={cap} onChangeText={setCap} keyboardType="number-pad" placeholder="No cap" />
-        </Field>
-        <Field label="Warn at (%)" hint="The board turns amber past this share of the cap.">
-          <Input value={warn} onChangeText={setWarn} keyboardType="number-pad" placeholder="85" />
-        </Field>
-        <Field label="Re-entry">
-          <Segmented options={REENTRY_OPTIONS} value={reentry} onChange={(v) => setReentry(v as ReentryRule)} />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Save cap" onPress={() => void save()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Text style={styles.now}>{`${count(card.occupancy)} inside now${card.cap !== null ? ` · cap ${count(card.cap)}` : " · no cap"}`}</Text>
+      <Field label="Hard cap" hint="People inside at once. Leave empty for no cap.">
+        <Input value={cap} onChangeText={setCap} keyboardType="number-pad" placeholder="No cap" />
+      </Field>
+      <Field label="Warn at (%)" hint="The board turns amber past this share of the cap.">
+        <Input value={warn} onChangeText={setWarn} keyboardType="number-pad" placeholder="85" />
+      </Field>
+      <Field label="Re-entry">
+        <Segmented options={REENTRY_OPTIONS} value={reentry} onChange={(v) => setReentry(v as ReentryRule)} />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Save cap" onPress={() => void save()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -355,7 +360,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   zoneStack: {
     flex: 1,
@@ -431,4 +436,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icons";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -12,10 +11,12 @@ import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { Thread } from "@/types/portal";
 
 export default function NewMessageScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ orderId?: string; subject?: string; contextLabel?: string }>();
   const { token } = useSession();
@@ -49,7 +50,7 @@ export default function NewMessageScreen() {
 
       {params.contextLabel ? (
         <View style={styles.context}>
-          <Icon name="tag" size={13} color={colors.textTertiary} />
+          <Text style={styles.contextLabel}>About</Text>
           <Text style={styles.contextText} numberOfLines={1}>
             {params.contextLabel}
           </Text>
@@ -89,23 +90,24 @@ export default function NewMessageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   context: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.md,
+    borderRadius: radius.sm,
     backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+  },
+  contextLabel: {
+    ...type.body,
+    color: colors.textSecondary,
   },
   contextText: {
     flex: 1,
-    ...type.caption,
-    color: colors.textSecondary,
+    ...type.body,
+    color: colors.foreground,
   },
   form: {
     gap: spacing.lg,
@@ -115,4 +117,4 @@ const styles = StyleSheet.create({
     minHeight: 5 * type.body.lineHeight + spacing.lg,
     paddingTop: spacing.md,
   },
-});
+}));

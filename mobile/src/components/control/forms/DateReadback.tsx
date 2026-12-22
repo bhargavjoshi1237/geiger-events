@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 export type Reading = { ok: boolean; text: string };
 
@@ -31,6 +32,8 @@ export function readDate(date: string, time = ""): Reading | null {
 
 // One line under a date input: the day it reads as, or a warning about the format.
 export function Readback({ reading }: { reading: Reading }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.row} accessible accessibilityLiveRegion="polite" accessibilityLabel={reading.text}>
       <Icon name={reading.ok ? "calendar-check" : "circle-alert"} size={13} color={reading.ok ? colors.textSecondary : colors.warning} />
@@ -41,7 +44,7 @@ export function Readback({ reading }: { reading: Reading }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -57,4 +60,4 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.warning,
   },
-});
+}));

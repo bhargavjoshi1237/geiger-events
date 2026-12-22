@@ -9,7 +9,8 @@ import { IconTile } from "@/components/ui/IconTile";
 import { Pill } from "@/components/ui/Pill";
 import { tapFeedback } from "@/lib/haptics";
 import type { StatusMeta, Tone } from "@/lib/status";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -31,6 +32,7 @@ type Props = {
 
 // A ledger line: who and what on the left, the amount in a right-aligned mono column with its status under it.
 export function MoneyRow({ title, meta, time, date, icon, code, amount, amountTone = "default", status, flag, onPress, divider }: Props) {
+  const styles = useStyles();
   const timed = time !== undefined;
   const leading = timed ? (
     <Text style={styles.time}>{time || "–"}</Text>
@@ -93,7 +95,7 @@ export function MoneyRow({ title, meta, time, date, icon, code, amount, amountTo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     gap: spacing.md + 2,
@@ -107,7 +109,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -169,4 +171,4 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     textDecorationLine: "line-through",
   },
-});
+}));

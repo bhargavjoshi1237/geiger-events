@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ProjectSwitcher } from "@/components/control/ProjectSwitcher";
+import { DarkModeRow } from "@/components/DarkModeRow";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { Avatar } from "@/components/ui/Avatar";
@@ -21,12 +22,15 @@ import { SUITE_ORIGIN } from "@/lib/team_auth";
 import { useModeSwitch } from "@/lib/use_mode_switch";
 import { useControl } from "@/state/control";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlCapability } from "@/types/portal";
 
 const ACCESS_ORDER: ControlCapability[] = ["edit", "publish", "checkIn", "guests", "orders", "refund", "inbox", "analytics", "delete"];
 
 export default function ControlMoreScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { status, member } = useSession();
   const { profile, project, teamEmail, signOutTeam } = useControl();
@@ -123,6 +127,10 @@ export default function ControlMoreScreen() {
           />
         </ListGroup>
 
+        <ListGroup title="Appearance">
+          <DarkModeRow divider={false} />
+        </ListGroup>
+
         <ListGroup title="Team account">
           <ListRow leading={<IconTile icon="mail" size={36} />} title="Signed in to Control" subtitle={teamEmail ?? undefined} />
           <ListRow
@@ -157,13 +165,11 @@ export default function ControlMoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
   identity: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.xl,
     backgroundColor: colors.surfaceSubtle,
     overflow: "hidden",
@@ -214,10 +220,7 @@ const styles = StyleSheet.create({
   },
   roleLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   roleName: {
     ...type.labelStrong,
@@ -236,8 +239,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceCard,
     paddingVertical: 4,
@@ -259,4 +260,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

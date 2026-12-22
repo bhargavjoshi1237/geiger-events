@@ -16,7 +16,8 @@ import { tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused } from "@/lib/use_poll";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlThread } from "@/types/portal";
 
 const POLL_MS = 15_000;
@@ -30,6 +31,7 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 type Section = { key: string; title: string; tone: "info" | "neutral"; threads: ControlThread[] };
 
 export default function ControlInboxScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [status, setStatus] = useState("open");
@@ -71,7 +73,7 @@ export default function ControlInboxScreen() {
           {error && !data ? (
             <EmptyState icon="circle-alert" title="Couldn't load the inbox" message={error} actionLabel="Try again" onAction={() => void reload()} />
           ) : !data ? (
-            <SkeletonList rows={6} variant="divided" />
+            <SkeletonList rows={6} />
           ) : !threads.length ? (
             status === "open" ? (
               <EmptyState
@@ -116,6 +118,7 @@ export default function ControlInboxScreen() {
 }
 
 function ThreadRow({ thread, last, onPress }: { thread: ControlThread; last: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const who = thread.name || thread.email || "Buyer";
   const context = [thread.subject, thread.eventName].filter(Boolean).join(" · ");
   return (
@@ -152,7 +155,7 @@ function ThreadRow({ thread, last, onPress }: { thread: ControlThread; last: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   segment: {
     marginBottom: spacing.xl,
   },
@@ -175,7 +178,7 @@ const styles = StyleSheet.create({
   },
   rowDivided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   titleRow: {
     flexDirection: "row",
@@ -222,4 +225,4 @@ const styles = StyleSheet.create({
   previewUnread: {
     color: colors.mutedForeground,
   },
-});
+}));

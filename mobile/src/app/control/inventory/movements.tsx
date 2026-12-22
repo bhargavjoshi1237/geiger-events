@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { LedgerRow } from "@/components/control/inventory/LedgerRow";
@@ -17,7 +17,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { fmtClock, fmtShortDay, isToday } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { InventoryItem, InventoryMovement } from "@/types/control_inventory";
 
 const FILTERS = [{ value: "all", label: "All" }, ...MOVEMENT_KINDS.map((k) => ({ value: k.value, label: MOVEMENT_META[k.value].label }))];
@@ -44,6 +45,7 @@ function byDay(movements: InventoryMovement[]): { key: string; title: string; ro
 
 // The append-only stock ledger: every receive, adjustment, hand-out and write-off.
 export default function StockMovementsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [kind, setKind] = useState("all");
   const [recording, setRecording] = useState(false);
@@ -57,7 +59,7 @@ export default function StockMovementsScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load the ledger" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!movements.length) {
     body =
       kind !== "all" ? (
@@ -126,7 +128,7 @@ export default function StockMovementsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -140,4 +142,4 @@ const styles = StyleSheet.create({
   days: {
     gap: spacing.xl,
   },
-});
+}));

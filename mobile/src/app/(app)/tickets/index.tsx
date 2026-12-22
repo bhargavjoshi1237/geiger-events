@@ -167,9 +167,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   segment: {
-    marginBottom: spacing.lg + 4,
+    marginBottom: spacing.xl,
   },
   list: {
-    gap: 14,
+    gap: spacing.lg,
   },
 });

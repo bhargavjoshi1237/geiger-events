@@ -17,7 +17,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { TeamAddon } from "@/types/control_team";
 
 type AddonList = { addons: TeamAddon[]; canManage: boolean };
@@ -35,6 +36,7 @@ function byCategory(addons: TeamAddon[]): { category: string; addons: TeamAddon[
 }
 
 export default function AddonsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const path = project ? `/api/control/team/${project.id}/addons` : null;
@@ -60,7 +62,7 @@ export default function AddonsScreen() {
   if (list.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load add-ons" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={3} variant="card" />;
+    body = <SkeletonList rows={3} />;
   } else if (!data.addons.length) {
     body = <EmptyState icon="layers" title="No add-ons installed" message="Add-ons available to this project will appear here." />;
   } else {
@@ -104,6 +106,8 @@ export default function AddonsScreen() {
 
 // An add-on reads as on or off at a glance: the tile lights green, and its features list underneath.
 function AddonRow({ addon, disabled, onToggle, divider }: { addon: TeamAddon; disabled: boolean; onToggle: (on: boolean) => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.addon, divider && styles.divided]}>
       <View style={styles.head}>
@@ -134,7 +138,7 @@ function AddonRow({ addon, disabled, onToggle, divider }: { addon: TeamAddon; di
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -150,7 +154,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   head: {
     flexDirection: "row",
@@ -196,4 +200,4 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.mutedForeground,
   },
-});
+}));

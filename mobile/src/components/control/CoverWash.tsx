@@ -3,7 +3,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, fonts } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { fonts } from "@/theme/tokens";
 
 type Props = {
   uri?: string | null;
@@ -14,6 +15,8 @@ type Props = {
 
 // The ambient header backdrop for Control's detail screens: the cover blurred into the canvas, or a giant mono numeral.
 export function CoverWash({ uri, numeral, height = 360 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.frame, { height }]}>
       {uri ? (
@@ -32,7 +35,7 @@ export function CoverWash({ uri, numeral, height = 360 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   frame: {
     overflow: "hidden",
   },
@@ -49,4 +52,4 @@ const styles = StyleSheet.create({
     letterSpacing: -16,
     color: colors.surfaceActive,
   },
-});
+}));

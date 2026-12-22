@@ -31,7 +31,8 @@ import { EVENT_STATUSES, EVENT_STATUS_META, eventDateLine, eventDayNumeral, even
 import { errorFeedback, selectionFeedback, successFeedback } from "@/lib/haptics";
 import { SUITE_ORIGIN } from "@/lib/team_auth";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEventDetail, ControlEventStatus } from "@/types/portal";
 
 const TOOL_ROUTES = {
@@ -52,6 +53,8 @@ const VISIBILITY_ICON: Record<string, IconName> = { Public: "globe", Unlisted: "
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function ControlEventHubScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { success, error } = useToast();
@@ -319,7 +322,7 @@ export default function ControlEventHubScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -336,8 +339,6 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   heroWhen: {
@@ -379,8 +380,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   sheetList: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceSubtle,
     paddingHorizontal: spacing.lg,
@@ -393,7 +392,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -419,4 +418,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

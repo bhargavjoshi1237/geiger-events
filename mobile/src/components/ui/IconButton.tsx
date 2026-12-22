@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius } from "@/theme/tokens";
 
 type IconButtonVariant = "outline" | "solid" | "plain" | "primary";
 type IconButtonShape = "circle" | "square";
@@ -28,11 +29,13 @@ export function IconButton({
   variant = "outline",
   shape = "circle",
   size = 44,
-  iconSize = 19,
+  iconSize = 20,
   badge = false,
   style,
 }: IconButtonProps) {
-  const tint = variant === "primary" ? colors.primaryForeground : colors.mutedForeground;
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = variant === "primary" ? colors.primaryForeground : colors.foreground;
   return (
     <Pressable
       accessibilityRole="button"
@@ -58,20 +61,17 @@ export function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   base: {
     alignItems: "center",
     justifyContent: "center",
   },
   outline: {
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
   },
   solid: {
     backgroundColor: colors.surfaceCard,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   primary: {
     backgroundColor: colors.primary,
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.danger,
     borderWidth: 2,
     borderColor: colors.background,
   },
-});
+}));

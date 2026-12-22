@@ -1,20 +1,24 @@
-import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import React, { useEffect } from "react";
+import React, { createContext } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { selectionFeedback } from "@/lib/haptics";
 import { usePortalData } from "@/state/data";
 import { useAppConfig } from "@/state/app_config";
-import { colors, fonts, spacing, spring, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { fonts, radius, spacing, type } from "@/theme/tokens";
 
-export const TAB_BAR_HEIGHT = 62;
+const BAR_HEIGHT = 64;
+const BAR_GAP = spacing.sm;
+const FADE = spacing.xl;
+// From the bottom safe area to the top of the floating bar.
+export const TAB_BAR_HEIGHT = BAR_HEIGHT + BAR_GAP;
+export const TAB_BAR_CLEARANCE = TAB_BAR_HEIGHT + FADE;
+
+// True on screens that sit under the tab bar, so Screen knows to leave room for it.
+export const TabBarContext = createContext(false);
 
 const TAB_ORDER = ["home", "tickets", "memberships", "inbox", "more"] as const;
 
@@ -71,13 +75,19 @@ export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
   );
 }
 
-// The blurred bar both modes share; Control fills it with its own tabs.
+// The floating pill both modes share; Control fills it with its own tabs. The page fades out behind it.
 export function TabBarFrame({ bottomInset, children }: { bottomInset: number; children: React.ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
-    <View style={[styles.bar, { paddingBottom: bottomInset }]}>
-      <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />
-      <View style={styles.scrim} />
-      <View style={styles.row}>{children}</View>
+    <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: bottomInset + BAR_GAP }]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.canvasClear, colors.canvasSolid]}
+        locations={[0, 0.55]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.bar}>{children}</View>
     </View>
   );
 }
@@ -91,15 +101,9 @@ type TabButtonProps = {
 };
 
 export function TabButton({ label, icon, focused, badge, onPress }: TabButtonProps) {
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    scale.value = withSpring(focused ? 1.1 : 1, spring);
-  }, [focused, scale]);
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const tint = focused ? colors.primary : colors.textSecondary;
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = focused ? colors.foreground : colors.textTertiary;
 
   return (
     <Pressable
@@ -110,7 +114,7 @@ export function TabButton({ label, icon, focused, badge, onPress }: TabButtonPro
       style={styles.tab}
       hitSlop={4}
     >
-      <Animated.View style={[styles.iconWrap, iconStyle]}>
+      <View style={styles.iconWrap}>
         <Icon name={icon} size={22} color={tint} />
         {badge > 0 ? (
           <View style={styles.badge}>
@@ -119,7 +123,7 @@ export function TabButton({ label, icon, focused, badge, onPress }: TabButtonPro
             </Text>
           </View>
         ) : null}
-      </Animated.View>
+      </View>
       <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
         {label}
       </Text>
@@ -127,34 +131,31 @@ export function TabButton({ label, icon, focused, badge, onPress }: TabButtonPro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
+  dock: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: FADE,
+    paddingHorizontal: spacing.gutter,
+  },
   bar: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceHover,
-  },
-  scrim: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.glassScrim,
-  },
-  row: {
-    height: TAB_BAR_HEIGHT,
+    height: BAR_HEIGHT,
     flexDirection: "row",
-    alignItems: "flex-start",
-    paddingTop: spacing.sm + 2,
+    alignItems: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.bar,
     paddingHorizontal: spacing.sm,
+    boxShadow: `0px 4px 20px ${colors.shadow}`,
   },
   tab: {
     flex: 1,
+    minWidth: 0,
+    height: BAR_HEIGHT,
     alignItems: "center",
-    gap: 5,
+    justifyContent: "center",
+    gap: 4,
   },
   iconWrap: {
     alignItems: "center",
@@ -163,25 +164,25 @@ const styles = StyleSheet.create({
   badge: {
     position: "absolute",
     top: -5,
-    right: -9,
+    right: -10,
     minWidth: 17,
     height: 17,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.destructive,
   },
   badgeText: {
     fontFamily: fonts.semibold,
     fontSize: 10,
     lineHeight: 13,
-    color: colors.primaryForeground,
+    color: colors.onDestructive,
     fontVariant: ["tabular-nums"],
   },
   label: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 10.5,
+    lineHeight: 13,
   },
-});
+}));

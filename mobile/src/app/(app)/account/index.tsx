@@ -2,13 +2,12 @@ import { useRouter } from "expo-router";
 import type { Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/Input";
 import { ListRow } from "@/components/ui/ListRow";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -20,10 +19,13 @@ import { api, API_BASE } from "@/lib/api";
 import { fmtDateTime, pluralize } from "@/lib/format";
 import { buildInfo } from "@/lib/updates";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { PortalDevice } from "@/types/portal";
 
 export default function AccountScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { member, token, pushToken, pushStatus, refreshMember, signOut, signOutEverywhere } =
     useSession();
@@ -96,16 +98,16 @@ export default function AccountScreen() {
       <ProgressBar active={saving} />
 
       <View style={styles.identity}>
-        <Avatar name={member?.name} email={member?.email} size={76} />
+        <Avatar name={member?.name} email={member?.email} size={88} />
         <Text style={styles.identityHint}>Shown on your tickets and receipts</Text>
       </View>
 
       <SectionTitle variant="kicker">Profile</SectionTitle>
-      <View style={[styles.card, styles.formCard]}>
+      <View style={styles.form}>
         <Field label="Full name">
           <Input value={name} onChangeText={setName} placeholder="Your name" autoCapitalize="words" />
         </Field>
-        <Field label="Phone" hint="Optional — used for event-day updates.">
+        <Field label="Phone" hint="Optional. Used for event-day updates.">
           <Input
             value={phone}
             onChangeText={setPhone}
@@ -113,7 +115,7 @@ export default function AccountScreen() {
             keyboardType="phone-pad"
           />
         </Field>
-        <Field label="Email" hint="Tied to your purchases — it can't be changed here.">
+        <Field label="Email" hint="Tied to your purchases, so it can't be changed here.">
           <Input value={member?.email || ""} editable={false} style={styles.readonly} />
         </Field>
       </View>
@@ -121,13 +123,11 @@ export default function AccountScreen() {
       <SectionTitle variant="kicker">Security</SectionTitle>
       <View style={styles.card}>
         <ListRow
-          leading={<IconTile icon="shield" size={34} />}
           title="Change password"
           subtitle="Update the password you use to sign in"
           onPress={() => router.push("/account/change-password")}
         />
         <ListRow
-          leading={<IconTile icon="smartphone" size={34} />}
           title="Devices"
           subtitle={deviceSummary}
           onPress={() => router.push("/account/devices")}
@@ -138,9 +138,6 @@ export default function AccountScreen() {
       <SectionTitle variant="kicker">Notifications</SectionTitle>
       <View style={styles.card}>
         <ListRow
-          leading={
-            <IconTile icon="geiger" size={34} tone={pushStatus === "on" ? "neutral" : "outline"} />
-          }
           title="Notifications"
           subtitle={
             pushStatus === "on"
@@ -157,19 +154,16 @@ export default function AccountScreen() {
       <SectionTitle variant="kicker">About</SectionTitle>
       <View style={styles.card}>
         <ListRow
-          leading={<IconTile icon="external-link" size={34} />}
           title="Open web portal"
           subtitle="Manage your account in a browser"
           onPress={() => void WebBrowser.openBrowserAsync(`${API_BASE}/members`)}
         />
         <ListRow
-          leading={<IconTile icon="info" size={34} />}
           title="Version"
           subtitle={build.channel ? `${build.version} · ${build.channel} channel` : build.version}
           chevron={false}
         />
         <ListRow
-          leading={<IconTile icon="package" size={34} />}
           title="Update"
           subtitle={
             build.embedded || !build.updateId
@@ -188,13 +182,11 @@ export default function AccountScreen() {
 
       <View style={styles.card}>
         <ListRow
-          leading={<IconTile icon="log-out" size={34} />}
           title="Sign out"
           onPress={() => setConfirmOut(true)}
           chevron={false}
         />
         <ListRow
-          leading={<IconTile icon="log-out" size={34} tone="danger" />}
           title="Sign out of all devices"
           subtitle="Ends every session using your account"
           onPress={() => setConfirmAll(true)}
@@ -242,7 +234,7 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   saveHit: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
@@ -261,22 +253,15 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   identityHint: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
     color: colors.textSecondary,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xxl,
   },
-  formCard: {
-    borderWidth: 0,
-    paddingVertical: spacing.lg,
-    gap: spacing.md,
+  form: {
+    gap: spacing.lg,
+    marginBottom: spacing.xxl,
   },
   readonly: {
     opacity: 0.6,
@@ -293,4 +278,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

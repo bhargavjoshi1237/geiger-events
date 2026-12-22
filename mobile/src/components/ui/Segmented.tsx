@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spring, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spring, type } from "@/theme/tokens";
 
 type SegmentOption = { value: string; label: string };
 
@@ -13,88 +14,81 @@ type SegmentedProps = {
   onChange: (value: string) => void;
 };
 
+// Text tabs over a hairline: the current one is dark with a rule under it that slides to the next.
 export function Segmented({ options, value, onChange }: SegmentedProps) {
-  const [trackWidth, setTrackWidth] = useState(0);
+  const styles = useStyles();
+  const [width, setWidth] = useState(0);
   const active = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
-  const progress = useSharedValue(0);
-
-  const segmentWidth = options.length ? trackWidth / options.length : 0;
+  const segmentWidth = options.length ? width / options.length : 0;
+  // Holds the tab's index, not its pixels, so the rule is already in place on the first layout.
+  const index = useSharedValue(active);
 
   useEffect(() => {
-    if (segmentWidth > 0) {
-      progress.value = withSpring(active * segmentWidth, spring);
-    }
-  }, [active, segmentWidth, progress]);
+    index.value = withSpring(active, { ...spring, overshootClamping: true });
+  }, [active, index]);
 
-  const pillStyle = useAnimatedStyle(() => ({
+  const ruleStyle = useAnimatedStyle(() => ({
     width: segmentWidth,
-    transform: [{ translateX: progress.value }],
+    transform: [{ translateX: index.value * segmentWidth }],
   }));
 
   return (
-    <View style={styles.track}>
-      <View
-        style={styles.inner}
-        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-      >
-        <Animated.View style={[styles.pill, pillStyle]} />
-        {options.map((o) => {
-          const focused = o.value === value;
-          return (
-            <Pressable
-              key={o.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={o.label}
-              onPress={() => {
-                selectionFeedback();
-                if (!focused) onChange(o.value);
-              }}
-              style={styles.segment}
-            >
-              <Text style={[styles.label, focused && styles.labelFocused]}>{o.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={styles.track} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {options.map((o) => {
+        const focused = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={o.label}
+            onPress={() => {
+              selectionFeedback();
+              if (!focused) onChange(o.value);
+            }}
+            style={styles.segment}
+          >
+            <Text style={[styles.label, focused && styles.labelFocused]} numberOfLines={1}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+      <Animated.View pointerEvents="none" style={[styles.rule, ruleStyle]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: {
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: radius.md,
-    padding: 3,
-  },
-  inner: {
     flexDirection: "row",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
   },
-  pill: {
+  rule: {
     position: "absolute",
-    top: 0,
-    bottom: 0,
     left: 0,
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.md - 3,
+    bottom: 0,
+    height: 2,
+    backgroundColor: colors.foreground,
   },
   segment: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    height: 36,
+    height: 46,
+    paddingHorizontal: 4,
   },
   label: {
     ...type.label,
-    fontSize: 13,
+    fontSize: 15,
+    lineHeight: 20,
     color: colors.textSecondary,
   },
   labelFocused: {
-    ...type.labelStrong,
-    fontSize: 13,
     color: colors.foreground,
   },
-});
+}));

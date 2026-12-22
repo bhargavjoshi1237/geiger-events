@@ -4,9 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
-import { Icon, type IconName } from "@/components/ui/icons";
+import type { IconName } from "@/components/ui/icons";
 import { ScreenTitle } from "@/components/ScreenTitle";
 import { Avatar } from "@/components/ui/Avatar";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { IconButton } from "@/components/ui/IconButton";
@@ -19,18 +20,13 @@ import { notificationIcon } from "@/lib/push_catalog";
 import { usePoll } from "@/lib/use_poll";
 import { useAppConfig } from "@/state/app_config";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { fonts, spacing, type } from "@/theme/tokens";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
 const POLL_MS = 20_000;
 
 type Source = "organiser" | "updates" | "chats";
-
-type Tag = {
-  label: string;
-  icon: IconName;
-  tone: "neutral" | "success" | "info";
-};
 
 type InboxItem = {
   key: string;
@@ -43,13 +39,12 @@ type InboxItem = {
   href: Href | null;
   avatar?: string;
   icon?: IconName;
-  tag?: Tag;
 };
 
 export default function InboxScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const {
-    data,
     threads,
     notifications,
     channels,
@@ -64,8 +59,6 @@ export default function InboxScreen() {
   usePoll(refreshChannels, POLL_MS, true);
 
   const items = useMemo<InboxItem[]>(() => {
-    const orderCode = new Map((data?.orders || []).map((o) => [o.id, o.orderCode]));
-
     const fromThreads: InboxItem[] = (isOn("messages") ? threads || [] : []).map((t) => ({
       key: `thread:${t.id}`,
       source: "organiser",
@@ -76,10 +69,6 @@ export default function InboxScreen() {
       dot: t.unread,
       href: `/messages/${t.id}` as Href,
       avatar: t.subject,
-      tag:
-        t.orderId && orderCode.get(t.orderId)
-          ? { label: orderCode.get(t.orderId) as string, icon: "file-text", tone: "neutral" }
-          : undefined,
     }));
 
     const fromNotifications: InboxItem[] = (isOn("notifications") ? notifications.items || [] : []).map((n) => ({
@@ -107,22 +96,12 @@ export default function InboxScreen() {
       dot: false,
       href: `${base}/${c.id}` as Href,
       avatar: c.name,
-      tag:
-        c.postingMode === "announce"
-          ? { label: "Announce only", icon: "volume-2" as const, tone: "info" as const }
-          : c.participantCount > 0
-            ? {
-                label: `Group chat · ${c.participantCount}`,
-                icon: "users" as const,
-                tone: "success" as const,
-              }
-            : undefined,
     }));
 
     return [...fromThreads, ...fromNotifications, ...fromChannels].sort(
       (a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime(),
     );
-  }, [data, threads, notifications, channels, qaChannels, isOn]);
+  }, [threads, notifications, channels, qaChannels, isOn]);
 
   const chips = [
     { value: "all", label: "All", count: counts.inbox },
@@ -168,7 +147,7 @@ export default function InboxScreen() {
           icon="inbox"
           title="Nothing here yet"
           message="Organiser replies, event announcements and group chats all land in this one list."
-          actionLabel="Message an organiser"
+          actionLabel={isOn("messages") ? "Message an organiser" : undefined}
           onAction={() => router.push("/messages/new")}
         />
       ) : !visible.length ? (
@@ -204,12 +183,6 @@ export default function InboxScreen() {
   );
 }
 
-const TAG_TINTS = {
-  neutral: colors.textSecondary,
-  success: colors.success,
-  info: colors.info,
-} as const;
-
 function InboxRow({
   item,
   last,
@@ -219,6 +192,7 @@ function InboxRow({
   last: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   const unreadish = item.unread > 0 || item.dot;
 
   return (
@@ -231,9 +205,9 @@ function InboxRow({
       style={({ pressed }) => [styles.row, !last && styles.rowDivided, pressed && styles.pressed]}
     >
       {item.icon ? (
-        <IconTile icon={item.icon} size={44} />
+        <IconTile icon={item.icon} size={48} />
       ) : (
-        <Avatar name={item.avatar} size={44} shape="square" />
+        <Avatar name={item.avatar} size={48} />
       )}
 
       <View style={styles.stack}>
@@ -253,58 +227,36 @@ function InboxRow({
         ) : null}
       </View>
 
-      <View style={styles.trailing}>
-        {item.unread > 1 ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{item.unread > 99 ? "99+" : item.unread}</Text>
-          </View>
-        ) : unreadish ? (
-          <View style={styles.dot} />
-        ) : null}
-        {item.tag ? (
-          <View
-            accessible
-            accessibilityLabel={item.tag.label}
-            accessibilityRole="image"
-            style={[
-              styles.tag,
-              item.tag.tone === "neutral"
-                ? styles.tagNeutral
-                : {
-                    backgroundColor: `${TAG_TINTS[item.tag.tone]}1A`,
-                    borderColor: `${TAG_TINTS[item.tag.tone]}40`,
-                  },
-            ]}
-          >
-            <Icon name={item.tag.icon} size={11} color={TAG_TINTS[item.tag.tone]} />
-          </View>
-        ) : null}
-      </View>
+      {item.unread > 1 ? (
+        <CountBadge value={item.unread > 99 ? "99+" : item.unread} />
+      ) : unreadish ? (
+        <View style={styles.dot} />
+      ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   filters: {
-    marginBottom: spacing.md + 2,
+    marginBottom: spacing.sm,
   },
   pressed: {
     opacity: 0.65,
   },
   row: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    paddingVertical: 14,
+    alignItems: "center",
+    gap: spacing.lg,
+    paddingVertical: spacing.lg,
   },
   rowDivided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   stack: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: 3,
   },
   titleRow: {
     flexDirection: "row",
@@ -312,72 +264,28 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...type.label,
-    fontSize: 15,
-    lineHeight: 20,
+    ...type.subhead,
+    fontFamily: fonts.regular,
     flex: 1,
     color: colors.foreground,
   },
   titleUnread: {
-    ...type.bodyStrong,
-    flex: 1,
-    color: colors.foreground,
+    fontFamily: fonts.semibold,
   },
   time: {
     ...type.caption,
-    fontSize: 11,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   preview: {
-    ...type.caption,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.mutedForeground,
-  },
-  trailing: {
-    alignSelf: "stretch",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-    paddingTop: 2,
-    paddingBottom: 1,
-  },
-  tag: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexShrink: 0,
-    gap: 5,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingVertical: 3,
-    paddingHorizontal: spacing.sm,
-  },
-  tagNeutral: {
-    backgroundColor: colors.surfaceActive,
-    borderColor: colors.surfaceActive,
-    borderRadius: radius.sm - 2,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   dot: {
     width: 9,
     height: 9,
     borderRadius: 4.5,
     backgroundColor: colors.primary,
-    marginTop: 5,
   },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 6,
-  },
-  badgeText: {
-    ...type.micro,
-    fontSize: 11,
-    lineHeight: 14,
-    color: colors.primaryForeground,
-    fontVariant: ["tabular-nums"],
-  },
-});
+}));

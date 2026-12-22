@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { SwitchRow } from "@/components/control/checkin_ops/SwitchRow";
@@ -23,7 +23,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { DeskRole } from "@/types/control_inventory";
 
 const mask = (code: string) => (code ? `${"•".repeat(Math.max(0, code.length - 2))}${code.slice(-2)}` : "No code");
@@ -37,6 +38,7 @@ function abilities(role: DeskRole): string {
 
 // Codes that open the inventory issuing desk (/issue) — separate from door and kiosk codes.
 export default function IssuingStaffScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const [creating, setCreating] = useState(false);
@@ -71,7 +73,7 @@ export default function IssuingStaffScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load desk roles" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={4} variant="divided" />;
+    body = <SkeletonList rows={4} />;
   } else if (!roles.length) {
     body = <EmptyState icon="key-round" title="No desk roles yet" message="Create a role to give staff a code for the issuing desk." actionLabel="Create a role" onAction={() => setCreating(true)} />;
   } else {
@@ -109,17 +111,15 @@ export default function IssuingStaffScreen() {
       {body}
 
       <Sheet visible={creating} onClose={() => setCreating(false)} title="New desk role">
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={styles.form}>
-            <Field label="Name" hint="It gets a fresh six-digit code that can issue items.">
-              <Input value={name} onChangeText={setName} placeholder="e.g. Merch desk" />
-            </Field>
-            <View style={styles.actions}>
-              <Button title="Cancel" variant="ghost" onPress={() => setCreating(false)} />
-              <Button title="Create role" onPress={() => void create()} loading={busy} />
-            </View>
+        <View style={styles.form}>
+          <Field label="Name" hint="It gets a fresh six-digit code that can issue items.">
+            <Input value={name} onChangeText={setName} placeholder="e.g. Merch desk" />
+          </Field>
+          <View style={styles.actions}>
+            <Button title="Cancel" variant="ghost" onPress={() => setCreating(false)} />
+            <Button title="Create role" onPress={() => void create()} loading={busy} />
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Sheet>
 
       {project ? (
@@ -142,6 +142,7 @@ export default function IssuingStaffScreen() {
 }
 
 function RoleEditor({ projectId, role, onChanged, onDeleted }: { projectId: string; role: DeskRole; onChanged: () => void; onDeleted: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -220,7 +221,7 @@ function RoleEditor({ projectId, role, onChanged, onDeleted }: { projectId: stri
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -252,11 +253,7 @@ const styles = StyleSheet.create({
   },
   codeLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   code: {
     ...type.figureSmall,
@@ -265,4 +262,4 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     color: colors.foreground,
   },
-});
+}));

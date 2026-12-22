@@ -1,12 +1,10 @@
 import * as Clipboard from "expo-clipboard";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
+import { DetailHero } from "@/components/DetailHero";
 import { DetailRow } from "@/components/DetailRow";
 import { RefundSheet } from "@/components/RefundSheet";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -21,7 +19,8 @@ import { fmtDate, fmtDateTime, money } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { Order } from "@/types/portal";
 
 function pushMessage(router: ReturnType<typeof useRouter>, order: Order) {
@@ -45,6 +44,8 @@ function amount(row: Record<string, unknown> | null): number {
 }
 
 export default function OrderDetailScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data } = usePortalData();
@@ -53,12 +54,6 @@ export default function OrderDetailScreen() {
 
   const order = data?.orders?.find((o) => o.id === id);
   const loading = data === null;
-  const { height: winHeight } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  // Full-width landing banner: 20% of the viewport height, clamped for small/large screens.
-  const heroHeight = Math.max(160, Math.min(240, Math.round(winHeight * 0.2)));
-  // Pull the hero under the status bar so the cover extends to the top edge.
-  const bleedTop = insets.top + spacing.md;
 
   if (loading) {
     return (
@@ -94,44 +89,7 @@ export default function OrderDetailScreen() {
 
   return (
     <Screen scroll>
-      <View
-        style={[
-          styles.hero,
-          { height: heroHeight + bleedTop + 56, marginTop: -bleedTop, paddingTop: bleedTop },
-        ]}
-      >
-        {order.coverUrl ? (
-          <Image
-            source={{ uri: order.coverUrl }}
-            contentFit="cover"
-            contentPosition="center"
-            transition={200}
-            style={[StyleSheet.absoluteFill, styles.heroImage]}
-          />
-        ) : null}
-        {/* Top scrim keeps the back button legible; bottom fades into the page. */}
-        <LinearGradient
-          colors={[colors.scrim, "transparent", colors.scrim, colors.background]}
-          locations={[0, 0.35, 0.62, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        />
-        {/* Transparent nav over the cover so the image runs edge to edge. */}
-        <View style={styles.heroNav}>
-          <ScreenHeader title="Receipt" subtitle={order.eventName} />
-        </View>
-        <View style={styles.heroContent} pointerEvents="none">
-          {order.coverUrl ? null : (
-            <Icon name="file-text" size={19} color={colors.mutedForeground} />
-          )}
-          <Text style={styles.heroName} numberOfLines={2}>
-            {order.eventName}
-          </Text>
-          <Text style={styles.heroCode}>{order.orderCode}</Text>
-        </View>
-      </View>
+      <DetailHero navTitle="Receipt" cover={order.coverUrl} name={order.eventName} meta={`Order ${order.orderCode}`} />
 
       <View style={styles.receipt}>
         <View style={styles.receiptHead}>
@@ -200,15 +158,13 @@ export default function OrderDetailScreen() {
           ) : null}
         </View>
 
-        <DashedRule />
-
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total paid</Text>
           <Text style={styles.totalValue}>{money(order.total)}</Text>
         </View>
       </View>
 
-      <SectionTitle variant="kicker">Details</SectionTitle>
+      <SectionTitle>Details</SectionTitle>
       <View style={styles.card}>
         <DetailRow label="Buyer" value={order.buyerName || "—"} />
         <DetailRow label="Email" value={order.buyerEmail || "—"} />
@@ -265,7 +221,7 @@ export default function OrderDetailScreen() {
       ) : null}
 
       <Button
-        title="Message Organiser"
+        title="Message organiser"
         variant="secondary"
         icon="message-square"
         onPress={() => pushMessage(router, order)}
@@ -278,6 +234,7 @@ export default function OrderDetailScreen() {
 }
 
 function Line({ label, value, success }: { label: string; value: string; success?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Text style={[styles.lineLabel, success && styles.lineSuccess]}>{label}</Text>
@@ -288,79 +245,27 @@ function Line({ label, value, success }: { label: string; value: string; success
   );
 }
 
-function DashedRule() {
-  return (
-    <View style={styles.dashRow} pointerEvents="none">
-      {Array.from({ length: 48 }).map((_, i) => (
-        <View key={i} style={styles.dash} />
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  hero: {
-    alignSelf: "stretch",
-    overflow: "hidden",
-    marginHorizontal: -spacing.lg,
-    marginBottom: spacing.lg + 2,
-    backgroundColor: colors.background,
-  },
-  heroImage: {
-    opacity: 0.4,
-  },
-  // Restores the page padding the full-bleed hero escapes, so the nav
-  // sits exactly where it does on every other pushed screen.
-  heroNav: {
-    paddingHorizontal: spacing.lg,
-  },
-  heroContent: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-  },
-  heroName: {
-    ...type.title,
-    textAlign: "center",
-    color: colors.primary,
-  },
-  heroCode: {
-    ...type.monoSmall,
-    textAlign: "center",
-    color: colors.mutedForeground,
-  },
+const useStyles = createStyles((colors) => ({
   receipt: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceCard,
-    overflow: "hidden",
-    marginTop: -spacing.xl - 4,
-    marginBottom: spacing.lg + 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.xxl,
   },
   receiptHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceHover,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   receiptKicker: {
-    ...type.micro,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    ...type.subhead,
+    color: colors.foreground,
   },
   lines: {
-    gap: spacing.sm + 2,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
   },
   line: {
     flexDirection: "row",
@@ -394,26 +299,17 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.foreground,
   },
-  dashRow: {
-    flexDirection: "row",
-    overflow: "hidden",
-  },
-  dash: {
-    width: 6,
-    height: 1,
-    marginRight: 6,
-    backgroundColor: colors.border,
-  },
   totalRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
+    paddingVertical: spacing.lg,
   },
   totalLabel: {
-    ...type.label,
-    color: colors.mutedForeground,
+    ...type.subhead,
+    color: colors.foreground,
   },
   totalValue: {
     ...type.title,
@@ -422,15 +318,9 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.lg + 2,
+    marginBottom: spacing.xl,
   },
   cardPadded: {
-    paddingVertical: spacing.lg,
     gap: spacing.md,
   },
   copyRow: {
@@ -438,14 +328,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
-    paddingVertical: 14,
+    paddingVertical: spacing.lg,
   },
   pressed: {
     opacity: 0.6,
   },
   copyLabel: {
     ...type.body,
-    fontSize: 14,
     color: colors.textSecondary,
   },
   copyValue: {
@@ -464,7 +353,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   refundTitle: {
-    ...type.bodyStrong,
+    ...type.heading,
     color: colors.foreground,
   },
   refundHint: {
@@ -480,6 +369,6 @@ const styles = StyleSheet.create({
   },
   refundMeta: {
     ...type.caption,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
-});
+}));

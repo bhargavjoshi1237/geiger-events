@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,7 +32,8 @@ import { fmtCompactTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { InventoryAllocation, InventoryItem, InventoryMovement } from "@/types/control_inventory";
 
 type Detail = {
@@ -45,6 +46,7 @@ type Detail = {
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function InventoryItemScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { project } = useControl();
@@ -57,12 +59,12 @@ export default function InventoryItemScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScreenHeader title="Item" />
+      <ScreenHeader inset title="Item" />
       <ScrollView contentContainerStyle={styles.scroll}>
         {query.error ? (
           <EmptyState icon="circle-alert" title="Couldn't open this item" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
         ) : (
-          <SkeletonList rows={4} variant="card" />
+          <SkeletonList rows={4} />
         )}
       </ScrollView>
     </View>
@@ -70,6 +72,7 @@ export default function InventoryItemScreen() {
 }
 
 function ItemEditor({ detail, projectId, onChanged }: { detail: Detail; projectId: string; onChanged: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -143,13 +146,13 @@ function ItemEditor({ detail, projectId, onChanged }: { detail: Detail; projectI
   let step = 0;
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
       {item.imageUrl ? (
         <View pointerEvents="none" style={styles.backdrop}>
           <CoverWash uri={item.imageUrl} height={300} />
         </View>
       ) : null}
-      <ScreenHeader title={isVariant ? "Variant" : "Item"} right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
+      <ScreenHeader inset title={isVariant ? "Variant" : "Item"} right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} keyboardShouldPersistTaps="handled">
         <View style={styles.stack}>
           <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()} style={styles.head}>
@@ -356,7 +359,7 @@ function ItemEditor({ detail, projectId, onChanged }: { detail: Detail; projectI
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -368,7 +371,7 @@ const styles = StyleSheet.create({
     right: 0,
   },
   scroll: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   stack: {
@@ -383,8 +386,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   headText: {
@@ -449,4 +450,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

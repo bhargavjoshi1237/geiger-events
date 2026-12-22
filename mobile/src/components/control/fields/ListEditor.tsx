@@ -4,12 +4,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { ListGroup } from "@/components/ui/ListGroup";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = { value: string[]; onChange: (next: string[]) => void; placeholder?: string };
 
 // A list of short strings (poll options, survey questions, tags): numbered rows to remove from, an input to add at the end.
 export function ListEditor({ value, onChange, placeholder }: Props) {
+  const styles = useStyles();
   const [adding, setAdding] = useState("");
   const ready = adding.trim().length > 0;
 
@@ -51,7 +53,7 @@ export function ListEditor({ value, onChange, placeholder }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.sm,
   },
@@ -63,7 +65,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   index: {
     ...type.monoSmall,
@@ -87,4 +89,4 @@ const styles = StyleSheet.create({
   addInput: {
     flex: 1,
   },
-});
+}));

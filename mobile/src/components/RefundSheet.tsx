@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -9,7 +9,8 @@ import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type RefundSheetProps = {
   visible: boolean;
@@ -18,6 +19,7 @@ type RefundSheetProps = {
 };
 
 export function RefundSheet({ visible, onClose, orderId }: RefundSheetProps) {
+  const styles = useStyles();
   const { token } = useSession();
   const { refreshAll } = usePortalData();
   const { success, error } = useToast();
@@ -70,7 +72,7 @@ export function RefundSheet({ visible, onClose, orderId }: RefundSheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   form: {
     gap: spacing.lg,
   },
@@ -95,4 +97,4 @@ const styles = StyleSheet.create({
   submit: {
     flex: 1.4,
   },
-});
+}));

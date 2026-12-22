@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventRow } from "@/components/control/EventRow";
@@ -16,7 +16,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlEvent } from "@/types/portal";
 
 type Tab = "upcoming" | "drafts" | "past";
@@ -74,6 +75,7 @@ function sectionsFor(tab: Tab, events: ControlEvent[]): Section[] {
 }
 
 export default function ControlEventsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [tab, setTab] = useState<Tab>("upcoming");
@@ -124,7 +126,7 @@ export default function ControlEventsScreen() {
       />
     );
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="card" />;
+    body = <SkeletonList rows={5} />;
   } else if (!events.length) {
     body = (
       <EmptyState
@@ -222,7 +224,7 @@ export default function ControlEventsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   actions: {
     flexDirection: "row",
     alignItems: "center",
@@ -239,4 +241,4 @@ const styles = StyleSheet.create({
     ...type.body,
     color: colors.textSecondary,
   },
-});
+}));

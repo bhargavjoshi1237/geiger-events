@@ -20,12 +20,14 @@ import { fmtTimeAgo, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsWorkflow } from "@/types/control_ops";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function WorkflowsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const { project } = useControl();
@@ -53,7 +55,7 @@ export default function WorkflowsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load workflows" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!workflows.length) {
     body = <EmptyState icon="workflow" title="No workflows yet" message="Build automations — emails on purchase, tags on check-in — on the dashboard." />;
   } else {
@@ -108,6 +110,7 @@ export default function WorkflowsScreen() {
 
 // An automation that's running lights green; its trigger, steps and last run read underneath in mono.
 function WorkflowRow({ workflow: w, busy, onToggle, divider }: { workflow: OpsWorkflow; busy: boolean; onToggle: (on: boolean) => void; divider: boolean }) {
+  const styles = useStyles();
   const on = w.status === "Active";
   const ran = w.status === "Draft" ? "" : w.lastRunAt ? `ran ${fmtTimeAgo(w.lastRunAt)}` : "not run yet";
   const facts = [`${w.steps} ${pluralize(w.steps, "step", "steps")}`, `${w.runCount.toLocaleString("en-US")} ${pluralize(w.runCount, "run", "runs")}`, ran].filter(Boolean).join(" · ");
@@ -133,7 +136,7 @@ function WorkflowRow({ workflow: w, busy, onToggle, divider }: { workflow: OpsWo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -178,4 +181,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textTertiary,
   },
-});
+}));

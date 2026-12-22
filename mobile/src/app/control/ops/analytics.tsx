@@ -17,7 +17,8 @@ import { fmtDate, fmtShortDay } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsSummary, OpsTopEvent } from "@/types/control_ops";
 
 const CHART_HEIGHT = 110;
@@ -27,6 +28,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 // Every event in the project together; amounts in different currencies add up as plain numbers, shown in USD like Today.
 export default function AnalyticsOverviewScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const query = useControlQuery<OpsSummary>(project ? `/api/control/ops/projects/${project.id}/analytics` : null);
@@ -36,7 +38,7 @@ export default function AnalyticsOverviewScreen() {
   if (query.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load analytics" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={5} variant="card" />;
+    body = <SkeletonList rows={5} />;
   } else {
     const { totals } = data;
     let step = 0;
@@ -97,6 +99,8 @@ export default function AnalyticsOverviewScreen() {
 
 // A ledger line: mono rank, the event with sold on the tick scale, and its revenue right-aligned.
 function RankRow({ rank, event: e, onPress, divider }: { rank: number; event: OpsTopEvent; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = [e.date ? fmtDate(asLocal(e.date)) : "No date", `${num(e.checkedIn)} in`].join(" · ");
   return (
     <Pressable
@@ -144,6 +148,7 @@ function RankRow({ rank, event: e, onPress, divider }: { rank: number; event: Op
 }
 
 function DayChart({ days, recentRevenue, recentSold }: { days: OpsSummary["byDay"]; recentRevenue: number; recentSold: number }) {
+  const styles = useStyles();
   const byRevenue = days.some((d) => d.revenue > 0);
   const values = days.map((d) => (byRevenue ? d.revenue : d.sold));
   const max = Math.max(...values, 1);
@@ -180,7 +185,7 @@ function DayChart({ days, recentRevenue, recentSold }: { days: OpsSummary["byDay
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -192,7 +197,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -262,11 +267,7 @@ const styles = StyleSheet.create({
   },
   chartLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   chartTotal: {
     ...type.figureSmall,
@@ -312,4 +313,4 @@ const styles = StyleSheet.create({
   barLabelToday: {
     color: colors.foreground,
   },
-});
+}));

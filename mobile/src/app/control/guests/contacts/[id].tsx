@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,7 +24,8 @@ import { controlApi } from "@/lib/control_api";
 import { fmtDateTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { GuestContact, GuestContactPatch } from "@/types/control_guests";
 
 type TextKey = "name" | "email" | "phone" | "company" | "title" | "location";
@@ -48,6 +49,7 @@ function monthYear(d: string | null): string {
 }
 
 export default function ContactScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const query = useControlQuery<{ contact: GuestContact }>(`/api/control/guests/contacts/${id}`, { refetchOnFocus: false });
@@ -59,7 +61,7 @@ export default function ContactScreen() {
   }
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScreenHeader title="Contact" />
+      <ScreenHeader inset title="Contact" />
       <ScrollView contentContainerStyle={styles.scroll}>
         {query.error ? (
           <EmptyState icon="circle-alert" title="Couldn't open this contact" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
@@ -73,7 +75,7 @@ export default function ContactScreen() {
               </View>
             </View>
             <Skeleton height={78} radius={radius.lg} />
-            <SkeletonList rows={3} variant="card" />
+            <SkeletonList rows={3} />
           </View>
         )}
       </ScrollView>
@@ -82,6 +84,7 @@ export default function ContactScreen() {
 }
 
 function ContactEditor({ contact, onSaved }: { contact: GuestContact; onSaved: (next: GuestContact) => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -155,8 +158,8 @@ function ContactEditor({ contact, onSaved }: { contact: GuestContact; onSaved: (
   let step = 0;
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScreenHeader title="Contact" right={<Button title="Save" size="sm" onPress={() => void save()} loading={busy === "save"} disabled={!dirty || busy !== null} />} />
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
+      <ScreenHeader inset title="Contact" right={<Button title="Save" size="sm" onPress={() => void save()} loading={busy === "save"} disabled={!dirty || busy !== null} />} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} keyboardShouldPersistTaps="handled">
         <View style={styles.stack}>
           <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()} style={styles.hero}>
@@ -265,13 +268,13 @@ function ContactEditor({ contact, onSaved }: { contact: GuestContact; onSaved: (
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
   },
   scroll: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   stack: {
@@ -333,7 +336,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingVertical: spacing.md,
   },
   noteText: {
@@ -359,7 +362,7 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingVertical: spacing.md,
   },
   sheetBody: {
@@ -374,4 +377,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

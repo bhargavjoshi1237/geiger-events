@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useMemo } from "react";
@@ -6,18 +5,19 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icons";
-import { ScreenTitle } from "@/components/ScreenTitle";
+import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
-import { PulseDot } from "@/components/ui/PulseDot";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { fmtDate, fmtClock, isToday } from "@/lib/format";
 import { usePoll } from "@/lib/use_poll";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { LiveRoom } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -33,6 +33,7 @@ function countdownLabel(seconds: number | null): string {
 }
 
 export default function LiveScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { live, loading, refreshLive } = usePortalData();
 
@@ -55,12 +56,12 @@ export default function LiveScreen() {
 
   return (
     <Screen scroll>
-      <ScreenTitle
+      <ScreenHeader
         title="Live"
         right={
           now.length ? (
             <View style={styles.liveNowPill}>
-              <PulseDot size={7} />
+              <LiveDot size={7} />
               <Text style={styles.liveNowText}>
                 {now.length} live now
               </Text>
@@ -88,7 +89,7 @@ export default function LiveScreen() {
           {now.slice(1).length ? (
             <View>
               <SectionTitle>Also live</SectionTitle>
-              <View style={styles.rows}>
+              <View>
                 {now.slice(1).map((room, idx) => (
                   <Animated.View
                     key={room.id}
@@ -104,7 +105,7 @@ export default function LiveScreen() {
           {next.length ? (
             <View>
               <SectionTitle>Coming up</SectionTitle>
-              <View style={styles.rows}>
+              <View>
                 {next.map((room, idx) => (
                   <Animated.View
                     key={room.id}
@@ -124,6 +125,8 @@ export default function LiveScreen() {
 }
 
 function FeaturedRoom({ room, onOpen }: { room: LiveRoom; onOpen: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const canWatch = Boolean(room.watchUrl);
   const meta = [room.eventName, room.planName].filter(Boolean).join(" · ");
 
@@ -135,18 +138,12 @@ function FeaturedRoom({ room, onOpen }: { room: LiveRoom; onOpen: () => void }) 
         onPress={onOpen}
         style={styles.poster}
       >
-        <LinearGradient
-          colors={[colors.avatarGradientStart, colors.avatarGradientEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
         <View style={styles.playDisc}>
           <Icon name="play" size={26} color={colors.paperForeground} style={styles.playGlyph} />
         </View>
         <View style={styles.liveChip}>
-          <PulseDot size={6} />
-          <Text style={styles.liveChipText}>LIVE</Text>
+          <LiveDot size={6} />
+          <Text style={styles.liveChipText}>Live</Text>
         </View>
         {room.liveNow > 0 ? (
           <View style={styles.watchingChip}>
@@ -191,6 +188,8 @@ function UpcomingRow({
   onPress: () => void;
   live?: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const soon =
     !live && room.secondsUntilStart !== null && room.secondsUntilStart <= SOON_SECONDS;
   // Some locales separate the meridiem with a narrow no-break space, so split on any whitespace.
@@ -213,13 +212,12 @@ function UpcomingRow({
       accessibilityRole="button"
       accessibilityLabel={`${room.name}, ${sub}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, !live && !soon && styles.rowDim, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.timeCol}>
         <Text style={styles.time}>{time || "—"}</Text>
         {suffix ? <Text style={styles.timeSuffix}>{suffix}</Text> : null}
       </View>
-      <View style={styles.rowDivider} />
       <View style={styles.rowStack}>
         <Text style={styles.rowName} numberOfLines={1}>
           {room.name}
@@ -231,19 +229,19 @@ function UpcomingRow({
         ) : null}
       </View>
       {live ? (
-        <PulseDot size={8} />
+        <LiveDot size={8} />
       ) : soon ? (
         <Pill label="Soon" tone="warning" dot={false} />
       ) : (
-        <Icon name="chevron-right" size={18} color={colors.textSecondary} />
+        <Icon name="chevron-right" size={20} color={colors.foreground} />
       )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   pressed: {
     opacity: 0.7,
@@ -252,29 +250,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    borderWidth: 1,
-    borderColor: `${colors.success}40`,
-    backgroundColor: `${colors.success}1A`,
-    borderRadius: radius.pill,
-    paddingVertical: 7,
-    paddingHorizontal: spacing.md,
   },
   liveNowText: {
-    ...type.micro,
-    color: colors.success,
+    ...type.label,
+    color: colors.foreground,
   },
   featured: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl - 2,
-    backgroundColor: colors.surfaceSubtle,
+    gap: spacing.lg,
   },
   poster: {
     aspectRatio: 16 / 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surfaceActive,
+    borderRadius: radius.md,
+    backgroundColor: colors.media,
   },
   playDisc: {
     width: 64,
@@ -282,7 +271,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: colors.mediaControl,
   },
   playGlyph: {
     marginLeft: 4,
@@ -294,89 +283,61 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    borderRadius: radius.sm - 2,
-    backgroundColor: colors.scrim,
+    borderRadius: radius.pill,
+    backgroundColor: colors.scrimStrong,
     paddingVertical: 5,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   liveChipText: {
-    ...type.kicker,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: colors.primary,
+    ...type.captionStrong,
+    color: colors.onMedia,
   },
   watchingChip: {
     position: "absolute",
     bottom: spacing.md,
     right: spacing.md,
-    borderRadius: radius.sm - 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.scrim,
     paddingVertical: 4,
     paddingHorizontal: spacing.sm,
   },
   watchingText: {
-    ...type.micro,
-    fontSize: 11,
-    color: colors.primary,
+    ...type.captionStrong,
+    color: colors.onMedia,
   },
   featuredBody: {
-    padding: spacing.lg,
-    gap: 6,
+    gap: spacing.xs,
   },
   featuredName: {
-    ...type.bodyStrong,
-    fontSize: 16,
-    lineHeight: 20,
+    ...type.title,
     color: colors.foreground,
   },
   featuredMeta: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
     color: colors.textSecondary,
   },
   featuredAction: {
-    marginTop: spacing.sm,
-  },
-  rows: {
-    gap: spacing.md - 2,
+    marginTop: spacing.md,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  rowDim: {
-    opacity: 0.75,
+    gap: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+    paddingVertical: spacing.lg,
   },
   timeCol: {
     width: 52,
-    alignItems: "center",
   },
   time: {
-    ...type.bodyStrong,
-    fontSize: 16,
+    ...type.subhead,
     color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
   timeSuffix: {
     ...type.caption,
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
-    marginTop: 4,
-  },
-  rowDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 36,
-    backgroundColor: colors.surfaceHover,
+    color: colors.textSecondary,
   },
   rowStack: {
     flex: 1,
@@ -384,13 +345,13 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   rowName: {
-    ...type.label,
-    fontSize: 15,
-    lineHeight: 20,
+    ...type.subhead,
     color: colors.foreground,
   },
   rowSub: {
-    ...type.caption,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
-});
+}));

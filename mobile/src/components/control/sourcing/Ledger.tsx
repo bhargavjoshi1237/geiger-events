@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type LedgerRowProps = {
   label: string;
@@ -13,6 +14,7 @@ type LedgerRowProps = {
 
 // A priced line inside a ListGroup: a mono label (usually a date) and its working, the amount right-aligned in mono.
 export function LedgerRow({ label, detail, amount, divider = true, muted = false }: LedgerRowProps) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]} accessible accessibilityLabel={`${label}${detail ? `, ${detail}` : ""}: ${amount}`}>
       <View style={styles.text}>
@@ -34,6 +36,7 @@ export function LedgerRow({ label, detail, amount, divider = true, muted = false
 
 // The ruled line that closes a ledger, with the total set as a figure; unruled when it's the only line.
 export function LedgerTotal({ label = "Total", amount, hint, ruled = true }: { label?: string; amount: string; hint?: string; ruled?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.total, ruled && styles.ruled]} accessible accessibilityLabel={`${label}: ${amount}${hint ? `, ${hint}` : ""}`}>
       <View style={styles.text}>
@@ -51,7 +54,7 @@ export function LedgerTotal({ label = "Total", amount, hint, ruled = true }: { l
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -60,7 +63,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   text: {
     flex: 1,
@@ -95,11 +98,7 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   totalAmount: {
     ...type.figureSmall,
@@ -107,4 +106,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
-});
+}));

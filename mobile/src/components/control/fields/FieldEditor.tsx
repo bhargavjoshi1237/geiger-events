@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ListEditor } from "@/components/control/fields/ListEditor";
 import { RefPicker } from "@/components/control/fields/RefPicker";
@@ -12,7 +12,8 @@ import { CountBadge } from "@/components/ui/CountBadge";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Input } from "@/components/ui/Input";
 import { displayValue, READ_ONLY_TYPES } from "@/lib/control_records";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlField, ControlStatusOption } from "@/types/portal";
 
 type Props = {
@@ -51,6 +52,7 @@ function rangeOf(field: ControlField): string | undefined {
 }
 
 export function FieldEditor({ field, statuses, value, onChange, projectId }: Props) {
+  const styles = useStyles();
   const label = field.label || field.key;
   const required = Boolean(field.required);
 
@@ -136,6 +138,8 @@ export function FieldEditor({ field, statuses, value, onChange, projectId }: Pro
 
 // A value the app can show but not change (audience and access pickers): a row with the value and a lock.
 function ReadOnlyRow({ label, value, hint }: { label: string; value: string; hint: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.readOnly} accessible accessibilityLabel={`${label}: ${value}. ${hint}`}>
       <View style={styles.readOnlyTop}>
@@ -156,6 +160,7 @@ function ReadOnlyRow({ label, value, hint }: { label: string; value: string; hin
 
 // Typing "1." or "-" must not be thrown away, so the text is kept and only a complete number reaches the draft.
 function NumberField({ field, label, value, onChange }: { field: ControlField; label: string; value: unknown; onChange: (v: unknown) => void }) {
+  const styles = useStyles();
   const [text, setText] = useState(value == null ? "" : String(value));
   return (
     <FormField label={label} hint={field.hint} aside={rangeOf(field)} required={Boolean(field.required)}>
@@ -176,6 +181,7 @@ function NumberField({ field, label, value, onChange }: { field: ControlField; l
 }
 
 function DateTimeField({ field, label, value, onChange }: { field: ControlField; label: string; value: unknown; onChange: (v: unknown) => void }) {
+  const styles = useStyles();
   const [text, setText] = useState(localStamp(value));
   const typed = text.trim();
   const m = STAMP.exec(typed);
@@ -199,7 +205,7 @@ function DateTimeField({ field, label, value, onChange }: { field: ControlField;
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   readOnly: {
     gap: spacing.xs + 2,
   },
@@ -244,8 +250,6 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 16 / 9,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surfaceCard,
   },
-});
+}));

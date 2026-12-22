@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CoverWash } from "@/components/control/CoverWash";
@@ -31,7 +31,8 @@ import { fmtDateTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlAdmitResult, ControlOrder, ControlOrderDetail } from "@/types/portal";
 
 const REFUND_REASONS = [
@@ -64,7 +65,7 @@ export default function ControlOrderScreen() {
       {error && !data ? (
         <EmptyState icon="circle-alert" title="Couldn't open this order" message={error} actionLabel="Try again" onAction={() => void reload()} />
       ) : !data || !order ? (
-        <SkeletonList rows={4} variant="card" />
+        <SkeletonList rows={4} />
       ) : (
         <OrderBody detail={data} onOpen={setSheet} />
       )}
@@ -108,6 +109,8 @@ export default function ControlOrderScreen() {
 }
 
 function OrderBody({ detail, onOpen }: { detail: ControlOrderDetail; onOpen: (kind: SheetKind) => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { order, can, refunds, timeline } = detail;
   const status = ORDER_STATUS_META[order.status];
   const money = (n: number) => moneyIn(n, order.currency);
@@ -274,6 +277,7 @@ type LedgerLineProps = {
 
 // One statement line: what on the left, quantity × price in the middle, a right-aligned mono amount; totals sit under a heavier rule.
 function LedgerLine({ label, amount, detail, sub, stamp, pill, tone, strong = false, first = false }: LedgerLineProps) {
+  const styles = useStyles();
   return (
     <View style={[styles.line, !first && (strong ? styles.lineTotal : styles.lineRuled)]}>
       <View style={styles.lineText}>
@@ -300,6 +304,7 @@ function LedgerLine({ label, amount, detail, sub, stamp, pill, tone, strong = fa
 
 // A step on the order's history, threaded on a rail so the sequence reads top to bottom.
 function TimelineEntry({ title, meta, amount, first, last }: { title: string; meta: string; amount?: string; first: boolean; last: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.entry}>
       <View style={styles.rail}>
@@ -318,6 +323,7 @@ function TimelineEntry({ title, meta, amount, first, last }: { title: string; me
 
 // Ticket buyers live on orders, not the guest list, so the door can admit one found here by name.
 function CheckInRow({ eventId, orderId, quantity, divider }: { eventId: string; orderId: string; quantity: number; divider: boolean }) {
+  const colors = useColors();
   const { success, error, info } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -357,6 +363,7 @@ function CheckInRow({ eventId, orderId, quantity, divider }: { eventId: string; 
 type SheetProps = { visible: boolean; order: ControlOrder; onClose: () => void };
 
 function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone: () => void }) {
+  const styles = useStyles();
   const { success, error } = useToast();
   const [amount, setAmount] = useState(order.refundable.toFixed(2));
   const [reasonCode, setReasonCode] = useState("requested_by_customer");
@@ -387,46 +394,45 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Refund order">
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={styles.form}>
-          <Text style={styles.hint}>
-            Card payments go back to the buyer&apos;s card from your Stripe balance, and can&apos;t be undone. For anything else, this only records the refund.
-          </Text>
-          <Field label="Amount" hint={`${moneyIn(order.refundable, order.currency)} left on this order`}>
-            <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
-          </Field>
-          <View style={styles.quick}>
-            <Button
-              title={`Full refund · ${moneyIn(order.refundable, order.currency)}`}
-              size="sm"
-              variant="secondary"
-              onPress={() => setAmount(order.refundable.toFixed(2))}
-            />
-          </View>
-          <Field label="Reason">
-            <FilterChips options={REFUND_REASONS} value={reasonCode} onChange={setReasonCode} />
-          </Field>
-          <Field label="Note (optional)">
-            <Input
-              value={reason}
-              onChangeText={setReason}
-              placeholder="Anything your team should know"
-              multiline
-              style={styles.multiline}
-              textAlignVertical="top"
-            />
-          </Field>
-          <View style={styles.sheetActions}>
-            <Button title="Cancel" variant="ghost" onPress={onClose} />
-            <Button title="Refund" onPress={() => void submit()} loading={busy} />
-          </View>
+      <View style={styles.form}>
+        <Text style={styles.hint}>
+          Card payments go back to the buyer&apos;s card from your Stripe balance, and can&apos;t be undone. For anything else, this only records the refund.
+        </Text>
+        <Field label="Amount" hint={`${moneyIn(order.refundable, order.currency)} left on this order`}>
+          <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
+        </Field>
+        <View style={styles.quick}>
+          <Button
+            title={`Full refund · ${moneyIn(order.refundable, order.currency)}`}
+            size="sm"
+            variant="secondary"
+            onPress={() => setAmount(order.refundable.toFixed(2))}
+          />
         </View>
-      </KeyboardAvoidingView>
+        <Field label="Reason">
+          <FilterChips options={REFUND_REASONS} value={reasonCode} onChange={setReasonCode} />
+        </Field>
+        <Field label="Note (optional)">
+          <Input
+            value={reason}
+            onChangeText={setReason}
+            placeholder="Anything your team should know"
+            multiline
+            style={styles.multiline}
+            textAlignVertical="top"
+          />
+        </Field>
+        <View style={styles.sheetActions}>
+          <Button title="Cancel" variant="ghost" onPress={onClose} />
+          <Button title="Refund" onPress={() => void submit()} loading={busy} />
+        </View>
+      </View>
     </Sheet>
   );
 }
 
 function EditBuyerSheet({ visible, order, onClose, onSaved }: SheetProps & { onSaved: (next: ControlOrderDetail) => void }) {
+  const styles = useStyles();
   const { success, error } = useToast();
   const [name, setName] = useState(order.name);
   const [email, setEmail] = useState(order.email);
@@ -454,42 +460,41 @@ function EditBuyerSheet({ visible, order, onClose, onSaved }: SheetProps & { onS
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Edit buyer">
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={styles.form}>
-          <Field label="Name">
-            <Input value={name} onChangeText={setName} placeholder="Buyer name" autoCapitalize="words" />
-          </Field>
-          <Field label="Email">
-            <Input
-              value={email}
-              onChangeText={setEmail}
-              placeholder="buyer@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </Field>
-          <Field label="Private note" hint="Only your team sees this; it never reaches the buyer.">
-            <Input
-              value={note}
-              onChangeText={setNote}
-              placeholder="Comped, swapped seats, …"
-              multiline
-              style={styles.multiline}
-              textAlignVertical="top"
-            />
-          </Field>
-          <View style={styles.sheetActions}>
-            <Button title="Cancel" variant="ghost" onPress={onClose} />
-            <Button title="Save buyer" onPress={() => void submit()} loading={busy} />
-          </View>
+      <View style={styles.form}>
+        <Field label="Name">
+          <Input value={name} onChangeText={setName} placeholder="Buyer name" autoCapitalize="words" />
+        </Field>
+        <Field label="Email">
+          <Input
+            value={email}
+            onChangeText={setEmail}
+            placeholder="buyer@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </Field>
+        <Field label="Private note" hint="Only your team sees this; it never reaches the buyer.">
+          <Input
+            value={note}
+            onChangeText={setNote}
+            placeholder="Comped, swapped seats, …"
+            multiline
+            style={styles.multiline}
+            textAlignVertical="top"
+          />
+        </Field>
+        <View style={styles.sheetActions}>
+          <Button title="Cancel" variant="ghost" onPress={onClose} />
+          <Button title="Save buyer" onPress={() => void submit()} loading={busy} />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Sheet>
   );
 }
 
 function CancelSheet({ visible, order, onClose, onDone }: SheetProps & { onDone: () => void }) {
+  const styles = useStyles();
   const { success, error } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -529,7 +534,7 @@ const RAIL_DOT = 7;
 // Centres the dot on the entry title's first line: 12pt top padding plus half a 20pt line, less half the dot.
 const RAIL_STUB = 12 + 10 - RAIL_DOT / 2;
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -586,7 +591,7 @@ const styles = StyleSheet.create({
   },
   lineRuled: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceHover,
+    borderTopColor: colors.borderStrong,
   },
   lineTotal: {
     borderTopWidth: 1,
@@ -720,4 +725,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -26,7 +26,8 @@ import { eventDateLine, eventDayNumeral, eventStatusMeta } from "@/lib/control_m
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsSeriesDetail } from "@/types/control_ops";
 import type { ControlEvent } from "@/types/portal";
 
@@ -34,6 +35,7 @@ const stagger = (i: number) => Math.min(i, 8) * 50;
 const isAhead = (e: ControlEvent) => e.when !== "past";
 
 export default function SeriesDetailScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -71,7 +73,7 @@ export default function SeriesDetailScreen() {
   if (detail.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't open this series" message={detail.error} actionLabel="Try again" onAction={() => void detail.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else {
     const { series, events } = data;
     const status = eventStatusMeta(series.status);
@@ -200,7 +202,7 @@ export default function SeriesDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -253,7 +255,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   memberMain: {
     flex: 1,
@@ -275,4 +277,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -8,7 +8,6 @@ import { MessageBubble } from "@/components/MessageBubble";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconTile } from "@/components/ui/IconTile";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -17,7 +16,8 @@ import { fmtDateTime } from "@/lib/format";
 import { usePoll } from "@/lib/use_poll";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ThreadDetail, ThreadMessage } from "@/types/portal";
 
 const POLL_MS = 5_000;
@@ -43,6 +43,8 @@ function replaceTemp(messages: ThreadMessage[], tempId: string, real: ThreadMess
 }
 
 export default function ThreadDetailScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token } = useSession();
@@ -142,7 +144,7 @@ export default function ThreadDetailScreen() {
       <ScreenHeader
         title={thread.subject}
         subtitle={`${closed ? "Closed" : "Open"} · started ${fmtDateTime(thread.createdAt)}`}
-        leading={<Avatar name={thread.subject} size={36} shape="square" />}
+        leading={<Avatar name={thread.subject} size={36} />}
         bordered
       />
       {order ? (
@@ -152,7 +154,6 @@ export default function ThreadDetailScreen() {
           onPress={() => router.push(`/tickets/${order.id}`)}
           style={({ pressed }) => [styles.context, pressed && styles.pressed]}
         >
-          <IconTile icon="credit-card" size={38} />
           <View style={styles.contextStack}>
             <Text style={styles.contextName} numberOfLines={1}>
               {order.eventName}
@@ -162,7 +163,7 @@ export default function ThreadDetailScreen() {
               {order.quantity > 1 ? ` × ${order.quantity}` : ""}
             </Text>
           </View>
-          <Icon name="chevron-right" size={17} color={colors.textTertiary} />
+          <Icon name="chevron-right" size={17} color={colors.foreground} />
         </Pressable>
       ) : null}
       {messages.length ? (
@@ -185,7 +186,7 @@ export default function ThreadDetailScreen() {
         />
       ) : (
         <View style={styles.emptyList}>
-          <Text style={styles.emptyText}>No messages yet — say hello.</Text>
+          <Text style={styles.emptyText}>No messages yet. Say hello.</Text>
         </View>
       )}
       <ChatComposer
@@ -198,18 +199,14 @@ export default function ThreadDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   context: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg - 2,
-    backgroundColor: colors.surfaceSubtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
     paddingVertical: spacing.md,
-    paddingHorizontal: 14,
-    marginTop: spacing.md,
   },
   pressed: {
     opacity: 0.7,
@@ -220,14 +217,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   contextName: {
-    ...type.captionStrong,
-    fontSize: 13,
+    ...type.label,
     color: colors.foreground,
   },
   contextCode: {
-    ...type.monoSmall,
-    fontSize: 11,
-    color: colors.textTertiary,
+    ...type.caption,
+    color: colors.textSecondary,
   },
   messageRow: {
     paddingVertical: spacing.xs,
@@ -243,7 +238,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   emptyText: {
-    ...type.caption,
-    color: colors.textTertiary,
+    ...type.body,
+    color: colors.textSecondary,
   },
-});
+}));

@@ -10,13 +10,16 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { pluralize } from "@/lib/format";
 import { selectionFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlRecord } from "@/types/portal";
 
 type Props = { refModule: string; projectId: string; value: string; onChange: (id: string) => void; label: string };
 
 // A link to a sibling record (a session's speaker, a room's sponsor), picked from that module's records.
 export function RefPicker({ refModule, projectId, value, onChange, label }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const list = useControlQuery<{ records: ControlRecord[] }>(
@@ -37,7 +40,7 @@ export function RefPicker({ refModule, projectId, value, onChange, label }: Prop
 
   let body: React.ReactNode;
   if (list.loading && !list.data) {
-    body = <SkeletonList rows={3} variant="divided" />;
+    body = <SkeletonList rows={3} />;
   } else if (list.error && !list.data) {
     body = (
       <View style={styles.error}>
@@ -48,7 +51,7 @@ export function RefPicker({ refModule, projectId, value, onChange, label }: Prop
   } else {
     body = (
       <ListGroup title={q ? `${shown.length} ${pluralize(shown.length, "match", "matches")}` : `${records.length} to choose from`}>
-        <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView nestedScrollEnabled style={styles.scroll} keyboardShouldPersistTaps="handled">
           {rows.map((r, i) => {
             const current = r.id === value;
             const none = !r.id;
@@ -99,16 +102,15 @@ export function RefPicker({ refModule, projectId, value, onChange, label }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   trigger: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm + 2,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg - 2,
-    backgroundColor: colors.surfaceSubtle,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.lg,
   },
   triggerText: {
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowText: {
     ...type.body,
@@ -165,4 +167,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
   },
-});
+}));

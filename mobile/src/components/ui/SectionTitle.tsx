@@ -1,16 +1,18 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type SectionTitleProps = {
   children: React.ReactNode;
-  // "kicker" is the small uppercase group label (month headers, form sections).
+  // "kicker" is the smaller group label (month headers, list and form sections).
   variant?: "heading" | "kicker";
   action?: React.ReactNode;
 };
 
 export function SectionTitle({ children, variant = "heading", action }: SectionTitleProps) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={variant === "kicker" ? styles.kicker : styles.heading}>{children}</Text>
@@ -19,7 +21,7 @@ export function SectionTitle({ children, variant = "heading", action }: SectionT
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -28,15 +30,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   heading: {
-    ...type.subhead,
+    ...type.title,
+    fontSize: 21,
+    lineHeight: 27,
     color: colors.foreground,
     flexShrink: 1,
   },
   kicker: {
-    ...type.micro,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    ...type.subhead,
+    color: colors.foreground,
     flexShrink: 1,
   },
-});
+}));

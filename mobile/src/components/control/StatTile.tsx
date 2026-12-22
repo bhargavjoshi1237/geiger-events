@@ -1,12 +1,14 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 type Props = { label: string; value: string; hint?: string };
 
 // One figure in a row of figures; rows wrap them in a flex row so each tile takes an equal share.
 export function StatTile({ label, value, hint }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ""}`}>
       <Text style={styles.label} numberOfLines={1}>
@@ -24,12 +26,10 @@ export function StatTile({ label, value, hint }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   tile: {
     flex: 1,
     minWidth: 0,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceSubtle,
     paddingVertical: spacing.md,
@@ -38,11 +38,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   value: {
     ...type.figureSmall,
@@ -55,4 +51,4 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     color: colors.textSecondary,
   },
-});
+}));

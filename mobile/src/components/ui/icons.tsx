@@ -146,13 +146,14 @@ import type { StyleProp, ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { BRAND_BARS, BRAND_VIEW_BOX } from "@/components/BrandMark";
-import { colors } from "@/theme/tokens";
+import { useColors } from "@/theme/theme";
 
 // Lucide's props, taken off a deep-imported icon so the barrel stays out of the bundle.
 type GlyphProps = React.ComponentProps<typeof Calendar>;
 
 // The Geiger mark with lucide's props so it slots into ICONS; filled, so strokeWidth is ignored. Centred in a square box.
-function GeigerMark({ size = 24, color = colors.foreground, style }: GlyphProps) {
+function GeigerMark({ size = 24, color, style }: GlyphProps) {
+  const colors = useColors();
   return (
     <Svg
       width={size}
@@ -162,7 +163,7 @@ function GeigerMark({ size = 24, color = colors.foreground, style }: GlyphProps)
       style={style}
     >
       {BRAND_BARS.map((d) => (
-        <Path key={d} d={d} fill={color} />
+        <Path key={d} d={d} fill={color ?? colors.foreground} />
       ))}
     </Svg>
   );
@@ -333,10 +334,11 @@ type IconProps = {
 export function Icon({
   name,
   size = 20,
-  color = colors.foreground,
-  strokeWidth = 2,
+  color,
+  strokeWidth = 1.75,
   style,
 }: IconProps) {
+  const colors = useColors();
   const Glyph = ICONS[name];
-  return <Glyph size={size} color={color} strokeWidth={strokeWidth} style={style} />;
+  return <Glyph size={size} color={color ?? colors.foreground} strokeWidth={strokeWidth} style={style} />;
 }

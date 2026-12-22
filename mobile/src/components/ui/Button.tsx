@@ -1,10 +1,11 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, spring, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, spring, type, type Colors } from "@/theme/tokens";
 
 type ButtonVariant =
   | "primary"
@@ -27,22 +28,19 @@ type ButtonProps = {
   fullWidth?: boolean;
 };
 
-const VARIANT_TEXT: Record<ButtonVariant, string> = {
-  primary: colors.primaryForeground,
-  secondary: colors.foreground,
-  ghost: colors.foreground,
-  destructive: colors.primary,
-  destructiveGhost: colors.danger,
-  paper: colors.paper,
+const VARIANT_TEXT: Record<ButtonVariant, keyof Colors> = {
+  primary: "primaryForeground",
+  secondary: "foreground",
+  ghost: "foreground",
+  destructive: "onDestructive",
+  destructiveGhost: "danger",
+  paper: "paper",
 };
 
-const VARIANT_BG: Record<ButtonVariant, string | undefined> = {
-  primary: colors.primary,
-  secondary: colors.surfaceCard,
-  ghost: undefined,
-  destructive: colors.destructive,
-  destructiveGhost: undefined,
-  paper: colors.paperForeground,
+const VARIANT_BG: Partial<Record<ButtonVariant, keyof Colors>> = {
+  primary: "primary",
+  destructive: "destructive",
+  paper: "paperForeground",
 };
 
 export function Button({
@@ -56,66 +54,59 @@ export function Button({
   disabled = false,
   fullWidth = false,
 }: ButtonProps) {
-  const pressed = loading || disabled;
+  const styles = useStyles();
+  const colors = useColors();
+  const blocked = loading || disabled;
+  // Loading keeps the full colour, so only a button that can't be used goes grey.
+  const greyed = disabled && !loading;
+  const fill = VARIANT_BG[variant];
+  const outlined = !fill && variant !== "ghost";
+  const tint = greyed ? colors.textTertiary : colors[VARIANT_TEXT[variant]];
+  const iconSize = size === "sm" ? 16 : 18;
   const scaleRef = useSharedValue(1);
-  const opacityRef = useSharedValue(1);
   const pressIn = () => {
     scaleRef.value = withSpring(0.97, spring);
-    opacityRef.value = withSpring(0.9, spring);
   };
   const pressOut = () => {
     scaleRef.value = withSpring(1, spring);
-    opacityRef.value = withSpring(1, spring);
   };
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scaleRef.value }],
-    opacity: opacityRef.value,
-  }));
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scaleRef.value }] }));
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled: pressed, busy: loading }}
-      disabled={pressed}
+      accessibilityState={{ disabled: blocked, busy: loading }}
+      disabled={blocked}
       onPressIn={pressIn}
       onPressOut={pressOut}
       onPress={() => {
         selectionFeedback();
         onPress?.();
       }}
-      // The 36pt small button gets a 44pt touch target.
+      // The small button gets a 44pt touch target.
       hitSlop={size === "sm" ? 4 : undefined}
       style={[styles.wrap, fullWidth && styles.fullWidth]}
     >
       <Animated.View
         style={[
           styles.button,
-          size === "md" ? styles.md : styles.sm,
-          VARIANT_BG[variant] ? { backgroundColor: VARIANT_BG[variant] } : null,
-          variant === "secondary" && styles.secondary,
-          variant === "destructiveGhost" && styles.destructiveGhost,
-          disabled && styles.disabled,
+          size === "sm" && styles.sm,
+          fill ? { backgroundColor: greyed ? colors.surfaceHover : colors[fill] } : null,
+          outlined && styles.outlined,
+          outlined && greyed && styles.outlinedGreyed,
           animStyle,
         ]}
       >
         {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={VARIANT_TEXT[variant]}
-            accessibilityLabel="Loading"
-          />
+          <ActivityIndicator size="small" color={tint} accessibilityLabel="Loading" />
         ) : (
           <>
-            {icon && iconPosition === "leading" ? (
-              <Icon name={icon} size={size === "sm" ? 16 : 18} color={VARIANT_TEXT[variant]} />
-            ) : null}
-            <Text style={[styles.label, size === "sm" && styles.labelSm, { color: VARIANT_TEXT[variant] }]}>
+            {icon && iconPosition === "leading" ? <Icon name={icon} size={iconSize} color={tint} /> : null}
+            <Text style={[styles.label, size === "sm" && styles.labelSm, { color: tint }]} numberOfLines={1}>
               {title}
             </Text>
-            {icon && iconPosition === "trailing" ? (
-              <Icon name={icon} size={size === "sm" ? 16 : 18} color={VARIANT_TEXT[variant]} />
-            ) : null}
+            {icon && iconPosition === "trailing" ? <Icon name={icon} size={iconSize} color={tint} /> : null}
           </>
         )}
       </Animated.View>
@@ -123,46 +114,39 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   wrap: {
     alignSelf: "flex-start",
+    maxWidth: "100%",
   },
   fullWidth: {
     alignSelf: "stretch",
   },
   button: {
+    height: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.xl,
   },
-  md: {
-    height: 48,
-  },
   sm: {
-    height: 36,
-    paddingHorizontal: spacing.lg,
+    height: 38,
+    paddingHorizontal: 18,
   },
-  secondary: {
-    borderWidth: 1,
+  outlined: {
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+  },
+  outlinedGreyed: {
     borderColor: colors.border,
   },
-  destructiveGhost: {
-    backgroundColor: `${colors.danger}14`,
-    borderWidth: 1,
-    borderColor: `${colors.danger}4D`,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
   label: {
-    ...type.bodyStrong,
-    flexShrink: 0,
+    ...type.subhead,
+    flexShrink: 1,
   },
   labelSm: {
     ...type.labelStrong,
-    fontSize: 13,
   },
-});
+}));

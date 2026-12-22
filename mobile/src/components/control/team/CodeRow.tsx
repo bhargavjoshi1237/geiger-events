@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { IconButton } from "@/components/ui/IconButton";
 import type { IconName } from "@/components/ui/icons";
 import { IconTile } from "@/components/ui/IconTile";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Tone = "neutral" | "success" | "warning" | "info" | "danger" | "outline";
 
@@ -21,6 +22,7 @@ type Props = {
 
 // A labelled mono value (a URL, key or domain) with an optional copy button, for settings lists.
 export function CodeRow({ icon, label, value, tone = "neutral", onCopy, copyLabel, trailing, divider = true }: Props) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]}>
       <IconTile icon={icon} size={36} tone={tone} />
@@ -38,7 +40,7 @@ export function CodeRow({ icon, label, value, tone = "neutral", onCopy, copyLabe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -47,7 +49,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   stack: {
     flex: 1,
@@ -62,4 +64,4 @@ const styles = StyleSheet.create({
     ...type.mono,
     color: colors.foreground,
   },
-});
+}));

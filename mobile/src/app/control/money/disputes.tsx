@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Fact, Facts } from "@/components/control/money/Facts";
@@ -27,7 +27,8 @@ import { fmtDate } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Dispute, DisputeList, DisputeStatus } from "@/types/control_money";
 
 const STATUSES: DisputeStatus[] = ["Needs response", "Under review", "Won", "Lost"];
@@ -43,6 +44,7 @@ function disputed(rows: Dispute[]): string | undefined {
 }
 
 export default function DisputesScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export default function DisputesScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load disputes" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!disputes.length) {
     body =
       status === "all" ? (
@@ -130,6 +132,7 @@ export default function DisputesScreen() {
 
 // Lives inside the sheet body, which remounts on every open, so the draft starts from the dispute as it is now.
 function DisputeDetail({ dispute, canDecide, onSaved, onClose }: { dispute: Dispute; canDecide: boolean; onSaved: (d: Dispute) => void; onClose: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const [status, setStatus] = useState<string>(dispute.status);
@@ -160,64 +163,62 @@ function DisputeDetail({ dispute, canDecide, onSaved, onClose }: { dispute: Disp
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.sheet}>
-        <RecordHead
-          at={dispute.createdAt}
-          title={dispute.name || dispute.email || "Unknown buyer"}
-          subtitle={dispute.name && dispute.email ? dispute.email : undefined}
-          amount={moneyIn(dispute.amount, dispute.currency)}
-          status={metaOf(DISPUTE_STATUS, dispute.status)}
+    <View style={styles.sheet}>
+      <RecordHead
+        at={dispute.createdAt}
+        title={dispute.name || dispute.email || "Unknown buyer"}
+        subtitle={dispute.name && dispute.email ? dispute.email : undefined}
+        amount={moneyIn(dispute.amount, dispute.currency)}
+        status={metaOf(DISPUTE_STATUS, dispute.status)}
+      />
+
+      {dispute.eventName || dispute.orderCode || !canDecide ? (
+        <Facts>
+          {dispute.eventName ? <Fact label="Event" value={dispute.eventName} /> : null}
+          {dispute.orderCode ? <Fact label="Order" value={dispute.orderCode} mono /> : null}
+          {!canDecide ? <Fact label="Reason" value={dispute.reason || "—"} /> : null}
+          {!canDecide ? <Fact label="Evidence due" value={dispute.evidenceDueAt ? fmtDate(dispute.evidenceDueAt) : "—"} mono /> : null}
+          {!canDecide && dispute.note ? <Fact label="Note" value={dispute.note} block /> : null}
+        </Facts>
+      ) : null}
+
+      {canDecide ? (
+        <>
+          <Field label="Status">
+            <FilterChips options={STATUSES.map((s) => ({ value: s, label: s }))} value={status} onChange={setStatus} />
+          </Field>
+          <Field label="Reason">
+            <Input value={reason} onChangeText={setReason} placeholder="e.g. Not recognised" />
+          </Field>
+          <Field label="Evidence due" hint="YYYY-MM-DD; leave blank if there's no deadline.">
+            <Input value={due} onChangeText={setDue} placeholder="2026-12-01" keyboardType="numbers-and-punctuation" />
+          </Field>
+          <Field label="Private note">
+            <Input value={note} onChangeText={setNote} placeholder="What you sent, who you spoke to…" multiline textAlignVertical="top" style={styles.multiline} />
+          </Field>
+          <Button title="Save changes" onPress={() => void save()} loading={saving} disabled={!dirty || saving} fullWidth />
+        </>
+      ) : (
+        <Text style={styles.note}>{"Your role can see disputes but not update them."}</Text>
+      )}
+
+      {dispute.orderId ? (
+        <Button
+          title="View order"
+          icon="receipt"
+          variant="ghost"
+          onPress={() => {
+            onClose();
+            router.push({ pathname: "/control/order/[id]", params: { id: dispute.orderId as string } });
+          }}
+          fullWidth
         />
-
-        {dispute.eventName || dispute.orderCode || !canDecide ? (
-          <Facts>
-            {dispute.eventName ? <Fact label="Event" value={dispute.eventName} /> : null}
-            {dispute.orderCode ? <Fact label="Order" value={dispute.orderCode} mono /> : null}
-            {!canDecide ? <Fact label="Reason" value={dispute.reason || "—"} /> : null}
-            {!canDecide ? <Fact label="Evidence due" value={dispute.evidenceDueAt ? fmtDate(dispute.evidenceDueAt) : "—"} mono /> : null}
-            {!canDecide && dispute.note ? <Fact label="Note" value={dispute.note} block /> : null}
-          </Facts>
-        ) : null}
-
-        {canDecide ? (
-          <>
-            <Field label="Status">
-              <FilterChips options={STATUSES.map((s) => ({ value: s, label: s }))} value={status} onChange={setStatus} />
-            </Field>
-            <Field label="Reason">
-              <Input value={reason} onChangeText={setReason} placeholder="e.g. Not recognised" />
-            </Field>
-            <Field label="Evidence due" hint="YYYY-MM-DD; leave blank if there's no deadline.">
-              <Input value={due} onChangeText={setDue} placeholder="2026-12-01" keyboardType="numbers-and-punctuation" />
-            </Field>
-            <Field label="Private note">
-              <Input value={note} onChangeText={setNote} placeholder="What you sent, who you spoke to…" multiline textAlignVertical="top" style={styles.multiline} />
-            </Field>
-            <Button title="Save changes" onPress={() => void save()} loading={saving} disabled={!dirty || saving} fullWidth />
-          </>
-        ) : (
-          <Text style={styles.note}>{"Your role can see disputes but not update them."}</Text>
-        )}
-
-        {dispute.orderId ? (
-          <Button
-            title="View order"
-            icon="receipt"
-            variant="ghost"
-            onPress={() => {
-              onClose();
-              router.push({ pathname: "/control/order/[id]", params: { id: dispute.orderId as string } });
-            }}
-            fullWidth
-          />
-        ) : null}
-      </View>
-    </KeyboardAvoidingView>
+      ) : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   filters: {
     marginBottom: spacing.lg,
   },
@@ -235,4 +236,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

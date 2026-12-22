@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Fact, Facts } from "@/components/control/money/Facts";
@@ -27,7 +27,8 @@ import { fmtDateTime } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { RefundRequest, RefundRequestList, RefundRequestStatus } from "@/types/control_money";
 
 const FILTERS = [
@@ -48,6 +49,7 @@ function askedFor(rows: RefundRequest[]): string | undefined {
 }
 
 export default function RefundRequestsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export default function RefundRequestsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load refund requests" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!requests.length) {
     body =
       status === "all" ? (
@@ -132,6 +134,7 @@ export default function RefundRequestsScreen() {
 
 // Lives inside the sheet body, which remounts on every open, so the amount starts from the request each time.
 function RequestDetail({ request, canDecide, onChanged, onClose }: { request: RefundRequest; canDecide: boolean; onChanged: (r: RefundRequest) => void; onClose: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const [amount, setAmount] = useState(request.amount ? request.amount.toFixed(2) : "");
@@ -171,71 +174,69 @@ function RequestDetail({ request, canDecide, onChanged, onClose }: { request: Re
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.sheet}>
-        <RecordHead
-          at={request.createdAt}
-          title={request.name || request.email || "Unknown buyer"}
-          subtitle={request.name && request.email ? request.email : undefined}
-          amount={moneyIn(request.amount, request.currency)}
-          status={metaOf(REQUEST_STATUS, request.status)}
+    <View style={styles.sheet}>
+      <RecordHead
+        at={request.createdAt}
+        title={request.name || request.email || "Unknown buyer"}
+        subtitle={request.name && request.email ? request.email : undefined}
+        amount={moneyIn(request.amount, request.currency)}
+        status={metaOf(REQUEST_STATUS, request.status)}
+      />
+
+      <Facts>
+        {request.eventName ? <Fact label="Event" value={request.eventName} /> : null}
+        {request.orderCode ? <Fact label="Order" value={request.orderCode} mono /> : null}
+        <Fact label="Received" value={fmtDateTime(request.createdAt)} mono />
+        <Fact label="Reason" value={request.reason || "No reason given"} />
+      </Facts>
+
+      {canDecide && !done && request.orderId ? (
+        <>
+          <Field label="Refund amount" hint="Card payments go back to the buyer's card from your Stripe balance, and can't be undone. For anything else, this only records the refund.">
+            <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
+          </Field>
+          <Button title="Refund now" icon="undo-2" onPress={() => void refund()} loading={busy === "refund"} disabled={busy !== null} fullWidth />
+        </>
+      ) : null}
+
+      {canDecide && !done ? (
+        <View style={styles.actions}>
+          {request.status !== "Approved" ? (
+            <View style={styles.action}>
+              <Button title="Approve" variant="secondary" onPress={() => void setStatus("Approved")} loading={busy === "Approved"} disabled={busy !== null} fullWidth />
+            </View>
+          ) : null}
+          {request.status === "Denied" ? (
+            <View style={styles.action}>
+              <Button title="Reopen" variant="secondary" onPress={() => void setStatus("Requested")} loading={busy === "Requested"} disabled={busy !== null} fullWidth />
+            </View>
+          ) : (
+            <View style={styles.action}>
+              <Button title="Deny" variant="destructiveGhost" onPress={() => void setStatus("Denied")} loading={busy === "Denied"} disabled={busy !== null} fullWidth />
+            </View>
+          )}
+        </View>
+      ) : null}
+
+      {!canDecide ? <Text style={styles.note}>{"Your role can see requests but not decide them."}</Text> : null}
+
+      {request.orderId ? (
+        <Button
+          title="View order"
+          icon="receipt"
+          variant="ghost"
+          onPress={() => {
+            onClose();
+            router.push({ pathname: "/control/order/[id]", params: { id: request.orderId as string } });
+          }}
+          fullWidth
         />
-
-        <Facts>
-          {request.eventName ? <Fact label="Event" value={request.eventName} /> : null}
-          {request.orderCode ? <Fact label="Order" value={request.orderCode} mono /> : null}
-          <Fact label="Received" value={fmtDateTime(request.createdAt)} mono />
-          <Fact label="Reason" value={request.reason || "No reason given"} />
-        </Facts>
-
-        {canDecide && !done && request.orderId ? (
-          <>
-            <Field label="Refund amount" hint="Card payments go back to the buyer's card from your Stripe balance, and can't be undone. For anything else, this only records the refund.">
-              <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
-            </Field>
-            <Button title="Refund now" icon="undo-2" onPress={() => void refund()} loading={busy === "refund"} disabled={busy !== null} fullWidth />
-          </>
-        ) : null}
-
-        {canDecide && !done ? (
-          <View style={styles.actions}>
-            {request.status !== "Approved" ? (
-              <View style={styles.action}>
-                <Button title="Approve" variant="secondary" onPress={() => void setStatus("Approved")} loading={busy === "Approved"} disabled={busy !== null} fullWidth />
-              </View>
-            ) : null}
-            {request.status === "Denied" ? (
-              <View style={styles.action}>
-                <Button title="Reopen" variant="secondary" onPress={() => void setStatus("Requested")} loading={busy === "Requested"} disabled={busy !== null} fullWidth />
-              </View>
-            ) : (
-              <View style={styles.action}>
-                <Button title="Deny" variant="destructiveGhost" onPress={() => void setStatus("Denied")} loading={busy === "Denied"} disabled={busy !== null} fullWidth />
-              </View>
-            )}
-          </View>
-        ) : null}
-
-        {!canDecide ? <Text style={styles.note}>{"Your role can see requests but not decide them."}</Text> : null}
-
-        {request.orderId ? (
-          <Button
-            title="View order"
-            icon="receipt"
-            variant="ghost"
-            onPress={() => {
-              onClose();
-              router.push({ pathname: "/control/order/[id]", params: { id: request.orderId as string } });
-            }}
-            fullWidth
-          />
-        ) : null}
-      </View>
-    </KeyboardAvoidingView>
+      ) : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   filters: {
     marginBottom: spacing.lg,
   },
@@ -256,4 +257,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textSecondary,
   },
-});
+}));

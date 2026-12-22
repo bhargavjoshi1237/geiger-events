@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type FieldProps = {
   label: string;
@@ -10,6 +11,7 @@ type FieldProps = {
 };
 
 export function Field({ label, hint, children }: FieldProps) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -19,18 +21,16 @@ export function Field({ label, hint, children }: FieldProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   field: {
     gap: spacing.sm,
   },
   label: {
-    ...type.micro,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textSecondary,
+    ...type.label,
+    color: colors.foreground,
   },
   hint: {
     ...type.caption,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
-});
+}));

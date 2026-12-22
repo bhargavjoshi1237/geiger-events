@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { FormHeader, MetaText } from "@/components/control/forms/FormHeader";
@@ -19,7 +19,8 @@ import { controlApi } from "@/lib/control_api";
 import { eventDateLine } from "@/lib/control_meta";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEventDetail } from "@/types/portal";
 
 const BODY_MAX = 4000;
@@ -28,6 +29,7 @@ const SUBJECT_MAX = 160;
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function AnnounceScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -142,7 +144,7 @@ export default function AnnounceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   audienceError: {
     ...type.caption,
     fontSize: 13,
@@ -182,4 +184,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

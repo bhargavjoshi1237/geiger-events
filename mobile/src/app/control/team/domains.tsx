@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CodeRow } from "@/components/control/team/CodeRow";
@@ -18,13 +18,15 @@ import { capitalize } from "@/lib/format";
 import { SUITE_ORIGIN } from "@/lib/team_auth";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { TeamDomains } from "@/types/control_team";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 // Read-only: claiming a subdomain or pointing a custom domain needs DNS work, which stays on the dashboard.
 export default function DomainsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const domains = useControlQuery<TeamDomains>(project ? `/api/control/team/${project.id}/domains` : null);
@@ -34,7 +36,7 @@ export default function DomainsScreen() {
   if (domains.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load domains" message={domains.error} actionLabel="Try again" onAction={() => void domains.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={3} variant="divided" />;
+    body = <SkeletonList rows={3} />;
   } else if (!data.organization) {
     body = <EmptyState icon="globe" title="No organisation" message="Domains belong to an organisation, and this project isn't in one." />;
   } else {
@@ -121,7 +123,7 @@ export default function DomainsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -144,4 +146,4 @@ const styles = StyleSheet.create({
     ...type.monoSmall,
     color: colors.textSecondary,
   },
-});
+}));

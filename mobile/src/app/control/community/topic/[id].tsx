@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -23,10 +23,13 @@ import { controlApi } from "@/lib/control_api";
 import { fmtTimeAgo, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { CommunityPost, CommunityTopicDetail } from "@/types/control_community";
 
 export default function TopicScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -153,7 +156,7 @@ export default function TopicScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.sm }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScreenHeader
           title={data?.board?.name ?? "Topic"}
           subtitle={topic ? `${topic.replyCount} ${topic.replyCount === 1 ? "reply" : "replies"}` : undefined}
@@ -164,7 +167,7 @@ export default function TopicScreen() {
         {error && !data ? (
           <EmptyState icon="circle-alert" title="Couldn't open this topic" message={error} actionLabel="Try again" onAction={() => void reload()} />
         ) : !data || !topic || !meta ? (
-          <SkeletonList rows={4} variant="card" />
+          <SkeletonList rows={4} />
         ) : (
           <>
             <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -313,6 +316,8 @@ export default function TopicScreen() {
 }
 
 function Flag({ icon, label }: { icon: IconName; label: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.flag}>
       <Icon name={icon} size={13} color={colors.textSecondary} />
@@ -321,11 +326,11 @@ function Flag({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
   },
   flex: {
     flex: 1,
@@ -404,7 +409,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   post: {
     gap: spacing.sm,
@@ -471,4 +476,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

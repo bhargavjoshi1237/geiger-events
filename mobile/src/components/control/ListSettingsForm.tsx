@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { FieldEditor } from "@/components/control/fields/FieldEditor";
@@ -20,7 +20,8 @@ import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { displayValue, iconOf, READ_ONLY_TYPES } from "@/lib/control_records";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlField, ControlSetting } from "@/types/portal";
 
 type Item = Record<string, unknown>;
@@ -48,6 +49,8 @@ function detailOf(fields: ControlField[], titleKey: string, item: Item): string 
 
 // A list section (FAQ, alerts, highlights): items open in a sheet; Save sends the whole list, each item keeping its id or original index.
 export function ListSettingsForm({ setting, items: saved, path, projectId, canEdit = true, onSaved }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const toast = useToast();
   const [items, setItems] = useState<Item[]>(saved);
   const [editing, setEditing] = useState<number | null>(null);
@@ -187,6 +190,7 @@ export function ListSettingsForm({ setting, items: saved, path, projectId, canEd
 }
 
 function ItemEditor({ item, setting, projectId, onDone, onRemove }: { item: Item; setting: ControlSetting; projectId: string; onDone: (next: Item) => void; onRemove: () => void }) {
+  const styles = useStyles();
   const [draft, setDraft] = useState<Item>(item);
   const noun = (setting.itemLabel ?? "item").toLowerCase();
   return (
@@ -205,7 +209,7 @@ function ItemEditor({ item, setting, projectId, onDone, onRemove }: { item: Item
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   index: {
     ...type.monoSmall,
     width: 22,
@@ -254,4 +258,4 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-});
+}));

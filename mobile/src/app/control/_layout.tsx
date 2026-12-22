@@ -2,9 +2,10 @@ import { Redirect, Stack } from "expo-router";
 import React from "react";
 
 import { useControl } from "@/state/control";
-import { colors } from "@/theme/tokens";
+import { useColors } from "@/theme/theme";
 
 export default function ControlLayout() {
+  const colors = useColors();
   const { teamStatus } = useControl();
   // Signing out of the team (here or on another device) drops back to whatever the entry route picks.
   if (teamStatus === "signedOut") return <Redirect href="/" />;

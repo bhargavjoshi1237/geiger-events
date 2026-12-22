@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { CoverWash } from "@/components/control/CoverWash";
@@ -25,7 +25,8 @@ import { controlApi } from "@/lib/control_api";
 import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsCampaign, OpsCampaignDetail } from "@/types/control_ops";
 
 type Action = "send" | "schedule" | "unschedule" | "draft";
@@ -44,6 +45,7 @@ function stampToIso(text: string): string | null {
 }
 
 export default function CampaignScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
   const detail = useControlQuery<OpsCampaignDetail>(`/api/control/ops/campaigns/${id}`);
@@ -82,7 +84,7 @@ export default function CampaignScreen() {
   if (detail.error && !data) {
     body = <EmptyState icon="circle-alert" title="Couldn't open this campaign" message={detail.error} actionLabel="Try again" onAction={() => void detail.reload()} />;
   } else if (!data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else {
     const c = data.campaign;
     const pill = CAMPAIGN_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
@@ -210,6 +212,7 @@ export default function CampaignScreen() {
 
 // How a sent campaign landed: sent leads, then opens and clicks on the tick scale against what was delivered.
 function Results({ campaign: c }: { campaign: OpsCampaign }) {
+  const styles = useStyles();
   const { recipients, delivered, opened, clicked } = c.metrics;
   const base = delivered || recipients;
   return (
@@ -230,6 +233,7 @@ function Results({ campaign: c }: { campaign: OpsCampaign }) {
 }
 
 function MeterLine({ label, value, max, tone }: { label: string; value: number; max: number; tone: "success" | "neutral" }) {
+  const styles = useStyles();
   return (
     <View style={styles.meterLine}>
       <View style={styles.meterHead}>
@@ -244,7 +248,7 @@ function MeterLine({ label, value, max, tone }: { label: string; value: number; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -289,10 +293,7 @@ const styles = StyleSheet.create({
   },
   meterLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   meterValue: {
     ...type.monoSmall,
@@ -329,10 +330,7 @@ const styles = StyleSheet.create({
   },
   subjectLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   body: {
     ...type.body,
@@ -360,4 +358,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

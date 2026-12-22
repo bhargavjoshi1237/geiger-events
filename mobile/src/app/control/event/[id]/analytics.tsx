@@ -14,7 +14,8 @@ import { TickMeter } from "@/components/ui/TickMeter";
 import { moneyIn } from "@/lib/control_meta";
 import { fmtShortDay } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlAnalytics, ControlEventDetail } from "@/types/portal";
 
 const CHART_HEIGHT = 120;
@@ -25,6 +26,7 @@ const count = (n: number) => n.toLocaleString("en-US");
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function AnalyticsScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const hub = useControlQuery<ControlEventDetail>(`/api/control/events/${id}`);
   const stats = useControlQuery<ControlAnalytics>(`/api/control/events/${id}/analytics`);
@@ -46,7 +48,7 @@ export default function AnalyticsScreen() {
       />
     );
   } else if (!data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else {
     const { totals, attendance } = data;
     const past = hub.data?.event.when === "past";
@@ -126,6 +128,7 @@ export default function AnalyticsScreen() {
 }
 
 function DayChart({ days, currency }: { days: ControlAnalytics["byDay"]; currency: string }) {
+  const styles = useStyles();
   // Revenue when anything earned money; free events chart tickets instead.
   const byRevenue = days.some((d) => d.revenue > 0);
   const values = days.map((d) => (byRevenue ? d.revenue : d.sold));
@@ -185,6 +188,7 @@ function DayChart({ days, currency }: { days: ControlAnalytics["byDay"]; currenc
 
 // Each ticket's share of the total as a bar: revenue when anything earned money, tickets for free events.
 function ByTicket({ rows, currency }: { rows: ControlAnalytics["byTicket"]; currency: string }) {
+  const styles = useStyles();
   const byRevenue = rows.some((t) => t.revenue > 0);
   const total = rows.reduce((sum, t) => sum + (byRevenue ? t.revenue : t.sold), 0);
 
@@ -219,13 +223,13 @@ function ByTicket({ rows, currency }: { rows: ControlAnalytics["byTicket"]; curr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   chart: {
     paddingVertical: spacing.lg,
@@ -243,11 +247,7 @@ const styles = StyleSheet.create({
   },
   figureLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   figure: {
     ...type.figureSmall,
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingTop: spacing.md,
   },
   peakValue: {
@@ -359,4 +359,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-});
+}));

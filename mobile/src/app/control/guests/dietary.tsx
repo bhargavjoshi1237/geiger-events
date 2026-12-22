@@ -15,7 +15,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { pluralize } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { DietaryReport } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
@@ -24,6 +25,7 @@ type NeedsGuest = DietaryReport["guests"][number];
 
 // The catering and venue-ops handoff for one event, the same figures as the dashboard's report.
 export default function DietaryScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [eventId, setEventId] = useState<string | null>(null);
   const report = useControlQuery<DietaryReport>(eventId ? `/api/control/guests/events/${eventId}/dietary` : null);
@@ -34,7 +36,7 @@ export default function DietaryScreen() {
     if (report.error && !data) {
       body = <EmptyState icon="circle-alert" title="Couldn't load the report" message={report.error} actionLabel="Try again" onAction={() => void report.reload()} />;
     } else if (!data) {
-      body = <SkeletonList rows={4} variant="card" />;
+      body = <SkeletonList rows={4} />;
     } else if (!data.totals.withNeeds && !data.questions.length) {
       body = <EmptyState icon="heart" title="No needs recorded" message="Dietary and access needs collected at registration show up here." />;
     } else {
@@ -100,6 +102,7 @@ export default function DietaryScreen() {
 
 // One guest's needs in full, labelled by who acts on them, since catering and venue ops read different lines.
 function NeedsRow({ guest, divider }: { guest: NeedsGuest; divider: boolean }) {
+  const styles = useStyles();
   const name = guest.name || guest.email;
   return (
     <View style={[styles.row, divider && styles.divided]}>
@@ -119,6 +122,7 @@ function NeedsRow({ guest, divider }: { guest: NeedsGuest; divider: boolean }) {
 }
 
 function Need({ label, text }: { label: string; text: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.need}>
       <Text style={styles.needLabel}>{label}</Text>
@@ -127,7 +131,7 @@ function Need({ label, text }: { label: string; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   picker: {
     marginBottom: spacing.xl,
   },
@@ -142,7 +146,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -169,11 +173,8 @@ const styles = StyleSheet.create({
   },
   needLabel: {
     ...type.micro,
-    fontSize: 10,
     lineHeight: 18,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
     width: 52,
   },
   needText: {
@@ -183,4 +184,4 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.mutedForeground,
   },
-});
+}));

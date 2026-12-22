@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { FormFrame } from "@/components/control/team/FormFrame";
@@ -18,7 +18,8 @@ import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { SUITE_ORIGIN } from "@/lib/team_auth";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { EventWallSettings } from "@/types/control_team";
 
 type WallResponse = { wall: EventWallSettings; canEdit: boolean };
@@ -43,7 +44,7 @@ export default function EventWallScreen() {
       {query.error ? (
         <EmptyState icon="circle-alert" title="Couldn't load the Event Wall" message={query.error} actionLabel="Try again" onAction={() => void query.reload()} />
       ) : (
-        <SkeletonList rows={5} variant="card" />
+        <SkeletonList rows={5} />
       )}
     </FormFrame>
   );
@@ -58,6 +59,7 @@ const slugify = (value: string) =>
     .replace(/^-+|-+$/g, "");
 
 function WallForm({ data, path, onSaved }: { data: WallResponse; path: string; onSaved: (next: WallResponse) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [draft, setDraft] = useState<EventWallSettings>(data.wall);
   const [saving, setSaving] = useState(false);
@@ -148,7 +150,7 @@ function WallForm({ data, path, onSaved }: { data: WallResponse; path: string; o
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -159,8 +161,6 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.md + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceCard,
   },
   heroText: {
@@ -176,4 +176,4 @@ const styles = StyleSheet.create({
     ...type.monoSmall,
     color: colors.textSecondary,
   },
-});
+}));

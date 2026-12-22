@@ -1,15 +1,18 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { NamedArea } from "@/types/control_checkin_ops";
 
 type Props = { options: NamedArea[]; selected: string[]; onChange: (next: string[]) => void; empty: string };
 
 // Several gates or zones at once; none picked means the role works everywhere.
 export function AreaChips({ options, selected, onChange, empty }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!options.length) return <Text style={styles.empty}>{empty}</Text>;
   return (
     <View style={styles.wrap}>
@@ -37,7 +40,7 @@ export function AreaChips({ options, selected, onChange, empty }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -47,8 +50,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceCard,
     paddingHorizontal: spacing.md,
@@ -73,4 +74,4 @@ const styles = StyleSheet.create({
     ...type.caption,
     color: colors.textTertiary,
   },
-});
+}));

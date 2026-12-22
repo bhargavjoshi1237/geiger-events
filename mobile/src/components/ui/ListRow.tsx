@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type ListRowProps = {
   leading?: React.ReactNode;
@@ -11,6 +12,7 @@ type ListRowProps = {
   subtitle?: string;
   trailing?: React.ReactNode;
   onPress?: () => void;
+  // Rows that navigate show one by default; pass false for rows that act in place, like Sign out.
   chevron?: boolean;
   divider?: boolean;
 };
@@ -21,11 +23,13 @@ export function ListRow({
   subtitle,
   trailing,
   onPress,
-  chevron = false,
+  chevron,
   divider = true,
 }: ListRowProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const pressable = typeof onPress === "function";
-  const showChevron = pressable || chevron;
+  const showChevron = chevron ?? pressable;
 
   const body = (
     <>
@@ -42,7 +46,7 @@ export function ListRow({
       </View>
       {trailing}
       {showChevron ? (
-        <Icon name="chevron-right" size={18} color={colors.textTertiary} />
+        <Icon name="chevron-right" size={20} color={colors.foreground} />
       ) : null}
     </>
   );
@@ -52,7 +56,7 @@ export function ListRow({
       <View style={[styles.container, !divider && styles.noDivider]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={title}
+          accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
           onPress={() => {
             tapFeedback();
             onPress();
@@ -72,10 +76,10 @@ export function ListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   noDivider: {
     borderBottomWidth: 0,
@@ -83,8 +87,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md + 2,
-    paddingVertical: 15,
+    gap: spacing.lg,
+    paddingVertical: 17,
   },
   pressed: {
     opacity: 0.6,
@@ -94,13 +98,13 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   title: {
-    ...type.label,
-    fontSize: 15,
-    lineHeight: 20,
+    ...type.subhead,
     color: colors.foreground,
   },
   subtitle: {
-    ...type.caption,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 19,
     color: colors.textSecondary,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ToolGrid, ToolTile } from "@/components/control/ToolTile";
@@ -16,7 +16,8 @@ import { iconOf } from "@/lib/control_records";
 import { pluralize } from "@/lib/format";
 import { useControlCatalog } from "@/lib/use_control_catalog";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { IconName } from "@/components/ui/icons";
 import type { ControlSection } from "@/types/portal";
 
@@ -58,6 +59,7 @@ const areaCount = (s: ControlSection) => s.screens.length + s.modules.length + s
 
 // Every dashboard area this role can open, in sidebar order.
 export default function ManageScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const catalog = useControlCatalog();
@@ -71,7 +73,7 @@ export default function ManageScreen() {
   if (catalog.error && !catalog.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load what you can manage" message={catalog.error} actionLabel="Try again" onAction={() => void catalog.reload()} />;
   } else if (!catalog.data) {
-    body = <SkeletonList rows={6} variant="card" />;
+    body = <SkeletonList rows={6} />;
   } else if (!sections.length) {
     body = <EmptyState icon="shield" title="Nothing to manage here" message="Your role in this project doesn't open any of these areas. Ask a project admin for access." />;
   } else if (q) {
@@ -119,7 +121,7 @@ export default function ManageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   head: {
     gap: spacing.xs,
     marginTop: spacing.sm,
@@ -141,4 +143,4 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
   },
-});
+}));

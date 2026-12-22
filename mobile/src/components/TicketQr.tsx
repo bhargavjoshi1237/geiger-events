@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
-import { colors, radius, spacing } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing } from "@/theme/tokens";
 
 type TicketQrProps = {
   orderId: string;
@@ -12,6 +13,8 @@ type TicketQrProps = {
 
 // Always drawn dark-on-white — scanners need the contrast regardless of the surrounding surface.
 export function TicketQr({ orderId, size, padded = true }: TicketQrProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.frame, padded && styles.padded]}>
       <QRCode
@@ -24,7 +27,7 @@ export function TicketQr({ orderId, size, padded = true }: TicketQrProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   frame: {
     alignSelf: "center",
     overflow: "hidden",
@@ -35,4 +38,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
   },
-});
+}));

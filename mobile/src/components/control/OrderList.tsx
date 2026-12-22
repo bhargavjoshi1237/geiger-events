@@ -124,7 +124,7 @@ export function OrderList({ basePath, showEvent = false }: Props) {
       {error && !data ? (
         <EmptyState icon="circle-alert" title="Couldn't load orders" message={error} actionLabel="Try again" onAction={() => void reload()} />
       ) : loading || !data ? (
-        <SkeletonList rows={6} variant="divided" />
+        <SkeletonList rows={6} />
       ) : !orders.length ? (
         term ? (
           <EmptyState

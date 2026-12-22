@@ -17,7 +17,8 @@ import { tapFeedback } from "@/lib/haptics";
 import type { StatusMeta } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { OpsCampaign, OpsCampaignLens } from "@/types/control_ops";
 
 export const CAMPAIGN_STATUS: Record<OpsCampaign["status"], StatusMeta> = {
@@ -77,6 +78,7 @@ export function campaignMoment(c: OpsCampaign): string | null {
 
 // One of the dashboard's campaign lenses over the project's campaigns table.
 export function CampaignList({ lens }: { lens: OpsCampaignLens }) {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [status, setStatus] = useState("all");
@@ -90,7 +92,7 @@ export function CampaignList({ lens }: { lens: OpsCampaignLens }) {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load campaigns" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!campaigns.length) {
     body =
       status !== "all" ? (
@@ -128,6 +130,8 @@ export function CampaignList({ lens }: { lens: OpsCampaignLens }) {
 
 // A campaign led by the day it went or goes out, its channel and time in mono, and how it landed once sent.
 function CampaignRow({ campaign: c, onPress, divider }: { campaign: OpsCampaign; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const pill = CAMPAIGN_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
   const at = c.status === "sent" ? c.sentAt : c.status === "scheduled" ? c.scheduledAt : null;
   const channel = CHANNEL_LABEL[c.channel] ?? c.channel;
@@ -167,7 +171,7 @@ function CampaignRow({ campaign: c, onPress, divider }: { campaign: OpsCampaign;
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.lg,
@@ -186,7 +190,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -222,4 +226,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textTertiary,
   },
-});
+}));

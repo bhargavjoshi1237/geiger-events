@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { CountBadge } from "@/components/ui/CountBadge";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { pluralize } from "@/lib/format";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -21,6 +22,8 @@ type Props = {
 
 // The form's pinned action: what's waiting to be saved on the left, the one button that saves it on the right.
 export function SaveBar({ title, icon, onPress, loading = false, disabled = false, changes, note }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const pending = typeof changes === "number" ? changes > 0 : Boolean(changes);
 
@@ -67,7 +70,7 @@ export function SaveBar({ title, icon, onPress, loading = false, disabled = fals
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -75,7 +78,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderStrong,
     backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   status: {
@@ -106,4 +109,4 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.textTertiary,
   },
-});
+}));

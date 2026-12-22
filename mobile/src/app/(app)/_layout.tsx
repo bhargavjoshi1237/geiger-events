@@ -4,7 +4,7 @@ import React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DockedPlayer } from "@/components/DockedPlayer";
-import { TAB_BAR_HEIGHT, TabBar } from "@/components/TabBar";
+import { TAB_BAR_HEIGHT, TabBar, TabBarContext } from "@/components/TabBar";
 import { useControl } from "@/state/control";
 import { useSession } from "@/state/session";
 import { spacing } from "@/theme/tokens";
@@ -18,7 +18,7 @@ export default function AppLayout() {
   }
 
   return (
-    <>
+    <TabBarContext value={true}>
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="home" options={{ title: "Home" }} />
         <Tabs.Screen name="tickets" options={{ title: "Tickets" }} />
@@ -36,6 +36,6 @@ export default function AppLayout() {
         <Tabs.Screen name="qa" options={{ href: null }} />
       </Tabs>
       <DockedPlayer bottom={insets.bottom + TAB_BAR_HEIGHT + spacing.sm} />
-    </>
+    </TabBarContext>
   );
 }

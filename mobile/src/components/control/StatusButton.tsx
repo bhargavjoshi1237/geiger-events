@@ -4,14 +4,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/ui/icons";
 import { tapFeedback } from "@/lib/haptics";
 import type { Tone } from "@/lib/status";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 
-const TINT: Record<Tone, string> = {
-  success: colors.success,
-  danger: colors.danger,
-  info: colors.info,
-  warning: colors.warning,
-  neutral: colors.mutedForeground,
+const TINT: Record<Tone, keyof Colors> = {
+  success: "success",
+  danger: "danger",
+  info: "info",
+  warning: "warning",
+  neutral: "mutedForeground",
 };
 
 type Props = {
@@ -24,7 +25,8 @@ type Props = {
 
 // A status capsule that opens a picker: tinted dot, label and an up-down chevron.
 export function StatusButton({ label, tone, onPress, accessibilityLabel }: Props) {
-  const tint = TINT[tone];
+  const colors = useColors();
+  const tint = colors[TINT[tone]];
   const body = (
     <>
       <View style={[styles.dot, { backgroundColor: tint }]} />
@@ -34,7 +36,7 @@ export function StatusButton({ label, tone, onPress, accessibilityLabel }: Props
       {onPress ? <Icon name="chevrons-up-down" size={13} color={tint} /> : null}
     </>
   );
-  const frame = [styles.capsule, { borderColor: `${tint}4D`, backgroundColor: `${tint}14` }];
+  const frame = [styles.capsule, { backgroundColor: `${tint}1A` }];
   if (!onPress) return <View style={frame}>{body}</View>;
   return (
     <Pressable
@@ -58,7 +60,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: spacing.xs + 2,
-    borderWidth: 1,
     borderRadius: radius.pill,
     paddingVertical: 6,
     paddingHorizontal: spacing.md - 2,

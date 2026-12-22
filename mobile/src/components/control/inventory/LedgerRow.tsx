@@ -2,7 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { signedQty } from "@/components/control/inventory/meta";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type, type Colors } from "@/theme/tokens";
 import type { MovementKind } from "@/types/control_inventory";
 
 type Props = {
@@ -15,13 +16,15 @@ type Props = {
 };
 
 // Stock in is success; a write-off is danger; every other hand-out stays neutral so the ledger isn't a wall of red.
-function tintOf(qty: number, kind: MovementKind): string {
-  if (qty > 0) return colors.success;
-  return kind === "waste" ? colors.danger : colors.foreground;
+function tintOf(qty: number, kind: MovementKind): keyof Colors {
+  if (qty > 0) return "success";
+  return kind === "waste" ? "danger" : "foreground";
 }
 
 // One line of the append-only ledger: the signed quantity leads in mono, then what moved and when.
 export function LedgerRow({ qty, kind, title, detail, when, divider = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const signed = signedQty(qty);
   return (
     <View
@@ -29,7 +32,7 @@ export function LedgerRow({ qty, kind, title, detail, when, divider = true }: Pr
       accessible
       accessibilityLabel={[signed, title, detail, when].filter(Boolean).join(", ")}
     >
-      <Text style={[styles.qty, { color: tintOf(qty, kind) }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[styles.qty, { color: colors[tintOf(qty, kind)] }]} numberOfLines={1} adjustsFontSizeToFit>
         {signed}
       </Text>
       <View style={styles.stack}>
@@ -51,7 +54,7 @@ export function LedgerRow({ qty, kind, title, detail, when, divider = true }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -60,7 +63,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   qty: {
     ...type.figureSmall,
@@ -89,4 +92,4 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     flexShrink: 0,
   },
-});
+}));

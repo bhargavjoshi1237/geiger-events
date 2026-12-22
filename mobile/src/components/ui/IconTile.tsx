@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
-import { colors, radius } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, type Colors } from "@/theme/tokens";
 
 type IconTileTone = "neutral" | "success" | "danger" | "warning" | "info" | "outline";
 
@@ -12,55 +13,50 @@ type IconTileProps = {
   tone?: IconTileTone;
 };
 
-const TINTS: Record<IconTileTone, string> = {
-  neutral: colors.mutedForeground,
-  success: colors.success,
-  danger: colors.danger,
-  warning: colors.warning,
-  info: colors.info,
-  outline: colors.textTertiary,
+const TINTS: Record<IconTileTone, keyof Colors> = {
+  neutral: "foreground",
+  success: "success",
+  danger: "danger",
+  warning: "warning",
+  info: "info",
+  outline: "textTertiary",
 };
 
-// The rounded-square glyph tile that leads most rows in the design.
+// In rows the glyph stands bare, so the text carries the row; from 44pt up it sits in a soft tile and works as artwork.
 export function IconTile({ icon, size = 40, tone = "neutral" }: IconTileProps) {
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = colors[TINTS[tone]];
+  if (size < 44) {
+    return (
+      <View style={styles.bare}>
+        <Icon name={icon} size={22} color={tint} />
+      </View>
+    );
+  }
   return (
     <View
       style={[
         styles.tile,
-        { width: size, height: size, borderRadius: size >= 40 ? radius.md : radius.sm + 2 },
-        tone === "success" && styles.success,
-        tone === "danger" && styles.danger,
-        tone === "warning" && styles.warning,
-        tone === "info" && styles.info,
-        tone === "outline" && styles.outline,
+        { width: size, height: size },
+        tone !== "neutral" && tone !== "outline" && { backgroundColor: `${tint}1A` },
       ]}
     >
-      <Icon name={icon} size={Math.round(size * 0.46)} color={TINTS[tone]} />
+      <Icon name={icon} size={Math.round(size * 0.44)} color={tint} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
+  bare: {
+    width: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tile: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surfaceActive,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceCard,
   },
-  success: {
-    backgroundColor: `${colors.success}26`,
-  },
-  danger: {
-    backgroundColor: `${colors.danger}1A`,
-  },
-  warning: {
-    backgroundColor: `${colors.warning}1F`,
-  },
-  info: {
-    backgroundColor: `${colors.info}1F`,
-  },
-  outline: {
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-});
+}));

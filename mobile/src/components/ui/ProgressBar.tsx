@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,13 +8,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { colors, radius } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius } from "@/theme/tokens";
 
 const HEIGHT = 2;
 const SWEEP_MS = 900;
 
 // Indeterminate: a request has no measurable progress, so the bar sweeps.
 export function ProgressBar({ active }: { active: boolean }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const x = useSharedValue(-1);
 
@@ -43,7 +45,7 @@ export function ProgressBar({ active }: { active: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: {
     height: HEIGHT,
     borderRadius: radius.pill,
@@ -56,4 +58,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.foreground,
   },
-});
+}));

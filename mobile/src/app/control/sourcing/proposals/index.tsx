@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { money, RFP_FILTERS, RFP_STATUS, deadlineLabel } from "@/components/control/sourcing/meta";
@@ -27,12 +27,14 @@ import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { Rfp, RfpList, RfpListRow } from "@/types/control_sourcing";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function ProposalsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const list = useControlQuery<RfpList>(project ? `/api/control/sourcing/projects/${project.id}/rfps` : null);
@@ -53,7 +55,7 @@ export default function ProposalsScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load proposals" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!rfps.length) {
     body = (
       <EmptyState
@@ -149,6 +151,8 @@ export default function ProposalsScreen() {
 
 // An RFP in the list: venues that bid against those invited on the tick scale, then the best bid and deadline in mono.
 function RfpRow({ rfp: r, onPress, divider }: { rfp: RfpListRow; onPress: () => void; divider: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const meta = RFP_STATUS[r.status];
   const context = [r.eventName, r.location, r.attendees ? `${r.attendees.toLocaleString("en-US")} pax` : ""].filter(Boolean).join(" · ");
   const deadline = r.status === "sent" ? deadlineLabel(r.responseDeadline) : "";
@@ -209,6 +213,7 @@ function RfpRow({ rfp: r, onPress, divider }: { rfp: RfpListRow; onPress: () => 
 
 // Lives inside the sheet body, which remounts on every open, so each opening starts blank.
 function CreateRfp({ projectId, events, onClose, onCreated }: { projectId: string; events: { id: string; name: string }[]; onClose: () => void; onCreated: (rfp: Rfp) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [title, setTitle] = useState("");
   const [eventId, setEventId] = useState("");
@@ -236,49 +241,47 @@ function CreateRfp({ projectId, events, onClose, onCreated }: { projectId: strin
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Title">
-          <Input value={title} onChangeText={setTitle} placeholder="e.g. Spring summit — venue proposal" />
-        </Field>
-        <Field label="Event">
-          <OptionPicker label="Event" options={events.map((e) => ({ value: e.id, label: e.name }))} value={eventId} onChange={setEventId} noneLabel="No event" />
-        </Field>
-        <View style={styles.pair}>
-          <View style={styles.half}>
-            <Field label="Start date">
-              <Input value={startDate} onChangeText={setStartDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
-            </Field>
-          </View>
-          <View style={styles.half}>
-            <Field label="End date">
-              <Input value={endDate} onChangeText={setEndDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
-            </Field>
-          </View>
+    <View style={styles.form}>
+      <Field label="Title">
+        <Input value={title} onChangeText={setTitle} placeholder="e.g. Spring summit — venue proposal" />
+      </Field>
+      <Field label="Event">
+        <OptionPicker label="Event" options={events.map((e) => ({ value: e.id, label: e.name }))} value={eventId} onChange={setEventId} noneLabel="No event" />
+      </Field>
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <Field label="Start date">
+            <Input value={startDate} onChangeText={setStartDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+          </Field>
         </View>
-        <View style={styles.pair}>
-          <View style={styles.half}>
-            <Field label="Attendees">
-              <Input value={attendees} onChangeText={setAttendees} placeholder="0" keyboardType="number-pad" />
-            </Field>
-          </View>
-          <View style={styles.half}>
-            <Field label="Location">
-              <Input value={location} onChangeText={setLocation} placeholder="City" />
-            </Field>
-          </View>
-        </View>
-        <Text style={styles.note}>It starts as a draft with two weeks for venues to respond. Add requirements and venues before sending.</Text>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Create draft" onPress={() => void submit()} loading={busy} />
+        <View style={styles.half}>
+          <Field label="End date">
+            <Input value={endDate} onChangeText={setEndDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+          </Field>
         </View>
       </View>
-    </KeyboardAvoidingView>
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <Field label="Attendees">
+            <Input value={attendees} onChangeText={setAttendees} placeholder="0" keyboardType="number-pad" />
+          </Field>
+        </View>
+        <View style={styles.half}>
+          <Field label="Location">
+            <Input value={location} onChangeText={setLocation} placeholder="City" />
+          </Field>
+        </View>
+      </View>
+      <Text style={styles.note}>It starts as a draft with two weeks for venues to respond. Add requirements and venues before sending.</Text>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Create draft" onPress={() => void submit()} loading={busy} />
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -381,4 +384,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

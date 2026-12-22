@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventPicker } from "@/components/control/checkin_ops/EventPicker";
@@ -26,7 +26,8 @@ import { errorFeedback, successFeedback } from "@/lib/haptics";
 import type { StatusMeta } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { BadgeStatus, BadgesResponse, SmartBadge } from "@/types/control_checkin_ops";
 import type { ControlEvent } from "@/types/portal";
 
@@ -56,6 +57,7 @@ const tileTone = (status: BadgeStatus) => (status === "lost" ? "warning" : statu
 const count = (n: number) => n.toLocaleString("en-US");
 
 export default function SmartBadgesScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [eventId, setEventId] = useState<string | null>(null);
   const [status, setStatus] = useState("all");
@@ -87,7 +89,7 @@ export default function SmartBadgesScreen() {
   else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load badges" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!badges.length) {
     body =
       status !== "all" || term ? (
@@ -167,6 +169,7 @@ export default function SmartBadgesScreen() {
 }
 
 function BadgeDetail({ badge, onChanged }: { badge: SmartBadge; onChanged: (badge: SmartBadge) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [target, setTarget] = useState<Target | null>(null);
   const [reason, setReason] = useState("");
@@ -196,51 +199,49 @@ function BadgeDetail({ badge, onChanged }: { badge: SmartBadge; onChanged: (badg
   ].filter((f) => f.value);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.detail}>
-        <View style={styles.head}>
-          <Pill label={meta.label} tone={meta.tone} />
-          {badge.label && badge.label !== badge.holderName ? (
-            <Text style={styles.headMeta} numberOfLines={1}>
-              {badge.label}
-            </Text>
-          ) : null}
-        </View>
-        {facts.length ? (
-          <ListGroup>
-            {facts.map((f, i) => (
-              <DetailRow key={f.label} label={f.label} value={f.value} mono={f.mono} divider={i < facts.length - 1} />
-            ))}
-          </ListGroup>
+    <View style={styles.detail}>
+      <View style={styles.head}>
+        <Pill label={meta.label} tone={meta.tone} />
+        {badge.label && badge.label !== badge.holderName ? (
+          <Text style={styles.headMeta} numberOfLines={1}>
+            {badge.label}
+          </Text>
         ) : null}
-        {badge.notes ? <Text style={styles.notes}>{badge.notes}</Text> : null}
-        {target ? (
-          <>
-            {target !== "active" ? (
-              <Field label="Reason" hint="Kept in the badge's history.">
-                <Input value={reason} onChangeText={setReason} placeholder={target === "lost" ? "e.g. Reported at the info desk" : "e.g. Badge sharing"} />
-              </Field>
-            ) : null}
-            <View style={styles.actions}>
-              <Button title="Back" variant="ghost" onPress={() => setTarget(null)} />
-              <Button title={TARGET_LABEL[target]} variant={target === "active" ? "primary" : "destructive"} onPress={() => void submit(target)} loading={busy} />
-            </View>
-          </>
-        ) : targets.length ? (
-          <View style={styles.actions}>
-            {targets.map((t) => (
-              <Button key={t} title={TARGET_LABEL[t]} size="sm" variant={t === "active" ? "secondary" : "destructiveGhost"} onPress={() => setTarget(t)} />
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.notes}>Replaced badges can&apos;t change status.</Text>
-        )}
       </View>
-    </KeyboardAvoidingView>
+      {facts.length ? (
+        <ListGroup>
+          {facts.map((f, i) => (
+            <DetailRow key={f.label} label={f.label} value={f.value} mono={f.mono} divider={i < facts.length - 1} />
+          ))}
+        </ListGroup>
+      ) : null}
+      {badge.notes ? <Text style={styles.notes}>{badge.notes}</Text> : null}
+      {target ? (
+        <>
+          {target !== "active" ? (
+            <Field label="Reason" hint="Kept in the badge's history.">
+              <Input value={reason} onChangeText={setReason} placeholder={target === "lost" ? "e.g. Reported at the info desk" : "e.g. Badge sharing"} />
+            </Field>
+          ) : null}
+          <View style={styles.actions}>
+            <Button title="Back" variant="ghost" onPress={() => setTarget(null)} />
+            <Button title={TARGET_LABEL[target]} variant={target === "active" ? "primary" : "destructive"} onPress={() => void submit(target)} loading={busy} />
+          </View>
+        </>
+      ) : targets.length ? (
+        <View style={styles.actions}>
+          {targets.map((t) => (
+            <Button key={t} title={TARGET_LABEL[t]} size="sm" variant={t === "active" ? "secondary" : "destructiveGhost"} onPress={() => setTarget(t)} />
+          ))}
+        </View>
+      ) : (
+        <Text style={styles.notes}>Replaced badges can&apos;t change status.</Text>
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.xl,
@@ -270,4 +271,4 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.sm,
   },
-});
+}));

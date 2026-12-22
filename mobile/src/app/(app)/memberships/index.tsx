@@ -3,16 +3,16 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Countdown } from "@/components/Countdown";
 import { DetailRow } from "@/components/DetailRow";
-import { ScreenHeader } from "@/components/ScreenHeader";
+import { ScreenTitle } from "@/components/ScreenTitle";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconTile } from "@/components/ui/IconTile";
+import { ListRow } from "@/components/ui/ListRow";
 import { Pill } from "@/components/ui/Pill";
 import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
@@ -24,7 +24,8 @@ import { fmtDate, money, pluralize } from "@/lib/format";
 import { MEMBER_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, ThemeScope, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { IncludedSummary, Membership, Plan } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -46,6 +47,7 @@ const INCLUDED_ICON: Record<string, IconName> = {
 const COUNTDOWN_DAYS = 30;
 
 export default function MembershipsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { data, plans, counts, loading, refreshAll } = usePortalData();
   const { token } = useSession();
@@ -110,7 +112,7 @@ export default function MembershipsScreen() {
 
   return (
     <Screen scroll>
-      <ScreenHeader title="Memberships" />
+      <ScreenTitle title="Memberships" />
 
       {dataLoading ? (
         <SkeletonList rows={3} />
@@ -160,7 +162,7 @@ export default function MembershipsScreen() {
             <EmptyState
               icon="award"
               title="No memberships"
-              message="When an organiser offers one, you'll be able to join right here — and your perks show up across the app."
+              message="When an organiser offers one, you'll be able to join right here, and your perks show up across the app."
             />
           ) : null}
         </Animated.View>
@@ -182,6 +184,8 @@ function HeldMembership({
   onWatch: () => void;
   onRooms: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const parts = useCountdown(m.expiresAt);
   const active = m.status === "Active";
   const benefits = m.benefits || [];
@@ -191,13 +195,16 @@ function HeldMembership({
 
   return (
     <View style={styles.block}>
-      <HeldCard
-        m={m}
-        parts={parts}
-        recordings={recordings}
-        onWatch={onWatch}
-        onRooms={onRooms}
-      />
+      {/* White type over a photo or the dark slab, whichever theme the app is in. */}
+      <ThemeScope scheme="dark">
+        <HeldCard
+          m={m}
+          parts={parts}
+          recordings={recordings}
+          onWatch={onWatch}
+          onRooms={onRooms}
+        />
+      </ThemeScope>
 
       {showCountdown ? (
         <View>
@@ -209,13 +216,13 @@ function HeldMembership({
       {benefits.length ? (
         <View>
           <SectionTitle>Your perks</SectionTitle>
-          <View style={styles.card}>
+          <View>
             {benefits.map((b, idx) => (
               <View
                 key={`${b}-${idx}`}
                 style={[styles.perkRow, idx < benefits.length - 1 && styles.divided]}
               >
-                <Icon name="check" size={15} color={colors.success} />
+                <Icon name="check" size={20} color={colors.success} />
                 <Text style={styles.perkText}>{b}</Text>
               </View>
             ))}
@@ -225,7 +232,7 @@ function HeldMembership({
 
       <View>
         <SectionTitle>What&apos;s included</SectionTitle>
-        <View style={styles.card}>
+        <View>
           {included.length ? (
             included.map((item, idx) => (
               <IncludedRow
@@ -247,32 +254,27 @@ function HeldMembership({
 
       <View>
         <SectionTitle>Plan details</SectionTitle>
-        <View style={styles.card}>
+        <View>
           <DetailRow
-            icon="dollar-sign"
             label="Price"
             value={m.price > 0 ? `${money(m.price)}${periodSuffix(m.billingPeriod)}` : "Free"}
           />
-          <DetailRow icon="clock" label="Billing" value={periodLabel(m.billingPeriod)} />
+          <DetailRow label="Billing" value={periodLabel(m.billingPeriod)} />
           {m.discountPercent ? (
             <DetailRow
-              icon="tag"
               label="Ticket discount"
               value={`${m.discountPercent}% off every ticket`}
             />
           ) : null}
           <DetailRow
-            icon="calendar"
             label="Member since"
             value={m.startedAt ? fmtDate(m.startedAt) : "—"}
           />
           <DetailRow
-            icon="rotate-ccw"
             label={!m.expiresAt ? "Expires" : active ? "Renews" : "Ended"}
             value={m.expiresAt ? fmtDate(m.expiresAt) : "Never"}
           />
           <DetailRow
-            icon="shield"
             label="Status"
             value={statusPill(MEMBER_STATUS, m.status).label}
             divider={false}
@@ -296,6 +298,8 @@ function HeldCard({
   onWatch: () => void;
   onRooms: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const status = statusPill(MEMBER_STATUS, m.status);
 
   const progress = useMemo(() => {
@@ -315,28 +319,24 @@ function HeldCard({
     .filter(Boolean)
     .join(" · ");
 
-  // External poster links can refuse to load (hotlink protection) — hide the layer then.
+  // External poster links can refuse to load (hotlink protection), so hide the layer then.
   const [posterOk, setPosterOk] = useState(true);
   const poster = Boolean(m.posterUrl) && posterOk;
 
   return (
     <View style={styles.held}>
-      <LinearGradient
-        colors={[colors.surfaceDialog, colors.surfaceSubtle]}
-        start={{ x: 0.15, y: 0 }}
-        end={{ x: 0.85, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Poster sits over the gradient wash at low opacity so text stays legible. */}
       {poster ? (
-        <Image
-          source={{ uri: m.posterUrl }}
-          contentFit="cover"
-          contentPosition="center"
-          transition={200}
-          onError={() => setPosterOk(false)}
-          style={[StyleSheet.absoluteFill, styles.heldImage]}
-        />
+        <>
+          <Image
+            source={{ uri: m.posterUrl }}
+            contentFit="cover"
+            contentPosition="center"
+            transition={200}
+            onError={() => setPosterOk(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient colors={[colors.scrim, colors.scrimStrong]} style={StyleSheet.absoluteFill} />
+        </>
       ) : null}
 
       <View style={styles.heldBody}>
@@ -373,41 +373,17 @@ function HeldCard({
         ) : null}
 
         <View style={styles.heldActions}>
-          <GhostAction
+          <Button
+            size="sm"
+            variant="secondary"
             icon="circle-play"
-            label={
-              recordings ? `${recordings} ${pluralize(recordings, "recording", "recordings")}` : "Watch"
-            }
+            title={recordings ? `${recordings} ${pluralize(recordings, "recording", "recordings")}` : "Watch"}
             onPress={onWatch}
           />
-          <GhostAction icon="radio" label="Member rooms" onPress={onRooms} />
+          <Button size="sm" variant="secondary" icon="radio" title="Member rooms" onPress={onRooms} />
         </View>
       </View>
     </View>
-  );
-}
-
-function GhostAction({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.ghost, pressed && styles.pressed]}
-    >
-      <Icon name={icon} size={17} color={colors.foreground} />
-      <Text style={styles.ghostLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -420,8 +396,9 @@ function IncludedRow({
   last: boolean;
   onPress?: () => void;
 }) {
+  const styles = useStyles();
   // includedSummary() ends the summary with the duration and the row prints the
-  // duration on the right — show the scope alone so it isn't said twice.
+  // duration on the right, so show the scope alone so it isn't said twice.
   const suffix = item.duration ? ` · ${item.duration}` : "";
   const scope =
     suffix && item.summary.endsWith(suffix)
@@ -429,42 +406,15 @@ function IncludedRow({
       : item.summary;
   const detail = scope || item.extras?.join(" · ") || "";
 
-  const body = (
-    <>
-      <IconTile icon={INCLUDED_ICON[item.key] || "package"} size={34} />
-      <View style={styles.includedStack}>
-        <Text style={styles.includedName} numberOfLines={1}>
-          {item.label}
-        </Text>
-        {detail ? (
-          <Text style={styles.includedSummary} numberOfLines={2}>
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      {item.duration ? <Text style={styles.includedDuration}>{item.duration}</Text> : null}
-      {onPress ? <Icon name="chevron-right" size={17} color={colors.textTertiary} /> : null}
-    </>
+  return (
+    <ListRow
+      title={item.label}
+      subtitle={detail || undefined}
+      trailing={item.duration ? <Text style={styles.includedDuration}>{item.duration}</Text> : null}
+      onPress={onPress}
+      divider={!last}
+    />
   );
-
-  if (onPress) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={item.label}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.includedRow,
-          !last && styles.divided,
-          pressed && styles.pressed,
-        ]}
-      >
-        {body}
-      </Pressable>
-    );
-  }
-
-  return <View style={[styles.includedRow, !last && styles.divided]}>{body}</View>;
 }
 
 function PlanCard({
@@ -480,19 +430,21 @@ function PlanCard({
   upgrade: boolean;
   onBuy: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const free = plan.price <= 0;
   const disabled = plan.held || busy || (!free && !paymentsEnabled);
   const priceLabel = free ? "Free" : `${money(plan.price)}${periodSuffix(plan.billingPeriod)}`;
   const cta = free
     ? "Join for free"
-    : `${upgrade ? "Switch to" : "Join"} ${plan.name} — ${priceLabel}`;
+    : `${upgrade ? "Switch to" : "Join"} ${plan.name}`;
   const included = plan.included || [];
-  // External poster links can refuse to load (hotlink protection) — fall back to the mark then.
+  // External poster links can refuse to load (hotlink protection), so fall back to the mark then.
   const [posterOk, setPosterOk] = useState(true);
   const poster = Boolean(plan.posterUrl) && posterOk;
 
   return (
-    <View style={[styles.card, styles.planCard]}>
+    <View style={styles.planCard}>
       <View style={styles.planBanner}>
         {poster ? (
           <Image
@@ -505,17 +457,9 @@ function PlanCard({
           />
         ) : (
           <View style={styles.planBannerFallback}>
-            <Icon name="award" size={28} color={colors.textTertiary} />
+            <Icon name="award" size={34} strokeWidth={1.5} color={colors.onMedia} />
           </View>
         )}
-        <LinearGradient
-          colors={["transparent", colors.surfaceSubtle]}
-          locations={[0.45, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        />
       </View>
 
       <View style={styles.planBody}>
@@ -536,7 +480,7 @@ function PlanCard({
           <View style={styles.benefitList}>
             {plan.benefits.map((b, i) => (
               <View key={i} style={styles.benefitRow}>
-                <Icon name="check" size={14} color={colors.success} />
+                <Icon name="check" size={18} color={colors.success} />
                 <Text style={styles.benefitText} numberOfLines={2}>
                   {b}
                 </Text>
@@ -551,7 +495,7 @@ function PlanCard({
               <View key={item.key} style={styles.planIncludedRow}>
                 <Icon
                   name={INCLUDED_ICON[item.key] || "package"}
-                  size={14}
+                  size={18}
                   color={colors.textSecondary}
                 />
                 <Text style={styles.planIncludedText} numberOfLines={1}>
@@ -572,30 +516,23 @@ function PlanCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   page: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   block: {
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   list: {
-    gap: spacing.md,
-  },
-  pressed: {
-    opacity: 0.7,
+    gap: spacing.xxl,
   },
   held: {
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.borderMuted,
-    borderRadius: radius.xl,
-  },
-  heldImage: {
-    opacity: 0.3,
+    borderRadius: radius.md,
+    backgroundColor: colors.media,
   },
   heldBody: {
-    padding: spacing.lg + 4,
+    padding: spacing.xl,
   },
   heldHead: {
     flexDirection: "row",
@@ -608,128 +545,80 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   heldKicker: {
-    ...type.kicker,
-    textTransform: "uppercase",
-    color: colors.textSecondary,
+    ...type.body,
+    color: colors.onMediaMuted,
+    marginBottom: spacing.xs,
   },
   heldName: {
-    ...type.title,
-    fontSize: 24,
-    lineHeight: 28,
-    color: colors.foreground,
-    marginTop: spacing.sm + 2,
+    ...type.display,
+    color: colors.onMedia,
   },
   heldPrice: {
     ...type.body,
-    fontSize: 14,
-    color: colors.mutedForeground,
+    color: colors.onMediaMuted,
     marginTop: spacing.md,
   },
   heldDescription: {
     ...type.body,
-    fontSize: 14,
-    color: colors.mutedForeground,
-    marginTop: spacing.sm + 2,
+    color: colors.onMediaMuted,
+    marginTop: spacing.sm,
   },
   progressTrack: {
-    height: 6,
+    height: 4,
     overflow: "hidden",
     borderRadius: radius.pill,
-    backgroundColor: colors.borderMuted,
-    marginTop: spacing.lg + 2,
+    backgroundColor: colors.borderStrong,
+    marginTop: spacing.xl,
   },
   progressFill: {
     height: "100%",
     borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
+    backgroundColor: colors.onMedia,
   },
   heldRenews: {
-    ...type.caption,
-    color: colors.textSecondary,
-    marginTop: spacing.sm + 2,
+    ...type.body,
+    fontSize: 14,
+    color: colors.onMediaMuted,
+    marginTop: spacing.sm,
   },
   heldActions: {
     flexDirection: "row",
-    gap: spacing.md - 2,
-    marginTop: spacing.lg + 2,
-  },
-  ghost: {
-    flex: 1,
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexWrap: "wrap",
     gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    backgroundColor: "rgba(0,0,0,0.2)",
-    paddingHorizontal: spacing.sm,
-  },
-  ghostLabel: {
-    ...type.label,
-    flexShrink: 1,
-    color: colors.foreground,
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
+    marginTop: spacing.xl,
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   perkRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.md - 2,
-    paddingVertical: 13,
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
   },
   perkText: {
     ...type.body,
-    fontSize: 14,
     flex: 1,
     color: colors.foreground,
   },
   emptyIncluded: {
-    ...type.caption,
-    color: colors.textSecondary,
-    paddingVertical: spacing.lg,
-  },
-  includedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: 13,
-  },
-  includedStack: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  includedName: {
-    ...type.label,
-    color: colors.foreground,
-  },
-  includedSummary: {
-    ...type.caption,
+    ...type.body,
     color: colors.textSecondary,
   },
   includedDuration: {
-    ...type.caption,
+    ...type.body,
     color: colors.textSecondary,
   },
   planCard: {
-    paddingHorizontal: 0,
-    overflow: "hidden",
+    gap: spacing.lg,
   },
   planBanner: {
     width: "100%",
     aspectRatio: 16 / 9,
-    backgroundColor: colors.surfaceActive,
+    overflow: "hidden",
+    borderRadius: radius.md,
+    backgroundColor: colors.media,
   },
   planBannerFallback: {
     position: "absolute",
@@ -741,31 +630,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   planBody: {
-    gap: 14,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    gap: spacing.lg,
   },
   planStack: {
-    gap: 6,
+    gap: 2,
   },
   planName: {
-    ...type.bodyStrong,
+    ...type.title,
     color: colors.foreground,
   },
   planPrice: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
     color: colors.textSecondary,
   },
   planPriceStrong: {
-    ...type.title,
-    fontSize: 18,
+    ...type.subhead,
     color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
   planDescription: {
-    ...type.caption,
-    fontSize: 13,
+    ...type.body,
     color: colors.textSecondary,
   },
   benefitList: {
@@ -778,14 +662,13 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     ...type.body,
-    fontSize: 14,
     flexShrink: 1,
     color: colors.foreground,
   },
   planIncluded: {
     gap: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingTop: spacing.md,
   },
   planIncludedRow: {
@@ -794,13 +677,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   planIncludedText: {
-    ...type.caption,
+    ...type.body,
     flexShrink: 1,
     color: colors.textSecondary,
   },
   offline: {
     ...type.caption,
     textAlign: "center",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
-});
+}));

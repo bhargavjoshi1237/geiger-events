@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type EmptyStateProps = {
   icon: IconName;
@@ -14,56 +15,42 @@ type EmptyStateProps = {
 };
 
 export function EmptyState({ icon, title, message, actionLabel, onAction }: EmptyStateProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.container}>
-      <View style={styles.iconTile}>
-        <Icon name={icon} size={22} color={colors.mutedForeground} />
-      </View>
+      <Icon name={icon} size={34} color={colors.foreground} strokeWidth={1.5} />
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>{message}</Text>
       {actionLabel && onAction ? (
         <View style={styles.action}>
-          <Button title={actionLabel} onPress={onAction} variant="secondary" size="sm" />
+          <Button title={actionLabel} onPress={onAction} variant="secondary" />
         </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: {
     alignItems: "center",
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.xxl - 4,
-    paddingHorizontal: spacing.xl,
-    gap: 6,
-  },
-  iconTile: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.lg - 2,
-    backgroundColor: colors.surfaceActive,
-    marginBottom: spacing.sm,
+    paddingVertical: spacing.xxl + spacing.lg,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
   },
   title: {
-    ...type.bodyStrong,
+    ...type.heading,
     color: colors.foreground,
     textAlign: "center",
+    marginTop: spacing.md,
   },
   message: {
     ...type.body,
-    fontSize: 13,
-    lineHeight: 19,
     color: colors.textSecondary,
     textAlign: "center",
-    maxWidth: 280,
+    maxWidth: 300,
   },
   action: {
-    marginTop: spacing.md,
+    marginTop: spacing.lg,
   },
-});
+}));

@@ -26,7 +26,7 @@ export default function SeriesScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load series" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!series.length) {
     body = <EmptyState icon="calendar-sync" title="No series yet" message="Group recurring events into a series on the dashboard, then manage its events here." />;
   } else {

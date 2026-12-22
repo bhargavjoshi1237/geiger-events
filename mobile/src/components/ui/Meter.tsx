@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import { colors, radius } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius } from "@/theme/tokens";
 
 type MeterProps = {
   value: number;
@@ -11,6 +12,7 @@ type MeterProps = {
 
 // Determinate fill (how many of how many); ProgressBar is the indeterminate "working" sweep.
 export function Meter({ value, max, label }: MeterProps) {
+  const styles = useStyles();
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
   return (
     <View
@@ -24,11 +26,11 @@ export function Meter({ value, max, label }: MeterProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: {
     height: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceActive,
+    backgroundColor: colors.surfaceHover,
     overflow: "hidden",
   },
   fill: {
@@ -36,4 +38,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.success,
   },
-});
+}));

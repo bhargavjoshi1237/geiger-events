@@ -2,7 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icons";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type DetailRowProps = {
   label: string;
@@ -13,30 +14,32 @@ type DetailRowProps = {
 };
 
 export function DetailRow({ label, value, icon, mono = false, divider = true }: DetailRowProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.row, divider && styles.divided]}>
       <View style={styles.labelWrap}>
         {icon ? <Icon name={icon} size={15} color={colors.textSecondary} /> : null}
         <Text style={styles.label}>{label}</Text>
       </View>
-      <Text style={[styles.value, mono && styles.mono]} numberOfLines={1}>
+      <Text style={[styles.value, mono && styles.mono]} numberOfLines={mono ? 1 : 4} ellipsizeMode={mono ? "middle" : "tail"}>
         {value}
       </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: spacing.md,
-    paddingVertical: 14,
+    gap: spacing.lg,
+    paddingVertical: spacing.lg,
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceHover,
+    borderBottomColor: colors.borderStrong,
   },
   labelWrap: {
     flexDirection: "row",
@@ -45,12 +48,10 @@ const styles = StyleSheet.create({
   },
   label: {
     ...type.body,
-    fontSize: 14,
     color: colors.textSecondary,
   },
   value: {
     ...type.body,
-    fontSize: 14,
     flexShrink: 1,
     textAlign: "right",
     color: colors.foreground,
@@ -59,4 +60,4 @@ const styles = StyleSheet.create({
     ...type.mono,
     color: colors.foreground,
   },
-});
+}));

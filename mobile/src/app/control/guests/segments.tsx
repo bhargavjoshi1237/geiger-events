@@ -12,7 +12,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { pluralize } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { GuestSegment } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
@@ -20,6 +21,7 @@ const n = (value: number) => value.toLocaleString("en-US");
 
 // Read-only: segment rules are built on the dashboard; the phone shows who each one reaches right now.
 export default function SegmentsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const list = useControlQuery<{ segments: GuestSegment[] }>(project ? `/api/control/guests/projects/${project.id}/segments` : null);
   const segments = list.data?.segments ?? [];
@@ -28,7 +30,7 @@ export default function SegmentsScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load segments" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={4} variant="card" />;
+    body = <SkeletonList rows={4} />;
   } else if (!segments.length) {
     body = <EmptyState icon="users-round" title="No segments yet" message="Segments group contacts by tag, status, consent or attendance. Create them on the dashboard." />;
   } else {
@@ -68,6 +70,7 @@ export default function SegmentsScreen() {
 
 // One segment: who it reaches in mono on the right, then its rules as chips joined by "and".
 function SegmentRow({ segment: s, divider }: { segment: GuestSegment; divider: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, divider && styles.divided]} accessible accessibilityLabel={`${s.name}, ${n(s.members)} ${pluralize(s.members, "contact", "contacts")}`}>
       <View style={styles.head}>
@@ -113,7 +116,7 @@ function SegmentRow({ segment: s, divider }: { segment: GuestSegment; divider: b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -130,7 +133,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   head: {
     flexDirection: "row",
@@ -163,11 +166,7 @@ const styles = StyleSheet.create({
   },
   reachLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   rules: {
     flexDirection: "row",
@@ -177,8 +176,6 @@ const styles = StyleSheet.create({
     paddingLeft: 36 + spacing.md,
   },
   rule: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceActive,
     paddingHorizontal: spacing.sm,
@@ -195,4 +192,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textTertiary,
   },
-});
+}));

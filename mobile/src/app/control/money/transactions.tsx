@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { byDay, clock, signedMoney, totalIn } from "@/components/control/money/ledger";
@@ -19,7 +19,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { pluralize } from "@/lib/format";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { LedgerLine, LedgerPage } from "@/types/control_money";
 
 const TYPES = [
@@ -32,6 +33,7 @@ const linesOf = (page: LedgerPage) => page.lines;
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function TransactionsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const toast = useToast();
   const { project } = useControl();
@@ -53,7 +55,7 @@ export default function TransactionsScreen() {
   if (ledger.error && !ledger.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load transactions" message={ledger.error} actionLabel="Try again" onAction={() => void ledger.reload()} />;
   } else if (!ledger.data) {
-    body = <SkeletonList rows={6} variant="divided" />;
+    body = <SkeletonList rows={6} />;
   } else if (!ledger.items.length) {
     body = searched ? (
       <EmptyState
@@ -149,7 +151,7 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     gap: spacing.md,
     marginBottom: spacing.lg,
@@ -163,4 +165,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
-});
+}));

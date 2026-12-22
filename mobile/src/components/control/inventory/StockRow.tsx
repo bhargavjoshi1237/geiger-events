@@ -6,7 +6,8 @@ import { qtyText } from "@/components/control/inventory/meta";
 import { Icon } from "@/components/ui/icons";
 import { IconTile } from "@/components/ui/IconTile";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type, type Colors } from "@/theme/tokens";
 import type { StockStatus } from "@/types/control_inventory";
 
 type Props = {
@@ -20,14 +21,16 @@ type Props = {
 };
 
 // In stock stays neutral; only a shelf that needs a decision takes colour.
-const TINT: Record<StockStatus, string> = {
-  "In stock": colors.foreground,
-  "Low stock": colors.warning,
-  "Out of stock": colors.danger,
+const TINT: Record<StockStatus, keyof Colors> = {
+  "In stock": "foreground",
+  "Low stock": "warning",
+  "Out of stock": "danger",
 };
 
 // A shelf in the stock room: photo or box glyph, the item, and its on-hand count read like a shelf label.
 export function StockRow({ title, subtitle, imageUrl, onHand, status, onPress, divider = true }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const flagged = status !== "In stock";
   return (
     <Pressable
@@ -55,10 +58,10 @@ export function StockRow({ title, subtitle, imageUrl, onHand, status, onPress, d
         ) : null}
       </View>
       <View style={styles.count}>
-        <Text style={[styles.figure, { color: TINT[status] }]} numberOfLines={1}>
+        <Text style={[styles.figure, { color: colors[TINT[status]] }]} numberOfLines={1}>
           {qtyText(onHand)}
         </Text>
-        <Text style={[styles.unit, flagged && { color: TINT[status] }]} numberOfLines={1}>
+        <Text style={[styles.unit, flagged && { color: colors[TINT[status]] }]} numberOfLines={1}>
           {flagged ? status : "On hand"}
         </Text>
       </View>
@@ -67,7 +70,7 @@ export function StockRow({ title, subtitle, imageUrl, onHand, status, onPress, d
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -76,7 +79,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -118,9 +121,6 @@ const styles = StyleSheet.create({
   unit: {
     ...type.micro,
     fontSize: 9,
-    lineHeight: 12,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
-});
+}));

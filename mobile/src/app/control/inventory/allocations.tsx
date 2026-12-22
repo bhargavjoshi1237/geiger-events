@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { AllocationRow } from "@/components/control/inventory/AllocationRow";
@@ -25,7 +25,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, selectionFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { AllocationEvent, AllocationStatus, InventoryAllocation, InventoryItem } from "@/types/control_inventory";
 
 type Payload = { allocations: InventoryAllocation[]; items: InventoryItem[]; events: AllocationEvent[] };
@@ -48,6 +49,7 @@ function byEvent(allocations: InventoryAllocation[]): { key: string; title: stri
 
 // Stock committed to events, and handing it out or taking it back.
 export default function EventAllocationsScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const [eventId, setEventId] = useState("");
   const [creating, setCreating] = useState(false);
@@ -66,7 +68,7 @@ export default function EventAllocationsScreen() {
   } else if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load allocations" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!allocations.length) {
     body = eventId ? (
       <EmptyState icon="search" title="Nothing allocated to this event" message="Pick another event or allocate stock to it." actionLabel="Show every event" onAction={() => setEventId("")} />
@@ -165,6 +167,8 @@ export default function EventAllocationsScreen() {
 }
 
 function AllocateForm({ projectId, data, initialEventId, onClose, onDone }: { projectId: string; data: Payload; initialEventId: string; onClose: () => void; onDone: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const toast = useToast();
   const [eventId, setEventId] = useState(initialEventId);
   const [itemId, setItemId] = useState("");
@@ -200,86 +204,85 @@ function AllocateForm({ projectId, data, initialEventId, onClose, onDone }: { pr
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Event">
-          <PickerField
-            label="Event"
-            placeholder="Choose an event"
-            options={data.events.map((e) => ({ value: e.id, label: e.name, detail: e.date ?? undefined }))}
-            value={eventId}
-            onChange={(id) => {
-              setEventId(id);
-              setTicketIds([]);
-            }}
-            emptyText="Create an event first."
-          />
+    <View style={styles.form}>
+      <Field label="Event">
+        <PickerField
+          label="Event"
+          placeholder="Choose an event"
+          options={data.events.map((e) => ({ value: e.id, label: e.name, detail: e.date ?? undefined }))}
+          value={eventId}
+          onChange={(id) => {
+            setEventId(id);
+            setTicketIds([]);
+          }}
+          emptyText="Create an event first."
+        />
+      </Field>
+      <Field label="Item">
+        <PickerField
+          label="Item"
+          placeholder="Choose an item"
+          options={data.items.map((i) => ({ value: i.id, label: i.label, detail: `${qtyText(i.onHand)} on hand` }))}
+          value={itemId}
+          onChange={setItemId}
+          emptyText="Add an inventory item first."
+        />
+      </Field>
+      <Field label="Planned quantity">
+        <Input value={planned} onChangeText={setPlanned} keyboardType="decimal-pad" placeholder="0" />
+      </Field>
+      <Field label="Who gets it">
+        <Segmented
+          options={[
+            { value: "internal", label: "Internal" },
+            { value: "all", label: "Everyone" },
+            { value: "ticket", label: "By ticket" },
+          ]}
+          value={issuance}
+          onChange={setIssuance}
+        />
+      </Field>
+      {issuance === "ticket" ? (
+        <Field label="Tickets that entitle it">
+          {event?.tickets.length ? (
+            <ListGroup>
+              {event.tickets.map((t, i) => {
+                const on = ticketIds.includes(t.id);
+                return (
+                  <Pressable
+                    key={t.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={t.name}
+                    onPress={() => toggleTicket(t.id)}
+                    style={({ pressed }) => [styles.choice, i < event.tickets.length - 1 && styles.divided, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.choiceText}>{t.name}</Text>
+                    <Icon name={on ? "circle-check" : "plus"} size={18} color={on ? colors.success : colors.textTertiary} />
+                  </Pressable>
+                );
+              })}
+            </ListGroup>
+          ) : (
+            <Text style={styles.muted}>{eventId ? "This event has no tickets yet." : "Pick an event to see its tickets."}</Text>
+          )}
         </Field>
-        <Field label="Item">
-          <PickerField
-            label="Item"
-            placeholder="Choose an item"
-            options={data.items.map((i) => ({ value: i.id, label: i.label, detail: `${qtyText(i.onHand)} on hand` }))}
-            value={itemId}
-            onChange={setItemId}
-            emptyText="Add an inventory item first."
-          />
+      ) : null}
+      {issuance !== "internal" ? (
+        <Field label="Per attendee">
+          <Input value={perAttendee} onChangeText={setPerAttendee} keyboardType="decimal-pad" placeholder="1" />
         </Field>
-        <Field label="Planned quantity">
-          <Input value={planned} onChangeText={setPlanned} keyboardType="decimal-pad" placeholder="0" />
-        </Field>
-        <Field label="Who gets it">
-          <Segmented
-            options={[
-              { value: "internal", label: "Internal" },
-              { value: "all", label: "Everyone" },
-              { value: "ticket", label: "By ticket" },
-            ]}
-            value={issuance}
-            onChange={setIssuance}
-          />
-        </Field>
-        {issuance === "ticket" ? (
-          <Field label="Tickets that entitle it">
-            {event?.tickets.length ? (
-              <ListGroup>
-                {event.tickets.map((t, i) => {
-                  const on = ticketIds.includes(t.id);
-                  return (
-                    <Pressable
-                      key={t.id}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={t.name}
-                      onPress={() => toggleTicket(t.id)}
-                      style={({ pressed }) => [styles.choice, i < event.tickets.length - 1 && styles.divided, pressed && styles.pressed]}
-                    >
-                      <Text style={styles.choiceText}>{t.name}</Text>
-                      <Icon name={on ? "circle-check" : "plus"} size={18} color={on ? colors.success : colors.textTertiary} />
-                    </Pressable>
-                  );
-                })}
-              </ListGroup>
-            ) : (
-              <Text style={styles.muted}>{eventId ? "This event has no tickets yet." : "Pick an event to see its tickets."}</Text>
-            )}
-          </Field>
-        ) : null}
-        {issuance !== "internal" ? (
-          <Field label="Per attendee">
-            <Input value={perAttendee} onChangeText={setPerAttendee} keyboardType="decimal-pad" placeholder="1" />
-          </Field>
-        ) : null}
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Allocate stock" onPress={() => void submit()} loading={busy} />
-        </View>
+      ) : null}
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Allocate stock" onPress={() => void submit()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 function AllocationActions({ projectId, allocation, onChanged, onDeleted }: { projectId: string; allocation: InventoryAllocation; onChanged: () => void; onDeleted: () => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [qty, setQty] = useState(allocation.outstanding ? qtyText(allocation.outstanding) : "");
   const [busy, setBusy] = useState<"issue" | "return" | "status" | "delete" | null>(null);
@@ -327,46 +330,44 @@ function AllocationActions({ projectId, allocation, onChanged, onDeleted }: { pr
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Text style={styles.sheetEvent} numberOfLines={1}>
-          {[allocation.eventName ?? "Event", ISSUANCE_LABEL[allocation.issuance] ?? allocation.issuance].filter(Boolean).join(" · ")}
-        </Text>
-        <Readout
-          lead={{ label: "Issued", value: qtyText(allocation.issuedQty), hint: `of ${qtyText(allocation.plannedQty)} planned` }}
-          items={[
-            { label: "To issue", value: qtyText(allocation.outstanding) },
-            { label: "On hand", value: qtyText(allocation.onHand ?? 0), tone: (allocation.onHand ?? 0) < allocation.outstanding ? "warning" : "neutral" },
-          ]}
-        >
-          {allocation.plannedQty > 0 ? (
-            <TickMeter value={allocation.issuedQty} max={allocation.plannedQty} ticks={36} height={12} label={`${qtyText(allocation.issuedQty)} of ${qtyText(allocation.plannedQty)} issued`} />
-          ) : null}
-        </Readout>
-        <Field label="Status">
-          <FilterChips options={STATUSES.map((s) => ({ value: s, label: s }))} value={allocation.status} onChange={(s) => void setStatus(s)} />
-        </Field>
-        <Field label="Quantity" hint={`${qtyText(allocation.outstanding)} still to issue`}>
-          <Input value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" />
-        </Field>
-        <View style={styles.actions}>
-          <Button title="Return" variant="secondary" icon="undo-2" onPress={() => void run("return")} loading={busy === "return"} disabled={busy !== null || !allocation.issuedQty} />
-          <Button title="Issue" icon="arrow-right" onPress={() => void run("issue")} loading={busy === "issue"} disabled={busy !== null || !allocation.outstanding} />
-        </View>
-        {confirmDelete ? (
-          <View style={styles.actions}>
-            <Button title="Keep it" variant="ghost" onPress={() => setConfirmDelete(false)} />
-            <Button title="Remove allocation" variant="destructive" onPress={() => void remove()} loading={busy === "delete"} />
-          </View>
-        ) : (
-          <Button title="Remove allocation" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirmDelete(true)} fullWidth />
-        )}
+    <View style={styles.form}>
+      <Text style={styles.sheetEvent} numberOfLines={1}>
+        {[allocation.eventName ?? "Event", ISSUANCE_LABEL[allocation.issuance] ?? allocation.issuance].filter(Boolean).join(" · ")}
+      </Text>
+      <Readout
+        lead={{ label: "Issued", value: qtyText(allocation.issuedQty), hint: `of ${qtyText(allocation.plannedQty)} planned` }}
+        items={[
+          { label: "To issue", value: qtyText(allocation.outstanding) },
+          { label: "On hand", value: qtyText(allocation.onHand ?? 0), tone: (allocation.onHand ?? 0) < allocation.outstanding ? "warning" : "neutral" },
+        ]}
+      >
+        {allocation.plannedQty > 0 ? (
+          <TickMeter value={allocation.issuedQty} max={allocation.plannedQty} ticks={36} height={12} label={`${qtyText(allocation.issuedQty)} of ${qtyText(allocation.plannedQty)} issued`} />
+        ) : null}
+      </Readout>
+      <Field label="Status">
+        <FilterChips options={STATUSES.map((s) => ({ value: s, label: s }))} value={allocation.status} onChange={(s) => void setStatus(s)} />
+      </Field>
+      <Field label="Quantity" hint={`${qtyText(allocation.outstanding)} still to issue`}>
+        <Input value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" />
+      </Field>
+      <View style={styles.actions}>
+        <Button title="Return" variant="secondary" icon="undo-2" onPress={() => void run("return")} loading={busy === "return"} disabled={busy !== null || !allocation.issuedQty} />
+        <Button title="Issue" icon="arrow-right" onPress={() => void run("issue")} loading={busy === "issue"} disabled={busy !== null || !allocation.outstanding} />
       </View>
-    </KeyboardAvoidingView>
+      {confirmDelete ? (
+        <View style={styles.actions}>
+          <Button title="Keep it" variant="ghost" onPress={() => setConfirmDelete(false)} />
+          <Button title="Remove allocation" variant="destructive" onPress={() => void remove()} loading={busy === "delete"} />
+        </View>
+      ) : (
+        <Button title="Remove allocation" icon="trash-2" variant="destructiveGhost" onPress={() => setConfirmDelete(true)} fullWidth />
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   controls: {
     marginBottom: spacing.xl,
   },
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -415,4 +416,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

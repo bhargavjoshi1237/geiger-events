@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icons";
 import { ChatComposer } from "@/components/ChatComposer";
@@ -14,7 +14,8 @@ import { api } from "@/lib/api";
 import { tapFeedback } from "@/lib/haptics";
 import { usePoll } from "@/lib/use_poll";
 import { useSession } from "@/state/session";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ChannelDetail, ChatMessage } from "@/types/portal";
 
 type ChannelRoomProps = {
@@ -55,6 +56,8 @@ function upsertMessage(messages: ChatMessage[], m: ChatMessage): ChatMessage[] {
 }
 
 export function ChannelRoom({ channelId }: ChannelRoomProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const { token, member } = useSession();
   const { error: toastError } = useToast();
   const [channel, setChannel] = useState<ChannelDetail | null>(null);
@@ -247,14 +250,6 @@ export function ChannelRoom({ channelId }: ChannelRoomProps) {
             : channel.topic || undefined
         }
         bordered
-        right={
-          channel.participantCount ? (
-            <View style={styles.memberChip}>
-              <Icon name="users" size={14} color={colors.mutedForeground} />
-              <Text style={styles.memberCount}>{channel.participantCount}</Text>
-            </View>
-          ) : null
-        }
       />
       {messages.length ? (
         <FlatList
@@ -286,7 +281,7 @@ export function ChannelRoom({ channelId }: ChannelRoomProps) {
         />
       ) : (
         <View style={styles.emptyList}>
-          <Text style={styles.emptyText}>No messages yet — say hello.</Text>
+          <Text style={styles.emptyText}>No messages yet. Say hello.</Text>
         </View>
       )}
       <ChatComposer
@@ -300,22 +295,7 @@ export function ChannelRoom({ channelId }: ChannelRoomProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  memberChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-  },
-  memberCount: {
-    ...type.captionStrong,
-    color: colors.mutedForeground,
-    fontVariant: ["tabular-nums"],
-  },
+const useStyles = createStyles((colors) => ({
   messageRow: {
     paddingVertical: spacing.xs,
   },
@@ -330,8 +310,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   emptyText: {
-    ...type.caption,
-    color: colors.textTertiary,
+    ...type.body,
+    color: colors.textSecondary,
   },
   replyStrip: {
     flexDirection: "row",
@@ -365,4 +345,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

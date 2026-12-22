@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { permSummary } from "@/components/control/checkin_ops/format";
@@ -24,7 +24,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { StaffRole, StaffRolesResponse, StaffRoleType } from "@/types/control_checkin_ops";
 
 const TYPE_TABS = [
@@ -41,6 +42,7 @@ const TYPE_OPTIONS = [
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function StaffRolesScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { project } = useControl();
   const [tab, setTab] = useState("all");
@@ -54,7 +56,7 @@ export default function StaffRolesScreen() {
   if (list.error && !list.data) {
     body = <EmptyState icon="circle-alert" title="Couldn't load staff roles" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
   } else if (!list.data) {
-    body = <SkeletonList rows={5} variant="divided" />;
+    body = <SkeletonList rows={5} />;
   } else if (!list.data.roles.length) {
     body = (
       <EmptyState
@@ -132,6 +134,7 @@ export default function StaffRolesScreen() {
 
 // Inside the sheet's body, which remounts on every open, so each opening starts blank.
 function CreateRole({ projectId, onClose, onCreated }: { projectId: string; onClose: () => void; onCreated: (role: StaffRole) => void }) {
+  const styles = useStyles();
   const toast = useToast();
   const [name, setName] = useState("");
   const [type, setType] = useState<StaffRoleType>("staff");
@@ -152,25 +155,23 @@ function CreateRole({ projectId, onClose, onCreated }: { projectId: string; onCl
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={styles.form}>
-        <Field label="Name">
-          <Input value={name} onChangeText={setName} placeholder="e.g. North door" autoFocus />
-        </Field>
-        <Field label="Type" hint="Kiosk codes only open the self check-in kiosk.">
-          <Segmented options={TYPE_OPTIONS} value={type} onChange={(v) => setType(v as StaffRoleType)} />
-        </Field>
-        <Text style={styles.note}>It gets its own access code, which you can share with the team once it&apos;s created.</Text>
-        <View style={styles.actions}>
-          <Button title="Cancel" variant="ghost" onPress={onClose} />
-          <Button title="Create role" onPress={() => void submit()} loading={busy} />
-        </View>
+    <View style={styles.form}>
+      <Field label="Name">
+        <Input value={name} onChangeText={setName} placeholder="e.g. North door" autoFocus />
+      </Field>
+      <Field label="Type" hint="Kiosk codes only open the self check-in kiosk.">
+        <Segmented options={TYPE_OPTIONS} value={type} onChange={(v) => setType(v as StaffRoleType)} />
+      </Field>
+      <Text style={styles.note}>It gets its own access code, which you can share with the team once it&apos;s created.</Text>
+      <View style={styles.actions}>
+        <Button title="Cancel" variant="ghost" onPress={onClose} />
+        <Button title="Create role" onPress={() => void submit()} loading={busy} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   lede: {
     ...type.caption,
     fontSize: 13,
@@ -196,4 +197,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

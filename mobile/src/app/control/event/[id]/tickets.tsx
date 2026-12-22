@@ -23,7 +23,8 @@ import { moneyIn } from "@/lib/control_meta";
 import { pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { ControlEventDetail, ControlTicket } from "@/types/portal";
 
 type TicketInput = { id?: string; name: string; price: number; qty: number; description: string };
@@ -36,6 +37,7 @@ const priceOf = (price: number, currency: string) => (price > 0 ? moneyIn(price,
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function TicketsScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
   const hub = useControlQuery<ControlEventDetail>(`/api/control/events/${id}`);
@@ -127,7 +129,7 @@ export default function TicketsScreen() {
       />
     );
   } else if (!list.data || !hub.data) {
-    body = <SkeletonList rows={3} variant="divided" />;
+    body = <SkeletonList rows={3} />;
   } else if (!tickets.length) {
     body = (
       <EmptyState
@@ -290,6 +292,8 @@ type RowProps = {
 
 // A ticket type: mono price, its quantity on the tick scale against the event's capacity, and reorder controls.
 function TicketRow({ ticket, currency, capacity, divider, onPress, onUp, onDown }: RowProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const ruled = ticket.qty > 0 && capacity > 0;
   const rules = ticket.hasType || ticket.releases > 0;
   const body = (
@@ -372,7 +376,7 @@ function TicketRow({ ticket, currency, capacity, divider, onPress, onUp, onDown 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stack: {
     gap: spacing.xl,
   },
@@ -383,7 +387,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowMain: {
     flex: 1,
@@ -431,11 +435,7 @@ const styles = StyleSheet.create({
   },
   meterLabel: {
     ...type.micro,
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   meter: {
     flex: 1,
@@ -512,4 +512,4 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.textSecondary,
   },
-});
+}));

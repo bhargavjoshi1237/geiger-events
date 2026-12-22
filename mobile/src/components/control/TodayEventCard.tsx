@@ -1,15 +1,15 @@
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/Pill";
-import { PulseDot } from "@/components/ui/PulseDot";
+import { LiveDot } from "@/components/ui/LiveDot";
 import { TickMeter } from "@/components/ui/TickMeter";
 import { eventStatusMeta } from "@/lib/control_meta";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { ControlEvent } from "@/types/portal";
 
 type Props = {
@@ -20,6 +20,7 @@ type Props = {
 
 // An event that's on today: cover band, door time, sold on the tick scale and the check-in action up front.
 export function TodayEventCard({ event, onOpen, onCheckIn }: Props) {
+  const styles = useStyles();
   const status = eventStatusMeta(event.status);
   const place = [event.venue, event.city].filter(Boolean).join(", ");
   const left = event.capacity > 0 ? Math.max(0, event.capacity - event.sold) : null;
@@ -38,13 +39,12 @@ export function TodayEventCard({ event, onOpen, onCheckIn }: Props) {
         {event.coverUrl ? (
           <View style={styles.band}>
             <Image source={{ uri: event.coverUrl }} contentFit="cover" transition={200} style={StyleSheet.absoluteFill} />
-            <LinearGradient colors={[colors.canvasClear, colors.surfaceSubtle]} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
           </View>
         ) : null}
         <View style={styles.body}>
           <View style={styles.topRow}>
             <View style={styles.live}>
-              <PulseDot size={7} />
+              <LiveDot size={7} />
               <Text style={styles.kicker}>{event.time ? `Today · ${event.time.slice(0, 5)}` : "Today"}</Text>
             </View>
             <Pill label={status.label} tone={status.tone} />
@@ -88,19 +88,17 @@ export function TodayEventCard({ event, onOpen, onCheckIn }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
+    borderRadius: radius.md,
     backgroundColor: colors.surfaceSubtle,
   },
   pressed: {
     opacity: 0.8,
   },
   band: {
-    height: 120,
+    height: 160,
     backgroundColor: colors.surfaceCard,
   },
   body: {
@@ -121,7 +119,6 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...type.kicker,
-    textTransform: "uppercase",
     color: colors.success,
   },
   name: {
@@ -147,10 +144,7 @@ const styles = StyleSheet.create({
   },
   meterLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   meterValue: {
     ...type.figureSmall,
@@ -173,4 +167,4 @@ const styles = StyleSheet.create({
   primary: {
     flex: 1,
   },
-});
+}));

@@ -13,7 +13,7 @@ export { Meter } from "@/components/ui/Meter";
 export { Perforation } from "@/components/ui/Perforation";
 export { Pill } from "@/components/ui/Pill";
 export { ProgressBar } from "@/components/ui/ProgressBar";
-export { PulseDot } from "@/components/ui/PulseDot";
+export { LiveDot } from "@/components/ui/LiveDot";
 export { Screen } from "@/components/ui/Screen";
 export { SectionTitle } from "@/components/ui/SectionTitle";
 export { Segmented } from "@/components/ui/Segmented";

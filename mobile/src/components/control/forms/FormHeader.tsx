@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 type Props = {
   // A 52–64pt IconTile, DateStub or cover thumb.
@@ -15,6 +16,7 @@ type Props = {
 
 // The block a form or settings page opens with: glyph, name, a meta row of status and mono facts, then what it's for.
 export function FormHeader({ leading, title, placeholder = false, meta, description }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.block}>
       <View style={styles.top}>
@@ -33,6 +35,7 @@ export function FormHeader({ leading, title, placeholder = false, meta, descript
 
 // A mono fact in a FormHeader meta row: counts, dates, codes.
 export function MetaText({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <Text style={styles.metaText} numberOfLines={1}>
       {children}
@@ -40,7 +43,7 @@ export function MetaText({ children }: { children: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   block: {
     gap: spacing.md,
     paddingTop: spacing.xs,
@@ -79,4 +82,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.textSecondary,
   },
-});
+}));

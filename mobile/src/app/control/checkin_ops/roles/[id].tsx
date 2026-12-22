@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,7 +25,8 @@ import { controlApi } from "@/lib/control_api";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 import type { NamedArea, StaffRole, StaffRolePermissions, StaffRolesResponse, StaffRoleType } from "@/types/control_checkin_ops";
 
 const TYPE_OPTIONS = [
@@ -44,6 +45,7 @@ const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function StaffRoleScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { project } = useControl();
@@ -65,14 +67,14 @@ export default function StaffRoleScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScreenHeader title="Staff role" />
+      <ScreenHeader inset title="Staff role" />
       <ScrollView contentContainerStyle={styles.scroll}>
         {list.error && !list.data ? (
           <EmptyState icon="circle-alert" title="Couldn't load this role" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />
         ) : list.data ? (
           <EmptyState icon="key-round" title="Role not found" message="It may have been deleted on the dashboard." />
         ) : (
-          <SkeletonList rows={4} variant="card" />
+          <SkeletonList rows={4} />
         )}
       </ScrollView>
     </View>
@@ -82,6 +84,7 @@ export default function StaffRoleScreen() {
 type Draft = { name: string; type: StaffRoleType; active: boolean; accessCode: string; permissions: StaffRolePermissions };
 
 function RoleEditor({ role, gates, zones, onSaved }: { role: StaffRole; gates: NamedArea[]; zones: NamedArea[]; onSaved: (role: StaffRole) => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -133,8 +136,8 @@ function RoleEditor({ role, gates, zones, onSaved }: { role: StaffRole; gates: N
 
   let step = 0;
   return (
-    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScreenHeader title="Staff role" right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
+    <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top }]} behavior="padding">
+      <ScreenHeader inset title="Staff role" right={<Button title="Save" size="sm" onPress={() => void save()} loading={saving} disabled={!dirty || saving} />} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]} keyboardShouldPersistTaps="handled">
         <View style={styles.stack}>
           <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()} style={styles.head}>
@@ -234,13 +237,13 @@ function RoleEditor({ role, gates, zones, onSaved }: { role: StaffRole; gates: N
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
   },
   scroll: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
   },
   stack: {
@@ -280,7 +283,7 @@ const styles = StyleSheet.create({
   },
   groupAction: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingVertical: spacing.md,
   },
   hint: {
@@ -295,4 +298,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

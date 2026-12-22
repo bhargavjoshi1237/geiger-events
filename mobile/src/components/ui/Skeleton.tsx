@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -9,7 +9,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { colors, radius, spacing } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing } from "@/theme/tokens";
 
 type SkeletonProps = {
   width?: number | `${number}%`;
@@ -24,6 +25,7 @@ export function Skeleton({
   radius: round = radius.sm,
   circle = false,
 }: SkeletonProps) {
+  const styles = useStyles();
   const opacity = useSharedValue(0.35);
   useEffect(() => {
     opacity.value = withRepeat(
@@ -52,24 +54,22 @@ export function Skeleton({
 
 type SkeletonListProps = {
   rows?: number;
-  variant?: "card" | "divided" | "chat";
+  variant?: "rows" | "chat";
 };
 
-// Mirrors the ChannelList/Inbox row: square avatar, two text lines, trailing time.
-export function SkeletonList({ rows = 4, variant = "card" }: SkeletonListProps) {
+// Mirrors a flat list: title, a line under it, and a trailing value.
+export function SkeletonList({ rows = 4, variant = "rows" }: SkeletonListProps) {
+  const styles = useStyles();
   if (variant === "chat") return <ChatSkeleton rows={rows} />;
   return (
-    <View style={styles.list}>
+    <View>
       {Array.from({ length: rows }).map((_, i) => (
-        <View key={i} style={variant === "card" ? styles.rowCard : styles.rowDivided}>
-          <Skeleton width={variant === "card" ? 40 : 44} height={variant === "card" ? 40 : 44} radius={radius.md} />
+        <View key={i} style={styles.row}>
           <View style={styles.rowStack}>
-            <View style={styles.rowTitleLine}>
-              <Skeleton width="55%" height={15} radius={4} />
-              <Skeleton width={28} height={11} radius={4} />
-            </View>
-            <Skeleton width="85%" height={13} radius={4} />
+            <Skeleton width="55%" height={16} radius={4} />
+            <Skeleton width="80%" height={13} radius={4} />
           </View>
+          <Skeleton width={36} height={13} radius={4} />
         </View>
       ))}
     </View>
@@ -78,6 +78,7 @@ export function SkeletonList({ rows = 4, variant = "card" }: SkeletonListProps) 
 
 // Alternating bubbles mirroring MessageBubble alignment.
 function ChatSkeleton({ rows = 5 }: { rows?: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.list}>
       {Array.from({ length: rows }).map((_, i) => (
@@ -94,48 +95,52 @@ function ChatSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-// Mirrors the gated content of HomeScreen: next-event hero, shortcuts, recent orders.
+function CountdownSkeleton() {
+  const styles = useStyles();
+  return (
+    <View style={styles.countdownRow}>
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={styles.fill}>
+          <Skeleton height={56} radius={radius.sm} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ActionsSkeleton() {
+  const styles = useStyles();
+  return (
+    <View style={styles.countdownRow}>
+      <View style={styles.fill}>
+        <Skeleton height={52} radius={radius.pill} />
+      </View>
+      <Skeleton width={52} height={52} circle />
+      <Skeleton width={52} height={52} circle />
+    </View>
+  );
+}
+
+// Mirrors the gated content of HomeScreen: full-bleed hero, countdown, actions, shortcuts, orders.
 // The greeting title renders above this, so it starts at the hero.
 export function HomeSkeleton() {
+  const styles = useStyles();
+  const { width } = useWindowDimensions();
   return (
     <View style={styles.stack}>
-      <View style={styles.heroCard}>
-        <Skeleton width="100%" height={170} radius={0} />
-        <View style={styles.heroBody}>
-          <View style={styles.countdownRow}>
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} width={56} height={52} radius={radius.md} />
-            ))}
-          </View>
-          <View style={styles.actionRow}>
-            <View style={styles.actionPrimary}>
-              <Skeleton width="100%" height={48} radius={radius.md} />
-            </View>
-            <Skeleton width={48} height={48} radius={radius.md} />
-            <Skeleton width={48} height={48} radius={radius.md} />
-          </View>
+      <View style={styles.hero}>
+        <View style={styles.bleed}>
+          <Skeleton height={Math.min(width, 440)} radius={0} />
         </View>
+        <CountdownSkeleton />
+        <ActionsSkeleton />
       </View>
       <View style={styles.shortcutRow}>
         {[0, 1, 2].map((i) => (
-          <View key={i} style={styles.shortcutCard}>
-            <Skeleton width={34} height={34} radius={radius.md} />
-            <Skeleton width="80%" height={14} radius={4} />
-            <Skeleton width="65%" height={12} radius={4} />
-          </View>
+          <Skeleton key={i} width={148} height={132} radius={radius.sm} />
         ))}
       </View>
-      <View style={styles.ordersCard}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.orderRow, i < 2 && styles.orderDivided]}>
-            <View style={styles.rowStack}>
-              <Skeleton width="60%" height={14} radius={4} />
-              <Skeleton width="40%" height={12} radius={4} />
-            </View>
-            <Skeleton width={64} height={24} radius={radius.pill} />
-          </View>
-        ))}
-      </View>
+      <SkeletonList rows={3} />
     </View>
   );
 }
@@ -143,13 +148,14 @@ export function HomeSkeleton() {
 // Mirrors the gated content of TicketsScreen: stacked pass cards.
 // Title and Upcoming/Past segmented render above this.
 export function TicketsSkeleton() {
+  const styles = useStyles();
   return (
     <View style={styles.stack}>
       <View style={styles.list}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.passCard}>
             <View style={styles.passHead}>
-              <Skeleton width={56} height={56} radius={radius.md} />
+              <Skeleton width={72} height={72} radius={radius.sm} />
               <View style={styles.rowStack}>
                 <Skeleton width="75%" height={16} radius={4} />
                 <Skeleton width="90%" height={13} radius={4} />
@@ -159,7 +165,7 @@ export function TicketsSkeleton() {
             <View style={styles.passStub}>
               <Skeleton width={72} height={24} radius={radius.pill} />
               <Skeleton width={52} height={15} radius={4} />
-              <Skeleton width={76} height={34} radius={radius.md} />
+              <Skeleton width={84} height={38} radius={radius.pill} />
             </View>
           </View>
         ))}
@@ -168,52 +174,40 @@ export function TicketsSkeleton() {
   );
 }
 
-// Mirrors the gated content of EventDetailScreen: 180 hero, countdown, actions, detail card.
+// Mirrors the gated content of EventDetailScreen: cover, name, actions, countdown, details.
 // The nav header renders above this in the loading branch.
 export function EventDetailSkeleton() {
+  const styles = useStyles();
+  const { width } = useWindowDimensions();
   return (
-    <View style={styles.stack}>
-      <Skeleton width="100%" height={180} radius={radius.lg} />
-      <View style={styles.countdownRow}>
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} width={56} height={52} radius={radius.md} />
-        ))}
+    <View style={styles.hero}>
+      <View style={styles.bleed}>
+        <Skeleton height={Math.round(Math.min(width * 0.72, 380))} radius={0} />
       </View>
-      <View style={styles.actionRow}>
-        <View style={styles.actionPrimary}>
-          <Skeleton width="100%" height={48} radius={radius.md} />
-        </View>
-        <Skeleton width={48} height={48} radius={radius.md} />
-        <Skeleton width={48} height={48} radius={radius.md} />
-      </View>
-      <View style={styles.detailCard}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View key={i} style={[styles.detailRow, i < 4 && styles.orderDivided]}>
-            <Skeleton width="30%" height={14} radius={4} />
-            <Skeleton width="45%" height={14} radius={4} />
-          </View>
-        ))}
-      </View>
+      <Skeleton width="70%" height={30} radius={4} />
+      <Skeleton width="50%" height={15} radius={4} />
+      <ActionsSkeleton />
+      <CountdownSkeleton />
+      <SkeletonList rows={4} />
     </View>
   );
 }
 
-// Mirrors the gated content of WatchScreen: 196 featured poster, thumb rows.
+// Mirrors the gated content of WatchScreen: 212 featured poster, thumb rows.
 // The Watch title renders above this.
 export function WatchSkeleton() {
+  const styles = useStyles();
   return (
     <View style={styles.stack}>
-      <View style={styles.featuredCard}>
-        <Skeleton width="100%" height={196} radius={0} />
-        <View style={styles.featuredBody}>
-          <Skeleton width="80%" height={16} radius={4} />
-          <Skeleton width="60%" height={13} radius={4} />
-        </View>
+      <View style={styles.list}>
+        <Skeleton height={212} radius={radius.md} />
+        <Skeleton width="80%" height={18} radius={4} />
+        <Skeleton width="60%" height={14} radius={4} />
       </View>
       <View style={styles.list}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.watchRow}>
-            <Skeleton width={120} height={68} radius={radius.md} />
+            <Skeleton width={136} height={76} radius={radius.sm} />
             <View style={styles.rowStack}>
               <Skeleton width="85%" height={14} radius={4} />
               <Skeleton width="60%" height={12} radius={4} />
@@ -226,24 +220,21 @@ export function WatchSkeleton() {
   );
 }
 
-// Mirrors InboxScreen rows: divided avatar rows with tag pill.
+// Mirrors InboxScreen rows: avatar, title with its time, one preview line.
 // Title and filter chips render above this.
 export function InboxSkeleton() {
+  const styles = useStyles();
   return (
-    <View style={styles.list}>
+    <View>
       {[0, 1, 2, 3, 4].map((i) => (
-        <View key={i} style={styles.rowDivided}>
-          <Skeleton width={44} height={44} radius={radius.md} />
+        <View key={i} style={styles.row}>
+          <Skeleton width={48} height={48} circle />
           <View style={styles.rowStack}>
             <View style={styles.rowTitleLine}>
-              <Skeleton width="55%" height={15} radius={4} />
-              <Skeleton width={28} height={11} radius={4} />
+              <Skeleton width="55%" height={16} radius={4} />
+              <Skeleton width={28} height={12} radius={4} />
             </View>
-            <Skeleton width="85%" height={13} radius={4} />
-          </View>
-          <View style={styles.inboxTrailing}>
-            <Skeleton width={20} height={20} circle />
-            <Skeleton width={28} height={20} radius={radius.pill} />
+            <Skeleton width="85%" height={14} radius={4} />
           </View>
         </View>
       ))}
@@ -251,34 +242,32 @@ export function InboxSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   block: {
     backgroundColor: colors.surfaceStrong,
+  },
+  hero: {
+    gap: spacing.lg,
+  },
+  bleed: {
+    marginHorizontal: -spacing.gutter,
+  },
+  fill: {
+    flex: 1,
   },
   list: {
     gap: spacing.md,
   },
   stack: {
-    gap: spacing.xl,
+    gap: spacing.xxl + spacing.sm,
   },
-  rowCard: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  rowDivided: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    paddingVertical: 14,
+    gap: spacing.lg,
+    paddingVertical: 17,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   rowStack: {
     flex: 1,
@@ -291,13 +280,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  inboxTrailing: {
-    alignSelf: "stretch",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    paddingTop: 2,
-    paddingBottom: 1,
-  },
   chatRow: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -306,63 +288,17 @@ const styles = StyleSheet.create({
   chatRowRight: {
     justifyContent: "flex-end",
   },
-  heroCard: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surfaceSubtle,
-  },
-  heroBody: {
-    gap: 14,
-    padding: spacing.lg,
-  },
   countdownRow: {
     flexDirection: "row",
     gap: spacing.sm,
   },
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm + 2,
-  },
-  actionPrimary: {
-    flex: 1,
-  },
   shortcutRow: {
     flexDirection: "row",
-    gap: spacing.sm + 2,
-  },
-  shortcutCard: {
-    width: 132,
-    gap: spacing.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    padding: 14,
-  },
-  ordersCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    overflow: "hidden",
-  },
-  orderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  orderDivided: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    gap: spacing.sm,
   },
   passCard: {
     backgroundColor: colors.surfaceCard,
-    borderRadius: radius.xl - 2,
+    borderRadius: radius.md,
     overflow: "hidden",
   },
   passHead: {
@@ -379,35 +315,9 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingTop: spacing.md,
   },
-  detailCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingHorizontal: spacing.lg,
-    overflow: "hidden",
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-    paddingVertical: 14,
-  },
-  featuredCard: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-  },
-  featuredBody: {
-    padding: 14,
-    gap: 6,
-  },
   watchRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.lg,
   },
-});
+}));

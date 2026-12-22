@@ -1,11 +1,12 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { CountBadge } from "@/components/ui/CountBadge";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { IconTile } from "@/components/ui/IconTile";
 import { tapFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 
 type Tone = "neutral" | "success" | "warning" | "info" | "danger";
 
@@ -22,6 +23,8 @@ type Props = {
 
 // A square-ish launcher in a two-column grid of an area's main tools.
 export function ToolTile({ icon, title, detail, badge, badgeTone = "warning", tone = "neutral", onPress }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,6 +59,7 @@ export function ToolTile({ icon, title, detail, badge, badgeTone = "warning", to
 
 // Lays tiles out two to a row; an odd last tile keeps half width so the grid stays even.
 export function ToolGrid({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   const items = React.Children.toArray(children).filter(Boolean);
   const rows: React.ReactNode[][] = [];
   for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
@@ -75,14 +79,12 @@ export function ToolGrid({ children }: { children: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   tile: {
     flex: 1,
     minHeight: 118,
     justifyContent: "space-between",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceSubtle,
     padding: spacing.md + 2,
@@ -120,4 +122,4 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-});
+}));

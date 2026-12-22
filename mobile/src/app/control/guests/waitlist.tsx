@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { EventPicker } from "@/components/control/guests/EventPicker";
@@ -21,7 +21,8 @@ import { fmtTimeAgo, pluralize } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useControl } from "@/state/control";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { radius, spacing, type } from "@/theme/tokens";
 import type { WaitlistEntry, WaitlistPage } from "@/types/control_guests";
 
 const stagger = (i: number) => Math.min(i, 8) * 50;
@@ -39,6 +40,7 @@ function longestWait(entries: WaitlistEntry[]): string {
 }
 
 export default function WaitlistScreen() {
+  const styles = useStyles();
   const { project } = useControl();
   const toast = useToast();
   const [eventId, setEventId] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export default function WaitlistScreen() {
     if (list.error && !list.data) {
       body = <EmptyState icon="circle-alert" title="Couldn't load the waitlist" message={list.error} actionLabel="Try again" onAction={() => void list.reload()} />;
     } else if (!list.data) {
-      body = <SkeletonList rows={5} variant="divided" />;
+      body = <SkeletonList rows={5} />;
     } else if (!waitlist.length) {
       body = <EmptyState icon="list-checks" title="Nobody's waiting" message="When this event fills up, people who sign up join the waitlist here." />;
     } else {
@@ -160,7 +162,7 @@ export default function WaitlistScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   picker: {
     marginBottom: spacing.xl,
   },
@@ -181,10 +183,7 @@ const styles = StyleSheet.create({
   },
   meterLabel: {
     ...type.micro,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   meterValue: {
     ...type.figureSmall,
@@ -199,8 +198,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surfaceActive,
   },
   placePicked: {
@@ -226,4 +223,4 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: spacing.sm,
   },
-});
+}));

@@ -14,7 +14,8 @@ import { tapFeedback } from "@/lib/haptics";
 import { appRoute } from "@/lib/push";
 import { notificationIcon } from "@/lib/push_catalog";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles } from "@/theme/theme";
+import { fonts, spacing, type } from "@/theme/tokens";
 import type { NotificationItem } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -36,7 +37,7 @@ export default function NotificationsScreen() {
       {loading.notifications && !notifications.items.length ? (
         <SkeletonList rows={4} />
       ) : notifications.items.length ? (
-        <Animated.View layout={LinearTransition} style={styles.list}>
+        <Animated.View layout={LinearTransition}>
           {notifications.items.map((n, idx) => (
             <Animated.View
               key={n.id}
@@ -67,15 +68,16 @@ function NotificationCard({
   n: NotificationItem;
   onOpen: (route: string) => void;
 }) {
+  const styles = useStyles();
   const linked = appRoute(n.route);
-  // Announcements and meetings point back at this feed, so they stay plain cards.
+  // Announcements and meetings point back at this feed, so they stay plain rows.
   const route = linked && linked.split(/[?#]/)[0] !== "/notifications" ? linked : null;
   const body = (
     <>
-      <IconTile icon={notificationIcon(n.kind)} size={44} />
+      <IconTile icon={notificationIcon(n.kind)} size={48} />
       <View style={styles.stack}>
         <View style={styles.titleRow}>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={[styles.title, n.unread && styles.titleUnread]} numberOfLines={2}>
             {n.title}
           </Text>
           <Text style={styles.time}>{fmtCompactTime(n.createdAt)}</Text>
@@ -91,7 +93,7 @@ function NotificationCard({
     </>
   );
 
-  if (!route) return <View style={[styles.card, n.unread && styles.cardUnread]}>{body}</View>;
+  if (!route) return <View style={styles.row}>{body}</View>;
 
   return (
     <Pressable
@@ -101,31 +103,24 @@ function NotificationCard({
         tapFeedback();
         onOpen(route);
       }}
-      style={({ pressed }) => [styles.card, n.unread && styles.cardUnread, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {body}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  list: {
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
-  card: {
+const useStyles = createStyles((colors) => ({
+  row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSubtle,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+    paddingVertical: spacing.lg,
   },
-  cardUnread: {
-    backgroundColor: colors.surfaceCard,
+  titleUnread: {
+    fontFamily: fonts.semibold,
   },
   pressed: {
     opacity: 0.7,
@@ -141,25 +136,24 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...type.bodyStrong,
+    ...type.subhead,
+    fontFamily: fonts.regular,
     flex: 1,
     color: colors.foreground,
   },
   time: {
     ...type.caption,
-    fontSize: 11,
-    color: colors.textTertiary,
+    color: colors.textSecondary,
   },
   body: {
-    ...type.caption,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.mutedForeground,
+    ...type.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
   },
   channel: {
-    ...type.micro,
-    fontSize: 11,
-    color: colors.textTertiary,
+    ...type.caption,
+    color: colors.textSecondary,
   },
   dot: {
     width: 9,
@@ -168,4 +162,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     marginTop: 6,
   },
-});
+}));

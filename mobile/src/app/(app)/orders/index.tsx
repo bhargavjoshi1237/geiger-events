@@ -1,13 +1,13 @@
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
-import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/Input";
+import { ListRow } from "@/components/ui/ListRow";
 import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Segmented } from "@/components/ui/Segmented";
@@ -16,7 +16,8 @@ import { fmtMonthYear, money } from "@/lib/format";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
 import type { Tone } from "@/lib/status";
 import { usePortalData } from "@/state/data";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type, type Colors } from "@/theme/tokens";
 import type { Order } from "@/types/portal";
 
 const stagger = (i: number) => Math.min(i, 11) * 40;
@@ -28,12 +29,12 @@ const STATUS_TABS = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const TONE_COLORS: Record<Tone, string> = {
-  success: colors.success,
-  danger: colors.danger,
-  info: colors.info,
-  warning: colors.warning,
-  neutral: colors.mutedForeground,
+const TONE_COLORS: Record<Tone, keyof Colors> = {
+  success: "success",
+  danger: "danger",
+  info: "info",
+  warning: "warning",
+  neutral: "mutedForeground",
 };
 
 function orderBadge(o: Order) {
@@ -42,6 +43,8 @@ function orderBadge(o: Order) {
 }
 
 export default function OrdersScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { data } = usePortalData();
   const [searching, setSearching] = useState(false);
@@ -146,59 +149,27 @@ export default function OrdersScreen() {
               {groups.map((group, gi) => (
                 <View key={group.month}>
                   <SectionTitle variant="kicker">{group.month}</SectionTitle>
-                  <View style={styles.group}>
-                    {group.items.map((o, idx) => {
-                      const badge = orderBadge(o);
-                      return (
-                        <Animated.View
-                          key={o.id}
-                          entering={FadeInDown.delay(stagger(gi + idx)).springify()}
-                        >
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`${o.eventName}, ${badge.label}`}
-                            onPress={() => router.push(`/orders/${o.id}`)}
-                            style={({ pressed }) => [
-                              styles.row,
-                              idx < group.items.length - 1 && styles.rowDivided,
-                              pressed && styles.pressed,
-                            ]}
-                          >
-                            <IconTile
-                              icon={o.total > 0 ? "file-text" : "award"}
-                              size={44}
-                            />
-                            <View style={styles.rowStack}>
-                              <Text style={styles.rowName} numberOfLines={1}>
-                                {o.eventName}
-                              </Text>
-                              <Text style={styles.rowMeta} numberOfLines={1}>
-                                {o.ticket || "Admission"}
-                                {o.quantity > 1 ? ` × ${o.quantity}` : ""} · {o.orderCode}
+                  {group.items.map((o, idx) => {
+                    const badge = orderBadge(o);
+                    return (
+                      <Animated.View key={o.id} entering={FadeInDown.delay(stagger(gi + idx)).springify()}>
+                        <ListRow
+                          title={o.eventName}
+                          subtitle={`${o.ticket || "Admission"}${o.quantity > 1 ? ` × ${o.quantity}` : ""} · ${o.orderCode}`}
+                          trailing={
+                            <View style={styles.trailing}>
+                              <Text style={styles.total}>{money(o.total)}</Text>
+                              <Text style={[styles.status, { color: colors[TONE_COLORS[badge.tone]] }]} numberOfLines={1}>
+                                {badge.label}
                               </Text>
                             </View>
-                            <View style={styles.rowTrailing}>
-                              <Text style={styles.rowTotal}>{money(o.total)}</Text>
-                              <View style={styles.statusRow}>
-                                <View
-                                  style={[
-                                    styles.statusDot,
-                                    { backgroundColor: TONE_COLORS[badge.tone] },
-                                  ]}
-                                />
-                                <Text
-                                  style={[styles.statusText, { color: TONE_COLORS[badge.tone] }]}
-                                  numberOfLines={1}
-                                >
-                                  {badge.label}
-                                </Text>
-                              </View>
-                            </View>
-                          </Pressable>
-                        </Animated.View>
-                      );
-                    })}
-                  </View>
+                          }
+                          onPress={() => router.push(`/orders/${o.id}`)}
+                          divider={idx < group.items.length - 1}
+                        />
+                      </Animated.View>
+                    );
+                  })}
                 </View>
               ))}
             </Animated.View>
@@ -209,7 +180,7 @@ export default function OrdersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   search: {
     marginBottom: spacing.md,
   },
@@ -217,65 +188,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg + 4,
   },
   stack: {
-    gap: spacing.xl - 4,
+    gap: spacing.xl,
   },
-  group: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl - 2,
-    backgroundColor: colors.surfaceSubtle,
-    overflow: "hidden",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: spacing.lg,
-  },
-  rowDivided: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  rowStack: {
-    flex: 1,
-    minWidth: 0,
+  trailing: {
+    alignItems: "flex-end",
     gap: 3,
   },
-  rowName: {
-    ...type.label,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.foreground,
-  },
-  rowMeta: {
-    ...type.caption,
-    color: colors.textSecondary,
-  },
-  rowTrailing: {
-    alignItems: "flex-end",
-    gap: 5,
-  },
-  rowTotal: {
-    ...type.bodyStrong,
+  total: {
+    ...type.subhead,
     color: colors.foreground,
     fontVariant: ["tabular-nums"],
   },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  statusText: {
-    ...type.micro,
-    fontSize: 11,
+  status: {
+    ...type.caption,
     maxWidth: 110,
   },
-});
+}));

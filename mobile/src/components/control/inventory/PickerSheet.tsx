@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/Input";
 import { ListGroup } from "@/components/ui/ListGroup";
 import { Sheet } from "@/components/ui/Sheet";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, spacing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { spacing, type } from "@/theme/tokens";
 
 export type PickerOption = { value: string; label: string; detail?: string };
 
@@ -22,6 +23,8 @@ type Props = {
 
 // Choose one item, event or plan from a searchable list; picking closes the sheet.
 export function PickerSheet({ visible, title, options, value, onPick, onClose, emptyText = "Nothing to choose yet." }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = q ? options.filter((o) => `${o.label} ${o.detail ?? ""}`.toLowerCase().includes(q)) : options;
@@ -34,7 +37,7 @@ export function PickerSheet({ visible, title, options, value, onPick, onClose, e
           <Text style={styles.empty}>{options.length ? "Nothing matches." : emptyText}</Text>
         ) : (
           <ListGroup>
-            <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+            <ScrollView nestedScrollEnabled style={styles.list} keyboardShouldPersistTaps="handled">
               {shown.map((o, i) => {
                 const current = o.value === value;
                 return (
@@ -71,7 +74,7 @@ export function PickerSheet({ visible, title, options, value, onPick, onClose, e
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   body: {
     gap: spacing.md,
   },
@@ -87,7 +90,7 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.surfaceActive,
+    borderBottomColor: colors.borderStrong,
   },
   pressed: {
     opacity: 0.6,
@@ -114,4 +117,4 @@ const styles = StyleSheet.create({
     ...type.body,
     color: colors.textSecondary,
   },
-});
+}));

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -18,7 +17,8 @@ import Animated, {
 
 import { Icon } from "@/components/ui/icons";
 import { selectionFeedback } from "@/lib/haptics";
-import { colors, radius, spacing, timing, type } from "@/theme/tokens";
+import { createStyles, useColors } from "@/theme/theme";
+import { radius, spacing, timing, type } from "@/theme/tokens";
 
 type ChatComposerProps = {
   onSend: (text: string) => Promise<boolean>;
@@ -37,6 +37,8 @@ export function ChatComposer({
   disabledReason,
   accessory,
 }: ChatComposerProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const reduced = useReducedMotion();
@@ -75,7 +77,7 @@ export function ChatComposer({
   }));
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView behavior="padding">
       {accessory}
       {disabled ? (
         <View style={styles.disabledWrap}>
@@ -117,7 +119,7 @@ export function ChatComposer({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   disabledWrap: {
     paddingVertical: spacing.lg,
     alignItems: "center",
@@ -132,7 +134,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: spacing.sm + 2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surfaceActive,
+    borderTopColor: colors.borderStrong,
     paddingTop: spacing.md,
     paddingBottom: spacing.xs,
   },
@@ -161,4 +163,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.primary,
   },
-});
+}));

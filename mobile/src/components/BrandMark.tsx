@@ -1,7 +1,7 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-import { colors } from "@/theme/tokens";
+import { useColors } from "@/theme/theme";
 
 // The mark's three bars, left to right — the splash pulses them in this order.
 export const BRAND_BARS = [
@@ -18,11 +18,12 @@ type BrandMarkProps = {
   color?: string;
 };
 
-export function BrandMark({ size = 32, color = colors.foreground }: BrandMarkProps) {
+export function BrandMark({ size = 32, color }: BrandMarkProps) {
+  const colors = useColors();
   return (
     <Svg width={size} height={size * BRAND_ASPECT} viewBox={BRAND_VIEW_BOX}>
       {BRAND_BARS.map((d, i) => (
-        <Path key={i} d={d} fill={color} />
+        <Path key={i} d={d} fill={color ?? colors.foreground} />
       ))}
     </Svg>
   );
