@@ -24,6 +24,7 @@ import {
   PopoverTrigger,
 } from "@geiger/ui/popover";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { PHONE_COLLAPSE_AFTER, SCHEDULE_COLLAPSE_OPTIONS } from "@/lib/events/schedule_items";
 import { cn } from "@/lib/utils";
 
 export const SCHEDULE_LAYOUTS = [
@@ -140,7 +141,7 @@ export function ScheduleStyleButton({ section, onChange, disabled }) {
       </PopoverTrigger>
       {/* Sits alongside the schedule dialogs, so it takes the dialog surface
           rather than the popover one — same panel, different trigger. */}
-      <PopoverContent align="end" className="w-80 space-y-4 bg-surface-subtle p-4">
+      <PopoverContent align="end" className="max-h-(--radix-popover-content-available-height) w-80 space-y-4 overflow-y-auto bg-surface-subtle p-4">
         <div>
           <p className="text-sm font-medium text-foreground">Schedule style</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -166,6 +167,17 @@ export function ScheduleStyleButton({ section, onChange, disabled }) {
           value={section.frame}
           onChange={set("frame")}
           options={SCHEDULE_FRAMES}
+        />
+        <ChoiceRow
+          label="Show before collapsing"
+          hint={
+            section.collapseAfter
+              ? "Then “Show all”"
+              : `Phones fold after ${PHONE_COLLAPSE_AFTER}`
+          }
+          value={section.collapseAfter}
+          onChange={set("collapseAfter")}
+          options={SCHEDULE_COLLAPSE_OPTIONS}
         />
         <ChoiceRow
           label="Order on phones"

@@ -13,7 +13,7 @@ import { sectionTitle } from "@/lib/events/section_titles";
 import { EventMap, NearbyList, WeatherCard, nearbyGroups, flattenPlaces, GETTING_THERE_GROUPS, AROUND_VENUE_GROUPS, } from "./event_map";
 import { geocodeAddress } from "@/lib/map/geo";
 import { getVenue } from "@/lib/supabase/venues";
-import { formatScheduleTime } from "@/lib/events/schedule_items";
+import { formatScheduleTime, sectionSettings } from "@/lib/events/schedule_items";
 import { videoEmbed } from "@/lib/events/gallery";
 import { ClipContent } from "@/components/internal/shared/web_clip/clip_content";
 import { isClipFilled } from "@/lib/clip/model";
@@ -159,32 +159,36 @@ export function ScheduleSlot({ slot, topClass = "mb-3 h-40", bodyGap = "gap-2" }
       </div>
     </>);
 }
-function ScheduleListItems({ items, gapClass, bare = false }) {
+// Sessions past the collapse point slide in when the list is opened.
+function scheduleReveal(index, limit) {
+    return limit > 0 && index >= limit && "animate-in fade-in slide-in-from-top-1 duration-300";
+}
+function ScheduleListItems({ items, gapClass, limit, bare = false }) {
     if (bare) {
         return (<div className={gapClass.stack}>
           {items.map((slot) => (<ScheduleSlot key={slot.id || slot.title} slot={slot}/>))}
         </div>);
     }
     return (<>
-      {items.map((slot, i) => (<div key={slot.id || slot.title} className={cn(gapClass.pad, i !== items.length - 1 && "border-b border-border")}>
+      {items.map((slot, i) => (<div key={slot.id || slot.title} className={cn(gapClass.pad, i !== items.length - 1 && "border-b border-border", scheduleReveal(i, limit))}>
           <ScheduleSlot slot={slot}/>
         </div>))}
     </>);
 }
-function ScheduleFlexItems({ items, gapClass }) {
+function ScheduleFlexItems({ items, gapClass, limit }) {
     return (<div className={cn("grid sm:grid-cols-2", gapClass.grid)}>
-      {items.map((slot) => (isStandaloneSlot(slot)
+      {items.map((slot, i) => (isStandaloneSlot(slot)
             ? (<ScheduleStandalone key={slot.id || slot.title} slot={slot}/>)
-            : (<div key={slot.id || slot.title} className="overflow-hidden rounded-xl border border-border bg-surface-card">
+            : (<div key={slot.id || slot.title} className={cn("overflow-hidden rounded-xl border border-border bg-surface-card", scheduleReveal(i, limit))}>
                 <ScheduleSlot slot={slot} topClass="h-36" bodyGap="gap-3 p-4"/>
               </div>)))}
     </div>);
 }
-function ScheduleTimelineItems({ items, gapClass }) {
+function ScheduleTimelineItems({ items, gapClass, limit }) {
     return (<ol className={cn("relative", gapClass.stack)}>
       {items.map((slot, i) => {
             const last = i === items.length - 1;
-            return (<li key={slot.id || slot.title} className="relative pl-10">
+            return (<li key={slot.id || slot.title} className={cn("relative pl-10", scheduleReveal(i, limit))}>
             
             {!last ? (<span className="absolute left-[0.375rem] top-2 w-px bg-border" style={{
                         bottom: `${gapClass.rail || 0}rem`,
@@ -196,6 +200,7 @@ function ScheduleTimelineItems({ items, gapClass }) {
     </ol>);
 }
 function ScheduleBlock({ event }) {
+    const [expanded, setExpanded] = useState(false);
     const items = Array.isArray(event.schedule) ? event.schedule : [];
     if (!items.length)
         return null;
@@ -203,12 +208,15 @@ function ScheduleBlock({ event }) {
     const layout = head.layout || "list";
     const gapClass = SCHEDULE_GAP_CLASSES[head.spacing] || SCHEDULE_GAP_CLASSES.normal;
     const bare = head.frame === "bare";
+    const { collapseAfter: limit } = sectionSettings(items);
+    const collapses = limit > 0 && items.length > limit;
+    const shown = collapses && !expanded ? items.slice(0, limit) : items;
     const note = String(head.sectionNote || "").trim();
     const inner = layout === "flex" || layout === "cards" ? (<div className={cn(!bare && "p-3")}>
-            <ScheduleFlexItems items={items} gapClass={gapClass}/>
+            <ScheduleFlexItems items={shown} gapClass={gapClass} limit={limit}/>
           </div>) : layout === "timeline" ? (<div className="p-4 sm:p-5">
-            <ScheduleTimelineItems items={items} gapClass={gapClass}/>
-          </div>) : (<ScheduleListItems items={items} gapClass={gapClass} bare={bare}/>);
+            <ScheduleTimelineItems items={shown} gapClass={gapClass} limit={limit}/>
+          </div>) : (<ScheduleListItems items={shown} gapClass={gapClass} limit={limit} bare={bare}/>);
     return (<section className="space-y-4">
       <SectionTitle icon={Clock}>{sectionTitle(event, "schedule")}</SectionTitle>
       {note ? (<p className="-mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -217,6 +225,7 @@ function ScheduleBlock({ event }) {
       {bare ? (inner) : (<div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
           {inner}
         </div>)}
+      {collapses ? (<ShowAllToggle expanded={expanded} total={items.length} noun="sessions" onToggle={() => setExpanded((e) => !e)}/>) : null}
     </section>);
 }
 function NoteCard({ icon: Icon, title, text }) {

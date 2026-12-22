@@ -10,7 +10,7 @@ import {
 } from "@geiger/ui/accordion";
 import { cn } from "@/lib/utils";
 import { arrangeSchedule, splitLead } from "@/lib/events/phone_layout";
-import { formatScheduleTime, sectionSettings } from "@/lib/events/schedule_items";
+import { PHONE_COLLAPSE_AFTER, formatScheduleTime, sectionSettings } from "@/lib/events/schedule_items";
 
 import { ScheduleSlot } from "../../../page_blocks";
 import { BODY_TYPE, Fold, Heading, Portrait, ShowMore } from "./kit";
@@ -143,6 +143,8 @@ export function ScheduleSection({ event, title, note }) {
   const display = event.guestsDisplay;
   const row = (s, i) => <SessionRow key={s.slot.id || `${s.title}-${i}`} session={s} display={display} />;
   const grouped = Boolean(groups[0]?.name);
+  // The lead session counts towards the number the organiser picked.
+  const limit = settings.collapseAfter ? settings.collapseAfter - (lead ? 1 : 0) : PHONE_COLLAPSE_AFTER;
 
   return (
     <>
@@ -157,7 +159,7 @@ export function ScheduleSection({ event, title, note }) {
               </Fold>
             ))
           : (
-            <ShowMore items={groups[0]?.items || []} limit={8} noun="sessions">
+            <ShowMore items={groups[0]?.items || []} limit={limit} noun="sessions">
               {row}
             </ShowMore>
           )}
