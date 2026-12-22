@@ -16,15 +16,15 @@ const COLUMNS = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
 
 const commas = (text) => String(text || "").split(" · ").join(", ");
 
-function GuestSheet({ guest, billed, theme, showBio, onClose }) {
+function GuestSheet({ guest, billed, theme, themed, showBio, onClose }) {
   return (
     <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
       {/* The sheet is drawn outside the page, so it carries the event's theme with it. */}
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="ev-themed max-h-[88svh] gap-0 overflow-y-auto border-t-0 bg-surface-subtle pb-7"
-        style={themeChromeStyle(theme)}
+        className={cn("max-h-[88svh] gap-0 overflow-y-auto border-t-0 bg-surface-subtle pb-7", themed && "ev-themed")}
+        style={themed ? themeChromeStyle(theme) : undefined}
       >
         <SheetClose
           aria-label="Close"
@@ -64,7 +64,7 @@ function GuestSheet({ guest, billed, theme, showBio, onClose }) {
 
 // Every guest on one screen or two: faces edge to edge, the story one tap away.
 export function GuestsSection({ ctx, title, note }) {
-  const { event, theme } = ctx;
+  const { event, theme, themed } = ctx;
   const [open, setOpen] = useState(null);
   const guests = (Array.isArray(event.guests) ? event.guests : []).filter((g) => g?.name || g?.image);
   if (!guests.length) return null;
@@ -121,6 +121,7 @@ export function GuestsSection({ ctx, title, note }) {
           guest={open}
           billed={billed.has(open.name)}
           theme={theme}
+          themed={themed}
           showBio={display.showBio}
           onClose={() => setOpen(null)}
         />

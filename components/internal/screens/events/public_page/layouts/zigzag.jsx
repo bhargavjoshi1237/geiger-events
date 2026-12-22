@@ -4,7 +4,7 @@ import { galleryItem } from "@/lib/events/gallery";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, BlockSlot, EventMetaLine, StickyBuyBar, splitGrid } from "./shared";
+import { blockAnchor, Shell, BlockSlot, EventMetaLine, StickyBuyBar, splitGrid } from "./shared";
 
 function featureImages(event) {
   return (Array.isArray(event.gallery) ? event.gallery : [])
@@ -74,6 +74,7 @@ export function ZigzagLayout({ ctx }) {
             return (
               <BlockSlot
                 key={b.id}
+                id={ctx.anchor(blockAnchor(b))}
                 className={cn(
                   "grid items-center gap-8 lg:gap-14",
                   src && "lg:grid-cols-2",

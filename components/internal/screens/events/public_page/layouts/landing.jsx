@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CoverImage } from "../hero";
 import {
   Shell,
+  blockAnchor,
   BlockSlot,
   EventMetaLine,
   OVER_COVER,
@@ -73,6 +74,7 @@ export function LandingLayout({ ctx }) {
   const band = (b, i) => (
     <BlockSlot
       key={b.id}
+      id={ctx.anchor(blockAnchor(b))}
       className={cn(
         "py-16",
         i % 2 === 1 ? "border-y border-border bg-surface-subtle/50" : "",

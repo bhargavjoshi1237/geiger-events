@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { BannerHero } from "../hero";
-import { Shell, splitGrid } from "./shared";
+import { Anchored, Shell, splitGrid } from "./shared";
 
 export function ClassicLayout({ ctx }) {
   const {
@@ -53,7 +53,9 @@ export function ClassicLayout({ ctx }) {
         >
           {heroRegion}
           {disclaimerSlot("hero")}
-          {blocks.map((b) => b.node)}
+          {blocks.map((b) => (
+            <Anchored key={b.id} ctx={ctx} block={b} />
+          ))}
           {disclaimerSlot("content")}
         </div>
 

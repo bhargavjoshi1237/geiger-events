@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { CoverImage } from "../hero";
 import {
   Shell,
+  blockAnchor,
   EventMetaLine,
   PAIR_ITEM,
   PAIR_ROW,
@@ -108,8 +109,9 @@ export function ShowcaseLayout({ ctx }) {
           {blocks.map((b) => (
             <div
               key={b.id}
+              id={ctx.anchor(blockAnchor(b))}
               className={cn(
-                "empty:hidden",
+                "scroll-mt-24 empty:hidden",
                 WIDE.has(b.type) ? PAIR_WIDE : PAIR_ITEM,
               )}
             >

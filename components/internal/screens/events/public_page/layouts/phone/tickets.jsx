@@ -146,7 +146,7 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
   );
 }
 
-function TicketRow({ ticket, index, active, money, showRemaining }) {
+function TicketRow({ ticket, index, active, money, showRemaining, board }) {
   const [first, second] = splitDash(ticket.name);
   const left = ticketsLeft(ticket);
   const small = [
@@ -156,7 +156,14 @@ function TicketRow({ ticket, index, active, money, showRemaining }) {
     .filter(Boolean)
     .join(", ");
   return (
-    <label className={cn("block px-5", active && "bg-surface-subtle", ticket.soldOut && "opacity-70")}>
+    <label
+      className={cn(
+        "block px-5",
+        active && "bg-surface-subtle",
+        ticket.soldOut && "opacity-70",
+        board && "border-t border-border py-2",
+      )}
+    >
       <span className="flex min-h-[60px] items-center gap-3 py-2">
         <RadioGroupItem
           value={String(index)}
@@ -164,12 +171,17 @@ function TicketRow({ ticket, index, active, money, showRemaining }) {
         />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold leading-[22px] text-foreground">{second || first}</span>
+          {board ? (
+            <span className="block text-[30px] font-bold leading-10 tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+          ) : null}
           {small ? <span className="block text-sm leading-[19px] text-text-secondary">{small}</span> : null}
           {ticket.releaseNote ? (
             <span className="block text-sm leading-[19px] text-text-secondary">{ticket.releaseNote}</span>
           ) : null}
         </span>
-        <span className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+        {board ? null : (
+          <span className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+        )}
       </span>
       {active && ticket.note ? (
         <span className="block pb-4 pl-[34px] text-sm leading-[21px] text-text-secondary">{ticket.note}</span>
@@ -178,7 +190,8 @@ function TicketRow({ ticket, index, active, money, showRemaining }) {
   );
 }
 
-export function TicketsSection({ ctx, title, note, picked, onPick }) {
+// `board` sets the prices large, for comparing them down the page.
+export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
   const { event, cta } = ctx;
   const { tickets, selected, soldOut, showRemaining, money, accessCode, onCheckout, express } = cta;
   const groups = groupTickets(event, tickets);
@@ -202,6 +215,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick }) {
         active={picked && index === selected}
         money={money}
         showRemaining={showRemaining}
+        board={board}
       />
     );
   };

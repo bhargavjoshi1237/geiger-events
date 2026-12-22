@@ -26,7 +26,7 @@ import { formatDate, initials } from "../../sample_data";
 import { MONTHS } from "../constants";
 import { AccessCodeField } from "../sidebar_cards";
 import { CoverImage } from "../hero";
-import { Shell } from "./shared";
+import { Anchored, Shell } from "./shared";
 
 const LONG_MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -347,7 +347,7 @@ export function LumaLayout({ ctx }) {
             </div>
           </div>
 
-          <div className="mt-6">
+          <div id={ctx.anchor("tickets")} className="mt-6 scroll-mt-24">
             <LumaTicketCard ctx={ctx} />
           </div>
 
@@ -358,7 +358,9 @@ export function LumaLayout({ ctx }) {
             <div className="space-y-4 pt-4 text-[15px] leading-relaxed text-foreground/90">
               {description ? <p>{description}</p> : null}
               {disclaimerSlot("hero")}
-              {blocks.map((b) => b.node)}
+              {blocks.map((b) => (
+                <Anchored key={b.id} ctx={ctx} block={b} />
+              ))}
               {sidebarRest.map((b) => b.node)}
               {disclaimerSlot("content")}
             </div>

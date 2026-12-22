@@ -1,7 +1,7 @@
 "use client";
 
 import { CoverImage } from "../hero";
-import { Shell, MetaRows, BlockSlot } from "./shared";
+import { blockAnchor, Shell, MetaRows, BlockSlot } from "./shared";
 
 export function PosterLayout({ ctx }) {
   const {
@@ -52,6 +52,7 @@ export function PosterLayout({ ctx }) {
             {blocks.map((b, i) => (
               <BlockSlot
                 key={b.id}
+                id={ctx.anchor(blockAnchor(b))}
                 className="grid gap-4 py-10 sm:grid-cols-[4rem_1fr] sm:gap-8"
                 label={
                   <p className="font-mono text-xs tabular-nums tracking-[0.2em] text-text-tertiary">

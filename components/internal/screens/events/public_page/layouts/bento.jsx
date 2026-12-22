@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { formatDate } from "../../sample_data";
 import { CoverImage, venueLine } from "../hero";
-import { Shell, OVER_COVER, priceLabel } from "./shared";
+import { blockAnchor, Shell, OVER_COVER, priceLabel } from "./shared";
 
 const WIDE = new Set([
   "schedule",
@@ -21,9 +21,10 @@ const WIDE = new Set([
   "embed",
 ]);
 
-function Tile({ className, children }) {
+function Tile({ id, className, children }) {
   return (
     <div
+      id={id}
       className={cn(
         "overflow-hidden rounded-2xl border border-border bg-surface-subtle p-5",
         className,
@@ -139,8 +140,9 @@ export function BentoLayout({ ctx }) {
         {blocks.map((b) => (
           <Tile
             key={b.id}
+            id={ctx.anchor(blockAnchor(b))}
             className={cn(
-              "empty:hidden",
+              "scroll-mt-24 empty:hidden",
               WIDE.has(b.type)
                 ? "sm:col-span-2 lg:col-span-6"
                 : "lg:col-span-3",

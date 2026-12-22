@@ -4,7 +4,7 @@ import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, OVER_COVER, StickyBuyBar, splitGrid } from "./shared";
+import { Anchored, Shell, EventMetaLine, OVER_COVER, StickyBuyBar, splitGrid } from "./shared";
 
 export function GlassLayout({ ctx }) {
   const {
@@ -69,7 +69,9 @@ export function GlassLayout({ ctx }) {
               {disclaimerSlot("hero")}
               {parts.hostsBlock}
               {parts.gallery}
-              {blocks.map((b) => b.node)}
+              {blocks.map((b) => (
+                <Anchored key={b.id} ctx={ctx} block={b} />
+              ))}
               <div
                 className={cn("grid items-start gap-6", split.className)}
                 style={split.style}

@@ -7,7 +7,7 @@ import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { EventMetaLine, OVER_COVER, priceLabel } from "./shared";
+import { Anchored, EventMetaLine, OVER_COVER, priceLabel } from "./shared";
 
 export function SplitLayout({ ctx }) {
   const {
@@ -95,7 +95,9 @@ export function SplitLayout({ ctx }) {
           {disclaimerSlot("hero")}
           {parts.hostsBlock}
           {parts.gallery}
-          {blocks.map((b) => b.node)}
+          {blocks.map((b) => (
+            <Anchored key={b.id} ctx={ctx} block={b} />
+          ))}
           {sidebarNodes.map((b) => b.node)}
           {disclaimerSlot("content")}
         </div>

@@ -32,7 +32,7 @@ export function AppShellLayout({ ctx }) {
 
   const nav = useMemo(() => navBlocks(blocks), [blocks]);
   const ids = useMemo(() => ["sec-top", ...nav.map(blockAnchor)], [nav]);
-  const active = useScrollSpy(ids);
+  const active = useScrollSpy(ctx.anchored ? ids : []);
 
   const link = (href, label, id) => (
     <a
@@ -95,14 +95,12 @@ export function AppShellLayout({ ctx }) {
           )}
           style={sectionGapStyle}
         >
-          <section id="sec-top" className="scroll-mt-6">
+          <section id={ctx.anchor("sec-top")} className="scroll-mt-6">
             {heroRegion}
           </section>
           {disclaimerSlot("hero")}
           {blocks.map((b) => (
-            <Anchored key={b.id} block={b}>
-              {b.node}
-            </Anchored>
+            <Anchored key={b.id} ctx={ctx} block={b} />
           ))}
           <div className="grid gap-4 sm:grid-cols-2">
             {sidebarNodes.map((b) => (

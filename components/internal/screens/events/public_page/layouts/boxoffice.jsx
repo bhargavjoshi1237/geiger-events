@@ -6,7 +6,7 @@ import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, MetaRows } from "./shared";
+import { Anchored, Shell, EventMetaLine, MetaRows } from "./shared";
 
 function TierCard({ ticket, index, ctx }) {
   const { cta } = ctx;
@@ -150,7 +150,9 @@ export function BoxOfficeLayout({ ctx }) {
           >
             {parts.hostsBlock}
             {parts.gallery}
-            {blocks.map((b) => b.node)}
+            {blocks.map((b) => (
+              <Anchored key={b.id} ctx={ctx} block={b} />
+            ))}
             {disclaimerSlot("content")}
           </div>
           <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">

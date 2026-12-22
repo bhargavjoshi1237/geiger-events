@@ -4,7 +4,7 @@ import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, StickyBuyBar } from "./shared";
+import { blockAnchor, Shell, EventMetaLine, StickyBuyBar } from "./shared";
 
 const STACK_WIDTH = "36rem";
 
@@ -66,7 +66,8 @@ export function StackLayout({ ctx }) {
           {blocks.map((b) => (
             <div
               key={b.id}
-              className="rounded-2xl border border-border bg-surface-subtle p-5 empty:hidden"
+              id={ctx.anchor(blockAnchor(b))}
+              className="scroll-mt-24 rounded-2xl border border-border bg-surface-subtle p-5 empty:hidden"
             >
               {b.node}
             </div>

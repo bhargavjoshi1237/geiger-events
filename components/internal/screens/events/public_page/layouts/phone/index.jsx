@@ -16,7 +16,26 @@ import { GuestsSection } from "./guests";
 import { Infographic } from "./infographics";
 import { Fold, Heading, LinkRow, STRIP, ShowMore } from "./kit";
 import { LocationSection } from "./location";
-import { Intro, Opening, SectionNav } from "./opening";
+import { Cover, Intro, SectionNav, SectionPicker, TopBar } from "./opening";
+import {
+  BentoOpening,
+  CounterOpening,
+  FadeOpening,
+  GalleryOpening,
+  GlassOpening,
+  HeroOpening,
+  LandingOpening,
+  LumaOpening,
+  MagazineOpening,
+  MarqueeOpening,
+  PinnedOpening,
+  PosterOpening,
+  ShowcaseOpening,
+  StackOpening,
+  StripOpening,
+  SummaryOpening,
+  ZigzagOpening,
+} from "./openings";
 import { ScheduleSection } from "./schedule";
 import { Dock, TicketsSection } from "./tickets";
 
@@ -36,18 +55,21 @@ function Section({ id, className, children }) {
   return (
     <section
       id={id}
-      className={cn("scroll-mt-[calc(20px+var(--ev-chrome-h,0px))] pt-[60px] empty:hidden", className)}
+      className={cn(
+        "scroll-mt-[calc(var(--sp-jump)+var(--ev-chrome-h,0px)+var(--sp-bar,0px))] pt-[60px] empty:hidden",
+        className,
+      )}
     >
       {children}
     </section>
   );
 }
 
-function PhotoStrip({ event }) {
+function PhotoStrip({ event, className }) {
   const items = (event.gallery || []).filter(entryUrl).map(galleryItem);
   const frame = "block aspect-[3/2] w-[88vw] shrink-0 snap-start";
   return (
-    <div className={cn(STRIP, "gap-1 pt-14")}>
+    <div className={cn(STRIP, "gap-1 pt-14", className)}>
       {items.map((item, i) => {
         const key = `${item.url}-${i}`;
         const label = `${i + 1} of ${items.length}`;
@@ -80,7 +102,7 @@ function About({ event, title, note }) {
   const headline = /^#{1,2}\s+(.+)$/.exec(parts[0] || "")?.[1];
   const body = headline ? parts.slice(1) : parts;
   const long = body.slice(2).join("\n\n").length > 300;
-  const prose = "space-y-3.5 text-base leading-[25px] text-foreground";
+  const prose = "space-y-3.5 text-[length:var(--sp-prose,16px)] leading-[1.56] text-foreground";
   return (
     <>
       <Heading small note={note}>{headline || title}</Heading>
@@ -221,8 +243,111 @@ const hasContent = (event, type) => {
 
 const NAV_TYPES = new Set(["schedule", "guests", "location", "faq"]);
 
-export function SpotlightPhone({ ctx }) {
-  const { event, theme, header, blocks, cta } = ctx;
+// How the sections below the opening are set apart from each other.
+const FRAMES = {
+  plain: { jump: "20px" },
+  // Each section is a card.
+  cards: {
+    jump: "60px",
+    body: "space-y-2 px-2 pt-2 [&>section]:overflow-hidden [&>section]:rounded-2xl [&>section]:border [&>section]:border-border [&>section]:bg-surface-subtle [&>section]:py-7 [&>section>*]:[--surface-subtle:var(--surface-active)]",
+    photos: "overflow-y-hidden rounded-2xl pt-0",
+  },
+  // Every second section sits on a full-width tint.
+  bands: {
+    jump: "36px",
+    body: "pt-7 [&>section]:py-12 [&>section:nth-of-type(even)]:bg-surface-subtle [&>section:nth-of-type(even)>*]:[--surface-subtle:var(--surface-active)]",
+    photos: "py-12",
+  },
+  // A heavy line opens each section.
+  rules: {
+    jump: "60px",
+    body: "[&>section]:mt-12 [&>section]:border-t-2 [&>section]:border-foreground [&>section]:pt-7",
+    photos: "pt-12",
+  },
+  // Only the tickets stand on a tint.
+  counter: {
+    jump: "20px",
+    body: "[&>#tickets]:mt-7 [&>#tickets]:border-y [&>#tickets]:border-border [&>#tickets]:bg-surface-subtle [&>#tickets]:pb-8 [&>#tickets]:pt-10 [&>#tickets>*]:[--surface-subtle:var(--surface-active)]",
+  },
+};
+
+// The glass panel is dark whatever the event's theme, because the cover behind it is dimmed.
+const GLASS = {
+  color: "#ffffff",
+  "--background": "#121214",
+  "--foreground": "#ffffff",
+  "--text-secondary": "#c4c4ca",
+  "--text-tertiary": "#93939b",
+  "--muted-foreground": "#c4c4ca",
+  "--border": "rgb(255 255 255 / 0.18)",
+  "--border-strong": "rgb(255 255 255 / 0.36)",
+  "--surface-subtle": "#1c1c1f",
+  "--surface-card": "#232327",
+  "--surface-active": "#2b2b30",
+  "--surface-hover": "#2b2b30",
+};
+
+// What makes each layout itself on a phone. `order` is what comes first, tickets included; `taglineUp` means the opening
+// already shows the tagline; `lateIntro` keeps the hosts out of the way until after the tickets.
+const LOOKS = {
+  classic: { Opening: HeroOpening, order: ["about", "tickets"] },
+  luma: { Opening: LumaOpening, order: ["tickets", "about"] },
+  anchored: { Opening: HeroOpening, order: ["about", "schedule", "tickets"], Nav: SectionPicker },
+  agenda: { Opening: StripOpening, order: ["schedule", "tickets"], lateIntro: true },
+  appshell: { Opening: HeroOpening, order: ["about", "schedule", "tickets"], pinnedBar: true },
+  spotlight: { Opening: FadeOpening, order: ["schedule", "tickets"] },
+  split: { Opening: PinnedOpening, order: ["about", "tickets"], sheet: "relative z-10 bg-background" },
+  glass: {
+    Opening: GlassOpening,
+    order: ["about", "schedule", "tickets"],
+    taglineUp: true,
+    tokens: GLASS,
+    sheet: "mx-2 rounded-3xl border border-border bg-black/70",
+  },
+  gallery: { Opening: GalleryOpening, order: ["about", "tickets"], photos: false },
+  marquee: { Opening: MarqueeOpening, order: ["guests", "schedule", "tickets"] },
+  magazine: { Opening: MagazineOpening, order: ["about", "expect", "tickets"], taglineUp: true, vars: { "--sp-prose": "18px" } },
+  poster: { Opening: PosterOpening, order: ["schedule", "guests", "tickets"], frame: "rules" },
+  showcase: { Opening: ShowcaseOpening, order: ["about", "guests", "tickets"], taglineUp: true },
+  landing: { Opening: LandingOpening, order: ["about", "expect", "infographics", "tickets"], taglineUp: true, frame: "bands" },
+  zigzag: { Opening: ZigzagOpening, order: ["about", "expect", "schedule", "tickets"], photos: false, sidePhotos: true },
+  bento: { Opening: BentoOpening, order: ["tickets", "schedule"], frame: "cards" },
+  checkout: { Opening: SummaryOpening, order: ["tickets"], lateIntro: true },
+  boxoffice: { Opening: CounterOpening, order: ["tickets"], lateIntro: true, frame: "counter", board: true },
+  stack: { Opening: StackOpening, order: ["tickets", "about"], frame: "cards" },
+};
+
+// Heading sizes. Cards are narrower, so everything in them steps down.
+function typeSizes(condensed, small) {
+  const [h2, h3, lead, row] = condensed
+    ? small
+      ? ["34px", "26px", "min(28px, 7.4vw)", "min(19px, 5vw)"]
+      : ["40px", "28px", "min(32px, 8.2vw)", "min(21px, 5.4vw)"]
+    : small
+      ? ["28px", "22px", "24px", "16px"]
+      : ["32px", "24px", "26px", "17px"];
+  return { "--sp-h2": h2, "--sp-h3": h3, "--sp-lead": lead, "--sp-row": row };
+}
+
+// Zigzag's photos lead a section from alternating edges of the screen, each used once.
+function SidePhoto({ src, right }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      className={cn("mb-6 block aspect-[3/2] w-[84vw] object-cover", right && "ml-auto")}
+    />
+  );
+}
+
+export function PhonePage({ layout, ctx: page }) {
+  const look = LOOKS[layout] || LOOKS.classic;
+  const { Opening, Nav = SectionNav } = look;
+  const frame = FRAMES[look.frame || "plain"];
+  const ctx = { ...page, pinnedBar: look.pinnedBar };
+  const { event, theme, themed, header, blocks, cta } = ctx;
   const [picked, setPicked] = useState(false);
   const links = header.cfg?.links;
   const pick = (index) => {
@@ -230,7 +355,7 @@ export function SpotlightPhone({ ctx }) {
     setPicked(true);
   };
 
-  const { before, after } = phoneOrder(blocks.filter((b) => hasContent(event, b.type)));
+  const { before, after } = phoneOrder(blocks.filter((b) => hasContent(event, b.type)), look.order);
   const titleOf = (b) => titleFor(event, b.type, blockAnchor(b), links);
   const ticketsTitle = titleFor(event, "register", "tickets", null);
 
@@ -248,6 +373,12 @@ export function SpotlightPhone({ ctx }) {
   const disclaimer = activeDisclaimer(event);
   const placed = disclaimerPlacements(disclaimer);
   const notice = disclaimer && placed.some((p) => ["top", "hero"].includes(p)) ? disclaimer.text : "";
+  const tagline = look.taglineUp ? "" : theme.tagline;
+
+  const shots = look.sidePhotos
+    ? (Array.isArray(event.gallery) ? event.gallery : []).map((g) => galleryItem(g).thumbUrl).filter(Boolean)
+    : [];
+  const withPhoto = [...before, ...after].filter((b) => b.type !== "infographics");
 
   const render = (b) => {
     if (b.type === "infographics") return others.map(graphic);
@@ -260,8 +391,10 @@ export function SpotlightPhone({ ctx }) {
       location: () => <LocationSection event={event} {...props} />,
       faq: () => <Faq items={event.faq.filter((f) => f?.q)} {...props} />,
     }[b.type];
+    const at = withPhoto.indexOf(b);
     return (
       <Section key={b.id} id={blockAnchor(b)} className={body ? undefined : "px-5"}>
+        {body && shots[at] ? <SidePhoto src={shots[at]} right={at % 2 === 1} /> : null}
         {body ? body() : b.node}
       </Section>
     );
@@ -272,40 +405,66 @@ export function SpotlightPhone({ ctx }) {
     .map((b) =>
       b.type === "register" ? { id: "tickets", label: ticketsTitle } : { id: blockAnchor(b), label: titleOf(b) },
     );
-  const condensed = isCondensed(theme);
+  const cards = look.frame === "cards";
+  const intro = look.lateIntro ? (
+    <Intro ctx={ctx} notice={notice} />
+  ) : (
+    <Intro ctx={ctx} tagline={tagline} host notice={notice} />
+  );
 
   return (
     <>
+      {look.tokens ? (
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-0 h-lvh">
+          <Cover ctx={ctx} className="h-full" />
+          <div className="absolute inset-0 bg-black/55" />
+        </div>
+      ) : null}
       <div
-        className="relative z-10 pb-14 text-base"
+        className={cn(
+          "relative z-10 text-base",
+          // Without an event theme nothing else gives the headings their weight.
+          !themed && "[&_h1]:font-bold [&_h1]:tracking-tight [&_h2]:font-bold [&_h2]:tracking-tight [&_h3]:font-semibold",
+        )}
         style={{
-          "--sp-h2": condensed ? "40px" : "32px",
-          "--sp-h3": condensed ? "28px" : "24px",
-          "--sp-lead": condensed ? "min(32px, 8.2vw)" : "26px",
-          "--sp-row": condensed ? "min(21px, 5.4vw)" : "17px",
+          ...typeSizes(isCondensed(theme), cards),
+          "--sp-jump": frame.jump,
+          ...(look.pinnedBar ? { "--sp-bar": "57px" } : null),
+          ...look.vars,
+          ...look.tokens,
         }}
       >
+        {look.pinnedBar ? <TopBar ctx={ctx} pinned /> : null}
         <Opening ctx={ctx} />
-        <Intro ctx={ctx} notice={notice} />
-        <SectionNav items={nav} />
-        {before.map(render)}
-        {ctx.parts.gallery ? <PhotoStrip event={event} /> : null}
-        <Section id="tickets">
-          <TicketsSection
-            ctx={ctx}
-            title={ticketsTitle}
-            note={getSectionNote(event, "register")}
-            picked={picked}
-            onPick={pick}
-          />
-        </Section>
-        {aboutTickets.map(graphic)}
-        {after.map(render)}
-        <BeforeYouGo ctx={ctx} footers={footers} />
-        {ctx.disclaimerSlot("content", "px-5 pt-14")}
+        <div className={cn("pb-14", look.sheet)}>
+          {cards ? null : intro}
+          <Nav items={nav} />
+          <div className={frame.body}>
+            {cards ? intro : null}
+            {before.map(render)}
+            {ctx.parts.gallery && look.photos !== false ? <PhotoStrip event={event} className={frame.photos} /> : null}
+            <Section id="tickets">
+              <TicketsSection
+                ctx={ctx}
+                title={ticketsTitle}
+                note={getSectionNote(event, "register")}
+                picked={picked}
+                onPick={pick}
+                board={look.board}
+              />
+            </Section>
+            {look.lateIntro ? <Intro ctx={ctx} tagline={tagline} host /> : null}
+            {aboutTickets.map(graphic)}
+            {after.map(render)}
+            <BeforeYouGo ctx={ctx} footers={footers} />
+            {ctx.disclaimerSlot("content", "px-5 pt-14")}
+          </div>
+        </div>
       </div>
       {/* Outside the page's own layer, or the footer would be drawn over it. */}
-      <Dock ctx={ctx} picked={picked} />
+      <div className="contents" style={look.tokens}>
+        <Dock ctx={ctx} picked={picked} />
+      </div>
     </>
   );
 }

@@ -6,7 +6,7 @@ import { galleryItem } from "@/lib/events/gallery";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine } from "./shared";
+import { Anchored, Shell, EventMetaLine } from "./shared";
 
 const MOSAIC_MAX = 4;
 
@@ -88,7 +88,9 @@ export function GalleryLayout({ ctx }) {
             {disclaimerSlot("hero")}
             {parts.hostsBlock}
             {rest ? parts.gallery : null}
-            {blocks.map((b) => b.node)}
+            {blocks.map((b) => (
+              <Anchored key={b.id} ctx={ctx} block={b} />
+            ))}
             {disclaimerSlot("content")}
           </div>
           <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">

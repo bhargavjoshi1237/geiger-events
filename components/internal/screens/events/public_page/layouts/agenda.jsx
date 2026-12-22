@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, OVER_COVER } from "./shared";
+import { Anchored, blockAnchor, Shell, EventMetaLine, OVER_COVER } from "./shared";
 
 export function AgendaLayout({ ctx }) {
   const {
@@ -76,13 +76,18 @@ export function AgendaLayout({ ctx }) {
           >
             {disclaimerSlot("hero")}
             {schedule ? (
-              <div className="rounded-2xl border border-border bg-surface-subtle/40 p-5 empty:hidden sm:p-7">
+              <div
+                id={ctx.anchor(blockAnchor(schedule))}
+                className="scroll-mt-24 rounded-2xl border border-border bg-surface-subtle/40 p-5 empty:hidden sm:p-7"
+              >
                 {schedule.node}
               </div>
             ) : null}
             {parts.hostsBlock}
             {parts.gallery}
-            {rest.map((b) => b.node)}
+            {rest.map((b) => (
+              <Anchored key={b.id} ctx={ctx} block={b} />
+            ))}
             {disclaimerSlot("content")}
           </div>
 

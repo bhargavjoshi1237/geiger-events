@@ -87,7 +87,7 @@ export function LocationSection({ event, title, note }) {
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-11 shrink-0 items-center border border-border-strong px-4 text-[15px] font-semibold text-foreground"
-            style={{ borderRadius: "var(--ev-radius-button)" }}
+            style={{ borderRadius: "var(--ev-radius-button, 8px)" }}
           >
             Directions
           </a>

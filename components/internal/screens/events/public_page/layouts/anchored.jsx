@@ -27,7 +27,7 @@ export function AnchoredLayout({ ctx }) {
 
   const nav = useMemo(() => navBlocks(blocks), [blocks]);
   const ids = useMemo(() => ["sec-top", ...nav.map(blockAnchor)], [nav]);
-  const active = useScrollSpy(ids);
+  const active = useScrollSpy(ctx.anchored ? ids : []);
 
   return (
     <Shell width="90rem" className="relative z-10 py-12">
@@ -75,14 +75,12 @@ export function AnchoredLayout({ ctx }) {
           className={cn("min-w-0", themed ? "flex flex-col" : "space-y-10")}
           style={sectionGapStyle}
         >
-          <section id="sec-top" className="scroll-mt-24">
+          <section id={ctx.anchor("sec-top")} className="scroll-mt-24">
             {heroRegion}
           </section>
           {disclaimerSlot("hero")}
           {blocks.map((b) => (
-            <Anchored key={b.id} block={b}>
-              {b.node}
-            </Anchored>
+            <Anchored key={b.id} ctx={ctx} block={b} />
           ))}
           {disclaimerSlot("content")}
         </div>

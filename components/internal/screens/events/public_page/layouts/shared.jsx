@@ -134,6 +134,7 @@ export const OVER_COVER = {
 };
 
 export function BlockSlot({
+  id,
   className,
   label,
   bodyClassName,
@@ -141,7 +142,7 @@ export function BlockSlot({
   children,
 }) {
   return (
-    <div className={cn("has-[[data-block-body]:empty]:hidden", className)}>
+    <div id={id} className={cn("scroll-mt-24 has-[[data-block-body]:empty]:hidden", className)}>
       {label}
       <div
         data-block-body
@@ -198,10 +199,11 @@ export function useScrollSpy(ids) {
   return active;
 }
 
-export function Anchored({ block, children, className }) {
+// One page section that links can jump to; it takes no room when its block has nothing to show.
+export function Anchored({ ctx, block }) {
   return (
-    <section id={blockAnchor(block)} className={cn("scroll-mt-24", className)}>
-      {children}
+    <section id={ctx.anchor(blockAnchor(block))} className="min-w-0 scroll-mt-24 empty:hidden">
+      {block.node}
     </section>
   );
 }

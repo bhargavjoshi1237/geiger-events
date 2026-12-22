@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, MetaRows } from "./shared";
+import { Anchored, Shell, EventMetaLine, MetaRows } from "./shared";
 
 export function CheckoutLayout({ ctx }) {
   const {
@@ -47,7 +47,9 @@ export function CheckoutLayout({ ctx }) {
           >
             {parts.hostsBlock}
             {parts.gallery}
-            {blocks.map((b) => b.node)}
+            {blocks.map((b) => (
+              <Anchored key={b.id} ctx={ctx} block={b} />
+            ))}
             {disclaimerSlot("content")}
           </div>
         </div>

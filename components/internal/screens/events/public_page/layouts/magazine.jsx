@@ -6,7 +6,7 @@ import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
 import { CoverImage } from "../hero";
-import { Shell, EventMetaLine, StickyBuyBar } from "./shared";
+import { Anchored, Shell, EventMetaLine, StickyBuyBar } from "./shared";
 
 const READ_WIDTH = "44rem";
 
@@ -81,11 +81,15 @@ export function MagazineLayout({ ctx }) {
           style={sectionGapStyle}
         >
           {parts.hostsBlock}
-          {blocks.slice(0, breakAt).map((b) => b.node)}
+          {blocks.slice(0, breakAt).map((b) => (
+            <Anchored key={b.id} ctx={ctx} block={b} />
+          ))}
 
           <div className="border-y border-border py-8">{register}</div>
 
-          {blocks.slice(breakAt).map((b) => b.node)}
+          {blocks.slice(breakAt).map((b) => (
+            <Anchored key={b.id} ctx={ctx} block={b} />
+          ))}
           {sidebarRest.map((b) => (
             <Fragment key={b.id}>{b.node}</Fragment>
           ))}
