@@ -118,7 +118,7 @@ export function WorkflowTemplatesScreen() {
 
       <Toolbar>
         <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="h-9 w-44 bg-surface-card">
+          <SelectTrigger aria-label="Category" className="h-9 w-44 bg-surface-card">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -11,6 +11,8 @@ import {
   SettingRow,
   StatusPill,
   EmptyState,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Textarea } from "@geiger/ui/textarea";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -27,6 +29,11 @@ import {
   updateRefundRequest,
   softDeleteRefundRequest,
 } from "@/lib/supabase/refunds";
+import { issueRefund } from "@/lib/supabase/order_refunds";
+import { getOrder } from "@/lib/supabase/orders";
+import { putBack, settle } from "@/lib/settle";
+import { refundDone } from "@/components/internal/screens/orders/constants";
+import { RefundDialog } from "@/components/internal/screens/orders/order_detail_drawer";
 
 import { SettingsScreen } from "./settings_kit";
 import { NumField as Num } from "./controls";
@@ -46,36 +53,72 @@ function RefundRequestsList() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
+  // The request being refunded, with the order the money comes from.
+  const [refunding, setRefunding] = useState(null);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     let alive = true;
     listRefundRequests(projectId).then((res) => {
       if (!alive) return;
       setRows(res ?? []);
+      setLoadFailed(Boolean(projectId) && !res);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const setStatus = (row, status) => {
     setRows((prev) =>
       prev.map((r) => (r.id === row.id ? { ...r, status } : r)),
     );
-    updateRefundRequest(row.id, { status }).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
-      else toast.success(`Marked ${status.toLowerCase()}.`);
+    settle(updateRefundRequest(row.id, { status }), {
+      success: `Marked ${status.toLowerCase()}.`,
+      error: `Couldn't mark the request ${status.toLowerCase()}. Try again.`,
+      undo: () => setRows((prev) => prev.map((r) => (r.id === row.id ? row : r))),
     });
   };
 
+  const openRefund = async (row) => {
+    const order = await getOrder(row.orderId);
+    if (!order) toast.error("Couldn't load the order. Try again.");
+    else if (order.cancelledAt) toast.error("This order is cancelled, so it can't be refunded here.");
+    else if (order.refundedTotal >= order.total) toast.error("Nothing is left to refund on this order.");
+    else setRefunding({ row, order });
+  };
+
+  const refund = async (input) => {
+    setPending(true);
+    const res = await issueRefund({ orderId: refunding.order.id, ...input });
+    setPending(false);
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't refund this order.");
+      return;
+    }
+    const { row } = refunding;
+    setRefunding(null);
+    toast.success(refundDone(input.amount, res));
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status: "Refunded" } : r)));
+    if (!(await updateRefundRequest(row.id, { status: "Refunded" }))) {
+      setRows((prev) => prev.map((r) => (r.id === row.id ? row : r)));
+      toast.error("The refund went through, but the request still shows as open. Remove it from this list.");
+    }
+  };
+
   const remove = (row) => {
+    const index = rows.findIndex((r) => r.id === row.id);
     setRows((prev) => prev.filter((r) => r.id !== row.id));
-    toast.success("Request removed.");
-    softDeleteRefundRequest(row.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't remove on the server.");
+    settle(softDeleteRefundRequest(row.id), {
+      success: "Request removed.",
+      error: "Couldn't remove the request. Try again.",
+      undo: () => setRows((prev) => putBack(prev, row, index)),
     });
   };
+
+  if (loadFailed) return <LoadError what="your refund requests" onRetry={retryLoad} />;
 
   if (loading) {
     return (
@@ -118,11 +161,11 @@ function RefundRequestsList() {
             <ActionMenu
               label="Refund actions"
               items={[
-                ...NEXT_STATUS.filter((s) => s !== r.status).map((s) => ({
-                  key: s,
-                  label: `Mark ${s.toLowerCase()}`,
-                  onSelect: () => setStatus(r, s),
-                })),
+                ...NEXT_STATUS.filter((s) => s !== r.status).map((s) =>
+                  s === "Refunded" && r.orderId
+                    ? { key: s, label: "Refund order", onSelect: () => openRefund(r) }
+                    : { key: s, label: `Mark ${s.toLowerCase()}`, onSelect: () => setStatus(r, s) },
+                ),
                 { separator: true },
                 {
                   icon: Trash2,
@@ -135,6 +178,16 @@ function RefundRequestsList() {
           </div>
         ))}
       </div>
+      {refunding ? (
+        <RefundDialog
+          open
+          onOpenChange={(open) => !open && setRefunding(null)}
+          order={refunding.order}
+          askedAmount={refunding.row.amount}
+          onConfirm={refund}
+          pending={pending}
+        />
+      ) : null}
     </SectionCard>
   );
 }
@@ -227,7 +280,7 @@ const SECTIONS = [
     key: "requests",
     label: "Requests",
     icon: Inbox,
-    desc: "Refund requests from buyers. Approve, deny, or mark them refunded.",
+    desc: "Refund requests from buyers. Approve, deny, or refund them.",
     render: RefundRequestsList,
   },
 ];

@@ -20,6 +20,8 @@ import {
   SettingsList,
   SettingRow,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -31,8 +33,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { LoadingArea } from "@geiger/ui";
 import { listEvents, updateEventMeta } from "@/lib/supabase/events";
-import { listRegistrations, promoteWaitlist } from "@/lib/supabase/registrations";
+import { changeStatus, restoreRows } from "@/lib/registrations/decide";
+import { listRegistrations } from "@/lib/supabase/registrations";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { countRegs, PipelineBar } from "./pipeline";
@@ -132,6 +136,7 @@ export function WaitlistScreen() {
   const [regs, setRegs] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [rulesFor, setRulesFor] = useState(null);
 
   const [openEventId, setOpenEventId] = useState(null);
@@ -148,12 +153,13 @@ export function WaitlistScreen() {
       if (!alive) return;
       setRegs(rows ?? []);
       setEvents(evts ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventsById = useMemo(() => {
     const m = {};
@@ -177,8 +183,11 @@ export function WaitlistScreen() {
           queue: list
             .filter((r) => r.status === "Waitlisted")
             .sort(
-              (a, b) => (a.waitlistPosition || 99) - (b.waitlistPosition || 99),
-            ),
+              (a, b) =>
+                (a.waitlistPosition ?? Infinity) - (b.waitlistPosition ?? Infinity) ||
+                (a.createdAt || "").localeCompare(b.createdAt || ""),
+            )
+            .map((r, i) => ({ ...r, place: i + 1 })),
         };
       })
       .filter((g) => g.queue.length > 0)
@@ -195,23 +204,13 @@ export function WaitlistScreen() {
     const toPromote = target ? [target] : group.queue.slice(0, count);
     if (!toPromote.length) return;
     const promotedIds = new Set(toPromote.map((p) => p.id));
-    setRegs((prev) => {
-      let pos = 0;
-      return prev.map((r) => {
-        if (r.eventId !== eventId || r.status !== "Waitlisted") return r;
-        if (promotedIds.has(r.id))
-          return { ...r, status: "Confirmed", waitlistPosition: null };
-        pos += 1;
-        return { ...r, waitlistPosition: pos };
-      });
-    });
-    toast.success(
-      toPromote.length === 1
-        ? `Promoted ${toPromote[0].name} from the waitlist.`
-        : `Promoted ${toPromote.length} from the waitlist.`,
+    setRegs((prev) =>
+      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null } : r)),
     );
-    const res = await promoteWaitlist(eventId, toPromote.length);
-    if (res === false) toast.error("Couldn't promote on the server.");
+    await changeStatus(toPromote, "Confirmed", {
+      notify: group.event.waitlistRules?.notify !== false,
+      undo: (failed) => setRegs((prev) => restoreRows(prev, failed)),
+    });
   };
 
   const handleRulesSaved = (eventId, rules) => {
@@ -314,7 +313,7 @@ export function WaitlistScreen() {
               {shown.map((r) => (
                 <div key={r.id} className="flex items-center gap-3 px-5 py-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-card text-xs font-semibold tabular-nums text-text-secondary">
-                    {r.waitlistPosition || "—"}
+                    {r.place}
                   </span>
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-card text-xs font-semibold text-foreground">
                     {initials(r.name) || "?"}
@@ -421,11 +420,10 @@ export function WaitlistScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading waitlists…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your waitlist" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading waitlists" />
       ) : listShown.length ? (
         <>
           <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
@@ -447,7 +445,7 @@ export function WaitlistScreen() {
                         {g.event.name}
                       </span>
                       {g.event.waitlistRules?.autoPromote ? (
-                        <span className="shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                           Auto
                         </span>
                       ) : null}

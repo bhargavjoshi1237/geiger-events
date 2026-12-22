@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { Field, SettingsList, SettingRow } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Checkbox } from "@geiger/ui/checkbox";
@@ -167,7 +168,7 @@ export function ImportBrandDialog({
 
   const run = async () => {
     if (!url.trim()) {
-      toast.error("Enter a website address first.");
+      flagField("Website address", "Enter a website address first.");
       return;
     }
     setStatus("loading");

@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Workflow as WorkflowIcon, Copy, Pause, Pencil, Play, Plus, Trash2, Loader2 } from "lucide-react";
+import { Workflow as WorkflowIcon, Copy, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -14,7 +13,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -34,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 
 import {
@@ -45,6 +48,7 @@ import {
 import { listEvents } from "@/lib/supabase/events";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { putBack, settle } from "@/lib/settle";
 import { useProject } from "@/context/project-context";
 
 import {
@@ -78,11 +82,11 @@ function CreateWorkflowDialog({ open, onOpenChange, onCreate, events }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give your workflow a name first.");
+      flagField("Workflow name", "Give your workflow a name first.");
       return;
     }
     if (draft.scope === "event" && !draft.eventId) {
-      toast.error("Pick an event for an event-scoped workflow.");
+      flagField("Event", "Pick an event for an event-scoped workflow.");
       return;
     }
     onCreate(draft);
@@ -187,6 +191,7 @@ export function AllWorkflowsScreen() {
   const [workflows, setWorkflows] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [trigger, setTrigger] = useState("all");
@@ -212,6 +217,7 @@ export function AllWorkflowsScreen() {
     listWorkflows(projectId).then((rows) => {
       if (!alive) return;
       setWorkflows(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     listEvents(projectId).then((rows) => alive && setEvents(rows ?? []));
@@ -219,7 +225,7 @@ export function AllWorkflowsScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     return workflows.filter((w) => {
@@ -246,15 +252,13 @@ export function AllWorkflowsScreen() {
     ];
   }, [workflows]);
 
-  const persistCreate = (workflow) => {
-    createWorkflow(workflow).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't save the workflow to the server.");
-      } else {
-        setWorkflows((prev) => prev.map((w) => (w.id === saved.id ? saved : w)));
-      }
+  const persistCreate = (workflow, success) =>
+    settle(createWorkflow(workflow), {
+      success,
+      error: `Couldn't create "${workflow.name}". Try again.`,
+      undo: () => setWorkflows((prev) => prev.filter((w) => w.id !== workflow.id)),
+      onSaved: (saved) => setWorkflows((prev) => prev.map((w) => (w.id === saved.id ? saved : w))),
     });
-  };
 
   const handleCreate = (draft) => {
     const name = draft.name.trim();
@@ -282,14 +286,15 @@ export function AllWorkflowsScreen() {
       projectId,
     };
     setWorkflows((prev) => [workflow, ...prev]);
-    toast.success(`"${name}" created as a draft.`);
-    persistCreate(workflow);
+    persistCreate(workflow, `"${name}" created as a draft.`);
   };
 
   const handleUpdate = (updated) => {
+    const before = workflows.find((w) => w.id === updated.id);
     setWorkflows((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-    updateWorkflow(updated.id, updated).then((saved) => {
-      if (!saved) toast.error("Couldn't save your changes to the server.");
+    return settle(updateWorkflow(updated.id, updated), {
+      error: "Couldn't save the workflow. Your edits are still in the builder, so try again.",
+      undo: () => setWorkflows((prev) => prev.map((w) => (w === updated ? before : w))),
     });
   };
 
@@ -298,20 +303,27 @@ export function AllWorkflowsScreen() {
     setWorkflows((prev) =>
       prev.map((w) => (w.id === workflow.id ? { ...w, status: next } : w)),
     );
-    toast.success(
-      next === "Active" ? `"${workflow.name}" activated.` : `"${workflow.name}" paused.`,
-    );
-    updateWorkflow(workflow.id, { status: next }).then((saved) => {
-      if (!saved) toast.error("Couldn't update the workflow status.");
+    settle(updateWorkflow(workflow.id, { status: next }), {
+      success: next === "Active" ? `"${workflow.name}" activated.` : `"${workflow.name}" paused.`,
+      error:
+        next === "Active"
+          ? `Couldn't activate "${workflow.name}". Try again.`
+          : `Couldn't pause "${workflow.name}". It is still running, so try again.`,
+      undo: () =>
+        setWorkflows((prev) =>
+          prev.map((w) => (w.id === workflow.id ? { ...w, status: workflow.status } : w)),
+        ),
     });
   };
 
   const handleDelete = (workflow) => {
     setDeleteTarget(null);
+    const index = workflows.findIndex((w) => w.id === workflow.id);
     setWorkflows((prev) => prev.filter((w) => w.id !== workflow.id));
-    toast.success(`Deleted "${workflow.name}".`);
-    softDeleteWorkflow(workflow.id).then((ok) => {
-      if (!ok) toast.error("Couldn't delete the workflow on the server.");
+    settle(softDeleteWorkflow(workflow.id), {
+      success: `Deleted "${workflow.name}".`,
+      error: `Couldn't delete "${workflow.name}". Try again.`,
+      undo: () => setWorkflows((prev) => putBack(prev, workflow, index)),
     });
   };
 
@@ -327,8 +339,7 @@ export function AllWorkflowsScreen() {
       projectId,
     };
     setWorkflows((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${workflow.name}".`);
-    persistCreate(copy);
+    persistCreate(copy, `Duplicated "${workflow.name}".`);
   };
 
   const columns = [
@@ -460,11 +471,10 @@ export function AllWorkflowsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading workflows…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your workflows" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading workflows" />
       ) : (
         <DataTable
           columns={columns}

@@ -72,7 +72,7 @@ function CardFace({ object, row, props, statusLane, eventId, timeZone, onOpen })
       <p className="text-xs leading-4 tabular-nums text-text-tertiary">{object.numberPrefix}-{row.number}</p>
       <div className="mt-1 flex items-start gap-1.5">
         {statusLane ? <span className="mt-0.5"><LaneGlyph lane={statusLane} /></span> : null}
-        <p className={cn("line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-[18px]", title ? "text-foreground" : "text-text-tertiary")}>{title ?? "Untitled"}</p>
+        <p className={cn("line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-[18px]", title ? "text-foreground" : "text-text-tertiary")}>{title ?? "Untitled"}</p>
       </div>
       {props.length ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -140,7 +140,7 @@ function BoardLane({ lane, target, refused, children, header }) {
 function HiddenLane({ lane, count, onShow }) {
   const { setNodeRef, isOver } = useDroppable({ id: `hidden:${lane.key}` });
   return (
-    <div ref={setNodeRef} className={cn("group/hidden flex h-9 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors",
+    <div ref={setNodeRef} className={cn("group/hidden flex h-9 items-center gap-2 rounded-md px-2.5 text-sm transition-colors",
       isOver ? "bg-surface-active ring-1 ring-inset ring-border-strong" : "hover:bg-surface-hover")}>
       <LaneGlyph lane={lane} />
       <span className="min-w-0 flex-1 truncate text-text-secondary">{lane.label}</span>
@@ -459,8 +459,8 @@ export function BoardView({
               header={(
                 <div className="flex h-10 shrink-0 items-center gap-2 pl-3 pr-1.5">
                   <LaneGlyph lane={lane} />
-                  <span className="min-w-0 truncate text-[13px] font-medium text-foreground">{lane.label}</span>
-                  <span className="text-[13px] tabular-nums text-text-tertiary">{ids.length}</span>
+                  <span className="min-w-0 truncate text-sm font-medium text-foreground">{lane.label}</span>
+                  <span className="text-sm tabular-nums text-text-tertiary">{ids.length}</span>
                   <span className="flex-1" />
                   <div className="flex items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/lane:opacity-100 max-lg:opacity-100">
                     {lane.key !== NONE ? (
@@ -498,7 +498,7 @@ export function BoardView({
 
         {tucked.length ? (
           <section aria-label="Hidden columns" className="flex w-[min(240px,75vw)] shrink-0 flex-col">
-            <p className="flex h-10 shrink-0 items-center px-2.5 text-[13px] font-medium text-text-secondary">Hidden columns</p>
+            <p className="flex h-10 shrink-0 items-center px-2.5 text-sm font-medium text-text-secondary">Hidden columns</p>
             <div className="flex flex-col gap-0.5">
               {tucked.map((lane) => (
                 <HiddenLane key={lane.key} lane={lane} count={base[lane.key].length} onShow={hidden.has(lane.key) ? () => setHidden(lane.key, false) : null} />

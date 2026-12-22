@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Building2, Loader2, Trash2, UploadCloud, UserPlus } from "lucide-react";
 
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -152,16 +153,16 @@ export function FillDialog({
 
   const submit = async () => {
     if (!spotOptions.some((o) => o.key === spotId)) {
-      toast.error("Choose which spot this sponsor takes.");
+      flagField("Spot", "Choose which spot this sponsor takes.");
       return;
     }
     let record = (records || []).find((r) => r.id === sponsorId);
     if (mode === "existing" && !record) {
-      toast.error("Pick a sponsor, or switch to adding a new one.");
+      flagField("Sponsor", "Pick a sponsor, or switch to adding a new one.");
       return;
     }
     if (mode === "new" && !fresh.name.trim()) {
-      toast.error("Give the new sponsor a company name.");
+      flagField("Company name", "Give the new sponsor a company name.");
       return;
     }
 

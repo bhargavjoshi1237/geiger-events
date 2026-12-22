@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { SidebarProvider, SidebarInset } from "@geiger/ui/sidebar";
-import { portalFetch } from "@/lib/portal/portal_fetch";
+import { LoadError } from "@/components/internal/shared/screen_kit";
+import { portalFetch, portalGetJson } from "@/lib/portal/portal_fetch";
 import PortalTopbar from "./portal_topbar";
 import PortalSidebar from "./portal_sidebar";
 import PortalHome from "./portal_home";
@@ -34,6 +35,7 @@ export function PortalShell({ member: initialMember }) {
     return "home";
   });
   const [data, setData] = useState(null);
+  const [dataFailed, setDataFailed] = useState(false);
   const [plans, setPlans] = useState({ plans: [], paymentsEnabled: false });
   const [busyPlanId, setBusyPlanId] = useState(null);
   const [watch, setWatch] = useState(null);
@@ -45,10 +47,11 @@ export function PortalShell({ member: initialMember }) {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
   const loadData = () =>
-    portalFetch("/api/portal/data")
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => setData({ orders: [], memberships: [], tickets: [] }));
+    portalGetJson("/api/portal/data").then((d) => {
+      // A failed refresh keeps what's already on screen.
+      if (d) setData(d);
+      setDataFailed(!d);
+    });
 
   const loadPlans = () =>
     portalFetch("/api/portal/membership/plans")
@@ -257,6 +260,7 @@ export function PortalShell({ member: initialMember }) {
     if (tab === "account") {
       return <PortalAccount member={member} onMemberChange={setMember} />;
     }
+    if (!data && dataFailed) return <LoadError what="your tickets and orders" onRetry={loadData} />;
     if (!data) {
       return (
         <div className="flex items-center justify-center gap-2 py-24 text-sm text-text-secondary">

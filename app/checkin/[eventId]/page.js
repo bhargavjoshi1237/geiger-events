@@ -90,7 +90,7 @@ function Scanner({ eventId, code, role, exit, event }) {
     setFeedback({ ...next, override: overridable ? { ...outcome, row, method } : null });
     buzz(next.kind);
     if (fbTimer.current) clearTimeout(fbTimer.current);
-    fbTimer.current = setTimeout(() => setFeedback(null), overridable ? 9000 : next.kind === "success" ? 2600 : 4200);
+    fbTimer.current = setTimeout(() => setFeedback(null), overridable ? 9000 : next.kind === "due" ? 7000 : next.kind === "success" ? 2600 : 4200);
     if (outcome.cap !== null && outcome.cap !== undefined && outcome.occupancy !== null && outcome.occupancy !== undefined) {
       const key = capFor(status.caps, outcome.zone, sessionId)?.zoneKey ?? "";
       // Shown until the next heartbeat brings a newer count.

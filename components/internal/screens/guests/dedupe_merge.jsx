@@ -10,6 +10,8 @@ import {
   EmptyState,
   StatsBar,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -62,6 +64,7 @@ function findGroups(contacts) {
 export function DedupeMergeScreen({ onBack } = {}) {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [survivors, setSurvivors] = useState({});
   const [merging, setMerging] = useState(null);
   const { projectId } = useProject();
@@ -71,12 +74,13 @@ export function DedupeMergeScreen({ onBack } = {}) {
     listContacts(projectId).then((cs) => {
       if (!alive) return;
       setContacts(cs ?? []);
+      setLoadFailed(Boolean(projectId) && !cs);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const groups = useMemo(() => findGroups(contacts), [contacts]);
 
@@ -130,7 +134,9 @@ export function DedupeMergeScreen({ onBack } = {}) {
 
       <StatsBar stats={stats} columns={3} />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your contacts" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Scanning for duplicates" />
         </div>

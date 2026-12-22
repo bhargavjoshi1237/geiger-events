@@ -13,7 +13,10 @@ import {
   SearchInput,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -68,6 +71,7 @@ export function TagsScreen() {
   const [tags, setTags] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("count-desc");
   const [createOpen, setCreateOpen] = useState(false);
@@ -87,6 +91,7 @@ export function TagsScreen() {
         if (!alive) return;
         setTags(t ?? []);
         setContacts(cs ?? []);
+        setLoadFailed(Boolean(projectId) && !t);
         setLoading(false);
       },
     );
@@ -94,7 +99,7 @@ export function TagsScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -229,7 +234,7 @@ export function TagsScreen() {
   const handleMerge = async () => {
     const target = tags.find((t) => t.name === mergeInto);
     if (!target || target.name === merging.name) {
-      toast.error("Pick a different tag to merge into.");
+      flagField("Merge into", "Pick a different tag to merge into.");
       return;
     }
     setTags((prev) =>
@@ -376,7 +381,9 @@ export function TagsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your tags" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading tags" />
         </div>

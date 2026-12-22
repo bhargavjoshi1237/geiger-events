@@ -18,7 +18,10 @@ import {
   ScreenHeader,
   SearchInput,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
@@ -245,7 +248,7 @@ function ThreadDetail({ threadId, onBack, onChanged }) {
                 >
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
                   <p
-                    className={`mt-1 text-[10px] ${
+                    className={`mt-1 text-[11px] ${
                       mine ? "text-primary-foreground/70" : "text-text-tertiary"
                     }`}
                   >
@@ -294,7 +297,7 @@ function BroadcastDialog({ open, onOpenChange, projectId, onSent }) {
 
   const submit = async () => {
     if (!body.trim()) {
-      toast.error("Write a message to send.");
+      flagField("Message", "Write a message to send.");
       return;
     }
     if (spec.mode === "filtered" && isEmptyFilters(spec.filters) && !spec.include.length) {
@@ -381,6 +384,7 @@ export function OrganiserInboxScreen() {
   const { projectId } = useProject();
   const [threads, setThreads] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [openId, setOpenId] = useState(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -388,8 +392,7 @@ export function OrganiserInboxScreen() {
 
   const refresh = () =>
     listThreads(projectId).then((rows) => {
-      setThreads(rows ?? []);
-      setLoading(false);
+      if (rows) setThreads(rows);
     });
 
   useEffect(() => {
@@ -397,12 +400,13 @@ export function OrganiserInboxScreen() {
     listThreads(projectId).then((rows) => {
       if (!alive) return;
       setThreads(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -458,7 +462,9 @@ export function OrganiserInboxScreen() {
         />
       </div>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your messages" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} />
         </div>

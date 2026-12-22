@@ -58,7 +58,7 @@ function OrderCard({ o, onOpen }) {
       name={o.eventName}
       description={`${o.ticket || "Admission"} × ${o.quantity}`}
       meta={meta}
-      stubValue={money(o.total)}
+      stubValue={money(o.total, o.currency)}
       stubLabel="total"
     />
   );
@@ -102,14 +102,14 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                 <div className="space-y-2.5 px-4 py-3.5">
                   <Line
                     label={`${order.ticket || "Admission"} × ${order.quantity}`}
-                    value={money(order.unitPrice * order.quantity)}
+                    value={money(order.unitPrice * order.quantity, order.currency)}
                   />
                 </div>
                 <div className="border-t border-dashed border-border" />
                 <div className="flex items-center justify-between px-4 py-3.5">
                   <span className="text-sm font-medium text-text-secondary">Total paid</span>
                   <span className="text-lg font-semibold tabular-nums text-foreground">
-                    {money(order.total)}
+                    {money(order.total, order.currency)}
                   </span>
                 </div>
               </div>

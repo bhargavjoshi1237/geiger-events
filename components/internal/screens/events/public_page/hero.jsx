@@ -70,7 +70,7 @@ function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
       >
         <span className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-text-secondary" />
-          {formatDate(event.date)} · {event.time}
+          {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
         </span>
         {event.venueId ? (
           <button
@@ -192,7 +192,7 @@ export function BannerHero({ event, tags, coverClass, coverStyle, bannerOverlay 
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              {formatDate(event.date)} · {event.time}
+              {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
             </span>
             <span className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />

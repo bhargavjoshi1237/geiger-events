@@ -64,7 +64,7 @@ function PausedNote() {
 function QuietBadge() {
   return (
     <Badge
-      className="h-4 shrink-0 gap-1 border-border bg-surface-card px-1.5 text-[9px] font-medium text-muted-foreground [&_svg]:size-2.5"
+      className="h-4 shrink-0 gap-1 border-border bg-surface-card px-1.5 text-[11px] font-medium text-muted-foreground [&_svg]:size-2.5"
       title="Waits until quiet hours end when they're on"
     >
       <Moon />

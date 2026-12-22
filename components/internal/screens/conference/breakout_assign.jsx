@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Shuffle, Square, Timer, Users } from "lucide-react";
 
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui";
-import { SectionCard } from "@/components/internal/shared/screen_kit";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, LoadingArea } from "@geiger/ui";
+import { SectionCard, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { useProject } from "@/context/project-context";
 import { conferenceApi } from "@/lib/supabase/conference";
 import { assignAttendees } from "@/lib/live/assign";
@@ -29,6 +29,7 @@ export function BreakoutAssign({ record }) {
   const [siblings, setSiblings] = useState([]);
   const [parent, setParent] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [mode, setMode] = useState("balanced");
   const [minutes, setMinutes] = useState("10");
   const [broadcast, setBroadcast] = useState("");
@@ -47,12 +48,13 @@ export function BreakoutAssign({ record }) {
       if (!alive) return;
       setSiblings((rows ?? []).filter((r) => r.config?.parentSessionId === parentId));
       setParent(parentRow ?? null);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, parentId]);
+  }, [projectId, parentId, attempt, setLoadFailed]);
 
   // One second tick so the countdown moves without re-fetching the parent.
   useEffect(() => {
@@ -79,7 +81,7 @@ export function BreakoutAssign({ record }) {
   const runAssign = async () => {
     setBusy("assign");
     try {
-      const res = await fetch(`/api/live/roster?sessionId=${parentId}`);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/live/roster?sessionId=${parentId}`);
       const data = res.ok ? await res.json() : { members: [] };
       const members = data.members ?? [];
       if (!members.length) {
@@ -165,12 +167,11 @@ export function BreakoutAssign({ record }) {
     );
   }
 
+  if (loadFailed) return <LoadError what="the breakout rooms" onRetry={retryLoad} />;
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading rooms…
-      </div>
+      <LoadingArea panel label="Loading rooms" />
     );
   }
 
@@ -184,7 +185,7 @@ export function BreakoutAssign({ record }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Select value={mode} onValueChange={setMode}>
-              <SelectTrigger className="w-full sm:w-72">
+              <SelectTrigger aria-label="Assignment mode" className="w-full sm:w-72">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -265,7 +266,7 @@ export function BreakoutAssign({ record }) {
       >
         <div className="flex flex-wrap items-center gap-2">
           <Select value={minutes} onValueChange={setMinutes}>
-            <SelectTrigger className="w-full sm:w-40">
+            <SelectTrigger aria-label="Minutes" className="w-full sm:w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

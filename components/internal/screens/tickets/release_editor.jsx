@@ -261,7 +261,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
       {/* Timeline rail — neutral number, status carried by the dot so the
       number stays readable in both themes. */}
       <div className="flex w-7 shrink-0 flex-col items-center" aria-hidden="true">
-        <span className="relative flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface-card text-[12px] font-bold tabular-nums text-foreground">
+        <span className="relative flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface-card text-xs font-bold tabular-nums text-foreground">
           {idx + 1}
           {per ? (
             <span

@@ -355,6 +355,7 @@ export function useTeam() {
   };
 
   const inviteMembers = async (list, roleId, groupId, message) => {
+    let added = 0;
     for (const email of list) {
       const id = crypto.randomUUID();
       const optimistic = {
@@ -376,12 +377,14 @@ export function useTeam() {
       if (saved) {
         setMembers((prev) => prev.map((m) => (m.id === id ? saved : m)));
         audit("invited", optimistic, { email });
+        added += 1;
       } else {
         setMembers((prev) => prev.filter((m) => m.id !== id));
         toast.error(`Couldn't invite ${email}.`);
       }
     }
-    toast.success(list.length === 1 ? "Invitation sent" : `${list.length} invitations sent`);
+    // Nothing emails an invite, so say what the invited person has to do.
+    if (added) toast.success(`${added === 1 ? "Invite" : `${added} invites`} added. Ask them to sign in with that email address.`);
   };
 
   const revokeInvite = async (member) => {

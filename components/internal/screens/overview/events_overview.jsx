@@ -62,6 +62,8 @@ import {
   RollingNumber,
   StatsBar,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { EVENT_STATUS_MAP } from "@/components/internal/screens/events/sample_data";
 import FilterDropdown from "./filter_dropdown";
@@ -72,7 +74,8 @@ import { listEvents } from "@/lib/supabase/events";
 import { listProjectOrders } from "@/lib/supabase/orders";
 import { listRegistrations } from "@/lib/supabase/registrations";
 import { listAttendanceByProject } from "@/lib/supabase/checkin";
-import { listOrderRefunds } from "@/lib/supabase/order_refunds";
+import { ordersWithoutRegistration } from "@/lib/events/headcount";
+import { listRefundRequests } from "@/lib/supabase/refunds";
 import { listDisputes } from "@/lib/supabase/order_disputes";
 
 // Chart inks resolve per theme through CSS vars set on WidgetShell.
@@ -860,7 +863,7 @@ function GeneralStatsCard({ items }) {
         title="Overall Stats"
         subtitle="A quick snapshot of key numbers across your events."
         action={
-          <span className="shrink-0 rounded-md border border-border bg-surface-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 rounded-md border border-border bg-surface-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             {total} Legends
           </span>
         }
@@ -889,7 +892,7 @@ function GeneralStatsCard({ items }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-semibold text-foreground">{item.label}</span>
-                  <span className="shrink-0 rounded-md border border-border bg-surface-card px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
+                  <span className="shrink-0 rounded-md border border-border bg-surface-card px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
                     {URGENCY_LABELS[item.urgency]}
                   </span>
                 </div>
@@ -978,6 +981,7 @@ export function EventsOverviewScreen({ demo = false }) {
   const [refunds, setRefunds] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(live);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [asOf, setAsOf] = useState(0);
 
   useEffect(() => {
@@ -988,7 +992,7 @@ export function EventsOverviewScreen({ demo = false }) {
       listProjectOrders(projectId),
       listRegistrations(projectId),
       listAttendanceByProject(projectId),
-      listOrderRefunds(projectId),
+      listRefundRequests(projectId),
       listDisputes(projectId),
     ]).then(([ev, ord, reg, att, rf, disp]) => {
       if (!alive) return;
@@ -999,24 +1003,26 @@ export function EventsOverviewScreen({ demo = false }) {
       setRefunds(rf ?? []);
       setDisputes(disp ?? []);
       setAsOf(Date.now());
+      setLoadFailed(!ev || !ord || !reg);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [live, projectId]);
+  }, [live, projectId, attempt, setLoadFailed]);
 
+  const extraOrders = useMemo(() => ordersWithoutRegistration(orders, registrations), [orders, registrations]);
   const confirmedOrders = useMemo(
-    () => orders.filter((o) => o.displayStatus !== "Cancelled"),
-    [orders],
+    () => extraOrders.filter((o) => o.displayStatus !== "Cancelled"),
+    [extraOrders],
   );
   const confirmedRegistrations = useMemo(
     () => registrations.filter((r) => CONFIRMED_REGISTRATION_STATUSES.has(r.status)),
     [registrations],
   );
   const registeredAllTime = useMemo(
-    () => orderAttendeeCount(orders) + registrationAttendeeCount(registrations),
-    [orders, registrations],
+    () => orderAttendeeCount(extraOrders) + registrationAttendeeCount(registrations),
+    [extraOrders, registrations],
   );
   const confirmedAllTime = useMemo(
     () => orderAttendeeCount(confirmedOrders) + registrationAttendeeCount(confirmedRegistrations),
@@ -1044,10 +1050,10 @@ export function EventsOverviewScreen({ demo = false }) {
     const prev0 = cur0 - 30 * 86400000;
 
     const regCur =
-      sumInWindow(orders, "createdAt", (o) => o.quantity || 0, cur0, now) +
+      sumInWindow(extraOrders, "createdAt", (o) => o.quantity || 0, cur0, now) +
       sumInWindow(registrations, "createdAt", (r) => r.partySize || 1, cur0, now);
     const regPrev =
-      sumInWindow(orders, "createdAt", (o) => o.quantity || 0, prev0, cur0) +
+      sumInWindow(extraOrders, "createdAt", (o) => o.quantity || 0, prev0, cur0) +
       sumInWindow(registrations, "createdAt", (r) => r.partySize || 1, prev0, cur0);
     const revCur = sumInWindow(orders, "createdAt", (o) => o.total || 0, cur0, now);
     const revPrev = sumInWindow(orders, "createdAt", (o) => o.total || 0, prev0, cur0);
@@ -1067,7 +1073,7 @@ export function EventsOverviewScreen({ demo = false }) {
       { label: "Check-ins", value: checkedInAllTime.toLocaleString("en-US"), delta: checkinDelta.delta, trend: checkinDelta.trend, footer: "VS Last Period" },
       { label: "New RSVPs", value: rsvpCur.toLocaleString("en-US"), delta: rsvpDelta.delta, trend: rsvpDelta.trend, footer: "VS Last Period" },
     ];
-  }, [orders, registrations, attendance, registeredAllTime, revenueAllTime, checkedInAllTime, asOf]);
+  }, [orders, extraOrders, registrations, attendance, registeredAllTime, revenueAllTime, checkedInAllTime, asOf]);
 
   const sellThroughCompute = useCallback(
     (scope) => {
@@ -1085,7 +1091,7 @@ export function EventsOverviewScreen({ demo = false }) {
 
   const attendanceCompute = useCallback(
     (scope) => {
-      const scopedOrders = filterByScope(orders, scope).filter((o) => o.displayStatus !== "Cancelled");
+      const scopedOrders = filterByScope(confirmedOrders, scope);
       const scopedRegs = filterByScope(registrations, scope).filter((r) =>
         CONFIRMED_REGISTRATION_STATUSES.has(r.status),
       );
@@ -1098,7 +1104,7 @@ export function EventsOverviewScreen({ demo = false }) {
         footnote: `${checkedIn.toLocaleString("en-US")} of ${confirmed.toLocaleString("en-US")} Showed Up`,
       };
     },
-    [orders, registrations, attendance],
+    [confirmedOrders, registrations, attendance],
   );
 
   const liveAttentionItems = useMemo(() => {
@@ -1126,7 +1132,7 @@ export function EventsOverviewScreen({ demo = false }) {
   // here" get told the data is still in flight so they don't jump to a verdict.
   // With no project there is nothing to wait for, so those empty states are the
   // honest answer rather than a permanent hold on zeros.
-  const pending = live && (projectLoading || (Boolean(projectId) && loading));
+  const pending = live && (projectLoading || (Boolean(projectId) && (loading || loadFailed)));
 
   return (
     <MainScreenWrapper>
@@ -1171,6 +1177,8 @@ export function EventsOverviewScreen({ demo = false }) {
           </div>
         </div>
       </div>
+
+      {loadFailed ? <LoadError what="your figures" onRetry={retryLoad} /> : null}
 
       <StatsBar stats={statsData} />
 

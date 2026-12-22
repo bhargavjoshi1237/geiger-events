@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Plus } from "lucide-react";
 
-import { EditorSectionHeader } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
 import { cn } from "@/lib/utils";
@@ -30,18 +30,20 @@ export function EventMembershipsSection({ event, headerItem }) {
   const [attached, , save] = useEventConfig(event, "attached", {});
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
   useEffect(() => {
     let alive = true;
     listRecordsByModules(projectId, ["membership"]).then((rows) => {
       if (!alive) return;
       setPlans((rows ?? []).filter((r) => r.active));
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const { perEvent, global } = useMemo(() => {
     const per = [];
@@ -74,7 +76,9 @@ export function EventMembershipsSection({ event, headerItem }) {
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your membership plans" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-12 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading plans" />
         </div>

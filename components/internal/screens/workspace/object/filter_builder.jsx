@@ -35,7 +35,7 @@ const FIELD = "bg-surface-card";
 // Dropdown lists opened from those fields share the field's fill, with a lighter (not darker) highlight on the hovered option.
 const MENU = "bg-surface-card [&_[data-slot=select-item]:focus]:bg-surface-hover";
 // Toolbar triggers (Filter, Sort, Fields): tighter than the stock sm button so the row doesn't sprawl.
-const TRIGGER = "h-8 shrink-0 gap-1.5 px-2.5 text-[13px] has-[>svg]:px-2.5 [&_svg:not([class*='size-'])]:size-3.5";
+const TRIGGER = "h-8 shrink-0 gap-1.5 px-2.5 text-sm has-[>svg]:px-2.5 [&_svg:not([class*='size-'])]:size-3.5";
 // Sort direction segments: compact text+icon, the active one takes the strong surface.
 const DIR = "h-8 gap-1 px-2 text-xs font-normal text-text-secondary data-[state=on]:text-foreground [&_svg:not([class*='size-'])]:size-3.5";
 
@@ -71,13 +71,13 @@ function ValueInput({ target, operator, value, onChange, statuses, eventId }) {
     }
     return (
       <Select value={value ?? ""} onValueChange={onChange}>
-        <SelectTrigger className="w-full"><SelectValue placeholder="Choose…" /></SelectTrigger>
+        <SelectTrigger aria-label="Value" className="w-full"><SelectValue placeholder="Choose…" /></SelectTrigger>
         <SelectContent className={MENU}>{options.map((option) => <SelectItem key={option.id} value={option.id}><OptionChip option={option} /></SelectItem>)}</SelectContent>
       </Select>
     );
   }
-  if (target.cast === "numeric") return <Input type="number" className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
-  if (target.cast === "date" || target.cast === "timestamptz") return <Input type="date" className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} />;
+  if (target.cast === "numeric") return <Input aria-label="Value" type="number" className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
+  if (target.cast === "date" || target.cast === "timestamptz") return <Input aria-label="Value" type="date" className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} />;
   return <Input className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="Value" />;
 }
 
@@ -89,11 +89,11 @@ function Condition({ item, targets, onChange, onRemove, statuses, eventId }) {
         const next = targets.find((entry) => entry.id === field);
         onChange({ field, operator: next.operators[0], value: undefined });
       }}>
-        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Field" className="w-full"><SelectValue /></SelectTrigger>
         <SelectContent className={MENU}>{targets.map((entry) => <SelectItem key={entry.id} value={entry.id}>{entry.name}</SelectItem>)}</SelectContent>
       </Select>
       <Select value={item.operator} onValueChange={(operator) => onChange({ ...item, operator, value: LIST_OPERATORS.has(operator) === LIST_OPERATORS.has(item.operator) ? item.value : undefined })}>
-        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Operator" className="w-full"><SelectValue /></SelectTrigger>
         <SelectContent className={MENU}>{target.operators.map((op) => <SelectItem key={op} value={op}>{OPERATOR_LABELS[op]}</SelectItem>)}</SelectContent>
       </Select>
       <div className="min-w-0"><ValueInput target={target} operator={item.operator} value={item.value} onChange={(value) => onChange({ ...item, value })} statuses={statuses} eventId={eventId} /></div>
@@ -128,7 +128,7 @@ export function FilterButton({ filter, onChange, fields, statuses, eventId, labe
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className={cn(TRIGGER, count && "border-border-strong bg-surface-card")}>
           <Filter />{label}
-          {count ? <Badge variant="neutral" className="h-4 min-w-4 px-1 py-0 text-[10px] tabular-nums">{count}</Badge> : null}
+          {count ? <Badge variant="neutral" className="h-4 min-w-4 px-1 py-0 text-[11px] tabular-nums">{count}</Badge> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent align={align} className={cn("w-[min(40rem,calc(100vw-2rem))] space-y-3 p-3", PANEL)}>
@@ -136,7 +136,7 @@ export function FilterButton({ filter, onChange, fields, statuses, eventId, labe
           <div className="flex items-center gap-2 text-sm text-text-secondary">
             {intro}
             <Select value={node.op} onValueChange={(op) => onChange({ ...node, op })}>
-              <SelectTrigger className="h-8 w-24"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Match all or any" className="h-8 w-24"><SelectValue /></SelectTrigger>
               <SelectContent className={MENU}><SelectItem value="and">all</SelectItem><SelectItem value="or">any</SelectItem></SelectContent>
             </Select>
             of these
@@ -147,7 +147,7 @@ export function FilterButton({ filter, onChange, fields, statuses, eventId, labe
             <div className="flex items-center gap-2 text-xs text-text-secondary">
               Group matching
               <Select value={item.op} onValueChange={(op) => setItems(node.items.map((x, i) => (i === index ? { ...item, op } : x)))}>
-                <SelectTrigger className="h-7 w-20"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Group matching" className="h-7 w-20"><SelectValue /></SelectTrigger>
                 <SelectContent className={MENU}><SelectItem value="and">all</SelectItem><SelectItem value="or">any</SelectItem></SelectContent>
               </Select>
               <Button type="button" size="icon" variant="ghost" className="ml-auto h-7 w-7" aria-label="Remove group" onClick={() => setItems(node.items.filter((_, i) => i !== index))}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -193,18 +193,18 @@ export function SortButton({ sort, onChange, fields, compact = false }) {
         ) : (
           <Button variant="outline" size="sm" className={cn(TRIGGER, rows.length && "border-border-strong bg-surface-card")}>
             <ArrowDownUp />Sort
-            {rows.length ? <Badge variant="neutral" className="h-4 min-w-4 px-1 py-0 text-[10px] tabular-nums">{rows.length}</Badge> : null}
+            {rows.length ? <Badge variant="neutral" className="h-4 min-w-4 px-1 py-0 text-[11px] tabular-nums">{rows.length}</Badge> : null}
           </Button>
         )}
       </PopoverTrigger>
       <PopoverContent align="end" className={cn("w-[min(23rem,calc(100vw-2rem))] p-0", PANEL)}>
         <div className="space-y-1.5 p-2">
-          {!rows.length ? <p className="px-1 py-1.5 text-[13px] text-text-secondary">Sorted by record number.</p> : null}
+          {!rows.length ? <p className="px-1 py-1.5 text-sm text-text-secondary">Sorted by record number.</p> : null}
           {rows.map((row, index) => (
             <div key={index} className="flex items-center gap-1.5">
               <span className="w-12 shrink-0 pl-1 text-xs text-text-tertiary">{index ? "then by" : "Sort by"}</span>
               <Select value={row.field} onValueChange={(field) => update(index, { field })}>
-                <SelectTrigger size="sm" className="min-w-0 flex-1 px-2.5 text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Field" size="sm" className="min-w-0 flex-1 px-2.5 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className={MENU}>
                   {targets.filter((t) => t.id === row.field || unused.includes(t)).map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                 </SelectContent>
@@ -248,7 +248,7 @@ export function FieldsButton({ columns, fields, titleFieldId, onChange, compact 
           const field = fields.find((item) => item.id === column.fieldId);
           if (!field) return null;
           return (
-            <label key={column.fieldId} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+            <label key={column.fieldId} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-hover">
               <Checkbox checked={!column.hidden} onCheckedChange={() => toggle(column.fieldId)} />
               <span className={cn("min-w-0 flex-1 truncate", column.hidden && "text-text-secondary")}>{field.name}</span>
             </label>

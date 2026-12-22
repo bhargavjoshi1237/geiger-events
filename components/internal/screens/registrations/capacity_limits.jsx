@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { CalendarDays, Gauge, Loader2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -12,6 +11,8 @@ import {
   SearchInput,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -24,9 +25,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { listEvents, updateEvent, updateEventMeta } from "@/lib/supabase/events";
 import { listRegistrations } from "@/lib/supabase/registrations";
+import { settle } from "@/lib/settle";
 import { useProject } from "@/context/project-context";
 import { EVENT_TYPE_MAP_LITE, formatDate } from "./constants";
 import { countRegs, PipelineBar } from "./pipeline";
@@ -162,6 +165,7 @@ export function CapacityLimitsScreen() {
   const [events, setEvents] = useState([]);
   const [regs, setRegs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("fill-desc");
   const [adjust, setAdjust] = useState(null);
@@ -173,12 +177,13 @@ export function CapacityLimitsScreen() {
       if (!alive) return;
       setEvents(evts ?? []);
       setRegs(rows ?? []);
+      setLoadFailed(Boolean(projectId) && (!evts || !rows));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const countsByEvent = useMemo(() => {
     const by = {};
@@ -240,17 +245,20 @@ export function CapacityLimitsScreen() {
   }, [rows, events]);
 
   const handleSave = (id, capacity, buffer) => {
+    const before = events.find((e) => e.id === id);
+    const write = Promise.all([
+      updateEvent(id, { capacity }),
+      updateEventMeta(id, { capacityBuffer: buffer }),
+    ]).then((results) => results.every(Boolean));
     setEvents((prev) =>
       prev.map((e) =>
         e.id === id ? { ...e, capacity, capacityBuffer: buffer } : e,
       ),
     );
-    toast.success("Capacity updated.");
-    updateEvent(id, { capacity }).then((res) => {
-      if (res === false) toast.error("Couldn't update capacity.");
-    });
-    updateEventMeta(id, { capacityBuffer: buffer }).then((res) => {
-      if (res === false) toast.error("Couldn't update the buffer.");
+    settle(write, {
+      success: "Capacity updated.",
+      error: `Couldn't update capacity for ${before?.name || "this event"}. Try again.`,
+      undo: () => setEvents((prev) => prev.map((e) => (e.id === id ? before : e))),
     });
   };
 
@@ -280,11 +288,10 @@ export function CapacityLimitsScreen() {
         </div>
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading capacity…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your event capacity" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading capacity" />
       ) : rows.length ? (
         <div className="grid gap-3">
           {rows.map((r) => (

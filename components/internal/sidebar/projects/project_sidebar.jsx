@@ -85,7 +85,7 @@ export function ProjectSidebar({ activeTab = "Overview", onTabChange = () => {} 
           type="button"
           aria-label={state === "collapsed" ? "Expand sidebar" : "Collapse sidebar"}
           onClick={toggleSidebar}
-          className="flex items-center gap-3 p-2 w-full rounded-lg hover:bg-sidebar-accent transition-all text-sidebar-foreground hover:text-foreground group-data-[collapsible=icon]:justify-center"
+          className="flex items-center gap-3 p-2 w-full rounded-lg hover:bg-sidebar-accent transition-colors text-sidebar-foreground hover:text-foreground group-data-[collapsible=icon]:justify-center"
         >
           <PanelLeft className="w-5 h-5 shrink-0" />
         </Button>

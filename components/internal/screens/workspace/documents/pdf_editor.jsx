@@ -7,6 +7,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch,
 } from "@geiger/ui";
 import { cn } from "@/lib/utils";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { liveFieldsOf } from "../state/use_workspace";
 import { TemplateInput } from "../process/template_input";
 import { BLOCK_EDITORS, FieldChecklist, Row } from "./block_settings";
@@ -201,6 +202,7 @@ export function PdfEditor({ eventId, ws, documents, document: initial, onClose }
   const extra = certificate.enabled ? documents.data?.catalog?.placeholders ?? [] : [];
   const ctx = { data, objectId: draft.objectId, extra, certificate: certificate.enabled };
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved ?? initial) || !saved;
+  useUnsavedGuard(dirty);
   const setConfig = (patch) => setDraft((current) => ({ ...current, config: { ...current.config, ...patch } }));
 
   const save = async () => {

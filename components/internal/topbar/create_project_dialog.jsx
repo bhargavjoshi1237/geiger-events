@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { useProject } from "@/context/project-context";
 
 // Names and creates a project, then switches to it; shared by the project switcher and the no-projects state.
@@ -24,7 +25,7 @@ export function CreateProjectDialog({ open, onOpenChange }) {
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error("Give your project a name.");
+      flagField("Project name", "Give your project a name.");
       return;
     }
     setSaving(true);

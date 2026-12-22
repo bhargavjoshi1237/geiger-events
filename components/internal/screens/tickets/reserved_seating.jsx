@@ -10,6 +10,8 @@ import {
   StatusPill,
   EmptyState,
   Field,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Input } from "@geiger/ui/input";
 import { useProject } from "@/context/project-context";
@@ -32,18 +34,20 @@ function EventsReservedSeatingList() {
   const { projectId } = useProject();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
   useEffect(() => {
     let alive = true;
     listEvents(projectId).then((rows) => {
       if (!alive) return;
       setEvents(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const rows = useMemo(
     () =>
@@ -55,6 +59,8 @@ function EventsReservedSeatingList() {
       })),
     [events],
   );
+
+  if (loadFailed) return <LoadError what="your events" onRetry={retryLoad} />;
 
   if (loading) {
     return (

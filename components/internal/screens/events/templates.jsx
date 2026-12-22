@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Sparkles, Plus, ArrowUpRight, Check, Pencil, Copy, Trash2, LayoutTemplate, X, Loader2 } from "lucide-react";
+import { Sparkles, Plus, ArrowUpRight, Check, Pencil, Copy, Trash2, LayoutTemplate, X } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -11,7 +11,10 @@ import {
   ScreenHeader,
   SearchInput,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -34,6 +37,7 @@ import {
 } from "@geiger/ui/select";
 import { IconPicker, LucideIcon } from "@geiger/ui/icon-picker";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import {
   EVENT_TEMPLATES,
@@ -52,6 +56,7 @@ import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
+import { putBack, settle } from "@/lib/settle";
 
 // Sentinel value for the "add a category" row inside the category Select.
 const NEW_CATEGORY = "__new_category__";
@@ -130,7 +135,7 @@ function TemplateDialog({
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give your template a name first.");
+      flagField("Template name", "Give your template a name first.");
       return;
     }
     onSubmit({
@@ -320,8 +325,8 @@ function TemplateDialog({
 
 export function TemplatesScreen() {
   const [templates, setTemplates] = useState(EVENT_TEMPLATES);
-  const [source, setSource] = useState("sample");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -332,23 +337,19 @@ export function TemplatesScreen() {
   const { projectId } = useProject();
   const defaultOrganizer = useDefaultOrganizer();
 
-  const usingDb = source === "db";
-
   useEffect(() => {
     let alive = true;
     listTemplates(projectId).then((rows) => {
       if (!alive) return;
-      if (rows) {
-        setTemplates(rows);
-        setSource("db");
-      }
+      if (rows) setTemplates(rows);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     return templates.filter((t) => {
@@ -374,35 +375,33 @@ export function TemplatesScreen() {
     [categories],
   );
 
-  const persistCreate = (template) => {
-    if (!usingDb) return;
-    createTemplate(template).then((saved) => {
-      if (!saved) toast.error("Couldn't save the template to the server.");
-      else
-        setTemplates((prev) =>
-          prev.map((t) => (t.id === saved.id ? saved : t)),
-        );
+  const persistCreate = (template, success) => {
+    settle(createTemplate(template), {
+      success,
+      error: `Couldn't save "${template.name}". Try again.`,
+      undo: () => setTemplates((prev) => prev.filter((t) => t.id !== template.id)),
+      onSaved: (saved) =>
+        setTemplates((prev) => prev.map((t) => (t.id === saved.id ? saved : t))),
     });
   };
 
   const handleCreate = (input) => {
     const template = { id: newId(), uses: 0, createdBy: userId, projectId, ...input };
     setTemplates((prev) => [template, ...prev]);
-    toast.success(`Template "${template.name}" saved.`);
-    persistCreate(template);
+    persistCreate(template, `Template "${template.name}" saved.`);
   };
 
   const handleUpdate = (input) => {
     const id = editing.id;
+    const before = templates.find((t) => t.id === id);
     setTemplates((prev) =>
       prev.map((t) => (t.id === id ? { ...t, ...input } : t)),
     );
-    toast.success("Template updated.");
-    if (usingDb) {
-      updateTemplate(id, input).then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes to the server.");
-      });
-    }
+    settle(updateTemplate(id, input), {
+      success: "Template updated.",
+      error: `Couldn't save "${before?.name || "the template"}". The last saved version is back.`,
+      undo: () => setTemplates((prev) => prev.map((t) => (t.id === id ? before : t))),
+    });
   };
 
   const handleDuplicate = (t) => {
@@ -415,18 +414,17 @@ export function TemplatesScreen() {
       projectId,
     };
     setTemplates((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${t.name}".`);
-    persistCreate(copy);
+    persistCreate(copy, `Duplicated "${t.name}".`);
   };
 
   const handleDelete = (t) => {
+    const index = templates.findIndex((x) => x.id === t.id);
     setTemplates((prev) => prev.filter((x) => x.id !== t.id));
-    toast.success(`Deleted "${t.name}".`);
-    if (usingDb) {
-      softDeleteTemplate(t.id).then((ok) => {
-        if (!ok) toast.error("Couldn't delete the template on the server.");
-      });
-    }
+    settle(softDeleteTemplate(t.id), {
+      success: `Deleted "${t.name}".`,
+      error: `Couldn't delete "${t.name}". Try again.`,
+      undo: () => setTemplates((prev) => putBack(prev, t, index)),
+    });
   };
 
   const handleUse = (t) => {
@@ -437,12 +435,12 @@ export function TemplatesScreen() {
       name: t.name,
       status: "Draft",
       type: bp.type || "In-person",
-      date: "2026-07-15",
-      time: "18:00",
+      date: "",
+      time: "",
       venue: "TBD",
       address: "",
-      city: "London",
-      timezone: bp.timezone || "Europe/London",
+      city: "",
+      timezone: bp.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
       capacity: bp.capacity || 0,
       sold: 0,
       revenue: 0,
@@ -460,12 +458,10 @@ export function TemplatesScreen() {
       prev.map((x) => (x.id === t.id ? { ...x, uses: (x.uses || 0) + 1 } : x)),
     );
 
-    if (usingDb) {
-      createEvent(draftEvent).then((saved) => {
-        if (!saved) toast.error("Couldn't create the event on the server.");
-      });
-      incrementTemplateUses(t.id, t.uses);
-    }
+    createEvent(draftEvent).then((saved) => {
+      if (!saved) toast.error("Couldn't create the event on the server.");
+    });
+    incrementTemplateUses(t.id, t.uses);
 
     toast.success(`Created a draft from "${t.name}".`);
     openEventInTab(id, "All Events");
@@ -509,11 +505,10 @@ export function TemplatesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading templates…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your templates" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading templates" />
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface-subtle">
           <EmptyState

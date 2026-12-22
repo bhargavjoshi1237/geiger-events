@@ -42,7 +42,7 @@ function RecordSummary({ eventId, ws, reference, onOpen }) {
           {fields.map((field, index) => (
             <div key={field.id} className={cn("grid content-start gap-1.5 px-4 py-3", index % 2 && "border-l border-border/70", index > 1 && "border-t border-border/70 sm:border-t-0", index && "sm:border-l")}>
               <span className="truncate text-xs text-text-secondary">{field.name}</span>
-              <span className="min-w-0 text-[13px] text-foreground"><FieldValue field={field} record={record} eventId={eventId} timeZone={ws.data.event?.timeZone} /></span>
+              <span className="min-w-0 text-sm text-foreground"><FieldValue field={field} record={record} eventId={eventId} timeZone={ws.data.event?.timeZone} /></span>
             </div>
           ))}
         </div>
@@ -83,11 +83,11 @@ function Detail({ eventId, ws, process, approval, automationName, onDone, onOpen
         </div>
         <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">{approval.title}</h2>
         {approval.record ? (
-          <button type="button" onClick={() => onOpenRecord(approval.record)} className="inline-flex items-center gap-1.5 justify-self-start text-[13px] text-muted-foreground hover:text-foreground hover:underline">
+          <button type="button" onClick={() => onOpenRecord(approval.record)} className="inline-flex items-center gap-1.5 justify-self-start text-sm text-muted-foreground hover:text-foreground hover:underline">
             <ObjectIcon icon={object?.icon} className="h-3.5 w-3.5" />{approval.record.label}{object ? ` · ${object.numberPrefix}-${approval.record.number}` : ""}<ArrowUpRight className="h-3.5 w-3.5" />
           </button>
-        ) : <span className="text-[13px] text-text-secondary">The record was deleted.</span>}
-        {approval.message ? <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">{approval.message}</p> : null}
+        ) : <span className="text-sm text-text-secondary">The record was deleted.</span>}
+        {approval.message ? <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{approval.message}</p> : null}
         {approval.appliedError ? <p className="text-xs text-red-600 dark:text-red-400">The record wasn&apos;t updated: {approval.appliedError}</p> : null}
       </div>
 
@@ -97,7 +97,7 @@ function Detail({ eventId, ws, process, approval, automationName, onDone, onOpen
           return (
             <div key={person.userId} className="flex items-center gap-2.5 border-b border-border/70 px-4 py-2.5 last:border-b-0">
               <Avatar size="sm"><AvatarFallback className="text-[11px] font-semibold text-foreground">{initials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{person.name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{person.name}</span>
               {decision?.decision === "approve" ? <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><Check className="h-3.5 w-3.5" />Approved {decision.at ? timeAgo(decision.at) : ""}</span>
                 : decision?.decision === "reject" ? <span className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400"><X className="h-3.5 w-3.5" />Rejected {decision.at ? timeAgo(decision.at) : ""}</span>
                   : <span className="text-xs text-text-secondary">{approval.status === "pending" ? "Waiting" : "Didn't decide"}</span>}
@@ -112,7 +112,7 @@ function Detail({ eventId, ws, process, approval, automationName, onDone, onOpen
         <div className="grid gap-2">
           {approval.canDecide ? (
             <>
-              <Label htmlFor="ws-approval-note" className="text-[13px] font-medium text-muted-foreground">Note <span className="font-normal text-text-tertiary">(optional)</span></Label>
+              <Label htmlFor="ws-approval-note" className="text-sm font-medium text-muted-foreground">Note <span className="font-normal text-text-tertiary">(optional)</span></Label>
               <Textarea id="ws-approval-note" rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder="Visible to the team on the record's activity." />
             </>
           ) : null}
@@ -183,7 +183,7 @@ export function ApprovalsScreen({ eventId, ws }) {
                     <button key={approval.id} type="button" onClick={() => setChosen(approval.id)}
                       className={cn("grid w-full gap-1 border-b border-border/70 px-4 py-3.5 text-left", selected?.id === approval.id ? "bg-surface-card" : "hover:bg-surface-subtle")}>
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{approval.title}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{approval.title}</span>
                         <span className="shrink-0 text-xs text-text-tertiary">{timeAgo(approval.createdAt)}</span>
                       </span>
                       <span className="truncate text-xs text-muted-foreground">{approval.record?.label ?? "Deleted record"}</span>

@@ -103,7 +103,7 @@ export function LayersPanel({ template, side = "front", selectedId, onSelect, on
                   />
                   <span
                     className={cn(
-                      "truncate text-[13px]",
+                      "truncate text-sm",
                       el.hidden ? "text-text-tertiary line-through" : "text-foreground",
                     )}
                   >

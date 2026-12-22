@@ -50,6 +50,14 @@ export async function POST(request) {
     .update({ used_at: new Date().toISOString() })
     .eq("id", setup.id);
 
+  // Anyone holding an old session or another setup link loses access with the old password.
+  await sb.from("portal_sessions").delete().eq("member_id", setup.member_id);
+  await sb
+    .from("portal_password_setups")
+    .update({ used_at: new Date().toISOString() })
+    .eq("member_id", setup.member_id)
+    .is("used_at", null);
+
   const { token: sessionToken, tokenHash } = randomToken();
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
   await sb

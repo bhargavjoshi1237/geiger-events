@@ -175,7 +175,7 @@ function SampleRecord({ eventId, objectId, value, onChange }) {
   if (!rows?.length) return null;
   return (
     <Select value={value ? String(value) : ""} onValueChange={(next) => onChange(Number(next))}>
-      <SelectTrigger className="h-8 w-44"><SelectValue placeholder="Sample record" /></SelectTrigger>
+      <SelectTrigger aria-label="Sample record" className="h-8 w-44"><SelectValue placeholder="Sample record" /></SelectTrigger>
       <SelectContent>{rows.map((row) => <SelectItem key={row.id} value={String(row.number)}>{row.title || `#${row.number}`}</SelectItem>)}</SelectContent>
     </Select>
   );

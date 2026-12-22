@@ -13,6 +13,7 @@ import { agendaDays } from "@/lib/agenda/sessions";
 import { REQUEST_SCOPES, newLocationId, validateSettings } from "@/lib/meetings/settings";
 import { daySlots } from "@/lib/meetings/slots";
 import { dateToWall, hmToMinutes, minutesToHm, tzAbbrev, wallToDate } from "@/lib/meetings/time";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 const AUTO = "__auto";
 
@@ -55,6 +56,7 @@ export function SettingsTab({ event, settings, sessions, tz, onSave }) {
   const agendaOptions = useMemo(() => agendaDays(sessions), [sessions]);
   const totalCapacity = draft.locations.reduce((s, l) => s + (Number(l.capacity) || 0), 0);
   const dirty = draft !== settings;
+  useUnsavedGuard(dirty);
 
   const save = async () => {
     const problem = validateSettings(draft);

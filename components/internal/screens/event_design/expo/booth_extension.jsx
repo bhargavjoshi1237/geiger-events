@@ -55,10 +55,10 @@ const patchBooths = (apply, ids, patch, coalesce) =>
     coalesce ? { coalesce } : undefined,
   );
 
-function SizeClassSelect({ value, onChange, placeholder }) {
+function SizeClassSelect({ value, onChange, placeholder, ...control }) {
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger>
+      <SelectTrigger {...control}>
         <SelectValue placeholder={placeholder || "Size class"} />
       </SelectTrigger>
       <SelectContent>
@@ -71,6 +71,7 @@ function SizeClassSelect({ value, onChange, placeholder }) {
     </Select>
   );
 }
+SizeClassSelect.takesFieldId = true;
 
 function PriceInput({ value, onChange, placeholder }) {
   return (

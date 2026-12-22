@@ -8,7 +8,6 @@ import {
   Globe,
   Instagram,
   Linkedin,
-  Lock,
   MapPin,
   Music2,
   Twitter,
@@ -19,12 +18,13 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@geiger/ui/avatar";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
-import { accessCodesEnabled } from "@/lib/events/access_codes";
+import { requiresApproval } from "@/lib/events/approval";
 import { eventTimezoneLabel, eventWeekday } from "@/lib/events/schedule";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
 import { formatDate, initials } from "../../sample_data";
 import { MONTHS } from "../constants";
+import { AccessCodeField } from "../sidebar_cards";
 import { CoverImage } from "../hero";
 import { Shell } from "./shared";
 
@@ -41,20 +41,14 @@ function parseYmd(iso) {
   return { y, m, d };
 }
 
-function fmtPrice(n) {
-  const v = Number(n) || 0;
-  if (v === 0) return "Free";
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 function LumaTicketCard({ ctx }) {
   const { event, accent, cta } = ctx;
   const { tickets, selected, setSelected, soldOut, onCheckout, primaryBtnStyle, ctaHover } = cta;
   const list = Array.isArray(tickets) && tickets.length ? tickets : [];
   const current = list[selected] || list[0] || null;
   const price = current ? Number(current.price) || 0 : 0;
-  const requireApproval = !!event?.regSettings?.requireApproval;
-  const codesOn = accessCodesEnabled(event);
+  const fmtPrice = (n) => (Number(n) > 0 ? cta.money(n) : "Free");
+  const requireApproval = requiresApproval(event);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
@@ -118,7 +112,7 @@ function LumaTicketCard({ ctx }) {
                         {t.name}
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                        {fmtPrice(t.price)}
+                        {t.soldOut ? "Sold out" : fmtPrice(t.price)}
                       </span>
                     </button>
                   );
@@ -149,22 +143,14 @@ function LumaTicketCard({ ctx }) {
             onClick={() => onCheckout(null)}
           >
             {soldOut
-              ? "Sold out"
+              ? cta.closedLabel
               : requireApproval
                 ? "Request to Join"
                 : price === 0
                   ? "Register"
                   : "Get Tickets"}
           </Button>
-          {codesOn ? (
-            <p className="flex items-start gap-1.5 text-xs text-text-secondary">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Have an access code? You can enter it{" "}
-                <span className="underline underline-offset-2">here</span>.
-              </span>
-            </p>
-          ) : null}
+          <AccessCodeField event={event} {...cta.accessCode} />
         </div>
       </div>
     </div>

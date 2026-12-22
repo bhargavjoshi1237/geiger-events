@@ -24,7 +24,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -44,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { useProject } from "@/context/project-context";
@@ -58,6 +62,7 @@ import {
 } from "@/lib/supabase/inventory";
 import { uploadInventoryImage } from "@/lib/supabase/storage";
 import { buildItemTree, allocatedByItem } from "@/lib/inventory/demand";
+import { settle } from "@/lib/settle";
 
 import { ItemDetailDrawer } from "./item_detail_drawer";
 import { ItemImagePicker, ItemThumb } from "./item_image";
@@ -94,7 +99,7 @@ function CreateItemDialog({ open, onOpenChange, onCreate, pending }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the item a name.");
+      flagField("Name", "Give the item a name.");
       return;
     }
     onCreate(draft, () => setDraft(EMPTY_ITEM_DRAFT));
@@ -216,7 +221,7 @@ function AddVariantDialog({ open, onOpenChange, parent, onCreate, pending }) {
 
   const submit = () => {
     if (!draft.variantLabel.trim()) {
-      toast.error("Name the variant (e.g. Large).");
+      flagField("Variant", "Name the variant (e.g. Large).");
       return;
     }
     onCreate(draft, () => setDraft(EMPTY_VARIANT_DRAFT));
@@ -310,6 +315,7 @@ export function InventoryItemsScreen() {
   const [items, setItems] = useState([]);
   const [allocations, setAllocations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [stock, setStock] = useState("all");
@@ -327,13 +333,14 @@ export function InventoryItemsScreen() {
         if (!alive) return;
         setItems(rows ?? []);
         setAllocations(allocs ?? []);
+        setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const allocated = useMemo(() => allocatedByItem(allocations), [allocations]);
   const tree = useMemo(() => buildItemTree(items), [items]);
@@ -509,12 +516,10 @@ export function InventoryItemsScreen() {
       prev.filter((i) => i.id !== item.id && i.parentId !== item.id),
     );
     if (openId === item.id) setOpenId(null);
-    toast.success("Item deleted.");
-    softDeleteItem(item.id).then((ok) => {
-      if (!ok) {
-        setItems((prev) => [...removed, ...prev]);
-        toast.error("Couldn't delete the item.");
-      }
+    settle(softDeleteItem(item.id), {
+      success: "Item deleted.",
+      error: `Couldn't delete "${item.name}". Try again.`,
+      undo: () => setItems((prev) => [...removed, ...prev]),
     });
   };
 
@@ -717,11 +722,10 @@ export function InventoryItemsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading inventory…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your items" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading inventory" />
       ) : (
         <div className="space-y-5">
           <DataTable

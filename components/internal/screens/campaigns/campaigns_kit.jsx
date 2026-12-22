@@ -5,13 +5,14 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { ScreenHeader } from "@/components/internal/shared/screen_kit";
+import { ScreenHeader, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { useProject } from "@/context/project-context";
 import {
   getCampaignSettings,
   updateCampaignSettings,
 } from "@/lib/supabase/campaigns";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { withSettingsDefaults } from "./constants";
 
 import { LogoLoading } from "@geiger/ui";
@@ -23,6 +24,7 @@ import { LogoLoading } from "@geiger/ui";
 export function CampaignSettingsScreen({ title, description, feature, children }) {
   const { projectId } = useProject();
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [slice, setSlice] = useState(() => withSettingsDefaults({}, feature));
   const [saved, setSaved] = useState(() => withSettingsDefaults({}, feature));
   const [saving, setSaving] = useState(false);
@@ -34,12 +36,13 @@ export function CampaignSettingsScreen({ title, description, feature, children }
       const next = withSettingsDefaults(res?.config || {}, feature);
       setSlice(next);
       setSaved(next);
+      setLoadFailed(Boolean(projectId) && !res);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, feature]);
+  }, [projectId, feature, attempt, setLoadFailed]);
 
   const set = (patch) => setSlice((s) => ({ ...s, ...patch }));
 
@@ -47,6 +50,7 @@ export function CampaignSettingsScreen({ title, description, feature, children }
     () => JSON.stringify(slice) !== JSON.stringify(saved),
     [slice, saved],
   );
+  useUnsavedGuard(dirty);
 
   const save = async () => {
     setSaving(true);
@@ -79,7 +83,9 @@ export function CampaignSettingsScreen({ title, description, feature, children }
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="these settings" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading settings" />
         </div>

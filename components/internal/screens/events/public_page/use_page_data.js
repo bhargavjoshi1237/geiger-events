@@ -77,6 +77,9 @@ export function usePageData({ event, live }) {
       return {
         ...t,
         sold,
+        soldOut:
+          (Number(t.qty) > 0 && sold >= Number(t.qty)) ||
+          (releaseState.hasReleases && (releaseState.remaining || 0) <= 0),
         releaseState,
         releaseNote: releaseState.hasReleases
           ? releaseSummaryForTicket(t, { sold, soldOutAtMap, now: now || new Date() })
@@ -94,7 +97,10 @@ export function usePageData({ event, live }) {
   const tickets = [...baseTickets, ...bundleOptions];
   const ticketGroups = groupTickets(event, tickets);
 
-  const [selected, setSelected] = useState(Math.min(1, tickets.length - 1));
+  // Until the visitor picks, preselect the second ticket, or the first one still on sale.
+  const [picked, setSelected] = useState(null);
+  const preferred = tickets[1] && !tickets[1].soldOut ? 1 : tickets.findIndex((t) => !t.soldOut);
+  const selected = picked != null && picked < tickets.length ? picked : Math.max(0, preferred);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const applyAccessCode = async () => {
@@ -148,40 +154,57 @@ export function usePageData({ event, live }) {
     ...(Array.isArray(event.guidelines) ? event.guidelines : []),
   ].filter((g) => g && g.label);
 
+  // `pay` names the Stripe account that holds the session: demo sandbox or the organiser's own.
+  const confirmPayment = async (sessionId, payChannel) => {
+    const query = new URLSearchParams({ session_id: sessionId });
+    if (payChannel) query.set("pay", payChannel);
+    const loading = toast.loading("Confirming your payment…");
+    let data;
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/checkout/verify?${query}`);
+      data = await res.json();
+    } catch {
+      data = {
+        ok: false,
+        retry: true,
+        error: "We couldn't reach the server to confirm your payment. Please don't pay again; check again in a minute.",
+      };
+    }
+    toast.dismiss(loading);
+    if (typeof data.sold === "number") setSoldOverride(data.sold);
+    setResumeResult({
+      ok: Boolean(data.ok),
+      paid: Boolean(data.paid),
+      retry: Boolean(data.retry),
+      orderId: data.orderId,
+      sessionId,
+      payChannel,
+      error: data.error,
+      ticket: data.ticket,
+      quantity: data.quantity,
+      name: data.name,
+      email: data.email,
+    });
+    setCheckoutOpen(true);
+    // An unsettled payment keeps its session in the address, so a reload checks it again.
+    if (!data.retry) window.history.replaceState({}, "", window.location.pathname);
+  };
+
+  const recheckPayment = () => {
+    setCheckoutOpen(false);
+    confirmPayment(resumeResult.sessionId, resumeResult.payChannel);
+  };
+
   useEffect(() => {
     if (!live || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get("session_id");
     const canceled = params.get("canceled");
     if (sessionId) {
-      // `pay` names the Stripe account that holds the session: demo sandbox or the organiser's own.
-      const verifyQuery = new URLSearchParams({ session_id: sessionId });
-      if (params.get("pay")) verifyQuery.set("pay", params.get("pay"));
-      fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/checkout/verify?${verifyQuery}`)
-        .then((r) => r.json())
-        .then((data) => {
-          if (typeof data.sold === "number") setSoldOverride(data.sold);
-          setResumeResult({
-            ok: Boolean(data.ok),
-            orderId: data.orderId,
-            sessionId,
-            error: data.error,
-            ticket: data.ticket,
-            quantity: data.quantity,
-            name: data.name,
-            email: data.email,
-          });
-          setCheckoutOpen(true);
-        })
-        .catch(() => {
-          setResumeResult({ ok: false, error: "Couldn't confirm your payment." });
-          setCheckoutOpen(true);
-        })
-        .finally(() => {
-          window.history.replaceState({}, "", window.location.pathname);
-        });
+      const payChannel = params.get("pay");
+      Promise.resolve().then(() => confirmPayment(sessionId, payChannel));
     } else if (canceled) {
-      toast.error("Checkout Canceled - You haven't been charged.");
+      toast.message("Checkout cancelled. You haven't been charged.");
       window.history.replaceState({}, "", window.location.pathname);
     } else if (params.get("approved")) {
       const contact = {
@@ -215,6 +238,7 @@ export function usePageData({ event, live }) {
     setSoldOverride,
     resumeResult,
     setResumeResult,
+    recheckPayment,
     approvedResume,
     setApprovedResume,
     venueOpen,

@@ -7,6 +7,7 @@ import {
   Separator, Sheet, SheetContent, SheetDescription, SheetTitle, Tabs, TabsList, TabsTrigger, Textarea,
 } from "@geiger/ui";
 import { toast } from "sonner";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { cn } from "@/lib/utils";
 import { workspaceApi } from "@/lib/workspace/client";
 import { allowedMoves } from "@/lib/workspace/process/stages.js";
@@ -21,7 +22,7 @@ import { FieldInput } from "./field_input";
 
 const APPROVAL = { pending: "waiting for a decision", approved: "approved", rejected: "rejected", cancelled: "cancelled" };
 // Underline tabs whose bar sits on the panel's divider line.
-const TAB = "flex-none px-0 text-[13px] group-data-[orientation=horizontal]/tabs:after:-bottom-px";
+const TAB = "flex-none px-0 text-sm group-data-[orientation=horizontal]/tabs:after:-bottom-px";
 const MULTILINE = new Set(["long_text", "rich_text"]);
 const sameIds = (a = [], b = []) => a.length === b.length && a.every((item, i) => item.id === b[i]?.id);
 
@@ -57,12 +58,15 @@ function describe(entry, fieldsById, statuses) {
 
 // The record as a right-hand sheet, for screens without room to dock it (automations, approvals, team pages, phones).
 export function RecordSheet({ open, onOpenChange, ...props }) {
+  const [unsaved, setUnsaved] = useState(false);
+  const { leave, dialog } = useUnsavedGuard(unsaved);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : leave(() => onOpenChange(false)))}>
       <SheetContent showCloseButton={false} className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
         <SheetTitle className="sr-only">Record</SheetTitle>
         <SheetDescription className="sr-only">View and edit this record.</SheetDescription>
-        {open ? <RecordPanel key={`${props.objectId}:${props.recordId ?? "new"}`} onClose={() => onOpenChange(false)} closeOnSave {...props} /> : null}
+        {open ? <RecordPanel key={`${props.objectId}:${props.recordId ?? "new"}`} onClose={() => onOpenChange(false)} onUnsavedChange={setUnsaved} closeOnSave {...props} /> : null}
+        {dialog}
       </SheetContent>
     </Sheet>
   );
@@ -73,11 +77,11 @@ function BacklinkGroups({ backlinks, onOpenRecord }) {
     <div className="grid gap-3">
       {backlinks.map((group) => (
         <div key={group.fieldId} className="grid gap-1.5">
-          <p className="text-[13px] font-medium text-foreground">{group.objectName} <span className="font-normal text-text-tertiary">· via {group.fieldName} · {group.records.length}</span></p>
+          <p className="text-sm font-medium text-foreground">{group.objectName} <span className="font-normal text-text-tertiary">· via {group.fieldName} · {group.records.length}</span></p>
           <div className="flex flex-wrap gap-1.5">
             {group.records.map((item) => (
               <button key={item.id} type="button" onClick={() => onOpenRecord?.(item.id, group.objectId)}
-                className="inline-flex h-6 max-w-[16rem] items-center truncate rounded-md border border-border bg-surface-card px-2 text-[13px] hover:bg-surface-active">
+                className="inline-flex h-6 max-w-[16rem] items-center truncate rounded-md border border-border bg-surface-card px-2 text-sm hover:bg-surface-active">
                 {item.label}
               </button>
             ))}
@@ -95,7 +99,7 @@ function FieldRow({ field, editing, editable, alwaysEdit, value, record, error, 
   const multiline = MULTILINE.has(field.type) || ["attachments", "link_record", "link_event", "multi_select"].includes(field.type);
   return (
     <div className={cn("grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-3 sm:grid-cols-[160px_minmax(0,1fr)]", multiline || live ? "items-start py-1" : "min-h-9 items-center")}>
-      <span className={cn("flex min-w-0 items-center gap-2 text-[13px] text-text-secondary", (multiline || live) && "h-8")}>
+      <span className={cn("flex min-w-0 items-center gap-2 text-sm text-text-secondary", (multiline || live) && "h-8")}>
         <TypeIcon type={field.type} className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
         <span className="truncate">{field.name}</span>{field.required && type.editable ? <span className="text-red-500" aria-hidden>*</span> : null}
       </span>
@@ -116,7 +120,7 @@ function FieldRow({ field, editing, editable, alwaysEdit, value, record, error, 
         ) : (
           <div role={editable ? "button" : undefined} tabIndex={editable ? 0 : undefined} onClick={editable ? onEdit : undefined}
             onKeyDown={editable ? (event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onEdit(); } } : undefined}
-            className={cn("-ml-2 flex min-h-8 w-[calc(100%+0.5rem)] items-center rounded-md px-2 text-left text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            className={cn("-ml-2 flex min-h-8 w-[calc(100%+0.5rem)] items-center rounded-md px-2 text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
               multiline && "py-1.5", editable ? "cursor-text hover:bg-surface-card" : "cursor-default")}>
             {record ? <FieldValue field={field} record={record} eventId={eventId} timeZone={timeZone} compact={false} onOpenRecord={onOpenRecord} />
               : <Muted>Calculated after saving.</Muted>}
@@ -131,7 +135,7 @@ function FieldRow({ field, editing, editable, alwaysEdit, value, record, error, 
 // A record's details, activity and links. Docked beside the table on wide screens, or inside RecordSheet.
 // `position` ({ index, total, onPrev, onNext }) adds "1 of 13" stepping through the list.
 // `initial` ({ status, values }) pre-fills a new record, e.g. one added from a board column.
-export function RecordPanel({ onClose, closeOnSave = false, position, initial, eventId, data, objectId, recordId, timeZone, can, run, onSaved, onOpenRecord }) {
+export function RecordPanel({ onClose, onUnsavedChange, closeOnSave = false, position, initial, eventId, data, objectId, recordId, timeZone, can, run, onSaved, onOpenRecord }) {
   const object = data?.objects.find((item) => item.id === objectId);
   const fields = useMemo(() => liveFieldsOf(data, objectId), [data, objectId]);
   const process = useProcess(eventId);
@@ -144,6 +148,7 @@ export function RecordPanel({ onClose, closeOnSave = false, position, initial, e
     const blank = draftFrom(null, fields);
     return { values: { ...blank.values, ...(initial?.values ?? {}) }, status: initial?.status !== undefined ? initial.status : undefined };
   });
+  const [blank] = useState(edits);
   const [editing, setEditing] = useState(null);
   const [context, setContext] = useState({ key: null, data: null });
   const [running, setRunning] = useState(null);
@@ -210,6 +215,13 @@ export function RecordPanel({ onClose, closeOnSave = false, position, initial, e
     return values;
   };
   const dirty = isNew || Boolean(Object.keys(changes()).length) || (status ?? null) !== (record?.status ?? null);
+  // A new record always saves, but only counts as unsaved once something was typed.
+  const unsaved = isNew ? edits !== blank : !loading && dirty;
+  const { leave, dialog } = useUnsavedGuard(unsaved);
+  useEffect(() => {
+    onUnsavedChange?.(unsaved);
+    return () => onUnsavedChange?.(false);
+  }, [unsaved, onUnsavedChange]);
 
   const save = async ({ force = false, nextStatus, inline = false } = {}) => {
     const values = changes();
@@ -298,12 +310,12 @@ export function RecordPanel({ onClose, closeOnSave = false, position, initial, e
           {position && position.total > 1 && position.index >= 0 ? (
             <>
               <span className="mr-1 text-xs tabular-nums text-text-tertiary">{position.index + 1} of {position.total}</span>
-              <Button variant="outline" size="icon" className="h-7 w-7" aria-label="Previous record" disabled={!position.onPrev} onClick={position.onPrev}><ChevronUp className="h-3.5 w-3.5" /></Button>
-              <Button variant="outline" size="icon" className="h-7 w-7" aria-label="Next record" disabled={!position.onNext} onClick={position.onNext}><ChevronDown className="h-3.5 w-3.5" /></Button>
+              <Button variant="outline" size="icon" className="h-7 w-7" aria-label="Previous record" disabled={!position.onPrev} onClick={() => leave(position.onPrev)}><ChevronUp className="h-3.5 w-3.5" /></Button>
+              <Button variant="outline" size="icon" className="h-7 w-7" aria-label="Next record" disabled={!position.onNext} onClick={() => leave(position.onNext)}><ChevronDown className="h-3.5 w-3.5" /></Button>
               <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-[18px]" />
             </>
           ) : null}
-          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" aria-label="Close" onClick={() => leave(onClose)}><X className="h-4 w-4" /></Button>
         </div>
         <div className="mt-3.5 flex items-center gap-3">
           <h2 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight text-foreground">{title}</h2>
@@ -391,7 +403,7 @@ export function RecordPanel({ onClose, closeOnSave = false, position, initial, e
               ]
                 .sort((a, b) => new Date(b.at) - new Date(a.at))
                 .map((entry) => (
-                  <li key={`${entry.kind}:${entry.id}`} className={cn("text-[13px]", entry.kind === "comment" && "rounded-lg border border-border bg-surface-subtle px-3 py-2")}>
+                  <li key={`${entry.kind}:${entry.id}`} className={cn("text-sm", entry.kind === "comment" && "rounded-lg border border-border bg-surface-subtle px-3 py-2")}>
                     {entry.kind === "run" ? (
                       <p className="flex flex-wrap items-center gap-1.5 text-foreground"><span className="font-medium">Automation · {entry.automation}</span><RunBadge status={entry.status} /></p>
                     ) : entry.kind === "approval" ? (
@@ -434,13 +446,14 @@ export function RecordPanel({ onClose, closeOnSave = false, position, initial, e
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-        <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" size="sm" onClick={() => leave(onClose)}>Cancel</Button>
         {editable ? (
           <Button size="sm" onClick={() => save()} disabled={saving || (!isNew && !record) || !dirty}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{isNew ? "Add" : "Save"}
           </Button>
         ) : null}
       </div>
+      {dialog}
     </div>
   );
 }

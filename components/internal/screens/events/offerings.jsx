@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { toast } from "sonner";
 import {
   Plus,
   Trash2,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -112,7 +112,7 @@ function OfferingDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the offering a name.");
+      flagField("Name", "Give the offering a name.");
       return;
     }
     const options = draft.options
@@ -123,7 +123,7 @@ function OfferingDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
       }))
       .filter((o) => o.label);
     if (!options.length) {
-      toast.error("Add at least one option with a label.");
+      flagField("Options", "Add at least one option with a label.");
       return;
     }
     onSave({

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BedDouble, BookmarkPlus, CalendarRange, Loader2, Plus, Presentation, Wand2, X } from "lucide-react";
 
 import { EmptyState, Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -218,7 +219,7 @@ function SavePresetDialog({ open, onOpenChange, onSave }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error("Name the preset.");
+      flagField("Name", "Name the preset.");
       return;
     }
     setBusy(true);

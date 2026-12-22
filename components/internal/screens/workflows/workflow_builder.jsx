@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 import { WORKFLOW_STATUS_MAP, TRIGGER_CATALOG, catalogEntry } from "./constants";
 import { WorkflowStepList } from "./step_list";
@@ -98,10 +99,13 @@ export function WorkflowBuilderScreen({
   const [activeSetting, setActiveSetting] = useState("general");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedKey, setSavedKey] = useState(() => JSON.stringify(workflow));
+  const { leave, dialog: unsavedDialog } = useUnsavedGuard(JSON.stringify(form) !== savedKey);
 
   const [seedId, setSeedId] = useState(workflow?.id);  if (workflow && workflow.id !== seedId) {
     setSeedId(workflow.id);
     setForm(workflow);
+    setSavedKey(JSON.stringify(workflow));
     setView("canvas");
     setActiveTab("builder");
     setActiveSetting("general");
@@ -125,7 +129,7 @@ export function WorkflowBuilderScreen({
     patch({ steps, trigger: type });
   };
 
-  const save = () => {
+  const save = async () => {
     const next = {
       ...form,
       viewMode: view,
@@ -133,18 +137,25 @@ export function WorkflowBuilderScreen({
     };
     setForm(next);
     setSaving(true);
-    Promise.resolve(onUpdate?.(next))
-      .catch(() => {})
-      .finally(() => setSaving(false));
-    toast.success("Workflow saved.");
+    // A failed save has already been reported by onUpdate.
+    const ok = await onUpdate?.(next);
+    setSaving(false);
+    if (ok) {
+      setSavedKey(JSON.stringify(next));
+      toast.success("Workflow saved.");
+    }
   };
 
-  const toggleStatus = () => {
+  const toggleStatus = async () => {
     const status = form.status === "Active" ? "Paused" : "Active";
     const next = { ...form, status };
     setForm(next);
-    onUpdate?.(next);
-    toast.success(status === "Active" ? "Workflow activated." : "Workflow paused.");
+    if (await onUpdate?.(next)) {
+      setSavedKey(JSON.stringify(next));
+      toast.success(status === "Active" ? "Workflow activated." : "Workflow paused.");
+    } else {
+      setForm((f) => ({ ...f, status: form.status }));
+    }
   };
 
   const isActive = form.status === "Active";
@@ -152,7 +163,7 @@ export function WorkflowBuilderScreen({
   return (
     <MainScreenWrapper>
       <EditorHeader
-        back={{ label: "All workflows", onClick: onBack }}
+        back={{ label: "All workflows", onClick: () => leave(onBack) }}
         title={form.name}
         status={form.status}
         statusMap={WORKFLOW_STATUS_MAP}
@@ -323,7 +334,7 @@ export function WorkflowBuilderScreen({
                 {SETTINGS_NAV.map((group, gi) => (
                   <div key={group.group || `g${gi}`}>
                     {group.group ? (
-                      <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                      <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                         {group.group}
                       </p>
                     ) : null}
@@ -388,6 +399,7 @@ export function WorkflowBuilderScreen({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {unsavedDialog}
     </MainScreenWrapper>
   );
 }

@@ -8,10 +8,20 @@ import { channelParam, getDemoMode, pay, projectOrganization } from "@/lib/pay/s
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { heldBooths, heldSeats } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
-import { donationEnabled } from "@/lib/events/donation";
-import { groupDiscountAmount } from "@/lib/events/group";
+import { donationEnabled, donationProblem } from "@/lib/events/donation";
+import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
+import { groupDiscountAmount, maxOrderQty } from "@/lib/events/group";
 import { resolveTicketReleases } from "@/lib/events/ticket_releases";
 import { expressConfig } from "@/lib/events/express_checkout";
+import { isGatedTicket, unlockedTicketIds } from "@/lib/events/access_codes";
+import { requiresApproval } from "@/lib/events/approval";
+import { ownReturnUrl } from "@/lib/net/return_url";
+import { hasStock, orderTotal, salesClosed } from "@/lib/events/sale_checks";
+import { fileOrderRegistration } from "@/lib/stripe/fulfill-checkout";
+import { emailPattern } from "@/lib/portal/email_pattern";
+import { packMetadata } from "@/lib/stripe/metadata_chunks";
+import { adminClient } from "@/lib/supabase/admin";
+import { buyTicket } from "@/lib/supabase/orders";
 
 const NOT_READY = {
   error: "The organiser hasn't finished setting up payments, so tickets can't be bought online yet.",
@@ -42,6 +52,37 @@ function addonLineItems({ currency, qty, addonUnit, purchasables, selections, sl
   return lines.map((i) => ({ ...i, name: String(i.name || "Add-on").slice(0, 250) }));
 }
 
+// Stripe keeps a session payable for 24 hours; held seats and booths are only kept for 40 minutes, so theirs closes first.
+const HELD_SESSION_MS = 31 * 60_000;
+
+// On an approval event only a guest the organiser has approved may order; the page's own flag can't be trusted.
+async function isApprovedGuest(eventId, email) {
+  if (!email) return false;
+  const { data, error } = await adminClient()
+    .from("registrations")
+    .select("id")
+    .eq("event_id", eventId)
+    .ilike("email", emailPattern(email))
+    .in("status", ["Confirmed", "Checked-in"])
+    .is("deleted_at", null)
+    .limit(1);
+  if (error) throw new Error(`Load registration: ${error.message}`);
+  return data.length > 0;
+}
+
+// Nothing to pay: book the tickets here, so the browser never writes an order itself.
+async function bookFreeOrder({ event, order, registration }) {
+  const res = await buyTicket(order, { client: adminClient() });
+  if (!res.ok) {
+    return NextResponse.json(
+      { error: res.soldOut ? "Sorry, these tickets just sold out." : "Something went wrong processing your order. Please try again." },
+      { status: res.soldOut ? 409 : 502 },
+    );
+  }
+  const filed = registration ? await fileOrderRegistration({ event, ...registration }) : null;
+  return NextResponse.json({ ...res, free: true, status: filed?.status || "Confirmed" });
+}
+
 // Demo mode charges Geiger's Stripe sandbox; otherwise the sale is a direct charge on the organization's connected account.
 async function checkoutChannel(event) {
   if (await getDemoMode(event.projectId)) {
@@ -59,10 +100,11 @@ async function checkoutChannel(event) {
   }
 }
 
-async function createDemoSession({ coupon, items, currency, email, descriptor, successUrl, cancelUrl, metadata, extraParams }) {
+async function createDemoSession({ coupon, items, currency, email, descriptor, successUrl, cancelUrl, metadata, expiresAt, extraParams }) {
   const session = await getDemoStripe().checkout.sessions.create({
     ...extraParams,
     mode: "payment",
+    ...(expiresAt ? { expires_at: Math.floor(expiresAt / 1000) } : {}),
     line_items: items.map((i) => ({
       price_data: { currency, product_data: { name: i.name }, unit_amount: i.amount },
       quantity: i.quantity,
@@ -77,7 +119,7 @@ async function createDemoSession({ coupon, items, currency, email, descriptor, s
   return session.url;
 }
 
-async function createConnectedSession({ channel, event, discount, items, currency, email, descriptor, successUrl, cancelUrl, metadata, extraParams }) {
+async function createConnectedSession({ channel, event, discount, items, currency, email, descriptor, successUrl, cancelUrl, metadata, expiresAt, extraParams }) {
   const result = await pay.checkout.create({
     organizationId: channel.organizationId,
     projectId: event.projectId,
@@ -90,17 +132,15 @@ async function createConnectedSession({ channel, event, discount, items, currenc
     discount: discount || undefined,
     statementDescriptorSuffix: descriptor || undefined,
     metadata,
+    expiresAt,
     sessionParams: extraParams,
   });
   return result.url;
 }
 
 export async function POST(request) {
-  if (!isStripeConfigured() && !isDemoConfigured()) {
-    return NextResponse.json(
-      { error: "Online payments aren't configured." },
-      { status: 503 },
-    );
+  if (!adminClient()) {
+    return NextResponse.json({ error: "Ticket sales aren't configured." }, { status: 503 });
   }
 
   let body;
@@ -130,11 +170,11 @@ export async function POST(request) {
     clientRef = null,
     seatToken = null,
     boothToken = null,
-    skipRegistration = false,
     express = false,
+    shownTotal = null,
     termsAcceptedAt = null,
-    returnUrl,
   } = body || {};
+  const returnUrl = ownReturnUrl(request, body?.returnUrl);
 
   if (!eventId || !returnUrl) {
     return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
@@ -143,6 +183,9 @@ export async function POST(request) {
   if (!event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
+
+  const closed = salesClosed(event);
+  if (closed) return NextResponse.json({ error: closed }, { status: 409 });
 
   // Seated and booth orders book every live hold on their token, so the charge counts those holds, not the quantity sent.
   const seats = seatToken ? await heldSeats(eventId, seatToken) : null;
@@ -157,10 +200,12 @@ export async function POST(request) {
   }
   const { price, qty, addonUnit: addons, unitPrice: effUnit } = pricing;
   const attendeeList = pricing.attendees;
-  const donationAmount = !bundleId && donationEnabled(event) ? Math.max(0, Number(donation) || 0) : 0;
-  if (price <= 0) {
-    return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
+  if (!pricing.slot && !bundleId && slotBookingRequired(event) && eventSlots(event, { ticketId }).some((s) => s.enabled)) {
+    return NextResponse.json({ error: "Please choose a time slot." }, { status: 400 });
   }
+  const donationAmount = !bundleId && donationEnabled(event) ? Math.max(0, Number(donation) || 0) : 0;
+  const donationError = !bundleId && donationEnabled(event) ? donationProblem(event, donationAmount) : "";
+  if (donationError) return NextResponse.json({ error: donationError }, { status: 400 });
 
   // Express Lane leaves name and email to Stripe; only an event that turned it on may skip them.
   const expressCfg = express ? expressConfig(event) : null;
@@ -174,25 +219,34 @@ export async function POST(request) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
 
-  const paymentsCfg = event.payments || {};
-  if (paymentsCfg.enabled === false) {
-    return NextResponse.json(
-      { error: "Online payments are disabled for this event." },
-      { status: 400 },
-    );
+  if (ticketId != null && isGatedTicket(event, ticketId) && !unlockedTicketIds(event, accessCode).has(String(ticketId))) {
+    return NextResponse.json({ error: "This ticket needs an access code." }, { status: 403 });
   }
 
-  let route;
-  try {
-    route = await checkoutChannel(event);
-  } catch (e) {
-    console.error("[checkout.channel]", e);
-    return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
+  const needsApproval = requiresApproval(event);
+  if (needsApproval) {
+    let approved;
+    try {
+      approved = await isApprovedGuest(event.id, email);
+    } catch (e) {
+      console.error("[checkout.approval]", e);
+      return NextResponse.json({ error: "Couldn't check your approval. Please try again." }, { status: 503 });
+    }
+    if (!approved) {
+      return NextResponse.json(
+        { error: "The organiser approves guests for this event. Use the email address you were approved with, or request a place first." },
+        { status: 403 },
+      );
+    }
   }
-  if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
-  const { channel } = route;
 
-  const currency = String(paymentsCfg.currency || "usd").toLowerCase();
+  const limit = bundleId ? 10 : maxOrderQty(event, ticketId);
+  if (!seats && !booths && qty > limit) {
+    return NextResponse.json({ error: `You can buy up to ${limit} tickets in one order.` }, { status: 400 });
+  }
+  if (!hasStock(event, { ticketId, bundleId, qty })) {
+    return NextResponse.json({ error: "There aren't enough tickets left for this order." }, { status: 409 });
+  }
 
   // Batched releases: refuse to start Stripe when the unlocked tranches can't
   // cover the basket (buy_ticket re-checks this under lock — this is the early,
@@ -222,12 +276,100 @@ export async function POST(request) {
     }
   }
 
+  let discountAmount = 0;
+  let appliedCode = null;
+  if (discountCode && !bundleId) {
+    const appliesTo = event.discountSettings?.appliesTo || "order";
+    const base = discountBase({ price: effUnit, qty, addonUnit: addons }, appliesTo);
+    // Resolve against the ticket being bought, passing the base so the RPC
+    // returns the final amount with the coupon's cap already applied. Taking
+    // that number (rather than recomputing here) is what keeps the Stripe
+    // charge identical to what buy_ticket records.
+    const dres = await validateEventDiscount(eventId, discountCode, {
+      ticketId,
+      qty,
+      base,
+    });
+    if (dres.ok) {
+      discountAmount = dres.amount;
+      if (discountAmount > 0) appliedCode = dres.code;
+    }
+  }
+
+  const groupAmount = attendeeList ? groupDiscountAmount(event, effUnit * qty) : 0;
+  const { off: totalOff, total } = orderTotal({
+    unitPrice: effUnit,
+    addonUnit: addons,
+    qty,
+    discount: discountAmount,
+    group: groupAmount,
+    donation: donationAmount,
+  });
+
+  // A code that ran out or an early-bird price that ended must never turn into a bigger charge than the buyer agreed to.
+  if (shownTotal != null && total - Number(shownTotal) > 0.01) {
+    return NextResponse.json(
+      { error: "The price of this order has changed since you opened the page. Please refresh it and check the new total." },
+      { status: 409 },
+    );
+  }
+
+  const paymentsCfg = event.payments || {};
+  const currency = String(paymentsCfg.currency || "usd").toLowerCase();
+
+  if (total <= 0) {
+    if (!email) return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
+    return bookFreeOrder({
+      event,
+      order: {
+        eventId,
+        name,
+        email,
+        ticket: pricing.ticketName,
+        ticketId,
+        price,
+        quantity: qty,
+        addons,
+        selections: pricing.selections,
+        purchasables: pricing.purchasables,
+        slot: pricing.slot,
+        slotId: pricing.slot?.id ?? null,
+        discountCode: appliedCode,
+        attendees: attendeeList,
+        bundleId,
+        accessCode,
+        seatToken,
+        boothToken,
+      },
+      registration: needsApproval ? null : { formId, name, email, quantity: qty, answers, clientRef },
+    });
+  }
+
+  if (!isStripeConfigured() && !isDemoConfigured()) {
+    return NextResponse.json({ error: "Online payments aren't configured." }, { status: 503 });
+  }
+  if (paymentsCfg.enabled === false) {
+    return NextResponse.json(
+      { error: "Online payments are disabled for this event." },
+      { status: 400 },
+    );
+  }
+
+  let route;
+  try {
+    route = await checkoutChannel(event);
+  } catch (e) {
+    console.error("[checkout.channel]", e);
+    return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
+  }
+  if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
+  const { channel } = route;
+
+  const ticketAmount = toMinorUnits(effUnit, currency);
   const items = [
-    {
-      name: `${pricing.ticketName} — ${event.name}`,
-      amount: toMinorUnits(effUnit, currency),
-      quantity: qty,
-    },
+    ...(ticketAmount > 0
+      ? [{ name: `${pricing.ticketName} — ${event.name}`, amount: ticketAmount, quantity: qty }]
+      : []),
     ...addonLineItems({
       currency,
       qty,
@@ -250,48 +392,21 @@ export async function POST(request) {
     .slice(0, 22)
     .trim();
 
-  const extra = {
+  const extraMeta = packMetadata("extra", {
     selections: pricing.selections,
     purchasables: pricing.purchasables,
     slot: pricing.slot,
     answers,
     formId,
-  };
-  let extraJson = JSON.stringify(extra);
-  if (extraJson.length > 480) {
-    extra.selections = null;
-    extraJson = JSON.stringify(extra);
-  }
-  if (extraJson.length > 480) {
-    extra.answers = null;
-    extraJson = JSON.stringify(extra);
-    console.warn(
-      `[checkout.create] offering/answer metadata too large for event ${eventId} — dropped`,
+  });
+  const attendeesMeta = packMetadata("attendees", attendeeList);
+  if (!extraMeta || !attendeesMeta) {
+    return NextResponse.json(
+      { error: "Your answers are too long to send with this order. Please shorten them and try again." },
+      { status: 400 },
     );
   }
 
-  let discountAmount = 0;
-  let appliedCode = null;
-  if (discountCode && !bundleId) {
-    const appliesTo = event.discountSettings?.appliesTo || "order";
-    const base = discountBase({ price: effUnit, qty, addonUnit: addons }, appliesTo);
-    // Resolve against the ticket being bought, passing the base so the RPC
-    // returns the final amount with the coupon's cap already applied. Taking
-    // that number (rather than recomputing here) is what keeps the Stripe
-    // charge identical to what buy_ticket records.
-    const dres = await validateEventDiscount(eventId, discountCode, {
-      ticketId,
-      qty,
-      base,
-    });
-    if (dres.ok) {
-      discountAmount = dres.amount;
-      if (discountAmount > 0) appliedCode = dres.code;
-    }
-  }
-
-  const groupAmount = attendeeList ? groupDiscountAmount(event, effUnit * qty) : 0;
-  const totalOff = Math.round((discountAmount + groupAmount) * 100) / 100;
   const discount =
     totalOff > 0
       ? {
@@ -308,7 +423,7 @@ export async function POST(request) {
 
   try {
     // Nothing after a '#' reaches the page's query, so the session id must come before any anchor.
-    const returnBase = String(returnUrl).split("#")[0];
+    const returnBase = returnUrl.split("#")[0];
     const separator = returnBase.includes("?") ? "&" : "?";
     const metadata = {
       eventId,
@@ -322,16 +437,16 @@ export async function POST(request) {
       donation: String(donationAmount),
       bundleId: bundleId || "",
       accessCode: accessCode || "",
-      attendees: attendeeList ? JSON.stringify(attendeeList).slice(0, 490) : "",
       name,
       email,
-      skipReg: skipRegistration ? "1" : "",
+      skipReg: needsApproval ? "1" : "",
       clientRef: clientRef || "",
       seatToken: seatToken || "",
       boothToken: boothToken || "",
       express: express ? "1" : "",
       termsAck: termsAcceptedAt ? String(termsAcceptedAt).slice(0, 40) : "",
-      extra: extraJson,
+      ...attendeesMeta,
+      ...extraMeta,
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
     };
     const checkout = {
@@ -343,6 +458,7 @@ export async function POST(request) {
       email,
       descriptor,
       metadata,
+      expiresAt: seatToken || boothToken ? Date.now() + HELD_SESSION_MS : undefined,
       // The verify route reads `pay` to know which Stripe account holds the session.
       successUrl: `${returnBase}${separator}session_id={CHECKOUT_SESSION_ID}&pay=${channelParam(channel)}`,
       cancelUrl: `${returnBase}${separator}canceled=1`,

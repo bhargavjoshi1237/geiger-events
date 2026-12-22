@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Check,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { useOptionalProject } from "@/context/project-context";
 import { PAGE_LAYOUTS } from "@/lib/events/theme";
 import {
@@ -46,7 +47,7 @@ function Card({ active, thumb, title, description, tags, actions, badge }) {
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-surface-card p-2">
         {thumb}
         {badge ? (
-          <span className="absolute right-1.5 top-1.5 rounded bg-surface-active px-1.5 py-0.5 text-[0.6rem] font-medium text-text-secondary">
+          <span className="absolute right-1.5 top-1.5 rounded bg-surface-active px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
             {badge}
           </span>
         ) : null}
@@ -63,7 +64,7 @@ function Card({ active, thumb, title, description, tags, actions, badge }) {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded border border-border px-1.5 py-0.5 text-[0.6rem] text-text-tertiary"
+                className="rounded border border-border px-1.5 py-0.5 text-[11px] text-text-tertiary"
               >
                 {tag}
               </span>
@@ -127,22 +128,24 @@ export function LayoutGallery({
 
   // Applying a layout replaces the page's structure, so anything built by hand
   // is worth one question first.
-  const confirmReplace = useCallback(() => {
-    if (!built) return true;
-    return window.confirm(
-      "Replace this page's current layout? Your event content stays — the arrangement is rebuilt.",
-    );
-  }, [built]);
+  const { confirm, dialog } = useConfirm();
+  const confirmReplace = async () =>
+    !built ||
+    confirm({
+      title: "Replace this page's layout?",
+      description: "Your event content stays. Only the arrangement is rebuilt.",
+      action: "Replace Layout",
+    });
 
-  const applyPreset = (preset, thenEdit) => {
-    if (!confirmReplace()) return;
+  const applyPreset = async (preset, thenEdit) => {
+    if (!(await confirmReplace())) return;
     onApplyPreset(preset);
     toast.success(`${preset.name} applied`);
     if (thenEdit) onOpenBuilder();
   };
 
-  const applySaved = (layout, thenEdit) => {
-    if (!confirmReplace()) return;
+  const applySaved = async (layout, thenEdit) => {
+    if (!(await confirmReplace())) return;
     onApplySavedLayout(layout);
     incrementLayoutUses(layout.id, layout.uses);
     setSaved((rows) =>
@@ -153,7 +156,13 @@ export function LayoutGallery({
   };
 
   const removeSaved = async (layout) => {
-    if (!window.confirm(`Delete the saved layout "${layout.name}"?`)) return;
+    const sure = await confirm({
+      title: "Delete saved layout?",
+      description: `"${layout.name}" is removed from My layouts. Pages already using it keep their design.`,
+      action: "Delete Layout",
+      destructive: true,
+    });
+    if (!sure) return;
     const ok = await softDeleteLayout(layout.id);
     if (!ok) {
       toast.error("Couldn't delete that layout.");
@@ -165,21 +174,21 @@ export function LayoutGallery({
 
   // A classic layout can't render while a tree does, so this steps the page back
   // out of custom mode. The built layout is kept, not thrown away.
-  const applyClassic = (key, label) => {
-    if (
-      built &&
-      !window.confirm(
-        `"${label}" replaces your built page. The built layout is kept — switching back to a preset brings it straight back. Continue?`,
-      )
-    ) {
-      return;
-    }
+  const applyClassic = async (key, label) => {
+    const ok =
+      !built ||
+      (await confirm({
+        title: `Switch to "${label}"?`,
+        description: "It replaces your built page. The built layout is kept, and picking a preset brings it back.",
+        action: "Switch Layout",
+      }));
+    if (!ok) return;
     onApplyClassic(key);
     toast.success(`${label} applied`);
   };
 
-  const startBlank = () => {
-    if (!confirmReplace()) return;
+  const startBlank = async () => {
+    if (!(await confirmReplace())) return;
     onStartBlank();
     onOpenBuilder();
   };
@@ -198,6 +207,7 @@ export function LayoutGallery({
 
   return (
     <div className="space-y-5">
+      {dialog}
       <div className="flex flex-wrap items-center gap-2">
         {chips.map((chip) => (
           <button

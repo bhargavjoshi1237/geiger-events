@@ -34,6 +34,7 @@ import {
   StatusPill,
   Toolbar,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Badge } from "@geiger/ui/badge";
@@ -79,6 +80,7 @@ import {
   simulateTap,
   normalizeNfcUid,
 } from "@/lib/supabase/nfc";
+import { putBack, settle } from "@/lib/settle";
 import { CheckinSettingsScreen, RowSelect } from "./checkin_kit";
 import {
   RFID_MEDIUM_OPTIONS,
@@ -368,7 +370,7 @@ function PointFormInner({ initial, defaultCurrency, onSave, onClose }) {
 
   const save = async () => {
     if (!name.trim()) {
-      toast.error("Give the entry point a name.");
+      flagField("Name", "Give the entry point a name.");
       return;
     }
     const cents = Math.max(0, Math.round((Number(amount) || 0) * 100));
@@ -454,7 +456,7 @@ function PointFormInner({ initial, defaultCurrency, onSave, onClose }) {
         ) : null}
         <div className="flex items-center justify-between rounded-lg border border-border bg-surface-card px-3 py-2.5">
           <span className="text-sm text-foreground">Active</span>
-          <Switch checked={active} onCheckedChange={setActive} />
+          <Switch aria-label="Active" checked={active} onCheckedChange={setActive} />
         </div>
       </div>
       <DialogFooter>
@@ -595,7 +597,7 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
           <Button variant="ghost" size="sm" onClick={() => onEdit(point)}>
             <Pencil className="h-4 w-4" /> Edit
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onDelete(point)}>
+          <Button variant="ghost" size="sm" aria-label={`Delete ${point.name || "entry point"}`} onClick={() => onDelete(point)}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
@@ -765,11 +767,14 @@ function PaidEntryManager({ defaultCurrency }) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const index = points.findIndex((p) => p.id === deleteTarget.id);
     setDeleteTarget(null);
     setPoints((prev) => prev.filter((p) => p.id !== deleteTarget.id));
-    toast.success(`Deleted "${deleteTarget.name}".`);
-    const ok = await softDeleteEntryPoint(deleteTarget.id);
-    if (ok === false) toast.error("Couldn't delete on the server.");
+    await settle(softDeleteEntryPoint(deleteTarget.id), {
+      success: `Deleted "${deleteTarget.name}".`,
+      error: `Couldn't delete "${deleteTarget.name}". Try again.`,
+      undo: () => setPoints((prev) => putBack(prev, deleteTarget, index)),
+    });
   };
 
   const bindUidNow = async (explicitId) => {
@@ -980,11 +985,12 @@ function PaidEntryManager({ defaultCurrency }) {
           <Button
             variant="ghost"
             size="sm"
+            aria-label="Unbind wristband"
             onClick={async () => {
               setCreds((prev) => prev.filter((x) => x.id !== c.id));
               const ok = await unbindCredential(c.id);
-              if (ok === false) {
-                toast.error("Couldn't unbind on the server.");
+              if (!ok) {
+                toast.error("Couldn't unbind that wristband. Try again.");
                 refresh();
               } else toast.success("Wristband unbound.");
             }}
@@ -1084,7 +1090,7 @@ function PaidEntryManager({ defaultCurrency }) {
         <div className="space-y-4">
           <div className="max-w-xs">
             <Select value={eventId} onValueChange={pickEvent}>
-              <SelectTrigger className="h-9 w-full bg-surface-card">
+              <SelectTrigger aria-label="Event" className="h-9 w-full bg-surface-card">
                 <SelectValue placeholder={loading ? "Loading events…" : "Pick an event"} />
               </SelectTrigger>
               <SelectContent>

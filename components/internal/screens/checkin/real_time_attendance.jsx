@@ -12,6 +12,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
@@ -32,6 +34,7 @@ export function RealTimeAttendanceScreen({ demo = false }) {
   const [regs, setRegs] = useState(demo ? DEMO_ATTENDANCE.regs : []);
   const [attendance, setAttendance] = useState(demo ? DEMO_ATTENDANCE.attendance : []);
   const [loading, setLoading] = useState(!demo);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
@@ -57,6 +60,7 @@ export function RealTimeAttendanceScreen({ demo = false }) {
       setEvents(evts ?? []);
       setRegs(rg ?? []);
       setAttendance(att ?? []);
+      setLoadFailed(Boolean(projectId) && (!evts || !rg || !att));
       setLoading(false);
     });
     timer.current = setInterval(() => {
@@ -68,7 +72,7 @@ export function RealTimeAttendanceScreen({ demo = false }) {
       alive = false;
       if (timer.current) clearInterval(timer.current);
     };
-  }, [projectId, demo]);
+  }, [projectId, demo, attempt, setLoadFailed]);
 
   const byEvent = useMemo(() => {
     const inByEvent = {};
@@ -181,7 +185,7 @@ export function RealTimeAttendanceScreen({ demo = false }) {
         <div className="flex items-center gap-2">
           <div className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-strong">
             <div
-              className="h-full rounded-full bg-emerald-400 transition-all"
+              className="h-full rounded-full bg-emerald-400 transition-[width]"
               style={{ width: `${Math.min(100, r.pct)}%` }}
             />
           </div>
@@ -254,7 +258,9 @@ export function RealTimeAttendanceScreen({ demo = false }) {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="attendance" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading attendance" />
         </div>

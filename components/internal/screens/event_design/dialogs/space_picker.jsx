@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { createVenueSpace } from "@/lib/supabase/venue_spaces";
 import { getUser } from "@/lib/supabase/user";
 import { formatDimensions } from "@/lib/event_design";
@@ -43,11 +44,11 @@ export function NewSpaceDialog({ open, onOpenChange, projectId, venues, defaultV
 
   const submit = async () => {
     if (!draft?.venueId) {
-      toast.error("Pick the venue this space belongs to.");
+      flagField("Venue", "Pick the venue this space belongs to.");
       return;
     }
     if (!draft.name.trim()) {
-      toast.error("Give the space a name.");
+      flagField("Space name", "Give the space a name.");
       return;
     }
     setBusy(true);

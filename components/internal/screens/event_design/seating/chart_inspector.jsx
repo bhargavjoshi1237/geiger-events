@@ -299,7 +299,7 @@ function TablePanel({ block, guests, occ, rules, actions, onSelect }) {
         {parties.length ? (
           <div className="flex items-center gap-2">
             <Select value={party} onValueChange={setParty}>
-              <SelectTrigger className="h-8 min-w-0 flex-1 text-xs">
+              <SelectTrigger aria-label="Seat a party here" className="h-8 min-w-0 flex-1 text-xs">
                 <SelectValue placeholder="Seat a party here…" />
               </SelectTrigger>
               <SelectContent className="max-h-64">

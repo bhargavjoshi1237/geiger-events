@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
-import { buyTicket } from "@/lib/supabase/orders";
 import { holdSeats, releaseSeats } from "@/lib/supabase/seating";
 import { holdBooths } from "@/lib/supabase/expo";
 import {
@@ -31,6 +30,10 @@ import {
   expressTickets,
 } from "@/lib/events/express_checkout";
 
+import { requiresApproval as eventRequiresApproval } from "@/lib/events/approval";
+import { donationProblem } from "@/lib/events/donation";
+import { eventMoney } from "@/lib/events/money";
+
 import { makeDisclaimerSlot } from "../disclaimer";
 import { derivePricing } from "./pricing";
 import {
@@ -38,7 +41,6 @@ import {
   buildSelections,
   buildPurchasables,
   buildAttendees,
-  slotRecord,
   buildTicketAnswers,
 } from "./order_payload";
 import { validateCheckoutDetails } from "./validate";
@@ -147,6 +149,7 @@ export function useCheckout({
   const [busy, setBusy] = useState(false);
   const [order, setOrder] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [retryStep, setRetryStep] = useState("details");
   const [gateChecked, setGateChecked] = useState(false);
   const acceptedAtRef = useRef(null);
 
@@ -295,6 +298,7 @@ export function useCheckout({
           resumeResult.ok ? { orderId: resumeResult.orderId, sessionId: resumeResult.sessionId } : null,
         );
         setErrorMsg(resumeResult.ok ? "" : resumeResult.error || "Payment could not be completed.");
+        setRetryStep(entryStep);
         setRegStatus(resumeResult.ok ? "Confirmed" : null);
         setDoneTicketName(resumeResult.ticket || "");
         setName(resumeResult.name || "");
@@ -341,7 +345,7 @@ export function useCheckout({
   }
 
   const rsvpCfg = event.rsvp || {};
-  const requiresApproval = !!rsvpCfg.requireApproval;
+  const requiresApproval = eventRequiresApproval(event);
   const allowWaitlist = rsvpCfg.waitlist !== false;
   const blockWaitlistedRebook = !!rsvpCfg.blockWaitlistedRebook;
   const regQuestions = (Array.isArray(event.questions) ? event.questions : [])
@@ -411,97 +415,60 @@ export function useCheckout({
       return null;
     }
     const res = await registerForEvent(buildRegistration());
-    setRegStatus(res.ok ? res.status : requiresApproval ? "Pending" : "Confirmed");
+    if (res.ok) setRegStatus(res.status);
     return res;
   };
 
-  const finalize = async () => {
-    setBusy(true);
+  // `backTo` is the step "Try again" opens, so the buyer lands where the problem can be fixed.
+  const fail = (message, backTo = expressOn ? "express" : "details") => {
+    setBusy(false);
+    setErrorMsg(message);
+    setRetryStep(backTo);
+    setStep("error");
+  };
+
+  const finishPreview = async () => {
     setDoneTicketName(ticket?.name || "");
-    if (!live) {
-      await doRegister();
-      setOrder({ orderId: null, preview: true });
-      setStep("done");
-      setBusy(false);
-      return;
-    }
-    const res = await buyTicket({
-      eventId: event.id,
-      name,
-      email,
-      ticket: ticket?.name,
-      ticketId: ticket?.id ?? null,
-      price,
-      quantity: qty,
-      addons: addonUnit,
-      selections: buildSelections(offerings, selections),
-      purchasables: buildPurchasables(visiblePurs, purSelections),
-      slot: slotRecord(selectedSlot),
-      slotId: selectedSlot?.id ?? null,
-      discountCode: appliedDiscount?.code ?? null,
-      donation: donationAmount,
-      attendees: buildAttendees(isGroup, qty, attendees),
-      bundleId: ticket?.bundleId ?? null,
-      accessCode: ticket?.accessCode ?? null,
-      seatIds: seatSel?.seatIds ?? null,
-      seatToken: seatSel?.token ?? null,
-      boothIds: boothSel?.boothIds ?? null,
-      boothToken: boothSel?.token ?? null,
-    });
-    if (res.ok) {
-      keepHoldRef.current = true;
-      if (approvedResume) setRegStatus("Confirmed");
-      else {
-        const regRes = await doRegister();
-        await persistTicketAnswers({ registrationId: regRes?.registration?.id || null });
-      }
-      setBusy(false);
-      setOrder(res);
-      setStep("done");
-      onPurchased?.(res);
-    } else if (res.soldOut) {
-      setBusy(false);
-      setErrorMsg("Sorry — these tickets just sold out.");
-      setStep("error");
-    } else {
-      setBusy(false);
-      setErrorMsg("Something went wrong processing your order. Please try again.");
-      setStep("error");
-    }
+    await doRegister();
+    setOrder({ orderId: null, preview: true });
+    setStep("done");
   };
 
   const requestApproval = async () => {
     setBusy(true);
     const regRes = await doRegister();
+    if (live && !regRes?.ok) {
+      fail("We couldn't send your request. Nothing was saved, so please try again.");
+      return;
+    }
     await persistTicketAnswers({ registrationId: regRes?.registration?.id || null });
     setBusy(false);
     setOrder({ orderId: null, pending: true });
     setStep("done");
   };
 
-  const startStripeCheckout = async ({ express = false } = {}) => {
+  // The server prices the order, then books it if it's free or hands back a Stripe page.
+  const placeOrder = async ({ express = false } = {}) => {
     if (!live) {
-      await finalize();
+      await finishPreview();
       return;
     }
     setBusy(true);
     const clientRef = ticketQuestions.length ? crypto.randomUUID() : null;
     if (clientRef) await persistTicketAnswers({ clientRef });
     if (seatSel?.seatIds?.length && seatSel.token) {
-      const extended = await holdSeats(event.id, seatSel.seatIds, seatSel.token, 30);
+      const extended = await holdSeats(event.id, seatSel.seatIds, seatSel.token, 40);
       if (!extended?.ok) {
-        setBusy(false);
-        setErrorMsg("Your seats were taken while you were deciding. Please pick again.");
-        setStep("error");
+        setSeatSel(null);
+        fail("Your seats were taken while you were deciding. Please pick again.", "seats");
         return;
       }
     }
     if (boothSel?.boothIds?.length && boothSel.token) {
       const extended = await holdBooths(event.id, boothSel.boothIds, boothSel.token, 40);
       if (!extended?.ok) {
-        setBusy(false);
-        setErrorMsg("Your booths were taken while you were deciding. Please pick again.");
-        setStep("error");
+        setBoothSel(null);
+        fail("Your booths were taken while you were deciding. Please pick again.", "booths");
         return;
       }
     }
@@ -511,20 +478,17 @@ export function useCheckout({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventId: event.id,
-          ticketName: ticket?.name,
           ticketId: ticket?.id ?? null,
-          ticketPrice: price,
           quantity: qty,
-          addonUnit,
+          shownTotal: total,
           name: express && !expressCfg.prefillSignedIn ? "" : name,
           email: express && !expressCfg.prefillSignedIn ? "" : email,
           express,
           termsAcceptedAt: acceptedAtRef.current,
           selections: buildSelections(offerings, selections),
           purchasables: buildPurchasables(visiblePurs, purSelections),
-          slot: slotRecord(selectedSlot),
           slotId: selectedSlot?.id ?? null,
-          discountCode: appliedDiscount?.code ?? null,
+          discountCode: discountAmount > 0 ? appliedDiscount.code : null,
           donation: donationAmount,
           attendees: buildAttendees(isGroup, qty, attendees),
           bundleId: ticket?.bundleId ?? null,
@@ -534,9 +498,9 @@ export function useCheckout({
           clientRef,
           seatToken: seatSel?.token ?? null,
           boothToken: boothSel?.token ?? null,
-          skipRegistration: !!approvedResume,
           // No query or #anchor: Stripe appends ?session_id=, which after a '#' never reaches the page.
-          returnUrl: `${window.location.origin}${window.location.pathname}`,
+          // Only the main event page confirms a payment, so the packages page returns there.
+          returnUrl: `${window.location.origin}${window.location.pathname.replace(/\/packages\/?$/, "")}`,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -545,13 +509,19 @@ export function useCheckout({
         setRedirectUrl(data.url);
         return;
       }
-      setBusy(false);
-      setErrorMsg(data.error || "Something went wrong starting checkout.");
-      setStep("error");
+      if (res.ok && data.free) {
+        keepHoldRef.current = true;
+        setBusy(false);
+        setDoneTicketName(ticket?.name || "");
+        setRegStatus(data.status);
+        setOrder({ orderId: data.orderId, free: true });
+        setStep("done");
+        onPurchased?.(data);
+        return;
+      }
+      fail(data.error || "Something went wrong starting checkout.");
     } catch {
-      setBusy(false);
-      setErrorMsg("Something went wrong starting checkout.");
-      setStep("error");
+      fail("We couldn't reach the server. Check your connection and try again.");
     }
   };
 
@@ -588,7 +558,7 @@ export function useCheckout({
       }
     }
     acceptedAtRef.current = expressGate ? new Date().toISOString() : null;
-    startStripeCheckout({ express: true });
+    placeOrder({ express: true });
   };
 
   const validateDetails = () =>
@@ -596,6 +566,7 @@ export function useCheckout({
       name,
       email,
       qty,
+      donationError: donationOn ? donationProblem(event, donationAmount) : "",
       slotRequired,
       bookableSlots,
       selectedSlot,
@@ -644,12 +615,10 @@ export function useCheckout({
   const dispatchOrder = () => {
     if (requiresApproval && !approvedResume) {
       requestApproval();
-    } else if (isFree) {
-      finalize();
-    } else if (event.payments?.enabled === false) {
+    } else if (!isFree && event.payments?.enabled === false) {
       toast.error("Online payments are currently disabled for this event.");
     } else {
-      startStripeCheckout();
+      placeOrder();
     }
   };
 
@@ -883,8 +852,12 @@ export function useCheckout({
     email,
     setEmail,
     busy,
+    money: eventMoney(event),
     order,
     errorMsg,
+    retryStep,
+    // A payment that may have gone through: the error step must never offer to pay again.
+    paymentIssue: resumeResult && !resumeResult.ok && (resumeResult.paid || resumeResult.retry) ? resumeResult : null,
     selections,
     answers,
     setAnswer,

@@ -180,7 +180,7 @@ export default function DocsTab() {
             <AccordionItem key={t.type} value={t.type} className="border-border">
               <AccordionTrigger className="text-left text-sm text-foreground hover:no-underline">
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-mono text-[13px]">{t.type}</span>
+                  <span className="font-mono text-sm">{t.type}</span>
                   <span className="text-xs font-normal text-text-secondary">{t.description}</span>
                 </span>
               </AccordionTrigger>

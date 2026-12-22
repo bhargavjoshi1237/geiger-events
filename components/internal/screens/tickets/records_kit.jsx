@@ -24,6 +24,7 @@ import {
   EmptyState,
   Field,
   InlineTitleInput,
+  LoadError,
   ScreenHeader,
   SearchInput,
   StatusPill,
@@ -64,7 +65,10 @@ import {
   softDeleteRecord,
 } from "@/lib/supabase/ticketing";
 
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
+import { putBack, settle } from "@/lib/settle";
 import { LoadingArea } from "@geiger/ui";
+
 const TICKETING_DATA = {
   list: listRecords,
   create: createRecord,
@@ -88,6 +92,7 @@ const RECORD_STATUS_MAP = {
 
 function CreateRecordDialog({ open, onOpenChange, singular, kinds, onCreate }) {
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState("");
   const [kind, setKind] = useState(kinds[0]?.value || "");
 
   const [prevOpen, setPrevOpen] = useState(open);
@@ -95,13 +100,14 @@ function CreateRecordDialog({ open, onOpenChange, singular, kinds, onCreate }) {
     setPrevOpen(open);
     if (open) {
       setName("");
+      setNameError("");
       setKind(kinds[0]?.value || "");
     }
   }
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error(`Give the ${singular} a name.`);
+      setNameError(`Give the ${singular} a name.`);
       return;
     }
     onCreate(name.trim(), kind);
@@ -125,11 +131,14 @@ function CreateRecordDialog({ open, onOpenChange, singular, kinds, onCreate }) {
           }}
           className="grid gap-4"
         >
-          <Field label="Name" htmlFor="rec-name">
+          <Field label="Name" htmlFor="rec-name" error={nameError}>
             <Input
               id="rec-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameError("");
+              }}
               placeholder={`e.g. Summer ${singular}`}
               autoFocus
             />
@@ -163,7 +172,7 @@ function CreateRecordDialog({ open, onOpenChange, singular, kinds, onCreate }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Create
+            Create {singular}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -185,6 +194,11 @@ function RecordEditPage({
   const [active, setActive] = useState(record.active);
   const [config, setConfig] = useState(record.config || {});
   const [saving, setSaving] = useState(false);
+  const dirty =
+    name !== record.name ||
+    active !== record.active ||
+    JSON.stringify(config) !== JSON.stringify(record.config || {});
+  const { leave, dialog: leaveDialog } = useUnsavedGuard(dirty);
 
   const save = async () => {
     if (!name.trim()) {
@@ -209,7 +223,7 @@ function RecordEditPage({
   };
 
   const header = {
-    back: { label: "Back", onClick: onBack },
+    back: { label: "Back", onClick: () => leave(onBack) },
     title: (
       <InlineTitleInput
         value={name}
@@ -245,7 +259,7 @@ function RecordEditPage({
 
   if (sections?.length) {
     return (
-      <EditorShell {...header} nav={sections} defaultSection={sections[0].key}>
+      <EditorShell {...header} nav={sections} defaultSection={sections[0].key} after={leaveDialog}>
         {({ activeItem }) => {
           const Body = activeItem.render;
           return <Body {...formProps} />;
@@ -261,6 +275,7 @@ function RecordEditPage({
       <div className="mt-6">
         <EditForm {...formProps} />
       </div>
+      {leaveDialog}
     </SecondaryScreenWrapper>
   );
 }
@@ -282,6 +297,8 @@ export function RecordsScreen({
   const api = data || TICKETING_DATA;
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [kind, setKind] = useState("all");
@@ -295,7 +312,8 @@ export function RecordsScreen({
     let alive = true;
     api.list(projectId, module).then((rows) => {
       if (!alive) return;
-      setRecords(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
+      setRecords(rows || []);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
@@ -303,7 +321,12 @@ export function RecordsScreen({
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, module]);
+  }, [projectId, module, attempt]);
+
+  const retry = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // The type filter only exists for modules with more than one kind.
   const kindOptions = useMemo(
@@ -339,25 +362,26 @@ export function RecordsScreen({
     };
     setRecords((prev) => [record, ...prev]);
     setOpenId(record.id);
-    api.create(record).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error(`Couldn't save the ${singular} to the server.`);
-      else setRecords((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
+    settle(api.create(record), {
+      error: `Couldn't create the ${singular}. Check your connection and try again.`,
+      undo: () => {
+        setRecords((prev) => prev.filter((r) => r.id !== record.id));
+        setOpenId((id) => (id === record.id ? null : id));
+      },
+      onSaved: (saved) => setRecords((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
     });
   };
 
   const handleSave = async (id, patch) => {
+    const before = records.find((r) => r.id === id);
     setRecords((prev) =>
       prev.map((r) => (r.id === id ? { ...r, ...patch } : r)),
     );
-    const saved = await api.update(id, patch);
-    if (saved === false || saved === null) {
-      if (saved === false) {
-        toast.error("Couldn't save your changes to the server.");
-        return;
-      }
-    }
-    toast.success("Saved.");
+    await settle(api.update(id, patch), {
+      success: "Changes saved.",
+      error: "Couldn't save your changes. Check your connection and try again.",
+      undo: () => setRecords((prev) => prev.map((r) => (r.id === id && before ? before : r))),
+    });
   };
 
   const handleToggleActive = (record) => {
@@ -365,17 +389,22 @@ export function RecordsScreen({
     setRecords((prev) =>
       prev.map((r) => (r.id === record.id ? { ...r, active: next } : r)),
     );
-    api.update(record.id, { active: next }).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
+    settle(api.update(record.id, { active: next }), {
+      success: `${record.name} is now ${next ? "active" : "inactive"}.`,
+      error: `Couldn't ${next ? "activate" : "deactivate"} "${record.name}". Try again.`,
+      undo: () =>
+        setRecords((prev) => prev.map((r) => (r.id === record.id ? { ...r, active: !next } : r))),
     });
   };
 
   const handleDelete = (record) => {
+    const index = records.findIndex((r) => r.id === record.id);
     setDeleteTarget(null);
     setRecords((prev) => prev.filter((r) => r.id !== record.id));
-    toast.success(`Deleted "${record.name}".`);
-    api.remove(record.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(api.remove(record.id), {
+      success: `Deleted "${record.name}".`,
+      error: `Couldn't delete "${record.name}", so it's back in the list. Try again.`,
+      undo: () => setRecords((prev) => putBack(prev, record, index)),
     });
   };
 
@@ -505,7 +534,9 @@ export function RecordsScreen({
       </Toolbar>
 
       {loading ? (
-        <LoadingArea panel />
+        <LoadingArea panel label={`Loading ${title.toLowerCase()}`} />
+      ) : loadFailed ? (
+        <LoadError what={title.toLowerCase()} onRetry={retry} />
       ) : (
         <div className="space-y-5">
           <DataTable

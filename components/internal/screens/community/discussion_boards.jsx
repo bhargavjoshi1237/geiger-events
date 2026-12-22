@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { LayoutList, MessagesSquare, Plus, Settings2, ShieldAlert } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { ScreenHeader, SegmentedTabs, StatsBar } from "@/components/internal/shared/screen_kit";
+import { ScreenHeader, SegmentedTabs, StatsBar, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { LoadingArea } from "@geiger/ui";
 import { useProject } from "@/context/project-context";
@@ -66,6 +66,7 @@ export function DiscussionBoardsScreen() {
   const { projectId } = useProject();
   const [tab, setTab] = useState("boards");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [boards, setBoards] = useState([]);
   const [topics, setTopics] = useState([]);
   const [events, setEvents] = useState([]);
@@ -106,12 +107,13 @@ export function DiscussionBoardsScreen() {
       setSettings(cfg ?? normalizeSettings(null));
       setSettingsKey((k) => k + 1);
       setStats(st && typeof st === "object" ? st : fallbackStats(next));
+      setLoadFailed(Boolean(projectId) && (!b || !t));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventNames = useMemo(() => Object.fromEntries((events || []).map((e) => [e.id, e.name || "Untitled event"])), [events]);
   const liveBoardIds = useMemo(() => new Set(boards.map((b) => b.id)), [boards]);
@@ -394,7 +396,9 @@ export function DiscussionBoardsScreen() {
       {/* Boards and Topics place the switcher in their own toolbar row. */}
       {loading || (tab !== "boards" && tab !== "topics") ? tabSwitch : null}
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your boards" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea size={48} panel label="Loading discussion boards" />
       ) : tab === "boards" ? (
         <BoardsTab

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import {
   Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle,
@@ -27,11 +27,12 @@ function Group({ title, hint, children }) {
 }
 
 function Pick({ label, value, options, onChange, placeholder = "Choose", optional = false }) {
+  const id = useId();
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs font-medium text-text-secondary">{label}</Label>
+      <Label htmlFor={id} className="text-xs font-medium text-text-secondary">{label}</Label>
       <Select value={value ?? (optional ? NONE : "")} onValueChange={(next) => onChange(next === NONE ? null : next)}>
-        <SelectTrigger className="h-9"><SelectValue placeholder={placeholder} /></SelectTrigger>
+        <SelectTrigger id={id} className="h-9"><SelectValue placeholder={placeholder} /></SelectTrigger>
         <SelectContent>
           {optional ? <SelectItem value={NONE}>None</SelectItem> : null}
           {options.map((option) => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}
@@ -135,7 +136,7 @@ function SetupBody({ eventId, ws, process, setup, onOpenChange, onSaved }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label className="text-xs font-medium text-text-secondary">Reviewers per submission</Label>
-                  <Input type="number" min={1} max={10} value={config.perSubmission ?? 3} onChange={(e) => set({ perSubmission: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} />
+                  <Input aria-label="Reviewers per submission" type="number" min={1} max={10} value={config.perSubmission ?? 3} onChange={(e) => set({ perSubmission: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label className="text-xs font-medium text-text-secondary">Most reviews per reviewer</Label>
@@ -163,12 +164,12 @@ function SetupBody({ eventId, ws, process, setup, onOpenChange, onSaved }) {
                 {sameValue.map((pair, index) => (
                   <div key={index} className="flex items-center gap-2">
                     <Select value={pair.submissionFieldId} onValueChange={(id) => set({ conflicts: { ...config.conflicts, sameValue: sameValue.map((item, i) => (i === index ? { ...item, submissionFieldId: id } : item)) } })}>
-                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Submission field" className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>{submissionFields.filter((field) => MATCHABLE.has(field.type)).map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
                     </Select>
                     <span className="text-xs text-text-secondary">=</span>
                     <Select value={pair.reviewerFieldId} onValueChange={(id) => set({ conflicts: { ...config.conflicts, sameValue: sameValue.map((item, i) => (i === index ? { ...item, reviewerFieldId: id } : item)) } })}>
-                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Reviewer field" className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>{reviewerFields.filter((field) => MATCHABLE.has(field.type)).map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
                     </Select>
                     <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label="Remove" onClick={() => set({ conflicts: { ...config.conflicts, sameValue: sameValue.filter((_, i) => i !== index) } })}><X className="h-4 w-4" /></Button>
@@ -194,7 +195,7 @@ function SetupBody({ eventId, ws, process, setup, onOpenChange, onSaved }) {
                       </label>
                       {item ? (
                         <span className="flex items-center gap-1.5 text-xs text-text-secondary">weight
-                          <Input type="number" min={0.1} step={0.5} className="h-8 w-20" value={item.weight}
+                          <Input aria-label="weight" type="number" min={0.1} step={0.5} className="h-8 w-20" value={item.weight}
                             onChange={(e) => set({ rubric: config.rubric.map((entry) => (entry.fieldId === field.id ? { ...entry, weight: Number(e.target.value) || 1 } : entry)) })} />
                         </span>
                       ) : null}

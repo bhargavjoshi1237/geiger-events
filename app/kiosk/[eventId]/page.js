@@ -21,7 +21,7 @@ import { Field } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
 import { getEvent } from "@/lib/supabase/events";
 import { registerForEvent } from "@/lib/supabase/registrations";
-import { buyTicket } from "@/lib/supabase/orders";
+import { sellAtDoor } from "@/lib/checkin/door_sale";
 import { blockedMessage, rowKey, scanQuery } from "@/lib/checkin/scan";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
 import { useCheckinServiceWorker } from "@/lib/checkin/offline/sw_client";
@@ -84,7 +84,12 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
 
   const admit = async (row, method) => {
     const res = await engine.admit(row, { method, staff: role?.name || null });
-    if (res.kind === "success") onDone(`Welcome, ${row.name || "guest"}!`, "You're checked in. Enjoy the event.");
+    if (res.kind === "success") {
+      onDone(
+        `Welcome, ${row.name || "guest"}!`,
+        res.paymentDue ? "You're checked in. We don't have a payment on record for you yet, so please speak to a member of staff." : "You're checked in. Enjoy the event.",
+      );
+    }
     else if (res.kind === "blocked") setMsg(`${blockedMessage(res.reason)}. Please see staff.`);
     else if (res.kind === "already") setMsg(`${row.name || "You"} are already checked in.`);
     else if (res.kind === "capacity") setMsg("The venue is at capacity right now. Please see staff.");
@@ -184,13 +189,14 @@ function RegisterAction({ eventId, engine, role, onDone, onBack }) {
   );
 }
 
-function BuyAction({ eventId, engine, role, event, onDone, onBack }) {
+function BuyAction({ eventId, code, engine, role, event, onDone, onBack }) {
   const tickets = useMemo(() => {
     const list = Array.isArray(event?.tickets) ? event.tickets : [];
     const mapped = list.filter((t) => t && (t.name || t.id)).map((t) => ({ id: t.id ?? null, name: t.name || "Ticket", price: Number(t.price) || 0 }));
     return mapped.length ? mapped : [{ id: null, name: "General Admission", price: 0 }];
   }, [event]);
-  const [idx, setIdx] = useState(0);
+  // The kiosk takes no payment, so priced tickets are listed but sent to staff.
+  const [idx, setIdx] = useState(() => tickets.findIndex((t) => !t.price));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -201,10 +207,10 @@ function BuyAction({ eventId, engine, role, event, onDone, onBack }) {
     if (!name.trim()) return setErr("Enter your name.");
     setBusy(true);
     setErr("");
-    const res = await buyTicket({ eventId, name, email, ticket: ticket.name, ticketId: ticket.id, price: ticket.price, quantity: 1, selections: { channel: "kiosk" } });
-    if (!res?.ok) {
+    const res = await sellAtDoor({ eventId, code, ticketId: ticket.id, name, email });
+    if (!res.ok) {
       setBusy(false);
-      return setErr(res?.soldOut ? "That ticket is sold out." : "Couldn't complete — see staff.");
+      return setErr(res.error);
     }
     await engine.admit(
       { orderId: res.orderId, name: name || "Guest" },
@@ -217,23 +223,29 @@ function BuyAction({ eventId, engine, role, event, onDone, onBack }) {
   return (
     <div className="mx-auto w-full max-w-md space-y-4 px-4 py-6">
       <BackBtn onBack={onBack} />
-      <h2 className="text-xl font-semibold text-foreground">Buy a ticket</h2>
+      <h2 className="text-xl font-semibold text-foreground">Get a ticket</h2>
       <div className="grid gap-2">
         {tickets.map((t, i) => (
-          <button key={t.id || t.name} type="button" onClick={() => setIdx(i)} aria-pressed={i === idx}
-            className={cn("flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors", i === idx ? "border-primary bg-primary/10" : "border-border bg-surface-card")}>
+          <button key={t.id || t.name} type="button" onClick={() => setIdx(i)} aria-pressed={i === idx} disabled={t.price > 0}
+            className={cn("disabled:opacity-60 flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors", i === idx ? "border-primary bg-primary/10" : "border-border bg-surface-card")}>
             <span className="text-sm font-medium text-foreground">{t.name}</span>
-            <span className="text-sm tabular-nums text-text-secondary">{t.price ? currency(t.price) : "Free"}</span>
+            <span className="text-sm tabular-nums text-text-secondary">{t.price ? `${currency(t.price)} · buy from staff` : "Free"}</span>
           </button>
         ))}
       </div>
-      <Field label="Full name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-11" /></Field>
-      <Field label="Email"><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" className="h-11" /></Field>
-      {err ? <p className={AMBER_ALERT}>{err}</p> : null}
-      <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {busy ? "Processing…" : ticket.price ? `Buy · ${currency(ticket.price)}` : "Get ticket"}
-      </Button>
+      {ticket ? (
+        <>
+          <Field label="Full name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-11" /></Field>
+          <Field label="Email"><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" className="h-11" /></Field>
+          {err ? <p className={AMBER_ALERT}>{err}</p> : null}
+          <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {busy ? "Processing…" : "Get ticket"}
+          </Button>
+        </>
+      ) : (
+        <p className={AMBER_ALERT}>Tickets for this event are sold by staff. Please ask at the desk.</p>
+      )}
     </div>
   );
 }
@@ -281,7 +293,7 @@ function Kiosk({ eventId, code, role, exit, event }) {
     const actions = [
       { key: "checkin", label: "Check in", desc: "Already have a ticket", icon: ScanLine },
       { key: "register", label: "Register", desc: "Sign up on the spot", icon: UserPlus, needsNetwork: true },
-      { key: "buy", label: "Buy a ticket", desc: "Purchase entry", icon: Ticket, needsNetwork: true },
+      { key: "buy", label: "Get a ticket", desc: "Free tickets here, paid ones from staff", icon: Ticket, needsNetwork: true },
     ];
     return (
       <div className="flex min-h-[100dvh] flex-col bg-background px-6 py-8 text-foreground">
@@ -328,7 +340,7 @@ function Kiosk({ eventId, code, role, exit, event }) {
     <div className="min-h-[100dvh] bg-background">
       {view === "checkin" ? <CheckinAction engine={engine} status={status} role={role} onDone={finish} onBack={back} /> : null}
       {view === "register" ? <RegisterAction eventId={eventId} engine={engine} role={role} onDone={finish} onBack={back} /> : null}
-      {view === "buy" ? <BuyAction eventId={eventId} engine={engine} role={role} event={event} onDone={finish} onBack={back} /> : null}
+      {view === "buy" ? <BuyAction eventId={eventId} code={code} engine={engine} role={role} event={event} onDone={finish} onBack={back} /> : null}
     </div>
   );
 }

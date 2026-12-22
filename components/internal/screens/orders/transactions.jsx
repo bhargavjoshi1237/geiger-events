@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, Eye, Loader2 } from "lucide-react";
+import { ArrowLeftRight, Eye } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -12,12 +12,15 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
   ListPagination,
   usePagination,
 } from "@/components/internal/shared/pagination";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
@@ -41,6 +44,7 @@ export function TransactionsScreen() {
   const [refunds, setRefunds] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [eventId, setEventId] = useState("all");
@@ -60,12 +64,13 @@ export function TransactionsScreen() {
       const map = {};
       for (const e of events ?? []) map[e.id] = e.name;
       setEventNames(map);
+      setLoadFailed(Boolean(projectId) && (!ord || !rf));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const ordersById = useMemo(() => {
     const m = {};
@@ -107,7 +112,7 @@ export function TransactionsScreen() {
       amount: o.total,
       date: o.createdAt,
     }));
-    const refundLines = refunds.map((r) => {
+    const refundLines = refunds.filter((r) => r.status === "Issued").map((r) => {
       const o = ordersById[r.orderId];
       return {
         id: `r-${r.id}`,
@@ -157,12 +162,13 @@ export function TransactionsScreen() {
 
   const stats = useMemo(() => {
     const gross = orders.reduce((s, o) => s + o.total, 0);
-    const refunded = refunds.reduce((s, r) => s + r.amount, 0);
+    const issued = refunds.filter((r) => r.status === "Issued");
+    const refunded = issued.reduce((s, r) => s + r.amount, 0);
     const fees = orders.reduce((s, o) => s + estFee(o.total), 0);
     const net = gross - refunded - fees;
     return [
       { label: "Gross charged", value: currency(gross), footer: `${orders.length} charges` },
-      { label: "Refunded", value: currency(refunded), footer: `${refunds.length} refunds` },
+      { label: "Refunded", value: currency(refunded), footer: `${issued.length} refunds` },
       { label: "Est. fees", value: currency(fees), footer: "2.9% + $0.30" },
       { label: "Net", value: currency(net), footer: "After refunds & fees" },
     ];
@@ -269,11 +275,10 @@ export function TransactionsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading transactions…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your transactions" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading transactions" />
       ) : (
         <div className="space-y-5">
           <DataTable

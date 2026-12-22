@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { Field, SegmentedTabs } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import {
   DEFAULT_ROOM,
   formatDimensions,
@@ -149,7 +150,7 @@ export function NewPlanDialog({
 
   const submit = async () => {
     if (!draft.name.trim()) {
-      toast.error("Give it a name first.");
+      flagField("Name", "Give it a name first.");
       return;
     }
     if (needsSpace && !draft.spaceId) {

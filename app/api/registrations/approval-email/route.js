@@ -1,58 +1,53 @@
 import { NextResponse } from "next/server";
 
 import { sendNotificationEmail } from "@/lib/email/notifications";
+import { ownBaseUrl } from "@/lib/net/return_url";
+import { approvalEmail } from "@/lib/registrations/approval_email";
+import { UUID_RE, userClient } from "@/lib/sourcing/server";
 import { getEvent } from "@/lib/supabase/events";
-import { formatDate } from "@/components/internal/screens/events/sample_data";
 
+// Emails an approved guest their link to finish booking. The caller names a registration only:
+// it is read through their own session, so nobody can mail a stranger or choose the link.
 export async function POST(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
+  const { registrationId } = await request.json().catch(() => ({}));
+  if (!UUID_RE.test(String(registrationId || ""))) {
     return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
   }
 
-  const {
-    name = "",
-    email,
-    eventId,
-    eventName = "your event",
-    eventDate = "",
-    origin,
-    basePath = "",
-  } = body || {};
+  const session = await userClient(request);
+  if (!session) return NextResponse.json({ ok: false, error: "Sign in to continue." }, { status: 401 });
 
-  if (!email || !eventId) {
-    return NextResponse.json(
-      { ok: false, error: "Missing recipient or event." },
-      { status: 400 },
-    );
+  const { data: reg, error } = await session.sb
+    .from("registrations")
+    .select("event_id, name, email, status")
+    .eq("id", registrationId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) {
+    console.error("[registrations.approval-email]", error.message);
+    return NextResponse.json({ ok: false, error: "Couldn't load the registration." }, { status: 500 });
+  }
+  if (!reg) return NextResponse.json({ ok: false, error: "Registration not found." }, { status: 404 });
+  if (!reg.email || reg.status !== "Confirmed") {
+    return NextResponse.json({ ok: false, error: "This guest isn't approved, or has no email address." }, { status: 409 });
   }
 
-  let base = "";
-  try {
-    if (origin && /^https?:\/\//i.test(origin)) base = new URL(origin).origin;
-  } catch {
-    base = "";
-  }
-  const params = new URLSearchParams({ approved: "1", email });
-  if (name) params.set("name", name);
-  const continueUrl = `${base}${basePath}/e/${eventId}?${params.toString()}`;
+  const event = await getEvent(reg.event_id, { client: session.sb });
+  if (!event) return NextResponse.json({ ok: false, error: "Event not found." }, { status: 404 });
 
-  const event = await getEvent(eventId);
-
+  const params = new URLSearchParams({ approved: "1", email: reg.email });
+  if (reg.name) params.set("name", reg.name);
   const res = await sendNotificationEmail({
-    projectId: event?.projectId,
+    projectId: event.projectId,
     notification: "registration_approved",
     template: "events.registration_approved",
-    to: email,
-    data: {
-      guestName: name || "there",
-      eventName,
-      eventDate: eventDate ? formatDate(eventDate) : "",
-      continueUrl,
-    },
+    to: reg.email,
+    ...approvalEmail({
+      name: reg.name,
+      eventName: event.name,
+      eventDate: event.date,
+      url: `${ownBaseUrl(request)}/e/${event.id}?${params}`,
+    }),
   });
-
-  return NextResponse.json({ ok: res.ok, error: res.error });
+  return NextResponse.json({ ok: res.ok, skipped: res.skipped, error: res.error });
 }

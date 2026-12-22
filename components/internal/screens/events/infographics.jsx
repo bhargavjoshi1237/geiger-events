@@ -508,7 +508,7 @@ function SplitPreview({ props }) {
       src={props.image}
       className="aspect-[4/3] w-full object-cover sm:aspect-auto sm:h-full"
     >
-      <span className="text-[0.65rem] uppercase tracking-wider">Image</span>
+      <span className="text-[11px] uppercase tracking-wider">Image</span>
     </PreviewImage>
   );
   return (
@@ -538,7 +538,7 @@ function QuotesPreview({ props }) {
             className="h-7 w-7 rounded-full border border-border object-cover"
           />
         ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface-subtle text-[0.6rem] font-medium text-text-tertiary">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-surface-subtle text-[11px] font-medium text-text-tertiary">
             {(it.name || "?").slice(0, 1).toUpperCase()}
           </span>
         )}
@@ -547,7 +547,7 @@ function QuotesPreview({ props }) {
             {it.name || "Anonymous"}
           </p>
           {it.role ? (
-            <p className="truncate text-[0.65rem] text-text-tertiary">{it.role}</p>
+            <p className="truncate text-[11px] text-text-tertiary">{it.role}</p>
           ) : null}
         </div>
       </figcaption>
@@ -600,7 +600,7 @@ function FooterPreview({ props }) {
           <PreviewEmpty label="No links yet — add them below." />
         )}
         {props.note ? (
-          <p className="border-t border-border pt-2.5 text-[0.65rem] leading-relaxed text-text-tertiary">
+          <p className="border-t border-border pt-2.5 text-[11px] leading-relaxed text-text-tertiary">
             {props.note}
           </p>
         ) : null}
@@ -635,7 +635,7 @@ function ShowcasePreview({ props }) {
           </span>
         ) : null}
         {it.details ? (
-          <p className="line-clamp-2 text-[0.65rem] leading-relaxed text-text-tertiary">
+          <p className="line-clamp-2 text-[11px] leading-relaxed text-text-tertiary">
             {it.details}
           </p>
         ) : null}

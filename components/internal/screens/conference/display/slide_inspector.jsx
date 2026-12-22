@@ -27,13 +27,13 @@ const ANY = "__any__";
 // Free-text-or-pick control for day and room, which are free-text fields on a
 // session: offer what the agenda already uses, and let the board target
 // everything when nothing is chosen.
-function ScopeSelect({ value, onChange, options, anyLabel, placeholder }) {
+function ScopeSelect({ value, onChange, options, anyLabel, placeholder, ...control }) {
   return (
     <Select
       value={value ? value : ANY}
       onValueChange={(v) => onChange(v === ANY ? "" : v)}
     >
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" {...control}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -47,6 +47,7 @@ function ScopeSelect({ value, onChange, options, anyLabel, placeholder }) {
     </Select>
   );
 }
+ScopeSelect.takesFieldId = true;
 
 function ImageField({ eventId, value, onChange }) {
   const [busy, setBusy] = useState(false);
@@ -103,6 +104,7 @@ function ImageField({ eventId, value, onChange }) {
             <Button
               size="sm"
               variant="outline"
+              aria-label="Remove image"
               disabled={busy}
               onClick={() => {
                 const path = pathFromPublicUrl(value);
@@ -202,7 +204,7 @@ export function SlideInspector({ slide, sessions, eventId, onChange, onDelete })
                 Fills the slide with the event&apos;s cover.
               </p>
             </div>
-            <Switch
+            <Switch aria-label="Use the cover image"
               checked={config.showCover !== false}
               onCheckedChange={(v) => set("showCover")(v)}
             />

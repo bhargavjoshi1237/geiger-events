@@ -14,7 +14,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -53,6 +56,7 @@ import {
 } from "@/lib/supabase/contacts";
 import { listSegments, updateSegment } from "@/lib/supabase/segments";
 import { getUser } from "@/lib/supabase/user";
+import { putBack, settle } from "@/lib/settle";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import {
   BLOCK_FILTER_OPTIONS,
@@ -83,6 +87,7 @@ export function ContactBookScreen() {
   const [regs, setRegs] = useState([]);
   const [segments, setSegments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [consentFilter, setConsentFilter] = useState("all");
@@ -113,13 +118,14 @@ export function ContactBookScreen() {
       setEvents(evs ?? []);
       setRegs(rs ?? []);
       setSegments(sg ?? []);
+      setLoadFailed(Boolean(projectId) && !cs);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const regsByEmail = useMemo(() => {
     const m = new Map();
@@ -225,16 +231,17 @@ export function ContactBookScreen() {
       createdAt: new Date().toISOString(),
     };
     setContacts((prev) => [contact, ...prev]);
-    toast.success(`Added ${contact.name}.`);
-    createContact(contact).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the contact to the server.");
-      else setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
+    settle(createContact(contact), {
+      success: `Added ${contact.name}.`,
+      error: `Couldn't add ${contact.name}. Try again.`,
+      undo: () => setContacts((prev) => prev.filter((c) => c.id !== contact.id)),
+      onSaved: (saved) => setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c))),
     });
   };
 
-  const handlePatch = (id, patch) => {
+  const handlePatch = (id, patch, success) => {
     if (!patch || Object.keys(patch).length === 0) return;
+    const before = contacts.find((c) => c.id === id);
     setContacts((prev) =>
       prev.map((c) => {
         if (c.id !== id) return c;
@@ -247,19 +254,22 @@ export function ContactBookScreen() {
         return next;
       }),
     );
-    updateContact(id, patch).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the change.");
-      else setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
+    return settle(updateContact(id, patch), {
+      success,
+      error: "Couldn't save the change. The last saved version is back.",
+      undo: () => setContacts((prev) => prev.map((c) => (c.id === id ? before : c))),
+      onSaved: (saved) => setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c))),
     });
   };
 
   const handleDelete = (contact) => {
+    const index = contacts.findIndex((c) => c.id === contact.id);
     setContacts((prev) => prev.filter((c) => c.id !== contact.id));
     setOpenId((id) => (id === contact.id ? null : id));
-    toast.success(`Removed ${contact.name || "contact"}.`);
-    softDeleteContact(contact.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteContact(contact.id), {
+      success: `Removed ${contact.name || "contact"}.`,
+      error: `Couldn't remove ${contact.name || "the contact"}. Try again.`,
+      undo: () => setContacts((prev) => putBack(prev, contact, index)),
     });
   };
 
@@ -273,9 +283,10 @@ export function ContactBookScreen() {
     setSegments((prev) =>
       prev.map((s) => (s.id === segmentId ? { ...s, manualIds } : s)),
     );
-    toast.success(has ? `Removed from ${seg.name}.` : `Added to ${seg.name}.`);
-    updateSegment(segmentId, { manualIds }).then((res) => {
-      if (res === false) toast.error("Couldn't update the segment.");
+    settle(updateSegment(segmentId, { manualIds }), {
+      success: has ? `Removed from ${seg.name}.` : `Added to ${seg.name}.`,
+      error: `Couldn't update ${seg.name}. Try again.`,
+      undo: () => setSegments((prev) => prev.map((s) => (s.id === segmentId ? seg : s))),
     });
   };
 
@@ -310,8 +321,11 @@ export function ContactBookScreen() {
         toast.message("That contact is already blocked.");
         return;
       }
-      handlePatch(existing.id, { blocked: true, blockedReason: reason });
-      toast.success(`Blocked ${existing.name || existing.email}.`);
+      await handlePatch(
+        existing.id,
+        { blocked: true, blockedReason: reason },
+        `Blocked ${existing.name || existing.email}.`,
+      );
       return;
     }
     const contact = {
@@ -335,13 +349,12 @@ export function ContactBookScreen() {
       createdAt: new Date().toISOString(),
     };
     setContacts((prev) => [contact, ...prev]);
-    toast.success(`Blocked ${email.trim()}.`);
-    const saved = await createContact(contact);
-    if (saved) {
-      setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
-    } else if (saved === false) {
-      toast.error("Couldn't save the block on the server.");
-    }
+    await settle(createContact(contact), {
+      success: `Blocked ${contact.email}.`,
+      error: `Couldn't block ${contact.email}. Try again.`,
+      undo: () => setContacts((prev) => prev.filter((c) => c.id !== contact.id)),
+      onSaved: (saved) => setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c))),
+    });
   };
 
   const openContact = contacts.find((c) => c.id === openId) || null;
@@ -555,7 +568,9 @@ export function ContactBookScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your contacts" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading contacts" />
         </div>
@@ -777,7 +792,7 @@ function BlockEmailDialog({ open, onOpenChange, onBlock }) {
 
   const submit = () => {
     if (!email.trim()) {
-      toast.error("Enter an email to block.");
+      flagField("Email", "Enter an email to block.");
       return;
     }
     onBlock({ email, reason });

@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Chrome, Facebook, DollarSign, Store, Plug, Link2, Loader2 } from "lucide-react";
+import { Chrome, Facebook, DollarSign, Store, Plug, Link2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -10,12 +9,16 @@ import {
   StatsBar,
   StatusPill,
   Field,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn } from "@geiger/ui";
+import { flagField } from "@/components/internal/shared/flag_field";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn, LoadingArea } from "@geiger/ui";
 import { Input } from "@geiger/ui/input";
 import { useProject } from "@/context/project-context";
 import { getUser } from "@/lib/supabase/user";
 import { advertisingApi } from "@/lib/supabase/advertising";
+import { putBack, settle } from "@/lib/settle";
 import { AD_PLATFORMS, CONNECTION_STATUS_MAP } from "./constants";
 
 const PLATFORM_ICON = {
@@ -28,6 +31,7 @@ const PLATFORM_ICON = {
 export function ConnectionsScreen() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [userId, setUserId] = useState(null);
   const [connectTarget, setConnectTarget] = useState(null);
   const [accountName, setAccountName] = useState("");
@@ -39,13 +43,14 @@ export function ConnectionsScreen() {
     advertisingApi.list(projectId, "connection").then((rows) => {
       if (!alive) return;
       setRecords(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const byPlatform = useMemo(() => {
     const map = {};
@@ -74,7 +79,7 @@ export function ConnectionsScreen() {
     if (!connectTarget) return;
     const name = accountName.trim();
     if (!name) {
-      toast.error("Enter the ad account name to connect.");
+      flagField("Ad account name", "Enter the ad account name to connect.");
       return;
     }
     const record = {
@@ -94,14 +99,11 @@ export function ConnectionsScreen() {
     };
     setRecords((prev) => [record, ...prev]);
     setConnectTarget(null);
-    toast.success(`Connected ${connectTarget.label}.`);
-    advertisingApi.create(record).then((saved) => {
-      if (!saved) {
-        setRecords((prev) => prev.filter((r) => r.id !== record.id));
-        toast.error("Couldn't save the connection to the server.");
-      } else {
-        setRecords((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
-      }
+    settle(advertisingApi.create(record), {
+      success: `Connected ${connectTarget.label}.`,
+      error: `Couldn't connect ${connectTarget.label}. Try again.`,
+      undo: () => setRecords((prev) => prev.filter((r) => r.id !== record.id)),
+      onSaved: (saved) => setRecords((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
     });
   };
 
@@ -109,10 +111,12 @@ export function ConnectionsScreen() {
     setDisconnectTarget(null);
     const record = byPlatform[platform.value];
     if (!record) return;
+    const index = records.findIndex((r) => r.id === record.id);
     setRecords((prev) => prev.filter((r) => r.id !== record.id));
-    toast.success(`Disconnected ${platform.label}.`);
-    advertisingApi.remove(record.id).then((ok) => {
-      if (!ok) toast.error("Couldn't disconnect on the server.");
+    settle(advertisingApi.remove(record.id), {
+      success: `Disconnected ${platform.label}.`,
+      error: `Couldn't disconnect ${platform.label}. Try again.`,
+      undo: () => setRecords((prev) => putBack(prev, record, index)),
     });
   };
 
@@ -125,11 +129,10 @@ export function ConnectionsScreen() {
 
       <StatsBar stats={stats} columns={3} />
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading connections…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your ad connections" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading connections" />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {AD_PLATFORMS.map((platform) => {

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { Field, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { AudienceField } from "@/components/internal/shared/audience/audience_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -39,10 +40,10 @@ const blankDraft = () => ({
   audience: normalizeSpec({ mode: "all" }),
 });
 
-function OptionSelect({ value, onChange, options }) {
+function OptionSelect({ value, onChange, options, ...control }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="bg-surface-card">
+      <SelectTrigger className="bg-surface-card" {...control}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -55,6 +56,7 @@ function OptionSelect({ value, onChange, options }) {
     </Select>
   );
 }
+OptionSelect.takesFieldId = true;
 
 // Create / edit a board. Mount with a fresh `key` per open so the draft resets.
 export function BoardDialog({ open, onOpenChange, projectId, board, emailDefault = "on", onSave }) {
@@ -77,7 +79,7 @@ export function BoardDialog({ open, onOpenChange, projectId, board, emailDefault
 
   const submit = async () => {
     if (!draft.name.trim()) {
-      toast.error("Give the board a name.");
+      flagField("Name", "Give the board a name.");
       return;
     }
     const spec = normalizeSpec(draft.audience);

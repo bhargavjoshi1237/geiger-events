@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { userClient } from "@/lib/sourcing/server";
 import { extractBrand } from "@/lib/brand/extract";
 import { classifyPalette } from "@/lib/brand/to-theme";
 
@@ -7,6 +8,9 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET(request) {
+  if (!(await userClient(request))) {
+    return NextResponse.json({ error: { code: "signed_out", message: "Sign in to import from a site." } }, { status: 401 });
+  }
   const { searchParams } = new URL(request.url);
   const target = searchParams.get("url");
 

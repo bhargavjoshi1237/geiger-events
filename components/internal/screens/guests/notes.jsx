@@ -11,6 +11,8 @@ import {
   SearchInput,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
   Sheet,
@@ -33,6 +35,7 @@ import FilterDropdown from "@/components/internal/screens/overview/filter_dropdo
 import { useProject } from "@/context/project-context";
 import { listAllNotes, listContacts, updateContact } from "@/lib/supabase/contacts";
 import { getUser } from "@/lib/supabase/user";
+import { settle } from "@/lib/settle";
 import { formatDate, formatDateTime, initials } from "./constants";
 import { ContactDrawer } from "./contact_drawer";
 
@@ -48,6 +51,7 @@ export function NotesScreen() {
   const [notes, setNotes] = useState([]);
   const [contactsById, setContactsById] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
   const [openContact, setOpenContact] = useState(null);
@@ -67,6 +71,7 @@ export function NotesScreen() {
         const map = {};
         for (const c of cs ?? []) map[c.id] = c;
         setContactsById(map);
+        setLoadFailed(Boolean(projectId) && !ns);
         setLoading(false);
       },
     );
@@ -74,7 +79,7 @@ export function NotesScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const people = useMemo(() => {
     const map = new Map();
@@ -151,40 +156,49 @@ export function NotesScreen() {
     setOpenContact(c);
   };
 
-  const handlePatch = (id, patch) => {
+  const handlePatch = (id, patch, success) => {
+    const before = contactsById[id];
     setOpenContact((c) => (c && c.id === id ? { ...c, ...patch } : c));
     setContactsById((prev) =>
       prev[id] ? { ...prev, [id]: { ...prev[id], ...patch } } : prev,
     );
-    updateContact(id, patch).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the change.");
-      else load();
+    return settle(updateContact(id, patch), {
+      success,
+      error: "Couldn't save the change. The last saved version is back.",
+      undo: () => {
+        if (!before) return;
+        setOpenContact((c) => (c && c.id === id ? before : c));
+        setContactsById((prev) => ({ ...prev, [id]: before }));
+      },
+      onSaved: () => load(),
     });
   };
 
-  const handleDeleteNote = (contactId, noteId) => {
+  const handleDeleteNote = async (contactId, noteId) => {
     const contact = contactsById[contactId];
     const current = contact?.notes || openPerson?.notes || [];
     const nextNotes = current.filter((x) => x.id !== noteId);
-    handlePatch(contactId, {
-      metadata: { ...(contact?.metadata || {}), notes: nextNotes },
-    });
+    const ok = await handlePatch(
+      contactId,
+      { metadata: { ...(contact?.metadata || {}), notes: nextNotes } },
+      "Note deleted.",
+    );
+    if (!ok) return;
     setOpenPerson((p) => {
       if (!p || p.contactId !== contactId) return p;
       const remaining = p.notes.filter((x) => x.id !== noteId);
       return remaining.length ? { ...p, notes: remaining } : null;
     });
-    toast.success("Note deleted.");
   };
 
-  const handleDeleteAllNotes = (person) => {
+  const handleDeleteAllNotes = async (person) => {
     const contact = contactsById[person.contactId];
-    handlePatch(person.contactId, {
-      metadata: { ...(contact?.metadata || {}), notes: [] },
-    });
-    setOpenPerson((p) => (p && p.contactId === person.contactId ? null : p));
-    toast.success("All notes deleted.");
+    const ok = await handlePatch(
+      person.contactId,
+      { metadata: { ...(contact?.metadata || {}), notes: [] } },
+      "All notes deleted.",
+    );
+    if (ok) setOpenPerson((p) => (p && p.contactId === person.contactId ? null : p));
   };
 
   return (
@@ -210,7 +224,9 @@ export function NotesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your notes" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading notes" />
         </div>

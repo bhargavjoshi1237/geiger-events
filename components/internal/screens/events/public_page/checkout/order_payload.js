@@ -44,18 +44,6 @@ export function buildAttendees(isGroup, qty, attendees) {
     : null;
 }
 
-export function slotRecord(selectedSlot) {
-  return selectedSlot
-    ? {
-        id: selectedSlot.id,
-        label: selectedSlot.label,
-        band: selectedSlot.band,
-        start: selectedSlot.start || "",
-        priceDelta: Number(selectedSlot.priceDelta) || 0,
-      }
-    : null;
-}
-
 export function buildTicketAnswers(qty, ticketQuestions, ticketAnswers) {
   const out = [];
   for (let seat = 0; seat < qty; seat++) {

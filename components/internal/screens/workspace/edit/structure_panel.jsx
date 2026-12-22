@@ -13,7 +13,7 @@ function SystemRow({ icon: Icon, name, detail }) {
   return (
     <div className="flex h-9 items-center gap-2 rounded-md pl-[30px] pr-2">
       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/70 text-text-tertiary"><Icon className="h-3.5 w-3.5" /></span>
-      <span className="flex-1 truncate text-[13px] text-muted-foreground">{name}</span>
+      <span className="flex-1 truncate text-sm text-muted-foreground">{name}</span>
       <span className="text-xs text-text-tertiary">{detail}</span>
       <Lock className="h-3.5 w-3.5 text-text-tertiary" />
     </div>
@@ -41,7 +41,7 @@ function FieldsTab({ object, fields, run, onEditField, onDeleteField }) {
             <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-text-tertiary" />
             <button type="button" onClick={() => onEditField(field)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface-subtle text-muted-foreground"><Icon className="h-3.5 w-3.5" /></span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{field.name}{field.required ? <span className="ml-0.5 text-red-500">*</span> : null}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{field.name}{field.required ? <span className="ml-0.5 text-red-500">*</span> : null}</span>
               <span className="shrink-0 text-xs text-text-secondary">{typeLabel(field.type)}</span>
             </button>
             <ActionMenu label={`${field.name} options`} items={[

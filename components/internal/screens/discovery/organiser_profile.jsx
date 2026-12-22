@@ -24,6 +24,8 @@ import {
   SectionCard,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -86,6 +88,7 @@ export function OrganiserProfileScreen() {
   const [followers, setFollowers] = useState([]);
   const [slug, setSlug] = useState("events");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   // Captured at load time (impure Date.now can't run during render) to gauge
@@ -104,12 +107,13 @@ export function OrganiserProfileScreen() {
       setFollowers(followerRows ?? []);
       if (wallRow?.slug) setSlug(wallRow.slug);
       setLoadedMs(Date.now());
+      setLoadFailed(Boolean(projectId) && !profileRow);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -262,6 +266,14 @@ export function OrganiserProfileScreen() {
       ),
     },
   ];
+
+  if (loadFailed) {
+    return (
+      <MainScreenWrapper>
+        <LoadError what="your organiser profile" onRetry={retryLoad} />
+      </MainScreenWrapper>
+    );
+  }
 
   if (loading) {
     return (

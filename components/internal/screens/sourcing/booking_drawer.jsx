@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Ban, CalendarCheck, CalendarPlus, Download, Loader2, Mail, Save } from "lucide-react";
 
@@ -32,6 +32,7 @@ import { bookingDisplayStatus } from "@/lib/venue_booking/availability";
 import { buildBookingIcs, googleCalendarUrl, icsFileName } from "@/lib/venue_booking/ics";
 import { setupStyleLabel } from "@/lib/venue_booking/styles";
 import { formatInZone, formatRange, hoursBetween, zoneAbbreviation } from "@/lib/venue_booking/time";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 import { QuoteBreakdown } from "./booking_dialog";
 import { BOOKING_STATUS_MAP, EMAIL_KIND_LABELS, formatHours } from "./instant_book_constants";
@@ -94,7 +95,7 @@ export function CancelBookingDialog({ booking, onOpenChange, onConfirm }) {
   );
 }
 
-function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, onResend, onCancel }) {
+function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, onResend, onCancel, onDirtyChange }) {
   const tz = booking.timezone || venue?.timezone || "UTC";
   const status = bookingDisplayStatus(booking, now);
   const event = events.find((e) => e.id === booking.eventId) || null;
@@ -116,6 +117,10 @@ function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, 
     details.contactEmail !== booking.contactEmail ||
     details.contactPhone !== booking.contactPhone ||
     details.notes !== booking.notes;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   const run = async (key, fn) => {
     setBusy(key);
@@ -335,8 +340,10 @@ function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, 
 }
 
 export function BookingDrawer({ booking, space, venue, events, now, onOpenChange, onChanged, onConfirm, onResend, onCancel }) {
+  const [dirty, setDirty] = useState(false);
+  const { leave, dialog } = useUnsavedGuard(dirty);
   return (
-    <Sheet open={!!booking} onOpenChange={(o) => !o && onOpenChange?.(false)}>
+    <Sheet open={!!booking} onOpenChange={(o) => !o && leave(() => onOpenChange?.(false))}>
       <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md">
         {booking ? (
           <DrawerBody
@@ -350,8 +357,10 @@ export function BookingDrawer({ booking, space, venue, events, now, onOpenChange
             onConfirm={onConfirm}
             onResend={onResend}
             onCancel={onCancel}
+            onDirtyChange={setDirty}
           />
         ) : null}
+        {dialog}
       </SheetContent>
     </Sheet>
   );

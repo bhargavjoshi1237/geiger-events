@@ -99,8 +99,8 @@ function LeadVenuePanel({ record, commit }) {
       const fresh = await conferenceApi.get(record.id);
       const freshVenueId = fresh?.config?.venueId;
       if (freshVenueId && freshVenueId !== venueId) {
-        commit({ status: fresh.status, config: { ...record.config, venueId: freshVenueId } });
-        toast.success("Already in your Venues book.");
+        const ok = await commit({ status: fresh.status, config: { ...record.config, venueId: freshVenueId } });
+        if (ok) toast.success("Already in your Venues book.");
         return;
       }
       const existing = matchVenueForLead(await listVenues(projectId), record);
@@ -118,7 +118,7 @@ function LeadVenuePanel({ record, commit }) {
         toast.error("Couldn't add the venue.");
         return;
       }
-      commit({ config: { ...record.config, venueId: target.id } });
+      if (!(await commit({ config: { ...record.config, venueId: target.id } }))) return;
       toast.success(
         existing ? `Linked to "${target.name}" in your Venues book.` : `"${target.name}" added to your Venues book.`,
       );

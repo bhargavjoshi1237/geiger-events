@@ -107,7 +107,7 @@ export function CustomCodeDialog({ open, onOpenChange, value, onChange }) {
                   Turn off to disable everything below without deleting it.
                 </p>
               </div>
-              <Switch
+              <Switch aria-label="Enable custom code"
                 checked={code.enabled}
                 onCheckedChange={(enabled) => patch({ enabled })}
               />

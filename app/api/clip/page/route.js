@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 
-import { MAX_PAGE_BYTES, fetchUpstream, readCapped } from "@/lib/clip/fetch";
+import { MAX_PAGE_BYTES, fetchUpstream } from "@/lib/clip/fetch";
 import { rewriteDocument } from "@/lib/clip/rewrite";
 import { normalizeUrl } from "@/lib/net/url_safety";
+import { userClient } from "@/lib/sourcing/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function GET(request) {
+  if (!(await userClient(request))) {
+    return NextResponse.json({ error: { code: "signed_out", message: "Sign in to clip from a site." } }, { status: 401 });
+  }
   const { searchParams } = new URL(request.url);
   const target = normalizeUrl(searchParams.get("url"));
 
@@ -20,18 +24,10 @@ export async function GET(request) {
 
   let res;
   try {
-    res = await fetchUpstream(target.toString());
+    res = await fetchUpstream(target.toString(), { maxBytes: MAX_PAGE_BYTES });
   } catch (err) {
-    const timedOut = err?.name === "AbortError";
     return NextResponse.json(
-      {
-        error: {
-          code: timedOut ? "timeout" : "unreachable",
-          message: timedOut
-            ? "That site took too long to respond."
-            : "Couldn't reach that site.",
-        },
-      },
+      { error: { code: "unreachable", message: err?.message || "Couldn't reach that site." } },
       { status: 504 },
     );
   }
@@ -48,8 +44,7 @@ export async function GET(request) {
     );
   }
 
-  const type = (res.headers.get("content-type") || "").toLowerCase();
-  if (type && !type.includes("html")) {
+  if (!res.contentType.includes("html")) {
     return NextResponse.json(
       {
         error: {
@@ -61,23 +56,15 @@ export async function GET(request) {
     );
   }
 
-  const buf = await readCapped(res, MAX_PAGE_BYTES);
-  if (!buf) {
-    return NextResponse.json(
-      { error: { code: "too_large", message: "That page is too large to load in the picker." } },
-      { status: 413 },
-    );
-  }
-
-  const finalUrl = res.url || target.toString();
-  const html = rewriteDocument(new TextDecoder("utf-8").decode(buf), finalUrl);
+  const finalUrl = res.url;
+  const html = rewriteDocument(new TextDecoder("utf-8").decode(res.bytes), finalUrl);
 
   return new NextResponse(html, {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
       "content-security-policy":
-        "frame-ancestors 'self'; script-src 'none'; object-src 'none'; form-action 'none'",
+        "sandbox allow-same-origin; frame-ancestors 'self'; script-src 'none'; object-src 'none'; form-action 'none'",
       "x-ev-clip-source": finalUrl,
       "cache-control": "private, max-age=60",
       "referrer-policy": "no-referrer",

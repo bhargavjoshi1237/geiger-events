@@ -19,6 +19,7 @@ import {
   Coins,
   TrendingUp,
   ClipboardList,
+  CreditCard,
   MailCheck,
   SlidersHorizontal,
   Link2,
@@ -294,6 +295,13 @@ export const NAV_GROUPS = [
         label: "Tickets",
         icon: Ticket,
         desc: "The tickets buyers can purchase for this event.",
+        ownHeader: true,
+      },
+      {
+        key: "payments",
+        label: "Payments",
+        icon: CreditCard,
+        desc: "The currency buyers pay in, and what they see on their card statement.",
         ownHeader: true,
       },
       {

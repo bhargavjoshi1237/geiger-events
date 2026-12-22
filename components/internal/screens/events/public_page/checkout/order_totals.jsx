@@ -2,10 +2,7 @@
 
 import { earlybirdLabel } from "@/lib/events/earlybird";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
-import { currency } from "@/components/internal/screens/tickets/constants";
 import { cn } from "@/lib/utils";
-
-const credit = (n) => `−${currency(n)}`;
 
 // "Sec B · Row E · Seats 3, 4" for each row held for this order.
 function seatDetail(seatSel) {
@@ -38,14 +35,16 @@ function orderLines(event, checkout) {
     gCfg,
     donationAmount,
     seatSel,
+    money,
   } = checkout;
+  const credit = (n) => `−${money(n)}`;
 
   const lines = [
     {
       key: "tickets",
       label: ticket?.name || "Tickets",
       count: qty,
-      value: currency(price * qty),
+      value: money(price * qty),
       detail: seatDetail(seatSel),
     },
   ];
@@ -66,7 +65,7 @@ function orderLines(event, checkout) {
         key: p.id,
         label: p.name,
         count: p.quantity * qty,
-        value: p.total > 0 ? currency(p.total * qty) : "Free",
+        value: p.total > 0 ? money(p.total * qty) : "Free",
       });
     }
   }
@@ -77,7 +76,7 @@ function orderLines(event, checkout) {
       key: "extras",
       label: usePurchasables ? "Time slot" : "Add-ons",
       count: qty,
-      value: rest > 0 ? currency(rest * qty) : credit(-rest * qty),
+      value: rest > 0 ? money(rest * qty) : credit(-rest * qty),
       credit: rest < 0,
     });
   }
@@ -99,7 +98,7 @@ function orderLines(event, checkout) {
     });
   }
   if (donationAmount > 0) {
-    lines.push({ key: "donation", label: "Donation", value: currency(donationAmount) });
+    lines.push({ key: "donation", label: "Donation", value: money(donationAmount) });
   }
   return lines;
 }
@@ -133,12 +132,12 @@ function Lines({ lines, className }) {
   );
 }
 
-function TotalRow({ total }) {
+function TotalRow({ total, money }) {
   return (
     <div className="flex items-center justify-between">
       <span className="text-sm text-text-secondary">Total</span>
       <span className="text-lg font-bold tabular-nums text-foreground">
-        {total === 0 ? "Free" : currency(total)}
+        {total === 0 ? "Free" : money(total)}
       </span>
     </div>
   );
@@ -149,7 +148,7 @@ export function DetailsTotals({ event, checkout }) {
   return (
     <div className="border-t border-border pt-4">
       {lines.length > 1 ? <Lines lines={lines} className="mb-2 text-xs" /> : null}
-      <TotalRow total={checkout.total} />
+      <TotalRow total={checkout.total} money={checkout.money} />
     </div>
   );
 }
@@ -162,7 +161,7 @@ export function OrderSummary({ event, checkout }) {
       </p>
       <Lines lines={orderLines(event, checkout)} className="text-sm" />
       <div className="border-t border-border pt-3">
-        <TotalRow total={checkout.total} />
+        <TotalRow total={checkout.total} money={checkout.money} />
       </div>
     </div>
   );

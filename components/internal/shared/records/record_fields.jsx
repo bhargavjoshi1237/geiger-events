@@ -38,7 +38,7 @@ export function fieldPatch(field, values, val) {
   return { [field.key]: val };
 }
 
-export function ChipsInput({ value, onChange, placeholder }) {
+export function ChipsInput({ value, onChange, placeholder, ...control }) {
   const [draft, setDraft] = useState("");
   const items = Array.isArray(value) ? value : [];
 
@@ -66,6 +66,7 @@ export function ChipsInput({ value, onChange, placeholder }) {
             }
           }}
           placeholder={placeholder || "Type and press Enter…"}
+          {...control}
         />
         <Button
           type="button"
@@ -88,9 +89,9 @@ export function ChipsInput({ value, onChange, placeholder }) {
                 type="button"
                 onClick={() => remove(item)}
                 aria-label={`Remove ${item}`}
-                className="text-text-secondary transition-colors hover:text-red-700 dark:hover:text-red-300"
+                className="-mr-1 rounded-sm p-1 text-text-secondary transition-colors hover:text-red-700 dark:hover:text-red-300"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </span>
           ))}
@@ -99,6 +100,8 @@ export function ChipsInput({ value, onChange, placeholder }) {
     </div>
   );
 }
+
+ChipsInput.takesFieldId = true;
 
 function ImageField({ field, value, onValue, values }) {
   const [busy, setBusy] = useState(false);
@@ -214,7 +217,7 @@ function toLocalInput(iso) {
   return d.toISOString().slice(0, 16);
 }
 
-function RecordRefField({ field, value, onValue, projectId }) {
+function RecordRefField({ field, value, onValue, projectId, ...control }) {
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -242,7 +245,7 @@ function RecordRefField({ field, value, onValue, projectId }) {
   }
   return (
     <Select value={value ?? ""} onValueChange={onValue}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" {...control}>
         <SelectValue placeholder={field.placeholder || "Select…"} />
       </SelectTrigger>
       <SelectContent>
@@ -256,7 +259,23 @@ function RecordRefField({ field, value, onValue, projectId }) {
   );
 }
 
-export function FieldControl({ field, value, onValue, values }) {
+// Field types with no single input to label; they announce the label as a group instead.
+const GROUP_TYPES = new Set(["audience", "access", "tabs", "image"]);
+
+// `control` carries the id and aria props Field links its label, hint and error with.
+export function FieldControl({ field, value, onValue, values, ...control }) {
+  if (!GROUP_TYPES.has(field.type)) {
+    return <FieldInput field={field} value={value} onValue={onValue} values={values} control={control} />;
+  }
+  return (
+    <div role="group" aria-label={field.label} className="contents">
+      <FieldInput field={field} value={value} onValue={onValue} values={values} />
+    </div>
+  );
+}
+FieldControl.takesFieldId = true;
+
+function FieldInput({ field, value, onValue, values, control }) {
   switch (field.type) {
     case "audience":
       return (
@@ -281,6 +300,7 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value ?? ""}
           onChange={(e) => onValue(e.target.value)}
           placeholder={field.placeholder}
+          {...control}
         />
       );
     case "number":
@@ -291,6 +311,7 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value ?? ""}
           onChange={(e) => onValue(e.target.value)}
           placeholder={field.placeholder}
+          {...control}
         />
       );
     case "email":
@@ -300,6 +321,7 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value ?? ""}
           onChange={(e) => onValue(e.target.value)}
           placeholder={field.placeholder}
+          {...control}
         />
       );
     case "time":
@@ -308,6 +330,7 @@ export function FieldControl({ field, value, onValue, values }) {
           type="time"
           value={value ?? ""}
           onChange={(e) => onValue(e.target.value)}
+          {...control}
         />
       );
     case "datetime":
@@ -318,6 +341,7 @@ export function FieldControl({ field, value, onValue, values }) {
           onChange={(e) =>
             onValue(e.target.value ? new Date(e.target.value).toISOString() : "")
           }
+          {...control}
         />
       );
     case "ref":
@@ -327,12 +351,13 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value}
           onValue={onValue}
           projectId={values?.projectId}
+          {...control}
         />
       );
     case "select":
       return (
         <Select value={value ?? ""} onValueChange={onValue}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full" {...control}>
             <SelectValue placeholder={field.placeholder || "Select…"} />
           </SelectTrigger>
           <SelectContent>
@@ -359,7 +384,7 @@ export function FieldControl({ field, value, onValue, values }) {
     case "switch":
       return (
         <div className="flex h-9 items-center">
-          <Switch checked={Boolean(value)} onCheckedChange={onValue} />
+          <Switch checked={Boolean(value)} onCheckedChange={onValue} {...control} />
         </div>
       );
     case "list":
@@ -368,6 +393,7 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value}
           onChange={onValue}
           placeholder={field.placeholder}
+          {...control}
         />
       );
     case "image":
@@ -385,6 +411,7 @@ export function FieldControl({ field, value, onValue, values }) {
           value={value ?? ""}
           onChange={(e) => onValue(e.target.value)}
           placeholder={field.placeholder}
+          {...control}
         />
       );
   }

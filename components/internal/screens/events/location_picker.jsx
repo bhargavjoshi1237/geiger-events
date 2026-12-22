@@ -406,7 +406,7 @@ function PhotoCredit({ photo }) {
   return (
     <p
       title={credit}
-      className="flex min-w-0 items-center gap-1.5 text-[10px] text-text-tertiary"
+      className="flex min-w-0 items-center gap-1.5 text-[11px] text-text-tertiary"
     >
       <Camera className="h-3 w-3 shrink-0" />
       <span className="min-w-0 truncate">{credit}</span>

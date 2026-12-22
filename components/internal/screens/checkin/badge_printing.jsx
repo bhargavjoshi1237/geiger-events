@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { EmptyState, ScreenHeader } from "@/components/internal/shared/screen_kit";
+import { EmptyState, ScreenHeader, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +43,7 @@ import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 
 import { hasBackContent, sideLayout, withSides } from "@/lib/passes/layout";
 import { uploadBadgeImage } from "@/lib/supabase/storage";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 import { newPassTemplate, withDefaults } from "./constants";
 import { TemplatePicker } from "./badge/template_picker";
@@ -66,6 +67,7 @@ export function BadgePrintingScreen() {
   const [attendees, setAttendees] = useState([]);
   const [previewKey, setPreviewKey] = useState("");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [loadingList, setLoadingList] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState("");
@@ -112,13 +114,14 @@ export function BadgePrintingScreen() {
         setSaved(next);
         setSelectedId(templates.find((t) => t.isDefault)?.id || templates[0].id);
         setQrSettings(withDefaults(config, "qrTickets"));
+        setLoadFailed(Boolean(projectId) && (!rows || !settings));
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId, handedOffEventId]);
+  }, [projectId, handedOffEventId, attempt, setLoadFailed]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -166,6 +169,7 @@ export function BadgePrintingScreen() {
   }, [attendees, templates]);
 
   const dirty = useMemo(() => JSON.stringify(slice) !== JSON.stringify(saved), [slice, saved]);
+  useUnsavedGuard(dirty);
 
   const setTemplates = (next) => setSlice((s) => ({ ...s, templates: next }));
 
@@ -370,6 +374,15 @@ export function BadgePrintingScreen() {
     />
   );
 
+  if (loadFailed) {
+    return (
+      <MainScreenWrapper>
+        {header}
+        <LoadError what="your badge designs" onRetry={retryLoad} />
+      </MainScreenWrapper>
+    );
+  }
+
   if (loading) {
     return (
       <MainScreenWrapper>
@@ -423,7 +436,7 @@ export function BadgePrintingScreen() {
         {/* Toolbar: what we're designing, for which event, and what to do with it. */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Select value={eventId} onValueChange={setEventId}>
-            <SelectTrigger className="w-[220px] bg-surface-card">
+            <SelectTrigger aria-label="Event" className="w-[220px] bg-surface-card">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { CalendarClock, Copy, Info, Megaphone, Pencil, Plus, Trash2, Users } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -14,7 +13,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -47,6 +49,7 @@ import {
 } from "@/lib/supabase/campaigns";
 import { listSegments, isSegmentMember } from "@/lib/supabase/segments";
 import { listContacts, listGuests } from "@/lib/supabase/contacts";
+import { putBack, settle } from "@/lib/settle";
 import {
   CAMPAIGN_STATUS_MAP,
   CHANNEL_FILTER_OPTIONS,
@@ -80,7 +83,7 @@ function CreateCampaignDialog({ open, onOpenChange, preset, onCreate }) {
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error("Give the campaign a name.");
+      flagField("Name", "Give the campaign a name.");
       return;
     }
     onCreate(name.trim(), channel, type);
@@ -188,6 +191,7 @@ export function CampaignsScreen({ preset }) {
   const [templates, setTemplates] = useState([]);
   const [ctx, setCtx] = useState({ attendingEmails: new Set(), eventsByEmail: new Map() });
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [channelFilter, setChannelFilter] = useState("all");
@@ -219,13 +223,14 @@ export function CampaignsScreen({ preset }) {
         byEmail.set(key, g.eventIds || []);
       }
       setCtx({ attendingEmails: emails, eventsByEmail: byEmail });
+      setLoadFailed(Boolean(projectId) && !camps);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const segmentById = useMemo(
     () => Object.fromEntries(segments.map((s) => [s.id, s])),
@@ -304,21 +309,24 @@ export function CampaignsScreen({ preset }) {
     };
     setCampaigns((prev) => [campaign, ...prev]);
     setOpenId(campaign.id);
-    createCampaign(campaign).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the campaign to the server.");
-      else setCampaigns((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
+    settle(createCampaign(campaign), {
+      error: "Couldn't create the campaign. Try again.",
+      undo: () => {
+        setCampaigns((prev) => prev.filter((c) => c.id !== campaign.id));
+        setOpenId((id) => (id === campaign.id ? null : id));
+      },
+      onSaved: (saved) => setCampaigns((prev) => prev.map((c) => (c.id === saved.id ? saved : c))),
     });
   };
 
   const handleSave = async (id, patch) => {
+    const before = campaigns.find((c) => c.id === id);
     setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-    const saved = await updateCampaign(id, patch);
-    if (saved === false) {
-      toast.error("Couldn't save your changes to the server.");
-      return;
-    }
-    toast.success("Campaign saved.");
+    return settle(updateCampaign(id, patch), {
+      success: "Campaign saved.",
+      error: "Couldn't save the campaign. Your edits are still here, so try again.",
+      undo: () => setCampaigns((prev) => prev.map((c) => (c.id === id ? before : c))),
+    });
   };
 
   const handleDuplicate = (c) => {
@@ -334,20 +342,22 @@ export function CampaignsScreen({ preset }) {
       createdAt: new Date().toISOString(),
     };
     setCampaigns((prev) => [copy, ...prev]);
-    toast.success("Campaign duplicated.");
-    createCampaign(copy).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the copy to the server.");
-      else setCampaigns((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+    settle(createCampaign(copy), {
+      success: "Campaign duplicated.",
+      error: "Couldn't duplicate the campaign. Try again.",
+      undo: () => setCampaigns((prev) => prev.filter((x) => x.id !== copy.id)),
+      onSaved: (saved) => setCampaigns((prev) => prev.map((x) => (x.id === saved.id ? saved : x))),
     });
   };
 
   const handleDelete = (c) => {
     setDeleteTarget(null);
+    const index = campaigns.findIndex((x) => x.id === c.id);
     setCampaigns((prev) => prev.filter((x) => x.id !== c.id));
-    toast.success(`Deleted "${c.name}".`);
-    softDeleteCampaign(c.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteCampaign(c.id), {
+      success: `Deleted "${c.name}".`,
+      error: `Couldn't delete "${c.name}". Try again.`,
+      undo: () => setCampaigns((prev) => putBack(prev, c, index)),
     });
   };
 
@@ -502,7 +512,9 @@ export function CampaignsScreen({ preset }) {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your campaigns" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading campaigns" />
         </div>

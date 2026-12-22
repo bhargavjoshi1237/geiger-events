@@ -27,7 +27,10 @@ import {
   SettingRow,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
@@ -53,7 +56,9 @@ import {
   softDeleteStaffRole,
   getCheckinSettings,
 } from "@/lib/supabase/checkin";
+import { putBack, settle } from "@/lib/settle";
 import { withDefaults } from "./constants";
+import { newStaffCode } from "@/lib/checkin/staff_code";
 
 const ROLE_TYPE_MAP = {
   staff: { label: "Staff", variant: "info", dotClass: "bg-sky-400" },
@@ -65,8 +70,6 @@ const ROLE_TYPE_FILTER_OPTIONS = [
   { value: "staff", label: "Staff" },
   { value: "kiosk", label: "Kiosk" },
 ];
-
-const genCode = () => String(Math.floor(100000 + Math.random() * 900000));
 
 const ROLE_TYPES = [
   { value: "staff", label: "Staff", icon: Users },
@@ -188,7 +191,7 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => setCode(genCode())}
+            onClick={() => setCode(newStaffCode())}
           >
             <RefreshCw className="h-4 w-4" /> Regenerate
           </Button>
@@ -218,7 +221,7 @@ const ROLE_EDIT_SECTIONS = [
 function RoleEditPage({ role, gates, zones, onBack, onSave }) {
   const [name, setName] = useState(role.name);
   const [perms, setPerms] = useState({ ...defaultPermissions(), ...role.permissions });
-  const [code, setCode] = useState(role.accessCode || genCode());
+  const [code, setCode] = useState(role.accessCode || newStaffCode());
   const [saving, setSaving] = useState(false);
 
   const setPerm = (patch) => setPerms((p) => ({ ...p, ...patch }));
@@ -304,6 +307,7 @@ export function StaffScanningRolesScreen() {
   const { projectId } = useProject();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -320,6 +324,7 @@ export function StaffScanningRolesScreen() {
     listStaffRoles(projectId).then((rows) => {
       if (!alive) return;
       setRoles(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
@@ -332,7 +337,7 @@ export function StaffScanningRolesScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -349,7 +354,7 @@ export function StaffScanningRolesScreen() {
   const handleCreate = () => {
     const name = draftName.trim();
     if (!name) {
-      toast.error("Give the role a name.");
+      flagField("Role name", "Give the role a name.");
       return;
     }
     const role = {
@@ -358,7 +363,7 @@ export function StaffScanningRolesScreen() {
       name,
       type: draftType,
       permissions: defaultPermissions(),
-      accessCode: genCode(),
+      accessCode: newStaffCode(),
       active: true,
       createdBy: userId,
       createdAt: new Date().toISOString(),
@@ -377,22 +382,24 @@ export function StaffScanningRolesScreen() {
   };
 
   const handleSave = async (id, patch) => {
+    const before = roles.find((r) => r.id === id);
     setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-    const saved = await updateStaffRole(id, patch);
-    if (!saved) {
-      toast.error("Couldn't save your changes.");
-      return;
-    }
-    toast.success("Saved.");
-    setOpenId(null);
+    const ok = await settle(updateStaffRole(id, patch), {
+      success: "Saved.",
+      error: "Couldn't save your changes. Try again.",
+      undo: () => setRoles((prev) => prev.map((r) => (r.id === id ? before : r))),
+    });
+    if (ok) setOpenId(null);
   };
 
   const handleDelete = (role) => {
     setDeleteTarget(null);
+    const index = roles.findIndex((r) => r.id === role.id);
     setRoles((prev) => prev.filter((r) => r.id !== role.id));
-    toast.success(`Deleted "${role.name}".`);
-    softDeleteStaffRole(role.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteStaffRole(role.id), {
+      success: `Deleted "${role.name}".`,
+      error: `Couldn't delete "${role.name}". Try again.`,
+      undo: () => setRoles((prev) => putBack(prev, role, index)),
     });
   };
 
@@ -504,7 +511,9 @@ export function StaffScanningRolesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your staff roles" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading roles" />
         </div>

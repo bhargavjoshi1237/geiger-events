@@ -38,7 +38,7 @@ const FILTERS = [
   { value: "Refunded", label: "Refunded" },
 ];
 
-// Approved requests still need the refund recorded, so they stay open with the new ones.
+// Approved requests still need the refund sent, so they stay open with the new ones.
 const OPEN: RefundRequestStatus[] = ["Requested", "Approved"];
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
@@ -147,14 +147,15 @@ function RequestDetail({ request, canDecide, onChanged, onClose }: { request: Re
     const value = Number(amount.replace(",", "."));
     if (!Number.isFinite(value) || value <= 0) return fail("Enter an amount above zero.");
     setBusy("refund");
-    const res = await controlApi<{ request: RefundRequest; refunded: number }>(`/api/control/money/refund-requests/${request.id}/refund`, {
+    const res = await controlApi<{ request: RefundRequest; refunded: number; stripe: boolean }>(`/api/control/money/refund-requests/${request.id}/refund`, {
       method: "POST",
-      body: { amount: value },
+      body: { amount: value, method: "auto" },
     });
     setBusy(null);
     if (!res.ok) return fail(res.error);
     successFeedback();
-    toast.success(`Recorded a ${moneyIn(res.data.refunded, request.currency)} refund.`);
+    const sum = moneyIn(res.data.refunded, request.currency);
+    toast.success(res.data.stripe ? `${sum} is on its way back to the buyer's card.` : `Recorded a ${sum} refund.`);
     onChanged(res.data.request);
     onClose();
   };
@@ -189,7 +190,7 @@ function RequestDetail({ request, canDecide, onChanged, onClose }: { request: Re
 
         {canDecide && !done && request.orderId ? (
           <>
-            <Field label="Refund amount" hint="This records the refund on the order. Return the money through your payment provider.">
+            <Field label="Refund amount" hint="Card payments go back to the buyer's card from your Stripe balance, and can't be undone. For anything else, this only records the refund.">
               <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
             </Field>
             <Button title="Refund now" icon="undo-2" onPress={() => void refund()} loading={busy === "refund"} disabled={busy !== null} fullWidth />

@@ -13,7 +13,10 @@ import {
   SectionCard,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -56,6 +59,7 @@ export function ProgramTemplatesScreen() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -66,12 +70,13 @@ export function ProgramTemplatesScreen() {
     listTemplates(projectId).then((result) => {
       if (!alive) return;
       setRows(result ?? []);
+      setLoadFailed(Boolean(projectId) && !result);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -89,7 +94,7 @@ export function ProgramTemplatesScreen() {
 
   const handleCreate = async () => {
     const name = draft.name.trim();
-    if (!name) return toast.error("Give the template a name.");
+    if (!name) return flagField("Name", "Give the template a name.");
     const optimistic = {
       id: crypto.randomUUID(),
       name,
@@ -168,7 +173,9 @@ export function ProgramTemplatesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your program templates" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea />
       ) : filtered.length === 0 ? (
         <EmptyState

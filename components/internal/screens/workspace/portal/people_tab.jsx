@@ -28,7 +28,7 @@ export function CopyLink({ eventId }) {
   const url = portalUrl(eventId);
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Input readOnly value={url} className="min-w-0 font-mono text-xs" onFocus={(event) => event.target.select()} />
+      <Input aria-label="Portal link" readOnly value={url} className="min-w-0 font-mono text-xs" onFocus={(event) => event.target.select()} />
       <Button variant="outline" size="icon" className="shrink-0" aria-label="Copy portal link"
         onClick={() => navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -56,7 +56,7 @@ function Settings({ eventId, ws, portal }) {
           <div className="grid gap-1.5">
             <Label>People list</Label>
             <Select value={peopleId ?? NONE} onValueChange={(next) => update({ peopleObjectId: next === NONE ? null : next }, "People list saved")}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Choose a list" /></SelectTrigger>
+              <SelectTrigger aria-label="People list" className="w-full"><SelectValue placeholder="Choose a list" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>None</SelectItem>
                 {ws.objects.map((object) => <SelectItem key={object.id} value={object.id}>{object.plural}</SelectItem>)}
@@ -67,7 +67,7 @@ function Settings({ eventId, ws, portal }) {
           <div className="grid gap-1.5">
             <Label>Email field</Label>
             <Select value={settings.emailFieldId ?? NONE} disabled={!peopleId} onValueChange={(next) => update({ emailFieldId: next === NONE ? null : next }, "Email field saved")}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Choose a field" /></SelectTrigger>
+              <SelectTrigger aria-label="Email field" className="w-full"><SelectValue placeholder="Choose a field" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>None</SelectItem>
                 {emailFields.map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}
@@ -78,7 +78,7 @@ function Settings({ eventId, ws, portal }) {
           <div className="grid gap-1.5">
             <Label>Name field</Label>
             <Select value={settings.nameFieldId ?? NONE} disabled={!peopleId} onValueChange={(next) => update({ nameFieldId: next === NONE ? null : next }, "Name field saved")}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="The record's title" /></SelectTrigger>
+              <SelectTrigger aria-label="Name field" className="w-full"><SelectValue placeholder="The record's title" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>The record&apos;s title</SelectItem>
                 {fields.filter((field) => field.type === "short_text").map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}
@@ -176,7 +176,7 @@ function People({ portal }) {
           <Toolbar>
             <div className="flex items-center gap-2">
               <Select value={roleId} onValueChange={setRoleId}>
-                <SelectTrigger className="h-9 w-56"><SelectValue placeholder="Invite everyone with a role" /></SelectTrigger>
+                <SelectTrigger aria-label="Invite everyone with a role" className="h-9 w-56"><SelectValue placeholder="Invite everyone with a role" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE}>Invite everyone with a role…</SelectItem>
                   {roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}

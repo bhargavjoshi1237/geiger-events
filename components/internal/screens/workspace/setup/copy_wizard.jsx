@@ -116,7 +116,7 @@ function CopyWizardBody({ onOpenChange, eventId, ws, startWith, chosen }) {
                     <div className="space-y-1.5">
                       <Label>Event</Label>
                       <Select value={eventChoice} onValueChange={setEventChoice}>
-                        <SelectTrigger className="w-full"><SelectValue placeholder="Choose an event" /></SelectTrigger>
+                        <SelectTrigger aria-label="Event" className="w-full"><SelectValue placeholder="Choose an event" /></SelectTrigger>
                         <SelectContent>{events.map((event) => <SelectItem key={event.id} value={event.id}>{event.name}{event.date ? ` · ${formatDate(event.date)}` : ""}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
@@ -154,7 +154,7 @@ function CopyWizardBody({ onOpenChange, eventId, ws, startWith, chosen }) {
                       <div className="flex flex-wrap items-center gap-2">
                         {choice.mode === "records" ? (
                           <Select value={choice.viewId ?? ALL} onValueChange={(viewId) => setChoice(object.id, { viewId: viewId === ALL ? undefined : viewId })}>
-                            <SelectTrigger className="h-8 w-52"><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label="Records to copy" className="h-8 w-52"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value={ALL}>All records</SelectItem>
                               {views.map((view) => <SelectItem key={view.id} value={view.id}>Only “{view.name}”</SelectItem>)}

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +22,7 @@ import {
   SettingsList,
   SettingRow,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -98,7 +98,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
   const submit = () => {
     const name = (draft.name || "").trim();
     if (!name) {
-      toast.error("Give the ticket a name.");
+      flagField("Ticket name", "Give the ticket a name.");
       return;
     }
     onSave({

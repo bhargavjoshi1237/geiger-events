@@ -19,6 +19,7 @@ import {
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -76,7 +77,7 @@ function InclusionRows({ items, onChange }) {
             value={inc.icon}
             onValueChange={(v) => patch(inc.id, "icon", v)}
           >
-            <SelectTrigger className="w-[8.5rem] shrink-0">
+            <SelectTrigger aria-label="Icon" className="w-[8.5rem] shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -177,7 +178,7 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the package a name first.");
+      flagField("Name", "Give the package a name first.");
       return;
     }
     onSave({ ...draft, name: draft.name.trim() });

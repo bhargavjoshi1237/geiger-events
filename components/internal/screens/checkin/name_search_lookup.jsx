@@ -27,7 +27,7 @@ import {
   listAttendanceByEvent,
   admitCheckinAsMember,
 } from "@/lib/supabase/checkin";
-import { blockedMessage } from "@/lib/checkin/scan";
+import { PAYMENT_DUE, blockedMessage } from "@/lib/checkin/scan";
 import { CapacityOverrideDialog } from "@/components/checkin_routes/capacity_override_dialog";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
@@ -164,7 +164,8 @@ export function NameSearchLookupScreen() {
       toast.error("Couldn't record the check-in.");
     } else if (res.ok) {
       markIn(reg.id);
-      toast.success(res.override ? `Checked in ${name} — capacity override recorded.` : `Checked in ${name}.`);
+      if (res.paymentDue) toast.warning(`Checked in ${name}, payment outstanding.`, { description: PAYMENT_DUE, duration: 7000 });
+      else toast.success(res.override ? `Checked in ${name} — capacity override recorded.` : `Checked in ${name}.`);
     } else if (res.already) {
       markIn(reg.id);
       toast.warning(`${name} is already checked in.`);
@@ -194,7 +195,7 @@ export function NameSearchLookupScreen() {
       <Toolbar>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={eventId} onValueChange={setEventId}>
-            <SelectTrigger className="h-9 w-full bg-surface-card sm:w-auto sm:max-w-[220px]">
+            <SelectTrigger aria-label="Event" className="h-9 w-full bg-surface-card sm:w-auto sm:max-w-[220px]">
               <SelectValue placeholder={loadingEvents ? "Loading Events…" : "Select an event"} />
             </SelectTrigger>
             <SelectContent>

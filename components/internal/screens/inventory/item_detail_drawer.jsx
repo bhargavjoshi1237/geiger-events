@@ -39,7 +39,8 @@ import {
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
-import { EmptyState, Field, StatusPill } from "@/components/internal/shared/screen_kit";
+import { EmptyState, Field, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { ItemImageCard, ItemThumb } from "./item_image";
 
 import { getUser } from "@/lib/supabase/user";
@@ -80,7 +81,7 @@ function MovementDialog({ open, onOpenChange, item, initialKind, onConfirm, pend
   const submit = () => {
     const value = Number(amount) || 0;
     if (value <= 0) {
-      toast.error("Enter a quantity above zero.");
+      flagField("Quantity", "Enter a quantity above zero.");
       return;
     }
     const signed = effective === "out" ? -value : value;
@@ -204,6 +205,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
   const [allocations, setAllocations] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [movementKind, setMovementKind] = useState(null);
   const [pending, setPending] = useState(false);
 
@@ -226,12 +228,13 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
       const map = {};
       for (const e of events ?? []) map[e.id] = e.name;
       setEventNames(map);
+      setLoadFailed(!moves || !allocs);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, item.id]);
+  }, [projectId, item.id, attempt, setLoadFailed]);
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -438,7 +441,9 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
             </div>
           )}
 
-          {loading ? (
+          {loadFailed ? (
+            <LoadError what="the stock history" onRetry={retryLoad} />
+          ) : loading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-secondary">
               <LogoLoading size={40} label="Loading history" />
             </div>
@@ -479,7 +484,9 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
         </TabsContent>
 
         <TabsContent value="allocations" className="space-y-3 pt-4">
-          {loading ? (
+          {loadFailed ? (
+            <LoadError what="the allocations" onRetry={retryLoad} />
+          ) : loading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-secondary">
               <LogoLoading size={40} label="Loading allocations" />
             </div>

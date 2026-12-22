@@ -13,6 +13,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
@@ -40,6 +42,7 @@ export function CommissionsScreen() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState("all");
   const [selected, setSelected] = useState(() => new Set());
@@ -53,15 +56,16 @@ export function CommissionsScreen() {
         ? listCommissions(projectId).then((result) => {
             setRows(result ?? []);
             setSelected(new Set());
+            setLoadFailed(!result);
             setLoading(false);
           })
         : Promise.resolve(),
-    [projectId],
+    [projectId, setLoadFailed],
   );
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, attempt]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -278,7 +282,9 @@ export function CommissionsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your commissions" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea />
       ) : (
         <DataTable

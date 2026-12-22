@@ -14,6 +14,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { ActionMenu, LogoLoading } from "@geiger/ui";
@@ -68,6 +70,7 @@ export function InstantBookScreen() {
   const { projectId } = useProject();
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [user, setUser] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [search, setSearch] = useState(() => {
@@ -127,12 +130,13 @@ export function InstantBookScreen() {
         extraSpaces: extraSpaces.filter(Boolean),
         extraVenues: extraVenues.filter(Boolean),
       });
+      setLoadFailed(Boolean(projectId) && (!spaces || !bookings));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const venueById = useMemo(() => new Map([...data.extraVenues, ...data.venues].map((v) => [v.id, v])), [data.venues, data.extraVenues]);
   const spaceById = useMemo(() => new Map([...data.extraSpaces, ...data.spaces].map((s) => [s.id, s])), [data.spaces, data.extraSpaces]);
@@ -397,7 +401,9 @@ export function InstantBookScreen() {
 
       <StatsBar stats={stats} />
 
-      {loading && projectId ? (
+      {loadFailed ? (
+        <LoadError what="your bookable spaces" onRetry={retryLoad} />
+      ) : loading && projectId ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={56} />
         </div>

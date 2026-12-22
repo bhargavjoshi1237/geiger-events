@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Building2, CalendarPlus, Copy, DoorOpen, Library, Plus, SquarePen, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { EmptyState, ScreenHeader, SearchInput, Toolbar } from "@/components/internal/shared/screen_kit";
+import { EmptyState, ScreenHeader, SearchInput, Toolbar, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { ActionMenu, Button, LogoLoading } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
@@ -93,6 +93,7 @@ export function VenueDiagramLibraryScreen() {
   const [diagrams, setDiagrams] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [venueFilter, setVenueFilter] = useState("all");
   const [style, setStyle] = useState("all");
   const [search, setSearch] = useState("");
@@ -108,13 +109,14 @@ export function VenueDiagramLibraryScreen() {
         if (!alive) return;
         setDiagrams(rows ?? []);
         setTemplates(tmpl ?? []);
+        setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtering = style !== "all" || Boolean(search.trim());
 
@@ -263,7 +265,9 @@ export function VenueDiagramLibraryScreen() {
         }
       />
 
-      {loading || ctx.loading ? (
+      {loadFailed ? (
+        <LoadError what="your venue diagrams" onRetry={retryLoad} />
+      ) : loading || ctx.loading ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={48} aria-label="Loading the diagram library" />
         </div>

@@ -21,7 +21,7 @@ export function BindingPicker({ onInsert, align = "end" }) {
           type="button"
           aria-label="Insert a dynamic value"
           title="Insert a dynamic value"
-          className="flex h-6 items-center gap-1 rounded-md border border-border bg-surface-card px-1.5 text-[0.65rem] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-foreground"
+          className="flex h-6 items-center gap-1 rounded-md border border-border bg-surface-card px-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-foreground"
         >
           <Braces className="h-3 w-3" />
           Dynamic
@@ -34,7 +34,7 @@ export function BindingPicker({ onInsert, align = "end" }) {
         {BINDING_GROUPS.map((group, gi) => (
           <React.Fragment key={group.key}>
             {gi > 0 ? <DropdownMenuSeparator className="bg-border" /> : null}
-            <DropdownMenuLabel className="text-[0.65rem] uppercase tracking-wider text-text-tertiary">
+            <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-text-tertiary">
               {group.label}
             </DropdownMenuLabel>
             {group.items.map((item) => (
@@ -44,7 +44,7 @@ export function BindingPicker({ onInsert, align = "end" }) {
                 className="flex-col items-start gap-0.5 focus:bg-surface-hover"
               >
                 <span className="text-sm text-foreground">{item.label}</span>
-                <code className="text-[0.65rem] text-text-tertiary">
+                <code className="text-[11px] text-text-tertiary">
                   {tokenFor(item)}
                 </code>
               </DropdownMenuItem>

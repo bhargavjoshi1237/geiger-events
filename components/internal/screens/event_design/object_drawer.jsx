@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { Copy, Loader2, Save } from "lucide-react";
 
 import {
@@ -17,6 +16,7 @@ import {
 } from "@geiger/ui";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@geiger/ui/sheet";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import {
   CATEGORIES,
   CHAIR_MODE_LABELS,
@@ -69,7 +69,7 @@ function DrawerBody({ object, readOnly, onSave, onDuplicate, onClose }) {
 
   const submit = async () => {
     if (!draft.name.trim()) {
-      toast.error("Give the object a name.");
+      flagField("Name", "Give the object a name.");
       return;
     }
     setBusy(true);

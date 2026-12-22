@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { toast } from "sonner";
 import { Loader2, Plus } from "lucide-react";
 
 import { Field, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -39,9 +39,9 @@ export function NewTopicDialog({ open, onOpenChange, boards, defaultBoardId = ""
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
 
   const submit = async () => {
-    if (!draft.boardId) return toast.error("Pick a board.");
-    if (draft.title.trim().length < 3) return toast.error("Give the topic a title.");
-    if (!draft.body.trim()) return toast.error("Write the opening post.");
+    if (!draft.boardId) return flagField("Board", "Pick a board.");
+    if (draft.title.trim().length < 3) return flagField("Title", "Give the topic a title.");
+    if (!draft.body.trim()) return flagField("Message", "Write the opening post.");
     setBusy(true);
     const ok = await onCreate(draft);
     setBusy(false);

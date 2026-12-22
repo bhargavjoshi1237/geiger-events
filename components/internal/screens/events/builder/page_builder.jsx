@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import {
   BASE_BREAKPOINT,
   BREAKPOINTS,
@@ -501,15 +502,7 @@ export function PageBuilder({
   }, [undo, redo, duplicate, remove, selectedId]);
 
   const unsaved = tree !== savedTree || codeDirty;
-  useEffect(() => {
-    if (!unsaved) return undefined;
-    const onBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [unsaved]);
+  const { leave, dialog: leaveDialog } = useUnsavedGuard(unsaved);
 
   const save = async () => {
     setSaving(true);
@@ -524,10 +517,7 @@ export function PageBuilder({
     toast.success("Page saved");
   };
 
-  const close = () => {
-    if (unsaved && !window.confirm("Discard unsaved changes to this page?")) return;
-    onClose();
-  };
+  const close = () => leave(onClose);
 
   const stats = treeStats(tree);
   const selectedMeta =
@@ -535,6 +525,7 @@ export function PageBuilder({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
+      {leaveDialog}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
         <div className="flex min-w-0 items-center gap-2">
           <Button
@@ -550,7 +541,7 @@ export function PageBuilder({
             <p className="truncate text-sm font-semibold text-foreground">
               {event?.name || "Page builder"}
             </p>
-            <p className="text-[0.7rem] text-text-tertiary">
+            <p className="text-[11px] text-text-tertiary">
               {stats.sections} section{stats.sections === 1 ? "" : "s"} ·{" "}
               {stats.components} block{stats.components === 1 ? "" : "s"}
               {unsaved ? " · unsaved" : ""}
@@ -596,7 +587,7 @@ export function PageBuilder({
               onClick={() => setZoomOverride(null)}
               title="Fit the page to the canvas"
               className={cn(
-                "flex items-center gap-1 rounded-md px-1.5 py-1 text-[0.7rem] font-medium tabular-nums transition-colors",
+                "flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium tabular-nums transition-colors",
                 zoomOverride === null
                   ? "bg-surface-active text-foreground"
                   : "text-text-secondary hover:text-foreground",
@@ -695,7 +686,7 @@ export function PageBuilder({
                 onClick={() => setLeftTab(t.key)}
                 title={t.label}
                 className={cn(
-                  "-mb-px flex flex-1 flex-col items-center justify-center gap-1 border-b-2 py-2 text-[0.65rem] font-medium transition-colors",
+                  "-mb-px flex flex-1 flex-col items-center justify-center gap-1 border-b-2 py-2 text-[11px] font-medium transition-colors",
                   leftTab === t.key
                     ? "border-primary text-foreground"
                     : "border-transparent text-text-secondary hover:text-foreground",
@@ -778,7 +769,7 @@ export function PageBuilder({
                       : "Row"}
               </span>
               {bp !== BASE_BREAKPOINT ? (
-                <span className="ml-auto shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[0.6rem] font-medium text-primary">
+                <span className="ml-auto shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium text-primary">
                   {device.label}
                 </span>
               ) : null}

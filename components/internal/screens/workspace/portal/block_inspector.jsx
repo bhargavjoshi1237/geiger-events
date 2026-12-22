@@ -401,7 +401,7 @@ function Defaults({ ctx, objectId, value = [], onChange }) {
             ) : field.type === "checkbox" ? (
               <Choice value={item.value ? "yes" : "no"} options={[{ value: "yes", label: "Checked" }, { value: "no", label: "Not checked" }]} onChange={(next) => onChange(value.map((x, i) => (i === index ? { ...x, value: next === "yes" } : x)))} />
             ) : (
-              <Input className="h-8" value={item.value ?? ""} onChange={(e) => onChange(value.map((x, i) => (i === index ? { ...x, value: e.target.value } : x)))} />
+              <Input aria-label="Value" className="h-8" value={item.value ?? ""} onChange={(e) => onChange(value.map((x, i) => (i === index ? { ...x, value: e.target.value } : x)))} />
             )}
           </div>
         );
@@ -550,7 +550,7 @@ function TextSettings({ config, set, align = true }) {
   };
   return (
     <>
-      <div className="rounded-lg border border-border bg-surface-card">
+      <div className="rounded-lg border border-border bg-surface-card focus-within:border-ring">
         <div className="flex flex-wrap gap-0.5 border-b border-border p-1">
           {TEXT_TOOLS.map(([Icon, label, command, value]) => (
             <Button key={label} type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={label} title={label} onMouseDown={(event) => { event.preventDefault(); exec(command, value); }}>
@@ -558,7 +558,7 @@ function TextSettings({ config, set, align = true }) {
             </Button>
           ))}
         </div>
-        <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
+        <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Text"
           className="min-h-40 px-3 py-2 text-sm text-foreground outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_a]:underline [&>*+*]:mt-2"
           dangerouslySetInnerHTML={{ __html: initial }} onInput={(event) => set({ ...config, html: event.currentTarget.innerHTML })} />
       </div>

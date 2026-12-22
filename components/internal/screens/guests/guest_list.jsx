@@ -13,6 +13,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
@@ -22,6 +24,7 @@ import { listEvents } from "@/lib/supabase/events";
 import { listGuests, createContact, updateContact } from "@/lib/supabase/contacts";
 import { listSegments, updateSegment } from "@/lib/supabase/segments";
 import { getUser } from "@/lib/supabase/user";
+import { settle } from "@/lib/settle";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import {
   GUEST_STATUS_MAP,
@@ -44,6 +47,7 @@ export function GuestListScreen() {
   const [events, setEvents] = useState([]);
   const [segments, setSegments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [eventFilter, setEventFilter] = useState("all");
   const [openContact, setOpenContact] = useState(null);
@@ -61,13 +65,14 @@ export function GuestListScreen() {
       setGuests(gs ?? []);
       setEvents(evs ?? []);
       setSegments(sg ?? []);
+      setLoadFailed(Boolean(projectId) && !gs);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventById = useMemo(() => {
     const m = {};
@@ -171,15 +176,21 @@ export function GuestListScreen() {
       }
       return next;
     };
+    const before = guests.find((g) => g.contactId === id)?.contact ?? openContact;
     setOpenContact((c) => (c && c.id === id ? withNotes(c) : c));
     setGuests((prev) =>
       prev.map((g) =>
         g.contactId === id ? { ...g, contact: withNotes(g.contact) } : g,
       ),
     );
-    updateContact(id, patch).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the change.");
+    return settle(updateContact(id, patch), {
+      error: "Couldn't save the change. The last saved version is back.",
+      undo: () => {
+        setOpenContact((c) => (c && c.id === id ? before : c));
+        setGuests((prev) =>
+          prev.map((g) => (g.contactId === id ? { ...g, contact: before } : g)),
+        );
+      },
     });
   };
 
@@ -200,9 +211,10 @@ export function GuestListScreen() {
     setSegments((prev) =>
       prev.map((s) => (s.id === segmentId ? { ...s, manualIds } : s)),
     );
-    toast.success(has ? `Removed from ${seg.name}.` : `Added to ${seg.name}.`);
-    updateSegment(segmentId, { manualIds }).then((res) => {
-      if (res === false) toast.error("Couldn't update the segment.");
+    settle(updateSegment(segmentId, { manualIds }), {
+      success: has ? `Removed from ${seg.name}.` : `Added to ${seg.name}.`,
+      error: `Couldn't update ${seg.name}. Try again.`,
+      undo: () => setSegments((prev) => prev.map((s) => (s.id === segmentId ? seg : s))),
     });
   };
 
@@ -316,7 +328,9 @@ export function GuestListScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your guest list" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading guests" />
         </div>

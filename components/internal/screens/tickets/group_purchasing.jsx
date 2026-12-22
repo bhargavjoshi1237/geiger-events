@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Inbox, SlidersHorizontal, Trash2, Users } from "lucide-react";
 
 import {
@@ -10,6 +9,8 @@ import {
   SettingRow,
   StatusPill,
   EmptyState,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ActionMenu } from "@geiger/ui/action-menu";
 import { useProject } from "@/context/project-context";
@@ -18,6 +19,7 @@ import {
   updateGroupPurchase,
   softDeleteGroupPurchase,
 } from "@/lib/supabase/group_purchases";
+import { putBack, settle } from "@/lib/settle";
 
 import { SettingsScreen } from "./settings_kit";
 import { NumField as Num } from "./controls";
@@ -37,34 +39,41 @@ function GroupPurchasesList() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
   useEffect(() => {
     let alive = true;
     listGroupPurchases(projectId).then((res) => {
       if (!alive) return;
       setRows(res ?? []);
+      setLoadFailed(Boolean(projectId) && !res);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const setStatus = (row, status) => {
     setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status } : r)));
-    updateGroupPurchase(row.id, { status }).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
-      else toast.success(`Marked ${status.toLowerCase()}.`);
+    settle(updateGroupPurchase(row.id, { status }), {
+      success: `Marked ${status.toLowerCase()}.`,
+      error: `Couldn't mark the group purchase ${status.toLowerCase()}. Try again.`,
+      undo: () => setRows((prev) => prev.map((r) => (r.id === row.id ? row : r))),
     });
   };
 
   const remove = (row) => {
+    const index = rows.findIndex((r) => r.id === row.id);
     setRows((prev) => prev.filter((r) => r.id !== row.id));
-    toast.success("Group purchase removed.");
-    softDeleteGroupPurchase(row.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't remove on the server.");
+    settle(softDeleteGroupPurchase(row.id), {
+      success: "Group purchase removed.",
+      error: "Couldn't remove the group purchase. Try again.",
+      undo: () => setRows((prev) => putBack(prev, row, index)),
     });
   };
+
+  if (loadFailed) return <LoadError what="your group purchases" onRetry={retryLoad} />;
 
   if (loading) {
     return (

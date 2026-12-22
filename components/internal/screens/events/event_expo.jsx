@@ -131,13 +131,8 @@ export function EventExpoSection({ event, headerItem }) {
     [live],
   );
 
-  const ticketById = useMemo(() => {
-    const map = new Map();
-    for (const ticket of Array.isArray(event?.tickets) ? event.tickets : []) {
-      map.set(ticket.id, ticket);
-    }
-    return map;
-  }, [event]);
+  const eventTickets = Array.isArray(event?.tickets) ? event.tickets : [];
+  const ticketById = new Map(eventTickets.map((ticket) => [ticket.id, ticket]));
 
   const priceForBooth = (booth) => {
     if (!booth) return null;
@@ -317,7 +312,7 @@ export function EventExpoSection({ event, headerItem }) {
                       value={expo.boothTiers?.[booth.id] || NONE}
                       onValueChange={(v) => setBoothTier(booth.id, v)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={`Ticket type for booth ${booth.code || booth.name}`}>
                         <SelectValue placeholder="Not sellable" />
                       </SelectTrigger>
                       <SelectContent>

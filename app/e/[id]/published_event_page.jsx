@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 import {
   ArrowLeft,
   CalendarX2,
@@ -20,6 +19,7 @@ import {
   EventPublicPageContent,
 } from "@/components/internal/screens/events/event_public_page";
 import { defaultPageDesign } from "@/components/internal/screens/events/page_design";
+import { sharePage } from "@/lib/events/share";
 import { getEvent } from "@/lib/supabase/events";
 import {
   resolveTheme,
@@ -99,20 +99,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
       .catch(() => {});
   }, [id]);
 
-  const share = () => {
-    if (typeof window === "undefined") return;
-    const url = window.location.href;
-    if (navigator.share) {
-      navigator.share({ title: event?.name, url }).catch(() => {});
-      return;
-    }
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(
-        () => toast.success("Link copied to clipboard."),
-        () => toast.error("Couldn't copy the link."),
-      );
-    }
-  };
+  const share = () => sharePage(event?.name);
 
   // A themed page can carry the source site's favicon; standard mode never does.
   const design = event?.pageDesign;
@@ -302,6 +289,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
         live
         onShare={hasBrandBar ? share : null}
         themeOverride={brandTheme}
+        modeSwitch={themed ? { mode: activeMode, toggle: toggleMode } : null}
       />
 
       {/* Visitor light/dark switch — themed pages only. A standard page is the
@@ -320,7 +308,8 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
               ? "Switch to dark mode"
               : "Switch to light mode"
           }
-          className="fixed bottom-5 right-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface-card text-foreground shadow-lg transition-colors hover:border-border-strong hover:bg-surface-active"
+          // A layout with its own phone buy bar carries this switch in its menu, where it can't cover the button.
+          className="max-md:[body:has([data-phone-dock])_&]:hidden fixed bottom-5 right-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface-card text-foreground shadow-lg transition-colors hover:border-border-strong hover:bg-surface-active"
         >
           {activeMode === "light" ? (
             <Moon className="h-4.5 w-4.5" />

@@ -1,6 +1,5 @@
 "use client";
 
-import { toast } from "sonner";
 import {
   Armchair,
   CalendarCheck,
@@ -15,6 +14,7 @@ import {
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
+import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { formatDate } from "../../sample_data";
 
 import { seatLabelSummary } from "../tickets";
@@ -35,6 +35,7 @@ function SummaryRow({ icon: Icon, label, children }) {
 
 export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose }) {
   const { regStatus, order, qty, doneTicketName, ticket, seatSel, email, name } = checkout;
+  const calendarEntry = eventCalendarEntry(event);
   const isConfirmed = regStatus !== "Pending" && regStatus !== "Waitlisted";
   // Paid orders coming back from Stripe show the ticket email's real state instead of a plain address row.
   const tracksEmail = isConfirmed && !!order?.sessionId;
@@ -113,7 +114,7 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
         {email && !tracksEmail ? (
           <SummaryRow
             icon={Mail}
-            label={isConfirmed ? "Confirmation to" : "We'll email"}
+            label={isConfirmed ? "Booked with" : "Your email"}
           >
             {email}
           </SummaryRow>
@@ -140,13 +141,15 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
 
       {isConfirmed ? (
         <div className="flex w-full gap-2">
-          <Button
-            variant="outline"
-            className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => toast.success("Added to calendar.")}
-          >
-            <CalendarCheck className="h-4 w-4" /> Add to calendar
-          </Button>
+          {buildEventICS(calendarEntry) ? (
+            <Button
+              variant="outline"
+              className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() => downloadICS(calendarEntry)}
+            >
+              <CalendarCheck className="h-4 w-4" /> Add to calendar
+            </Button>
+          ) : null}
           <Button
             style={accentStyle}
             className="flex-1 hover:opacity-90"

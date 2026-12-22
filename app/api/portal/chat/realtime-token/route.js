@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionMember } from "@/lib/portal/session";
 
+const TOKEN_SECONDS = 55 * 60;
+
 const base64url = (buf) =>
   Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -31,9 +33,10 @@ export async function POST() {
       sub: member.id,
       member_id: member.id,
       iat: now,
+      exp: now + TOKEN_SECONDS,
     },
     secret,
   );
 
-  return NextResponse.json({ token, expiresIn: 55 * 60 });
+  return NextResponse.json({ token, expiresIn: TOKEN_SECONDS });
 }

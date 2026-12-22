@@ -235,7 +235,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
           }
         >
           <Select value={event?.venueId || ""} onValueChange={pickVenue}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Choose a saved venue">
               <SelectValue placeholder="Choose a saved venue" />
             </SelectTrigger>
             <SelectContent>

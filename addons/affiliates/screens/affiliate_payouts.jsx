@@ -15,7 +15,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
@@ -47,6 +50,7 @@ export function AffiliatePayoutsScreen() {
   const [affiliates, setAffiliates] = useState([]);
   const [totals, setTotals] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [payOpen, setPayOpen] = useState(false);
   const [draft, setDraft] = useState({ affiliateId: "", method: "manual", reference: "" });
@@ -65,15 +69,16 @@ export function AffiliatePayoutsScreen() {
             setPayouts(p ?? []);
             setAffiliates(a ?? []);
             setTotals(t ?? {});
+            setLoadFailed(!p || !a);
             setLoading(false);
           })
         : Promise.resolve(),
-    [projectId],
+    [projectId, setLoadFailed],
   );
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, attempt]);
 
   // Only affiliates with approved-but-unpaid commission can be settled.
   const payable = useMemo(
@@ -110,7 +115,7 @@ export function AffiliatePayoutsScreen() {
   }, [payable, payouts]);
 
   const handleCreate = async () => {
-    if (!draft.affiliateId) return toast.error("Pick who you're paying.");
+    if (!draft.affiliateId) return flagField("Affiliate", "Pick who you're paying.");
     setBusy(true);
     const created = await createPayoutBatch(projectId, draft.affiliateId, {
       method: draft.method,
@@ -277,7 +282,9 @@ export function AffiliatePayoutsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your payouts" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea />
       ) : (
         <DataTable

@@ -1,20 +1,19 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Accessibility, Check, CheckCheck, ChevronRight, Utensils, X, Loader2 } from "lucide-react";
+import { Accessibility, Check, CheckCheck, ChevronRight, Utensils, X } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
 import {
   EmptyState,
-  Field,
   ScreenHeader,
   SearchInput,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
-import { Textarea } from "@geiger/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -24,12 +23,10 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { Badge } from "@geiger/ui/badge";
+import { LoadingArea } from "@geiger/ui";
 import { listEvents } from "@/lib/supabase/events";
-import {
-  listRegistrations,
-  approveRegistration,
-  updateRegistration,
-} from "@/lib/supabase/registrations";
+import { changeStatus, restoreRows } from "@/lib/registrations/decide";
+import { listRegistrations } from "@/lib/supabase/registrations";
 import { getUser } from "@/lib/supabase/user";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
@@ -125,6 +122,7 @@ export function ApprovalGatesScreen() {
   const [regs, setRegs] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [userId, setUserId] = useState(null);
 
   const [openEventId, setOpenEventId] = useState(null);
@@ -136,7 +134,6 @@ export function ApprovalGatesScreen() {
 
   const [declineTarget, setDeclineTarget] = useState(null);
   const [approveTarget, setApproveTarget] = useState(null);
-  const [reason, setReason] = useState("");
   const { projectId } = useProject();
 
   useEffect(() => {
@@ -145,13 +142,14 @@ export function ApprovalGatesScreen() {
       if (!alive) return;
       setRegs(rows ?? []);
       setEvents(evts ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventNames = useMemo(() => {
     const m = {};
@@ -177,76 +175,20 @@ export function ApprovalGatesScreen() {
       .sort((a, b) => b.list.length - a.list.length);
   }, [regs, eventNames]);
 
-  const persist = (id, approve) => {
-    approveRegistration(id, approve, userId).then((res) => {
-      if (res === null) return;
-      if (res === false) {
-        updateRegistration(id, {
-          status: approve ? "Confirmed" : "Declined",
-        }).then((u) => {
-          if (u === false) toast.error("Couldn't save the decision.");
-        });
-      }
-    });
-  };
-
-  const notifyApproved = (reg) => {
-    if (typeof window === "undefined" || !reg?.email) return;
-    const event = eventNames[reg.eventId];
-    fetch(
-      `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/registrations/approval-email`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: reg.name,
-          email: reg.email,
-          eventId: reg.eventId,
-          eventName: event?.name || "",
-          eventDate: event?.date || "",
-          origin: window.location.origin,
-          basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
-        }),
-      },
-    ).catch(() => {});
-  };
-
-  const decide = (reg, approve) => {
-    setRegs((prev) =>
-      prev.map((r) =>
-        r.id === reg.id
-          ? { ...r, status: approve ? "Confirmed" : "Declined" }
-          : r,
-      ),
-    );
-    toast.success(`${approve ? "Approved" : "Declined"} ${reg.name}.`);
-    persist(reg.id, approve);
-    if (approve) notifyApproved(reg);
-  };
-
-  const decideMany = (list, approve) => {
+  const decide = (list, approve) => {
+    const status = approve ? "Confirmed" : "Declined";
     const ids = new Set(list.map((r) => r.id));
-    setRegs((prev) =>
-      prev.map((r) =>
-        ids.has(r.id) ? { ...r, status: approve ? "Confirmed" : "Declined" } : r,
-      ),
-    );
-    toast.success(
-      `${approve ? "Approved" : "Declined"} ${list.length} registrations.`,
-    );
-    list.forEach((r) => persist(r.id, approve));
-    if (approve) list.forEach(notifyApproved);
+    setRegs((prev) => prev.map((r) => (ids.has(r.id) ? { ...r, status } : r)));
+    changeStatus(list, status, { by: userId, undo: (failed) => setRegs((prev) => restoreRows(prev, failed)) });
   };
 
   const confirmDecline = () => {
-    if (declineTarget?.group) decideMany(declineTarget.group, false);
-    else if (declineTarget) decide(declineTarget, false);
+    if (declineTarget) decide(declineTarget.group || [declineTarget], false);
     setDeclineTarget(null);
-    setReason("");
   };
 
   const confirmApproveAll = () => {
-    if (approveTarget?.group) decideMany(approveTarget.group, true);
+    if (approveTarget?.group) decide(approveTarget.group, true);
     setApproveTarget(null);
   };
 
@@ -318,7 +260,7 @@ export function ApprovalGatesScreen() {
                 <RequestCard
                   key={reg.id}
                   reg={reg}
-                  onApprove={(r) => decide(r, true)}
+                  onApprove={(r) => decide([r], true)}
                   onDecline={(r) => setDeclineTarget(r)}
                 />
               ))}
@@ -354,12 +296,7 @@ export function ApprovalGatesScreen() {
 
         <DeclineDialog
           target={declineTarget}
-          reason={reason}
-          setReason={setReason}
-          onCancel={() => {
-            setDeclineTarget(null);
-            setReason("");
-          }}
+          onCancel={() => setDeclineTarget(null)}
           onConfirm={confirmDecline}
         />
 
@@ -413,11 +350,10 @@ export function ApprovalGatesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading approvals…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your approvals" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading approvals" />
       ) : listShown.length ? (
         <>
           <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
@@ -487,12 +423,7 @@ export function ApprovalGatesScreen() {
 
       <DeclineDialog
         target={declineTarget}
-        reason={reason}
-        setReason={setReason}
-        onCancel={() => {
-          setDeclineTarget(null);
-          setReason("");
-        }}
+        onCancel={() => setDeclineTarget(null)}
         onConfirm={confirmDecline}
       />
 
@@ -513,8 +444,7 @@ function ApproveAllDialog({ target, onCancel, onConfirm }) {
           <DialogTitle>Approve {target?.group?.length ?? 0} registrations</DialogTitle>
           <DialogDescription>
             Every pending registration for this event will be approved and each
-            attendee will be emailed a continue &amp; pay link. This can&apos;t be
-            undone.
+            attendee will be emailed a link to finish booking.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -533,7 +463,7 @@ function ApproveAllDialog({ target, onCancel, onConfirm }) {
   );
 }
 
-function DeclineDialog({ target, reason, setReason, onCancel, onConfirm }) {
+function DeclineDialog({ target, onCancel, onConfirm }) {
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-md bg-background">
@@ -543,17 +473,10 @@ function DeclineDialog({ target, reason, setReason, onCancel, onConfirm }) {
             {target?.group ? `${target.group.length} registrations` : target?.name}
           </DialogTitle>
           <DialogDescription>
-            Add an optional reason — it can be included in the notification email.
+            They won&apos;t be able to book. No email is sent, so let them know
+            yourself if they&apos;re waiting to hear.
           </DialogDescription>
         </DialogHeader>
-        <Field label="Reason">
-          <Textarea
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. This event is members-only."
-          />
-        </Field>
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
             Cancel

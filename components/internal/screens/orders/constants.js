@@ -106,10 +106,16 @@ export const reasonLabel = (code) =>
 export const methodLabel = (value) =>
   REFUND_METHOD_OPTIONS.find((m) => m.value === value)?.label || "Original payment";
 
+// The toast after a refund; `stripe` is true when the money went back to the card.
+export const refundDone = (amount, { stripe }) =>
+  stripe
+    ? `${currency(amount)} refunded. Card refunds usually arrive in 5 to 10 business days.`
+    : `Refund of ${currency(amount)} recorded.`;
+
 // --- Transactions ------------------------------------------------------------
 
-// Rough gateway fee estimate (Stripe-style 2.9% + $0.30 per successful charge).
-export const estFee = (amount) => amount * 0.029 + 0.3;
+// Rough gateway fee estimate (Stripe-style 2.9% + $0.30 per successful charge); free orders have none.
+export const estFee = (amount) => (amount > 0 ? amount * 0.029 + 0.3 : 0);
 
 export const TRANSACTION_TYPE_MAP = {
   Charge: { label: "Charge", variant: "success", dotClass: "bg-emerald-400" },

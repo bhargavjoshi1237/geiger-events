@@ -100,10 +100,10 @@ export function MarqueeLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? "Sold out" : "Get tickets"}
+                {cta.soldOut ? cta.closedLabel : "Get tickets"}
               </Button>
               <span className="text-sm font-medium text-text-secondary">
-                {priceLabel(cta.tickets)}
+                {priceLabel(cta)}
               </span>
             </div>
           </div>

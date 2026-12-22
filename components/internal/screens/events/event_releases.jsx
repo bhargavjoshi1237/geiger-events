@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { EditorSectionHeader, EmptyState, Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
@@ -141,7 +142,7 @@ function MiniTimeline({ state }) {
               p.soldOut ? "opacity-75" : "",
             )}
           >
-            <span className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border bg-surface-card text-[9px] font-bold tabular-nums text-foreground">
+            <span className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border bg-surface-card text-[11px] font-bold tabular-nums text-foreground">
               {i + 1}
               <span
                 aria-hidden="true"
@@ -232,7 +233,7 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
       return;
     }
     if (!dateValid) {
-      toast.error("Pick the date wave 2 opens.");
+      flagField("Wave 2 opens on", "Pick the date wave 2 opens.");
       return;
     }
     const r1 = { ...defaultRelease(0, first), id: newReleaseId(), name: "Wave 1", startMode: "now" };
@@ -273,11 +274,11 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
         <div className="space-y-1.5">
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-active">
             <span
-              className="h-full bg-primary transition-all duration-200"
+              className="h-full bg-primary transition-[width] duration-200"
               style={{ width: `${(first / Math.max(1, effectiveTotal)) * 100}%` }}
             />
             <span
-              className="h-full bg-primary/30 transition-all duration-200"
+              className="h-full bg-primary/30 transition-[width] duration-200"
               style={{ width: `${(second / Math.max(1, effectiveTotal)) * 100}%` }}
             />
           </div>
@@ -574,7 +575,7 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                       setPicked(new Set());
                     }}
                   >
-                    <SelectTrigger className="bg-surface-subtle">
+                    <SelectTrigger aria-label="Copy waves from" className="bg-surface-subtle">
                       <SelectValue placeholder="Pick a ticket" />
                     </SelectTrigger>
                     <SelectContent>

@@ -42,7 +42,7 @@ export function PageBar({ icon: Icon, title, note, badge, actions, crumb = "Work
         {note ? (
           <>
             <span aria-hidden className="hidden h-3.5 w-px shrink-0 bg-border md:block" />
-            <span className="hidden min-w-0 truncate text-[13px] leading-5 text-text-secondary md:inline">{note}</span>
+            <span className="hidden min-w-0 truncate text-sm leading-5 text-text-secondary md:inline">{note}</span>
           </>
         ) : null}
       </div>

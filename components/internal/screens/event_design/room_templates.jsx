@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ArrowUpRight, Copy, LayoutTemplate, Pencil, Plus, SquarePen, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar } from "@/components/internal/shared/screen_kit";
+import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Badge, Button, LogoLoading } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
@@ -32,6 +32,7 @@ export function RoomTemplatesScreen() {
   const [templates, setTemplates] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [style, setStyle] = useState("all");
@@ -47,13 +48,14 @@ export function RoomTemplatesScreen() {
         if (!alive) return;
         setTemplates(tmpl ?? []);
         setPlans(rows ?? []);
+        setLoadFailed(Boolean(projectId) && !tmpl);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const uses = useMemo(() => {
     const map = new Map();
@@ -191,7 +193,9 @@ export function RoomTemplatesScreen() {
         <SearchInput value={search} onChange={setSearch} placeholder="Search templates…" />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your room templates" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={48} aria-label="Loading templates" />
         </div>

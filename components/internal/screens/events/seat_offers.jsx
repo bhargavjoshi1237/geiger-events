@@ -73,7 +73,7 @@ function QualityBadge({ score }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full border px-1.5 py-px text-[10px] font-medium leading-4",
+        "shrink-0 rounded-full border px-1.5 py-px text-[11px] font-medium leading-4",
         badge.tone,
       )}
     >
@@ -143,7 +143,7 @@ function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent })
           <Star className="h-4 w-4 text-primary" style={tinted(accent)} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
             Best available
           </span>
           <span className="mt-0.5 block truncate text-sm font-medium text-foreground">
@@ -217,7 +217,7 @@ export function SeatOffers({
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-border p-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
             Rows on sale
           </h2>
           <Button

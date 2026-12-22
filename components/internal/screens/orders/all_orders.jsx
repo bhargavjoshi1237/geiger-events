@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Ban, Eye, Pencil, RotateCcw, ShoppingBag, Loader2 } from "lucide-react";
+import { Ban, Eye, Pencil, RotateCcw, ShoppingBag } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -13,6 +12,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
   ListPagination,
@@ -28,10 +29,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 import { listProjectOrders, cancelOrder } from "@/lib/supabase/orders";
+import { settle } from "@/lib/settle";
 
 import { OrderDetailDrawer } from "./order_detail_drawer";
 import { OrderEditScreen } from "./order_edit_screen";
@@ -48,6 +51,7 @@ export function AllOrdersScreen() {
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventId, setEventId] = useState("all");
@@ -64,13 +68,14 @@ export function AllOrdersScreen() {
         const map = {};
         for (const e of events ?? []) map[e.id] = e.name;
         setEventNames(map);
+        setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventFilterOptions = useMemo(
     () => [
@@ -98,7 +103,8 @@ export function AllOrdersScreen() {
 
   const stats = useMemo(() => {
     const live = orders.filter((o) => !o.cancelledAt);
-    const gross = live.reduce((s, o) => s + o.total, 0);
+    // Cancelling an order doesn't return money, so cancelled ones still count here; refunds are what lower the net.
+    const gross = orders.reduce((s, o) => s + o.total, 0);
     const refunded = orders.reduce((s, o) => s + (o.refundedTotal || 0), 0);
     const net = gross - refunded;
     const count = live.length;
@@ -161,10 +167,11 @@ export function AllOrdersScreen() {
 
   const handleRowCancel = async (o) => {
     if (o.cancelledAt) return;
-    applyCancel(o.id);
-    toast.success("Order cancelled.");
-    const ok = await cancelOrder(o.id);
-    if (!ok) toast.error("Couldn't cancel the order on the server.");
+    const ok = await settle(cancelOrder(o.id), {
+      success: "Order cancelled.",
+      error: `Couldn't cancel ${orderRef(o.id)}. Try again.`,
+    });
+    if (ok) applyCancel(o.id);
   };
 
   const columns = [
@@ -312,11 +319,10 @@ export function AllOrdersScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading orders…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your orders" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading orders" />
       ) : (
         <div className="space-y-5">
           <DataTable

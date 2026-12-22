@@ -23,7 +23,7 @@ export function Topbar() {
         logoSrc={`${BASE_PATH}/logo1.svg`}
         homeHref={BASE_PATH || "/"}
         helpHref="/docs"
-        searchPlaceholder="Search Events..."
+        searchPlaceholder="Search Events…"
         searchNav={visibleNav}
         searchRecentsKey="geiger:events:search-recents"
         onSearchSelect={(item) => setTab(item.title)}

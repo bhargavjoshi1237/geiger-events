@@ -55,7 +55,7 @@ function StyleCell({ row, style, onOpenPlan }) {
         title={capped ? `Rules allow ${est.estimate}; capped at the max occupancy` : `${est.method === "area" ? "Area" : "Table-edge"} estimate`}
       >
         {shown || "—"}
-        {capped ? <span className="ml-1 text-[10px] font-normal text-text-tertiary">max</span> : null}
+        {capped ? <span className="ml-1 text-[11px] font-normal text-text-tertiary">max</span> : null}
       </div>
       <div
         className={cn("text-[11px] tabular-nums", statedHigh ? "text-amber-700 dark:text-amber-400" : "text-text-tertiary")}

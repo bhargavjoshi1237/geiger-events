@@ -14,6 +14,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
@@ -81,6 +83,7 @@ export function SmartProposalsScreen() {
   const [savedPresets, setSavedPresets] = useState([]);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventFilter, setEventFilter] = useState("all");
@@ -127,12 +130,13 @@ export function SmartProposalsScreen() {
       setEvents(ev ?? []);
       setSavedPresets(presets ?? []);
       setUser(u ?? null);
+      setLoadFailed(Boolean(projectId) && !r);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const presets = useMemo(() => [...savedPresets, ...BUILT_IN_PRESETS], [savedPresets]);
   const eventNames = useMemo(() => Object.fromEntries(events.map((e) => [e.id, e.name])), [events]);
@@ -421,7 +425,9 @@ export function SmartProposalsScreen() {
         <SearchInput value={search} onChange={setSearch} placeholder="Search RFPs, events, locations…" />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your proposals" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea size={48} panel label="Loading RFPs" />
       ) : (
         <div className="space-y-5">

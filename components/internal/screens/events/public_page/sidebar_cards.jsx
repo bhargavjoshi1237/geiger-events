@@ -18,13 +18,16 @@ import {
   Ticket,
   Zap,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { cn } from "@/lib/utils";
 import { accessCodesEnabled } from "@/lib/events/access_codes";
+import { eventMoney } from "@/lib/events/money";
+import { closedLabel } from "@/lib/events/sale_checks";
+import { sharePage } from "@/lib/events/share";
+import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
 import { activeCtas, ctaIsExternal, normalizeCtas } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
@@ -46,7 +49,45 @@ const SELECTION_FEATURES = {
   digital: { icon: Smartphone, label: "Digital ticket" },
 };
 
-function TicketOption({ ticket, index, selected, setSelected, accent }) {
+// The box that reveals code-only tickets; renders nothing when the event has none.
+export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, codeBusy, applyAccessCode }) {
+  if (!accessCodesEnabled(event) || !gatedIds.size) return null;
+  return (
+    <div className="flex items-center gap-2 pb-1">
+      <Input
+        value={codeInput}
+        onChange={(e) => setCodeInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyAccessCode();
+          }
+        }}
+        placeholder="Have an access code?"
+        aria-label="Access code"
+        className="h-9"
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={codeBusy || !codeInput.trim()}
+        onClick={applyAccessCode}
+        className="shrink-0 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+      >
+        {codeBusy ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <>
+            <KeyRound className="h-4 w-4" /> Unlock
+          </>
+        )}
+      </Button>
+    </div>
+  );
+}
+
+function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
   const isActive = selected === index;
   const releaseNote = ticket.releaseNote || "";
   const releaseSoldOut =
@@ -54,6 +95,7 @@ function TicketOption({ ticket, index, selected, setSelected, accent }) {
   return (
     <button
       type="button"
+      aria-pressed={isActive}
       onClick={() => setSelected(index)}
       style={isActive ? { borderColor: accent.color } : undefined}
       className={cn(
@@ -61,7 +103,7 @@ function TicketOption({ ticket, index, selected, setSelected, accent }) {
         isActive
           ? "bg-surface-card"
           : "border-border bg-transparent hover:bg-surface-card",
-        releaseSoldOut && "opacity-70",
+        ticket.soldOut && "opacity-70",
       )}
     >
       <span
@@ -93,13 +135,13 @@ function TicketOption({ ticket, index, selected, setSelected, accent }) {
         ) : null}
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-        {releaseSoldOut ? "Paused" : ticket.price === 0 ? "Free" : `$${ticket.price}`}
+        {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold out" : ticket.price === 0 ? "Free" : money(ticket.price)}
       </span>
     </button>
   );
 }
 
-function TicketList({ tickets, ticketGroups, selected, setSelected, accent }) {
+function TicketList({ tickets, ticketGroups, selected, setSelected, accent, money }) {
   const option = (t) => (
     <TicketOption
       key={t.id || t.name}
@@ -108,6 +150,7 @@ function TicketList({ tickets, ticketGroups, selected, setSelected, accent }) {
       selected={selected}
       setSelected={setSelected}
       accent={accent}
+      money={money}
     />
   );
 
@@ -173,6 +216,8 @@ export function RegisterCard({
       }
     : undefined;
 
+  const current = tickets[selected] || null;
+  const calendarEntry = eventCalendarEntry(event);
   const extraCtas = activeCtas(event);
   const primaryLabel = normalizeCtas(event?.ctas).primaryLabel.trim();
 
@@ -198,13 +243,13 @@ export function RegisterCard({
       <div className="flex items-center gap-3 border-b border-border p-4">
         <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-card">
           <span className="text-[10px] font-semibold text-muted-foreground">
-            {MONTHS[m - 1]}
+            {MONTHS[m - 1] || "Date"}
           </span>
-          <span className="text-lg font-bold leading-none text-foreground">{d}</span>
+          <span className="text-lg font-bold leading-none text-foreground">{d || "–"}</span>
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">
-            {formatDate(event.date)}
+            {formatDate(event.date) || "Date to be announced"}
           </p>
           <p className="text-xs text-text-secondary">{startLine}</p>
         </div>
@@ -230,44 +275,21 @@ export function RegisterCard({
           {sectionTitle(event, "register")}
           <SectionNoteBadge text={note} />
         </p>
-        {accessCodesEnabled(event) && gatedIds.size > 0 ? (
-          <div className="flex items-center gap-2 pb-1">
-            <Input
-              value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  applyAccessCode();
-                }
-              }}
-              placeholder="Have an access code?"
-              className="h-9"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={codeBusy || !codeInput.trim()}
-              onClick={applyAccessCode}
-              className="shrink-0 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            >
-              {codeBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <KeyRound className="h-4 w-4" /> Unlock
-                </>
-              )}
-            </Button>
-          </div>
-        ) : null}
+        <AccessCodeField
+          event={event}
+          gatedIds={gatedIds}
+          codeInput={codeInput}
+          setCodeInput={setCodeInput}
+          codeBusy={codeBusy}
+          applyAccessCode={applyAccessCode}
+        />
         <TicketList
           tickets={tickets}
           ticketGroups={ticketGroups}
           selected={selected}
           setSelected={setSelected}
           accent={accent}
+          money={eventMoney(event)}
         />
       </div>
 
@@ -306,20 +328,22 @@ export function RegisterCard({
           </div>
         ) : (
           <Button
-            style={soldOut ? undefined : primaryBtnStyle}
-            disabled={soldOut}
+            style={soldOut || !current ? undefined : primaryBtnStyle}
+            disabled={soldOut || !current}
             className={cn(
               "w-full disabled:opacity-60",
               soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
             onClick={() => onCheckout(null)}
           >
-            {soldOut ? (
-              "Sold out"
+            {!current ? (
+              gatedIds.size ? "Enter your access code" : "Tickets aren't on sale yet"
+            ) : soldOut ? (
+              closedLabel(event)
             ) : (
               <>
                 {primaryLabel ||
-                  (tickets[selected].price === 0 ? "Register" : "Get Tickets")}
+                  (current.price === 0 ? "Register" : "Get Tickets")}
                 <ChevronRight className="h-4 w-4" />
               </>
             )}
@@ -400,26 +424,28 @@ export function RegisterCard({
           <p className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
             <Ticket className="h-3.5 w-3.5" />
             {soldOut
-              ? "Sold out"
+              ? event.status === "Ended" ? "Sales are closed" : closedLabel(event)
               : Number.isFinite(remaining)
                 ? `${remaining.toLocaleString("en-US")} tickets remaining`
                 : "Tickets available"}
           </p>
         ) : null}
         <div className="flex gap-2">
+          {buildEventICS(calendarEntry) ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() => downloadICS(calendarEntry)}
+            >
+              <CalendarCheck className="h-4 w-4" /> Add to calendar
+            </Button>
+          ) : null}
           <Button
             variant="outline"
             size="sm"
             className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => toast.success("Added to calendar.")}
-          >
-            <CalendarCheck className="h-4 w-4" /> Add
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => toast.success("Share link copied.")}
+            onClick={() => sharePage(event.name)}
           >
             <Share2 className="h-4 w-4" /> Share
           </Button>

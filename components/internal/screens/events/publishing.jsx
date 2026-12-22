@@ -241,7 +241,7 @@ export function CustomUrlSection({ event, headerItem }) {
         }
       />
       <Field label="URL slug" hint="Lowercase letters, numbers, and hyphens.">
-        <div className="flex items-center overflow-hidden rounded-md border border-border bg-surface-card">
+        <div className="flex items-center overflow-hidden rounded-md border border-border bg-surface-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
           <span className="border-r border-border px-3 py-2.5 text-sm text-text-secondary">
             geiger.events/
           </span>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { evaluate } from "@geiger/rbac";
 
-test("operations catalog boots and role templates enforce record action permissions and event scope", async () => {
+test("workspace catalog boots and role templates enforce record action permissions and event scope", async () => {
   // Addon manifests import browser UI. Only that unrelated boundary is replaced;
   // the product catalog, role templates and RBAC validation/evaluator stay real.
   const hooks = registerHooks({
@@ -20,8 +20,8 @@ test("operations catalog boots and role templates enforce record action permissi
   } finally {
     hooks.deregister();
   }
-  const actions = ["events.operations.view", "events.operations.configure",
-    "events.operations.record_create", "events.operations.record_update", "events.operations.record_archive"];
+  const actions = ["events.workspace.view", "events.workspace.configure",
+    "events.workspace.record_create", "events.workspace.record_update", "events.workspace.record_delete"];
   for (const roleKey of ["owner", "admin", "manager", "member", "viewer"]) {
     const template = config.systemRoles.find(role => role.key === roleKey);
     const roles = [{ ...template, id: "role-1" }];

@@ -148,7 +148,7 @@ export function FreshLink({ link }) {
     <div className="space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3">
       <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{link.copied ? "Link ready — copied to your clipboard." : "Link ready — copy it now."}</p>
       <div className="flex items-center gap-2">
-        <Input readOnly value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 font-mono text-xs" />
+        <Input aria-label="Share link" readOnly value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 font-mono text-xs" />
         <Button
           variant="outline"
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"

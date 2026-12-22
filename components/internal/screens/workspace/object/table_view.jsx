@@ -94,7 +94,7 @@ export function TableView({
     // Every column has a set width and the empty last column takes what's left, so the table is exactly as wide as its columns
     // (never a 100%-wide column, which made browsers stretch it to an enormous width).
     <div className="w-max min-w-full">
-      <table className="w-max min-w-full border-collapse text-[13px]">
+      <table className="w-max min-w-full border-collapse text-sm">
         <thead className="sticky top-0 z-30 bg-background">
           <tr className="h-9 border-b border-border/70">
             {selectable ? (
@@ -152,7 +152,7 @@ export function TableView({
             <Fragment key={group.key}>
               {groupBy ? (
                 <tr className="border-b border-border/70 bg-surface-subtle">
-                  <td colSpan={span} className="py-2 pl-6 pr-3 text-[13px]">
+                  <td colSpan={span} className="py-2 pl-6 pr-3 text-sm">
                     <span className="inline-flex items-center gap-2">
                       {group.option ? <OptionChip option={group.option} /> : <span className="text-text-secondary">No value</span>}
                       <span className="text-xs tabular-nums text-text-tertiary">{group.rows.length}</span>

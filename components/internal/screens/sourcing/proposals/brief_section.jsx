@@ -130,8 +130,8 @@ export function BriefSection({ form, patch, locked, final, events }) {
           ) : null}
           {alternates.map((d, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-              <Input type="date" value={d.start} disabled={locked} onChange={(e) => setAlt(i, { start: e.target.value })} />
-              <Input type="date" value={d.end} disabled={locked} onChange={(e) => setAlt(i, { end: e.target.value })} />
+              <Input aria-label={`Alternate ${i + 1} start date`} type="date" value={d.start} disabled={locked} onChange={(e) => setAlt(i, { start: e.target.value })} />
+              <Input aria-label={`Alternate ${i + 1} end date`} type="date" value={d.end} disabled={locked} onChange={(e) => setAlt(i, { end: e.target.value })} />
               <Button
                 type="button"
                 variant="ghost"

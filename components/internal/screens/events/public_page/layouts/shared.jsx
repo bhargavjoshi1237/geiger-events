@@ -32,12 +32,12 @@ export function splitGrid(ctx, ticketFirst, fallbackClass) {
   };
 }
 
-export function priceLabel(tickets) {
+export function priceLabel({ tickets, money }) {
   const prices = (tickets || []).map((t) => Number(t.price) || 0);
   if (!prices.length) return "";
   const low = Math.min(...prices);
   if (low === 0) return "Free";
-  return prices.length > 1 ? `From $${low}` : `$${low}`;
+  return prices.length > 1 ? `From ${money(low)}` : money(low);
 }
 
 export function StickyBuyBar({ ctx }) {
@@ -52,7 +52,7 @@ export function StickyBuyBar({ ctx }) {
             {event.name}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            {formatDate(event.date)} · {priceLabel(tickets)}
+            {formatDate(event.date)} · {priceLabel(cta)}
           </p>
         </div>
         <Button
@@ -65,7 +65,7 @@ export function StickyBuyBar({ ctx }) {
           onClick={() => onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {soldOut ? "Sold out" : "Get tickets"}
+          {soldOut ? cta.closedLabel : "Get tickets"}
         </Button>
       </div>
     </div>
@@ -79,7 +79,7 @@ export function MetaRows({ ctx, className }) {
     ["Time", event.time],
     ["Venue", venueLine(event)],
     ["Format", event.type],
-    ["Tickets", cta.soldOut ? "Sold out" : priceLabel(cta.tickets)],
+    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
   ].filter(([, v]) => v);
 
   return (

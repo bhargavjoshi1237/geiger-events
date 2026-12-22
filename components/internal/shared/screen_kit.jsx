@@ -1,41 +1,137 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { createElement, useMemo, useState } from "react";
 import {
-  DataTable,
+  Button,
+  DataTable as BaseDataTable,
   EditorSectionHeader,
   EmptyState,
-  Field,
+  Field as BaseField,
   InlineTitleInput,
   RollingNumber as BaseRollingNumber,
   ScreenHeader,
   SearchInput,
   SectionCard,
   SegmentedTabs,
-  SettingRow,
+  SettingRow as BaseSettingRow,
   SettingsList,
   StatusPill,
+  Switch,
   Toolbar,
 } from "@geiger/ui";
 import { Card, CardContent } from "@geiger/ui/card";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CloudOff } from "lucide-react";
+import { nameControl, useFieldLink } from "@/components/internal/shared/field_link";
+import { useFlaggedError, useFlaggedFocus } from "@/components/internal/shared/flag_field";
 import { cn } from "@/lib/utils";
 
 export {
-  DataTable,
   EditorSectionHeader,
   EmptyState,
-  Field,
   InlineTitleInput,
   ScreenHeader,
   SearchInput,
   SectionCard,
   SegmentedTabs,
-  SettingRow,
   SettingsList,
   StatusPill,
   Toolbar,
 };
+
+// Labelled form row: ties the label, hint and inline `error` to the control inside.
+export function Field({ label, hint, error: ownError, htmlFor, children, ...props }) {
+  const flag = useFlaggedError(label);
+  const error = ownError || flag?.message;
+  const note = error || hint;
+  const { controlId, noteId, body } = useFieldLink({ label, note, invalid: Boolean(error), htmlFor, children });
+  useFlaggedFocus(flag, controlId);
+  return createElement(
+    BaseField,
+    {
+      ...props,
+      label,
+      htmlFor: controlId,
+      hint: note ? (
+        <span id={noteId} role={error ? "alert" : undefined} className={error ? "text-destructive-text" : undefined}>
+          {note}
+        </span>
+      ) : null,
+    },
+    ...body,
+  );
+}
+Field.linksField = true;
+
+// Settings row whose control announces the row's title.
+export function SettingRow({ title, control, checked, onCheckedChange, disabled, ...props }) {
+  const own = <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />;
+  return <BaseSettingRow {...props} title={title} control={nameControl(control === undefined ? own : control, title)} />;
+}
+
+// Data table whose clickable rows also open from the keyboard: a hidden button leads the first cell.
+export function DataTable({ columns, onRowClick, rowLabel, ...props }) {
+  const cols = useMemo(
+    () =>
+      columns.map((col, i) => {
+        const header = !col.header && col.key === "actions" ? <span className="sr-only">Actions</span> : col.header;
+        if (i > 0 || !onRowClick) return { ...col, header };
+        return {
+          ...col,
+          header,
+          render: (row) => (
+            <>
+              <button
+                type="button"
+                data-row-open
+                className="sr-only"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRowClick(row);
+                }}
+              >
+                Open {rowLabel?.(row) || row.name || row.title || "row"}
+              </button>
+              {col.render ? col.render(row) : row[col.key]}
+            </>
+          ),
+        };
+      }),
+    [columns, onRowClick, rowLabel],
+  );
+  return <BaseDataTable {...props} columns={cols} onRowClick={onRowClick} />;
+}
+
+// A failed load is not an empty list: say so and offer the retry.
+export function LoadError({ what = "this list", onRetry, className }) {
+  return (
+    <div role="alert" className={cn("rounded-xl border border-border bg-surface-subtle", className)}>
+      <EmptyState
+        icon={CloudOff}
+        title={`Couldn't load ${what}`}
+        description="Check your connection, then try again. Nothing has been deleted."
+        action={
+          onRetry ? (
+            <Button variant="outline" onClick={onRetry}>
+              Try Again
+            </Button>
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
+// Tracks a screen whose main list didn't load (list helpers return null). Put `attempt` in the loading effect's deps so `retryLoad` runs it again.
+export function useLoadRetry(setLoading) {
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
+  return { attempt, loadFailed, setLoadFailed, retryLoad };
+}
 
 // Values at or above this absolute magnitude collapse to K/M/B on mobile.
 // 10,000 = first 5-digit number, which is where the 2xl tabular figures start

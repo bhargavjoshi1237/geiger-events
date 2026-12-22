@@ -30,7 +30,7 @@ export function GlobalBanner() {
     <div
       role="status"
       className={cn(
-        "relative w-full border-b px-4 py-2.5 flex items-center justify-center gap-3 transition-all duration-500 animate-in fade-in slide-in-from-top-full z-[100]",
+        "relative w-full border-b px-4 py-2.5 flex items-center justify-center gap-3 animate-in fade-in slide-in-from-top-full z-[100]",
         theme.root,
       )}
     >
@@ -43,7 +43,7 @@ export function GlobalBanner() {
         >
           <AlertCircle className="h-4 w-4" />
         </div>
-        <div className="flex items-center gap-2 text-[13px] font-semibold tracking-tight leading-none">
+        <div className="flex items-center gap-2 text-sm font-semibold tracking-tight leading-none">
           <span>{banner.message}</span>
           {banner.link && (
             <>
@@ -70,7 +70,7 @@ export function GlobalBanner() {
           variant="ghost"
           size="icon-sm"
           onClick={hideBanner}
-          className="absolute right-4 p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all active:scale-95 flex items-center justify-center"
+          className="absolute right-4 p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition active:scale-95 flex items-center justify-center"
           aria-label="Close banner"
         >
           <X className="w-3.5 h-3.5" />

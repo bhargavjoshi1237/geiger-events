@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { MAX_ASSET_BYTES, fetchUpstream, readCapped } from "@/lib/clip/fetch";
+import { MAX_ASSET_BYTES, fetchUpstream } from "@/lib/clip/fetch";
 import { rewriteStylesheet } from "@/lib/clip/rewrite";
 import { normalizeUrl } from "@/lib/net/url_safety";
+import { userClient } from "@/lib/sourcing/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -23,6 +24,7 @@ function isAllowed(type) {
 }
 
 export async function GET(request) {
+  if (!(await userClient(request))) return new NextResponse(null, { status: 401 });
   const { searchParams } = new URL(request.url);
   const target = normalizeUrl(searchParams.get("url"));
 
@@ -30,31 +32,29 @@ export async function GET(request) {
 
   let res;
   try {
-    res = await fetchUpstream(target.toString(), { referer: target.origin });
+    res = await fetchUpstream(target.toString(), { referer: target.origin, maxBytes: MAX_ASSET_BYTES });
   } catch {
     return new NextResponse(null, { status: 504 });
   }
 
   if (!res.ok) return new NextResponse(null, { status: res.status });
 
-  const type = (res.headers.get("content-type") || "").split(";")[0].trim();
+  const type = res.contentType.split(";")[0].trim();
   if (!isAllowed(type)) return new NextResponse(null, { status: 415 });
 
-  const buf = await readCapped(res, MAX_ASSET_BYTES);
-  if (!buf) return new NextResponse(null, { status: 413 });
-
-  const finalUrl = res.url || target.toString();
   const headers = {
     "content-type": type || "application/octet-stream",
     "cache-control": "private, max-age=300",
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
+    // An SVG opened on its own would otherwise run its scripts on our origin.
+    "content-security-policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
   };
 
   if (type === "text/css") {
-    const css = rewriteStylesheet(new TextDecoder("utf-8").decode(buf), finalUrl);
+    const css = rewriteStylesheet(new TextDecoder("utf-8").decode(res.bytes), res.url);
     return new NextResponse(css, { status: 200, headers });
   }
 
-  return new NextResponse(buf, { status: 200, headers });
+  return new NextResponse(res.bytes, { status: 200, headers });
 }

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CalendarDays, CalendarPlus, CircleCheck, Copy, Map as MapIcon, PencilLine, Plus, SquarePen, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar } from "@/components/internal/shared/screen_kit";
+import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Badge, Button, LogoLoading } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
@@ -30,6 +30,7 @@ export function FloorPlansScreen() {
   const [plans, setPlans] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [venueFilter, setVenueFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -44,13 +45,14 @@ export function FloorPlansScreen() {
         if (!alive) return;
         setPlans(rows ?? []);
         setTemplates(tmpl ?? []);
+        setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const summaries = useMemo(() => new Map(plans.map((p) => [p.id, planSummary(p)])), [plans]);
 
@@ -192,7 +194,9 @@ export function FloorPlansScreen() {
         <SearchInput value={search} onChange={setSearch} placeholder="Search plans…" />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your floor plans" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={48} aria-label="Loading floor plans" />
         </div>

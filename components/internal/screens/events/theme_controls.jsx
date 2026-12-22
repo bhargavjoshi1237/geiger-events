@@ -46,6 +46,7 @@ export function OptionSelect({
   options,
   placeholder,
   disabled,
+  ...control
 }) {
   return (
     <Select
@@ -53,7 +54,7 @@ export function OptionSelect({
       value={value === undefined || value === null ? "" : String(value)}
       onValueChange={(raw) => onChange(resolve(options, raw))}
     >
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" {...control}>
         <SelectValue placeholder={placeholder || "Select…"} />
       </SelectTrigger>
       <SelectContent>
@@ -66,6 +67,8 @@ export function OptionSelect({
     </Select>
   );
 }
+
+OptionSelect.takesFieldId = true;
 
 export function Segmented({
   value,

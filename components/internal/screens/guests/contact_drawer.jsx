@@ -19,6 +19,8 @@ import {
   SettingsList,
   SettingRow,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -58,6 +60,7 @@ import {
   listContactActivity,
   logContactActivity,
 } from "@/lib/supabase/contacts";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import {
   ACTIVITY_CHANNEL_MAP,
   ACTIVITY_CHANNEL_VALUES,
@@ -90,8 +93,10 @@ export function ContactDrawer({
   onToggleSegment,
   onClose,
 }) {
+  const [dirty, setDirty] = useState(false);
+  const { leave, dialog } = useUnsavedGuard(dirty);
   return (
-    <Sheet open={!!contact} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={!!contact} onOpenChange={(o) => !o && leave(onClose)}>
       <SheetContent className="w-full gap-0 p-0 sm:max-w-lg">
         {contact ? (
           <ContactDrawerBody
@@ -103,8 +108,10 @@ export function ContactDrawer({
             onPatch={onPatch}
             onDelete={onDelete}
             onToggleSegment={onToggleSegment}
+            onDirtyChange={setDirty}
           />
         ) : null}
+        {dialog}
       </SheetContent>
     </Sheet>
   );
@@ -119,11 +126,12 @@ function ContactDrawerBody({
   onPatch,
   onDelete,
   onToggleSegment,
+  onDirtyChange,
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
 
-  const addQuickNote = () => {
+  const addQuickNote = async () => {
     const body = noteText.trim();
     if (!body) {
       toast.error("Write a note first.");
@@ -135,9 +143,10 @@ function ContactDrawerBody({
       createdAt: new Date().toISOString(),
       createdBy: userId || null,
     };
-    onPatch(contact.id, {
+    const ok = await onPatch(contact.id, {
       metadata: { ...contact.metadata, notes: [note, ...(contact.notes || [])] },
     });
+    if (!ok) return;
     setNoteText("");
     setNoteOpen(false);
     toast.success("Note added.");
@@ -185,7 +194,7 @@ function ContactDrawerBody({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TabsContent value="overview" className="m-0 p-4">
-            <OverviewTab contact={contact} onPatch={onPatch} />
+            <OverviewTab contact={contact} onPatch={onPatch} onDirtyChange={onDirtyChange} />
           </TabsContent>
           <TabsContent value="tags-notes" className="m-0 p-4">
             <TagsNotesTab contact={contact} userId={userId} onPatch={onPatch} />
@@ -326,7 +335,7 @@ function ContactDrawerBody({
   );
 }
 
-function OverviewTab({ contact, onPatch }) {
+function OverviewTab({ contact, onPatch, onDirtyChange }) {
   const [draft, setDraft] = useState(contact);
   const [seed, setSeed] = useState(contact.id);
   if (contact.id !== seed) {
@@ -336,6 +345,10 @@ function OverviewTab({ contact, onPatch }) {
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
 
   const dirty = OVERVIEW_FIELDS.some((f) => (draft[f.key] || "") !== (contact[f.key] || ""));
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   const save = () => {
     if (!String(draft.name || "").trim()) {
@@ -421,7 +434,7 @@ function TagsNotesTab({ contact, userId, onPatch }) {
       tags: (contact.tags || []).filter((x) => x !== t),
     });
 
-  const addNote = () => {
+  const addNote = async () => {
     const body = noteInput.trim();
     if (!body) return;
     const note = {
@@ -431,8 +444,8 @@ function TagsNotesTab({ contact, userId, onPatch }) {
       createdBy: userId || null,
     };
     const notes = [note, ...(contact.notes || [])];
-    onPatch(contact.id, { metadata: { ...contact.metadata, notes } });
     setNoteInput("");
+    if (!(await onPatch(contact.id, { metadata: { ...contact.metadata, notes } }))) setNoteInput(body);
   };
   const removeNote = (id) => {
     const notes = (contact.notes || []).filter((n) => n.id !== id);
@@ -453,7 +466,7 @@ function TagsNotesTab({ contact, userId, onPatch }) {
                 <button
                   type="button"
                   onClick={() => removeTag(t)}
-                  className="-mr-1 flex h-5 w-5 items-center justify-center rounded-full text-text-tertiary transition-colors hover:bg-surface-hover hover:text-foreground"
+                  className="-my-0.5 -mr-1.5 flex h-6 w-6 items-center justify-center rounded-full text-text-tertiary transition-colors hover:bg-surface-hover hover:text-foreground"
                   aria-label={`Remove ${t}`}
                 >
                   <X className="h-3 w-3" />
@@ -474,6 +487,7 @@ function TagsNotesTab({ contact, userId, onPatch }) {
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+            aria-label="Add tag"
             onClick={addTag}
           >
             <Plus className="h-4 w-4" />
@@ -539,6 +553,7 @@ function TagsNotesTab({ contact, userId, onPatch }) {
 function ActivityTab({ contact, projectId, userId }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [channel, setChannel] = useState("Note");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -549,12 +564,13 @@ function ActivityTab({ contact, projectId, userId }) {
     listContactActivity(contact.id).then((rows) => {
       if (!alive) return;
       setItems(rows ?? []);
+      setLoadFailed(!rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [contact.id]);
+  }, [contact.id, attempt, setLoadFailed]);
 
   const log = async () => {
     if (!subject.trim() && !body.trim()) {
@@ -577,10 +593,11 @@ function ActivityTab({ contact, projectId, userId }) {
     setBody("");
     const saved = await logContactActivity({ ...optimistic, projectId });
     setSaving(false);
-    if (saved === null) return;
     if (!saved) {
-      toast.error("Couldn't log the interaction.");
+      toast.error("Couldn't log the interaction. Your text is back in the form.");
       setItems((prev) => prev.filter((i) => i.id !== optimistic.id));
+      setSubject(optimistic.subject);
+      setBody(optimistic.body);
     } else {
       setItems((prev) => prev.map((i) => (i.id === optimistic.id ? saved : i)));
     }
@@ -591,7 +608,7 @@ function ActivityTab({ contact, projectId, userId }) {
       <div className="space-y-2 rounded-lg border border-border bg-surface-card p-3">
         <div className="flex gap-2">
           <Select value={channel} onValueChange={setChannel}>
-            <SelectTrigger className="w-36 shrink-0">
+            <SelectTrigger aria-label="Channel" className="w-36 shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -627,7 +644,9 @@ function ActivityTab({ contact, projectId, userId }) {
         </div>
       </div>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="the history" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading history" />
         </div>

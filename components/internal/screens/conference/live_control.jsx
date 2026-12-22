@@ -55,7 +55,7 @@ export function LiveControl({ record, commit }) {
   const load = useCallback(() => {
     if (!roomId) return;
     // Fail open on metrics: a failed read leaves the last numbers in place.
-    fetch(`/api/live/stats?roomId=${roomId}`)
+    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/live/stats?roomId=${roomId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setStats({ ...EMPTY, ...d }))
       .catch(() => {});
@@ -71,12 +71,12 @@ export function LiveControl({ record, commit }) {
     };
   }, [load]);
 
-  const setOverride = (manualState) => {
+  const setOverride = async (manualState) => {
     const config = { ...(record.config || {}) };
     if (manualState) config.manualState = manualState;
     else delete config.manualState;
     // commit patches and persists; the records screen toasts if the write fails.
-    commit({ config });
+    if (!(await commit({ config }))) return;
     toast.success(
       manualState ? `Room forced to ${manualState}.` : "Override cleared — back on schedule.",
     );

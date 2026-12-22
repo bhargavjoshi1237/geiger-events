@@ -10,6 +10,8 @@ import {
   EmptyState,
   Field,
   ScreenHeader,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -68,6 +70,7 @@ const PREVIEW_LIMIT = 12;
 export function AttendeeExportScreen() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [scope, setScope] = useState("all");
   const [eventId, setEventId] = useState("");
   const [location, setLocation] = useState("");
@@ -84,12 +87,13 @@ export function AttendeeExportScreen() {
     listAttendeeRows(projectId).then((r) => {
       if (!alive) return;
       setRows(r ?? []);
+      setLoadFailed(Boolean(projectId) && !r);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventOptions = useMemo(() => {
     const seen = new Map();
@@ -220,7 +224,9 @@ export function AttendeeExportScreen() {
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your attendees" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading attendees" />
         </div>

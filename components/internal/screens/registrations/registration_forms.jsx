@@ -27,7 +27,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -40,6 +43,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { FormFieldsEditor } from "@/components/internal/shared/form_fields_editor";
 import {
@@ -49,7 +53,9 @@ import {
   softDeleteForm,
 } from "@/lib/supabase/registration_forms";
 import { getUser } from "@/lib/supabase/user";
+import { putBack, settle } from "@/lib/settle";
 import { useProject } from "@/context/project-context";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import {
   FORM_STATUS_MAP,
   FORM_STATUS_FILTER_OPTIONS,
@@ -102,6 +108,9 @@ function FormBuilder({ form, onBack, onSave, onStatusChange }) {
     confirmation: { ...DEFAULT_CONFIRMATION, ...(form.settings?.confirmation || {}) },
   });
   const [saving, setSaving] = useState(false);
+  const editKey = JSON.stringify({ fields, settings });
+  const [savedKey, setSavedKey] = useState(editKey);
+  const { leave, dialog } = useUnsavedGuard(editKey !== savedKey);
 
   const setSetting = (key) => (value) =>
     setSettings((s) => ({ ...s, [key]: value }));
@@ -115,63 +124,68 @@ function FormBuilder({ form, onBack, onSave, onStatusChange }) {
     setSaving(true);
     const ok = await onSave({ fields, settings });
     setSaving(false);
-    if (ok !== false) toast.success("Form saved.");
-    else toast.error("Couldn't save the form.");
+    if (ok) {
+      setSavedKey(editKey);
+      toast.success("Form saved.");
+    } else toast.error("Couldn't save the form. Your edits are still here, so try again.");
   };
 
   return (
-    <EditorShell
-      back={{ label: "All forms", onClick: onBack }}
-      title={form.name}
-      status={form.status}
-      statusMap={FORM_STATUS_MAP}
-      meta={
-        form.description ||
-        "Build the fields, access rules, and confirmation for this form."
-      }
-      actions={
-        <>
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() =>
-              onStatusChange(form.status === "Published" ? "Draft" : "Published")
-            }
-          >
-            {form.status === "Published" ? "Unpublish" : "Publish"}
-          </Button>
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={save}
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save form"}
-          </Button>
-        </>
-      }
-      nav={BUILDER_NAV}
-      defaultSection="fields"
-    >
-      {({ active: tab }) => (
-        <>
-          {tab === "fields" ? (
-            <FormFieldsEditor fields={fields} setFields={setFields} />
-          ) : null}
+    <>
+      <EditorShell
+        back={{ label: "All forms", onClick: () => leave(onBack) }}
+        title={form.name}
+        status={form.status}
+        statusMap={FORM_STATUS_MAP}
+        meta={
+          form.description ||
+          "Build the fields, access rules, and confirmation for this form."
+        }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() =>
+                onStatusChange(form.status === "Published" ? "Draft" : "Published")
+              }
+            >
+              {form.status === "Published" ? "Unpublish" : "Publish"}
+            </Button>
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              disabled={saving}
+              onClick={save}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {saving ? "Saving…" : "Save form"}
+            </Button>
+          </>
+        }
+        nav={BUILDER_NAV}
+        defaultSection="fields"
+      >
+        {({ active: tab }) => (
+          <>
+            {tab === "fields" ? (
+              <FormFieldsEditor fields={fields} setFields={setFields} />
+            ) : null}
 
-          {tab === "access" ? (
-            <AccessSection settings={settings} setSetting={setSetting} />
-          ) : null}
+            {tab === "access" ? (
+              <AccessSection settings={settings} setSetting={setSetting} />
+            ) : null}
 
-          {tab === "confirmation" ? (
-            <ConfirmationSection
-              settings={settings}
-              setConfirmation={setConfirmation}
-            />
-          ) : null}
-        </>
-      )}
-    </EditorShell>
+            {tab === "confirmation" ? (
+              <ConfirmationSection
+                settings={settings}
+                setConfirmation={setConfirmation}
+              />
+            ) : null}
+          </>
+        )}
+      </EditorShell>
+      {dialog}
+    </>
   );
 }
 
@@ -282,7 +296,7 @@ function CreateFormDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error("Give the form a name first.");
+      flagField("Form name", "Give the form a name first.");
       return;
     }
     onCreate({ name: name.trim(), description: description.trim() });
@@ -342,6 +356,7 @@ function CreateFormDialog({ open, onOpenChange, onCreate }) {
 export function RegistrationFormsScreen() {
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -355,13 +370,14 @@ export function RegistrationFormsScreen() {
     listForms(projectId).then((rows) => {
       if (!alive) return;
       setForms(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const openForm = useMemo(
     () => forms.find((f) => f.id === openId) || null,
@@ -414,25 +430,35 @@ export function RegistrationFormsScreen() {
     };
     setForms((prev) => [form, ...prev]);
     setOpenId(form.id);
-    toast.success(`Created "${form.name}".`);
-    createForm(form).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the form to the server.");
-      else setForms((prev) => prev.map((f) => (f.id === saved.id ? saved : f)));
+    settle(createForm(form), {
+      success: `Created "${form.name}".`,
+      error: `Couldn't create "${form.name}". Try again.`,
+      undo: () => {
+        setForms((prev) => prev.filter((f) => f.id !== form.id));
+        setOpenId((id) => (id === form.id ? null : id));
+      },
+      onSaved: (saved) => setForms((prev) => prev.map((f) => (f.id === saved.id ? saved : f))),
     });
   };
 
   const handleSave = async (id, patch) => {
+    const before = forms.find((f) => f.id === id);
     patchForm(id, patch);
-    const res = await updateForm(id, patch);
-    return res === false ? false : true;
+    const ok = Boolean(await updateForm(id, patch));
+    if (!ok && before) patchForm(id, before);
+    return ok;
   };
 
   const handleStatusChange = (id, status) => {
+    const before = forms.find((f) => f.id === id);
     patchForm(id, { status });
-    toast.success(status === "Published" ? "Form published." : "Form moved to draft.");
-    updateForm(id, { status }).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
+    settle(updateForm(id, { status }), {
+      success: status === "Published" ? "Form published." : "Form moved to draft.",
+      error:
+        status === "Published"
+          ? "Couldn't publish the form. Try again."
+          : "Couldn't move the form to draft. Try again.",
+      undo: () => patchForm(id, { status: before?.status }),
     });
   };
 
@@ -447,20 +473,22 @@ export function RegistrationFormsScreen() {
       createdAt: new Date().toISOString(),
     };
     setForms((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${form.name}".`);
-    createForm(copy).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the copy.");
-      else setForms((prev) => prev.map((f) => (f.id === saved.id ? saved : f)));
+    settle(createForm(copy), {
+      success: `Duplicated "${form.name}".`,
+      error: `Couldn't duplicate "${form.name}". Try again.`,
+      undo: () => setForms((prev) => prev.filter((f) => f.id !== copy.id)),
+      onSaved: (saved) => setForms((prev) => prev.map((f) => (f.id === saved.id ? saved : f))),
     });
   };
 
   const handleDelete = (form) => {
     setDeleteTarget(null);
+    const index = forms.findIndex((f) => f.id === form.id);
     setForms((prev) => prev.filter((f) => f.id !== form.id));
-    toast.success(`Deleted "${form.name}".`);
-    softDeleteForm(form.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteForm(form.id), {
+      success: `Deleted "${form.name}".`,
+      error: `Couldn't delete "${form.name}". Try again.`,
+      undo: () => setForms((prev) => putBack(prev, form, index)),
     });
   };
 
@@ -566,11 +594,10 @@ export function RegistrationFormsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading forms…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your forms" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading forms" />
       ) : (
         <DataTable
           columns={columns}

@@ -21,7 +21,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -113,12 +116,12 @@ function ManualIssueDialog({ open, onOpenChange, events, allocations, onIssued }
 
   const submit = async () => {
     if (!allocation) {
-      toast.error("Pick an allocation.");
+      flagField("Allocation", "Pick an allocation.");
       return;
     }
     const target = itemId || variants[0]?.id || allocation.itemId;
     if (!target) {
-      toast.error("Pick which item to hand over.");
+      flagField("Variant", "Pick which item to hand over.");
       return;
     }
     setSaving(true);
@@ -310,6 +313,7 @@ export function IssuingDeskScreen() {
   const [items, setItems] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventFilter, setEventFilter] = useState("all");
@@ -329,14 +333,15 @@ export function IssuingDeskScreen() {
       setAllocations(allocs ?? []);
       setItems(catalog ?? []);
       setEvents(evts ?? []);
+      setLoadFailed(Boolean(projectId) && (!reds || !allocs));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, setLoadFailed]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => load(), [load, attempt]);
 
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const eventsById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
@@ -540,7 +545,9 @@ export function IssuingDeskScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your hand-outs" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading hand-outs" />
         </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 
 import { Field, SettingsList, SettingRow } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Checkbox } from "@geiger/ui/checkbox";
@@ -205,7 +205,7 @@ export function SellAddonDialog({
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error("Give the add-on a name.");
+      flagField("Add-on name", "Give the add-on a name.");
       return;
     }
     onPublish({

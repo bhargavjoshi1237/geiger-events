@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, Trash2, Users, X } from "lucide-react";
 
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -106,7 +107,7 @@ export function RegistrationDrawer({
               Status
             </p>
             <Select value={reg.status} onValueChange={(v) => onStatusChange(reg, v)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label="Status" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -273,7 +274,7 @@ export function AddRegistrantDialog({
       return;
     }
     if (!draft.eventId) {
-      toast.error("Pick which event they're registering for.");
+      flagField("Event", "Pick which event they're registering for.");
       return;
     }
     onCreate({ ...draft, partySize: Number(draft.partySize) || 1 });

@@ -13,6 +13,7 @@ import {
   DataTable,
   EmptyState,
   Field,
+  LoadError,
   ScreenHeader,
   SearchInput,
   StatsBar,
@@ -23,6 +24,8 @@ import FilterDropdown from "@/components/internal/screens/overview/filter_dropdo
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { getUser } from "@/lib/supabase/user";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
+import { putBack, settle } from "@/lib/settle";
 import { FieldControl, FieldSection, readField, fieldPatch } from "./record_fields";
 
 const emptyDraft = (mod) => ({
@@ -37,7 +40,7 @@ const emptyDraft = (mod) => ({
 async function fetchPresence(ids) {
   if (!ids.length) return {};
   try {
-    const res = await fetch(`/api/live/stats/bulk?roomIds=${ids.join(",")}`);
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/live/stats/bulk?roomIds=${ids.join(",")}`);
     if (!res.ok) return {};
     return await res.json();
   } catch {
@@ -47,26 +50,30 @@ async function fetchPresence(ids) {
 
 function CreateRecordDialog({ mod, projectId, open, onOpenChange, onCreate }) {
   const [draft, setDraft] = useState(() => emptyDraft(mod));
+  const [nameError, setNameError] = useState("");
   const Icon = mod.icon;
   const values = { ...draft, projectId, deferUploads: true };
   const RICH_TYPES = new Set(["audience", "access", "image"]);
   const basicFields = mod.createFields.filter((f) => !RICH_TYPES.has(f.type));
   const richFields = mod.createFields.filter((f) => RICH_TYPES.has(f.type));
 
-  const onFieldValue = (field) => (val) =>
+  const onFieldValue = (field) => (val) => {
+    if (field.key === "name") setNameError("");
     setDraft((d) => ({ ...d, ...fieldPatch(field, d, val) }));
+  };
 
   const close = (o) => {
     if (!o) {
       if (draft.coverUrl?.preview) URL.revokeObjectURL(draft.coverUrl.preview);
       setDraft(emptyDraft(mod));
+      setNameError("");
     }
     onOpenChange(o);
   };
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error(`Give your ${mod.singular.toLowerCase()} a name first.`);
+      setNameError(`Give your ${mod.singular.toLowerCase()} a name first.`);
       return;
     }
     onCreate(draft);
@@ -101,7 +108,12 @@ function CreateRecordDialog({ mod, projectId, open, onOpenChange, onCreate }) {
             {basicFields.length ? (
               <div className="grid gap-4 p-5">
                 {basicFields.map((field) => (
-                  <Field key={field.key} label={field.label} hint={field.hint}>
+                  <Field
+                    key={field.key}
+                    label={field.label}
+                    hint={field.hint}
+                    error={field.key === "name" ? nameError : undefined}
+                  >
                     <FieldControl
                       field={field}
                       value={readField(field, draft)}
@@ -179,27 +191,29 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
     }
   }, [form, record]);
 
+  const { leave, dialog: leaveDialog } = useUnsavedGuard(Boolean(record) && isDirty);
+
   if (!record) return null;
 
   const patch = (partial) => setForm((f) => ({ ...f, ...partial }));
   const commit = (partial) => {
     const next = { ...form, ...partial };
     setForm(next);
-    onUpdate?.(next);
+    return onUpdate?.(next);
   };
   const save = async () => {
     if (!isDirty || saving) return;
     setSaving(true);
     try {
-      await onUpdate?.(form);
-      toast.success("Changes saved.");
+      // onUpdate reports its own failure, so only a real save earns the confirmation.
+      if (await onUpdate?.(form)) toast.success("Changes saved.");
     } finally {
       setSaving(false);
     }
   };
 
   const header = {
-    back: { label: mod.title, onClick: onBack },
+    back: { label: mod.title, onClick: () => leave(onBack) },
     title: heroOwnsTitle
       ? null
       : form.name || `Untitled ${mod.singular.toLowerCase()}`,
@@ -222,7 +236,7 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
           onClick={save}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Save Changes
+          {saving ? "Saving…" : "Save Changes"}
         </Button>
       </>
     ),
@@ -249,6 +263,7 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
             />
           ))}
         </div>
+        {leaveDialog}
       </MainScreenWrapper>
     );
   }
@@ -258,6 +273,7 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
       {...header}
       nav={nav}
       beforeBody={hero}
+      after={leaveDialog}
       defaultSection={nav[0]?.key}
     >
       {({ activeItem: item }) =>
@@ -275,6 +291,8 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
 export function RecordsScreen({ mod, api, headerActions = null }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(() =>
     Object.fromEntries(mod.filters.map((f) => [f.key, "all"])),
@@ -298,6 +316,7 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
     let alive = true;
     api.list(projectId, mod.key).then((rows) => {
       if (!alive) return;
+      setLoadFailed(Boolean(projectId) && !rows);
       setRecords(rows ?? []);
       setLoading(false);
       if (!mod.usesPresence) return;
@@ -307,7 +326,12 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
     return () => {
       alive = false;
     };
-  }, [projectId, api, mod.key, mod.usesPresence]);
+  }, [projectId, api, mod.key, mod.usesPresence, attempt]);
+
+  const retry = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -344,25 +368,29 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
     [sorted, presence, mod],
   );
 
-  const persistCreate = (record, pending) => {
-    api.create(record).then(async (saved) => {
-      if (!saved) {
-        toast.error("Couldn't save to the server.");
-        return;
-      }
-      let next = saved;
-      if (pending) {
-        const res = await pending.upload(saved.id, pending.file);
-        URL.revokeObjectURL(pending.preview);
-        if (res?.url) {
-          next = { ...saved, coverUrl: res.url };
-          api.update(saved.id, { coverUrl: res.url });
-        } else {
-          toast.error("Saved, but the image couldn't be uploaded.");
-        }
-      }
-      setRecords((prev) => prev.map((r) => (r.id === next.id ? next : r)));
+  const persistCreate = async (record, pending, success) => {
+    let saved = null;
+    const ok = await settle(api.create(record), {
+      success,
+      error: `Couldn't save "${record.name}". Check your connection and add it again.`,
+      undo: () => setRecords((prev) => prev.filter((r) => r.id !== record.id)),
+      onSaved: (row) => {
+        saved = row;
+      },
     });
+    if (!ok) return;
+    let next = saved;
+    if (pending) {
+      const res = await pending.upload(saved.id, pending.file);
+      URL.revokeObjectURL(pending.preview);
+      if (res?.url) {
+        next = { ...saved, coverUrl: res.url };
+        api.update(saved.id, { coverUrl: res.url });
+      } else {
+        toast.error("Saved, but the image couldn't be uploaded. Open it to try again.");
+      }
+    }
+    setRecords((prev) => prev.map((r) => (r.id === next.id ? next : r)));
   };
 
   const handleCreate = (draft) => {
@@ -384,11 +412,16 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
       projectId,
     };
     setRecords((prev) => [record, ...prev]);
-    toast.success(`"${record.name}" added.`);
-    persistCreate({ ...record, coverUrl: pending ? "" : record.coverUrl }, pending);
+    persistCreate(
+      { ...record, coverUrl: pending ? "" : record.coverUrl },
+      pending,
+      `"${record.name}" added.`,
+    );
   };
 
+  // On failure the saved copy comes back, so the editor still shows the edits as unsaved and Save can be retried.
   const handleUpdate = (updated) => {
+    const before = records.find((r) => r.id === updated.id);
     setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
     return api
       .update(updated.id, {
@@ -400,17 +433,22 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
         config: updated.config,
       })
       .then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes to the server.");
+        if (!saved) {
+          setRecords((prev) => prev.map((r) => (r === updated && before ? before : r)));
+          toast.error("Couldn't save your changes. Check your connection and try again.");
+        }
         return saved;
       });
   };
 
   const handleDelete = (record) => {
+    const index = records.findIndex((r) => r.id === record.id);
     setDeleteTarget(null);
     setRecords((prev) => prev.filter((r) => r.id !== record.id));
-    toast.success(`Deleted "${record.name}".`);
-    api.remove(record.id).then((ok) => {
-      if (!ok) toast.error("Couldn't delete on the server.");
+    settle(api.remove(record.id), {
+      success: `Deleted "${record.name}".`,
+      error: `Couldn't delete "${record.name}", so it's back in the list. Try again.`,
+      undo: () => setRecords((prev) => putBack(prev, record, index)),
     });
     if (record.id === selectedRecord?.id) closeRecord();
   };
@@ -425,8 +463,7 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
       projectId,
     };
     setRecords((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${record.name}".`);
-    persistCreate(copy);
+    persistCreate(copy, null, `Duplicated "${record.name}".`);
   };
 
   const columns = [
@@ -554,7 +591,9 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
       </Toolbar>
 
       {loading ? (
-        <LoadingArea panel />
+        <LoadingArea panel label={`Loading ${mod.title.toLowerCase()}`} />
+      ) : loadFailed ? (
+        <LoadError what={mod.title.toLowerCase()} onRetry={retry} />
       ) : (
         <DataTable
           columns={columns}

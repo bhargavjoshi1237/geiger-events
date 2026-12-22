@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, MonitorPlay, Pencil, Plus, Trash2, Loader2 } from "lucide-react";
+import { Copy, MonitorPlay, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -13,8 +13,11 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui";
+import { flagField } from "@/components/internal/shared/flag_field";
+import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
@@ -27,6 +30,7 @@ import {
   DEFAULT_THEME,
   THEME_OPTIONS,
 } from "@/lib/display/constants";
+import { putBack, settle } from "@/lib/settle";
 import { BoardBuilder } from "./display/board_builder";
 
 const STATUS_FILTER_OPTIONS = [
@@ -69,11 +73,11 @@ function CreateBoardDialog({ open, onOpenChange, events, onCreate }) {
 
   const submit = () => {
     if (!name.trim()) {
-      toast.error("Give the board a name first.");
+      flagField("Board name", "Give the board a name first.");
       return;
     }
     if (!eventId) {
-      toast.error("Pick the event this board shows.");
+      flagField("Event", "Pick the event this board shows.");
       return;
     }
     onCreate({ name: name.trim(), eventId, theme });
@@ -165,6 +169,7 @@ export function DisplayBoardsScreen() {
   const [boards, setBoards] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -182,13 +187,14 @@ export function DisplayBoardsScreen() {
       setEvents(evts ?? []);
       setBoards(brds ?? []);
       setSessions(sess ?? []);
+      setLoadFailed(Boolean(projectId) && !brds);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventsById = useMemo(
     () => new Map(events.map((e) => [e.id, e])),
@@ -259,15 +265,14 @@ export function DisplayBoardsScreen() {
       projectId,
     };
     setBoards((prev) => [record, ...prev]);
-    toast.success("Board created.");
-    conferenceApi.create(record).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't save the board.");
-        setBoards((prev) => prev.filter((b) => b.id !== record.id));
-        return;
-      }
-      setBoards((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
-      openRecord(saved.id);
+    settle(conferenceApi.create(record), {
+      success: "Board created.",
+      error: "Couldn't create the board. Try again.",
+      undo: () => setBoards((prev) => prev.filter((b) => b.id !== record.id)),
+      onSaved: (saved) => {
+        setBoards((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
+        openRecord(saved.id);
+      },
     });
   };
 
@@ -275,22 +280,23 @@ export function DisplayBoardsScreen() {
     setBoards((prev) =>
       prev.map((b) => (b.id === boardId ? { ...b, config } : b)),
     );
-    conferenceApi
-      .update(boardId, {
+    return settle(
+      conferenceApi.update(boardId, {
         config,
         status: config.published ? "Published" : "Draft",
-      })
-      .then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes.");
-      });
+      }),
+      { error: "Couldn't save the board. Your edits are still in the builder, so try again." },
+    );
   };
 
   const handleDelete = (board) => {
+    const index = boards.findIndex((b) => b.id === board.id);
     setBoards((prev) => prev.filter((b) => b.id !== board.id));
     if (recordId === board.id) closeRecord();
-    toast.success(`Deleted "${board.name}".`);
-    conferenceApi.remove(board.id).then((ok) => {
-      if (!ok) toast.error("Couldn't delete the board.");
+    settle(conferenceApi.remove(board.id), {
+      success: `Deleted "${board.name}".`,
+      error: `Couldn't delete "${board.name}". Try again.`,
+      undo: () => setBoards((prev) => putBack(prev, board, index)),
     });
   };
 
@@ -304,12 +310,10 @@ export function DisplayBoardsScreen() {
       projectId,
     };
     setBoards((prev) => [copy, ...prev]);
-    toast.success("Board duplicated.");
-    conferenceApi.create(copy).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't duplicate the board.");
-        setBoards((prev) => prev.filter((b) => b.id !== copy.id));
-      }
+    settle(conferenceApi.create(copy), {
+      success: "Board duplicated.",
+      error: "Couldn't duplicate the board. Try again.",
+      undo: () => setBoards((prev) => prev.filter((b) => b.id !== copy.id)),
     });
   };
 
@@ -372,11 +376,10 @@ export function DisplayBoardsScreen() {
         </Toolbar>
       ) : null}
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading boards…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your display boards" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading boards" />
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface-subtle">
           <EmptyState

@@ -13,6 +13,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
@@ -34,6 +36,7 @@ const GOING = new Set(["Confirmed", "Checked-in"]);
 export function WhosGoingScreen() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [windowFilter, setWindowFilter] = useState("all");
   const [eventFilter, setEventFilter] = useState("all");
@@ -44,12 +47,13 @@ export function WhosGoingScreen() {
     listAttendeeRows(projectId).then((r) => {
       if (!alive) return;
       setRows(r ?? []);
+      setLoadFailed(Boolean(projectId) && !r);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   // Everyone holding a ticket/registration for an event still to come.
   const upcoming = useMemo(() => {
@@ -214,7 +218,9 @@ export function WhosGoingScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your attendees" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading attendees" />
         </div>

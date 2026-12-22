@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CalendarDays, Copy, Plus, SquarePen, Store, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar } from "@/components/internal/shared/screen_kit";
+import { EmptyState, ScreenHeader, SearchInput, StatsBar, Toolbar, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import {
   Badge,
   Button,
@@ -63,6 +63,7 @@ export function ExpoHallsScreen({ demo = false }) {
   const [previews, setPreviews] = useState(() => new Map());
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(!demo);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [venueFilter, setVenueFilter] = useState("all");
@@ -78,6 +79,7 @@ export function ExpoHallsScreen({ demo = false }) {
       const list = rows ?? [];
       setHalls(list);
       setTemplates(tmpl ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
       // Legacy halls have no plan to draw a thumbnail from; build one from their booth rows.
       const legacy = list.filter((h) => !h.plan);
@@ -100,7 +102,7 @@ export function ExpoHallsScreen({ demo = false }) {
     return () => {
       alive = false;
     };
-  }, [projectId, demo, recordId, reloadKey]);
+  }, [projectId, demo, recordId, reloadKey, attempt, setLoadFailed]);
 
   const selling = useMemo(() => eventsByHall(ctx.events), [ctx.events]);
   const summaries = useMemo(
@@ -250,7 +252,9 @@ export function ExpoHallsScreen({ demo = false }) {
         <SearchInput value={search} onChange={setSearch} placeholder="Search halls…" />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your expo halls" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={48} aria-label="Loading exhibitor halls" />
         </div>

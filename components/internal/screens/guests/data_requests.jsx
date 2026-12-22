@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { ShieldAlert, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -14,7 +13,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -46,6 +48,7 @@ import {
   softDeleteDataRequest,
 } from "@/lib/supabase/data_requests";
 import { getUser } from "@/lib/supabase/user";
+import { putBack, settle } from "@/lib/settle";
 import {
   DATA_REQUEST_STATUS_FILTER_OPTIONS,
   DATA_REQUEST_STATUS_MAP,
@@ -66,6 +69,7 @@ export function DataRequestsScreen() {
   const [requests, setRequests] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -80,6 +84,7 @@ export function DataRequestsScreen() {
         if (!alive) return;
         setRequests(rs ?? []);
         setContacts(cs ?? []);
+        setLoadFailed(Boolean(projectId) && !rs);
         setLoading(false);
       },
     );
@@ -87,7 +92,7 @@ export function DataRequestsScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -130,11 +135,11 @@ export function DataRequestsScreen() {
       createdAt: new Date().toISOString(),
     };
     setRequests((prev) => [req, ...prev]);
-    toast.success("Request logged.");
-    createDataRequest(req).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the request.");
-      else setRequests((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
+    settle(createDataRequest(req), {
+      success: "Request logged.",
+      error: `Couldn't log the request for ${req.email}. Try again.`,
+      undo: () => setRequests((prev) => prev.filter((r) => r.id !== req.id)),
+      onSaved: (saved) => setRequests((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
     });
   };
 
@@ -149,17 +154,20 @@ export function DataRequestsScreen() {
     setRequests((prev) =>
       prev.map((r) => (r.id === req.id ? { ...r, ...patch } : r)),
     );
-    toast.success(`Marked ${status}.`);
-    updateDataRequest(req.id, patch).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
+    settle(updateDataRequest(req.id, patch), {
+      success: `Marked ${status}.`,
+      error: `Couldn't mark the request ${status.toLowerCase()}. Try again.`,
+      undo: () => setRequests((prev) => prev.map((r) => (r.id === req.id ? req : r))),
     });
   };
 
   const handleDelete = (req) => {
+    const index = requests.findIndex((r) => r.id === req.id);
     setRequests((prev) => prev.filter((r) => r.id !== req.id));
-    toast.success("Request removed.");
-    softDeleteDataRequest(req.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteDataRequest(req.id), {
+      success: "Request removed.",
+      error: "Couldn't remove the request. Try again.",
+      undo: () => setRequests((prev) => putBack(prev, req, index)),
     });
   };
 
@@ -263,7 +271,9 @@ export function DataRequestsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your data requests" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading requests" />
         </div>
@@ -346,7 +356,7 @@ function NewRequestDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!email.trim()) {
-      toast.error("Enter the requester's email.");
+      flagField("Requester email", "Enter the requester's email.");
       return;
     }
     onCreate({ email, type, note });

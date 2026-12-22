@@ -25,7 +25,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Checkbox } from "@geiger/ui/checkbox";
@@ -45,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { useProject } from "@/context/project-context";
@@ -142,23 +146,23 @@ function AllocateDialog({
 
   const submit = () => {
     if (!eventId) {
-      toast.error("Pick an event.");
+      flagField("Event", "Pick an event.");
       return;
     }
     if (!itemId) {
-      toast.error("Pick an item.");
+      flagField("Item", "Pick an item.");
       return;
     }
     if (issuance === "ticket" && !ticketIds.length) {
-      toast.error("Choose at least one ticket that entitles this item.");
+      flagField("Entitled tickets", "Choose at least one ticket that entitles this item.");
       return;
     }
     if (issuance === "addon" && !purchasableId) {
-      toast.error("Choose the add-on this item backs.");
+      flagField("Add-on", "Choose the add-on this item backs.");
       return;
     }
     if (issuance === "session" && !sessionIds.length) {
-      toast.error("Choose at least one session that entitles this item.");
+      flagField("Entitled sessions", "Choose at least one session that entitles this item.");
       return;
     }
     onCreate({
@@ -407,7 +411,7 @@ function IssueDialog({
   const submit = () => {
     const value = Number(amount) || 0;
     if (value <= 0) {
-      toast.error("Enter a quantity above zero.");
+      flagField("Quantity", "Enter a quantity above zero.");
       return;
     }
     if (mode === "issue" && value > Number(item?.onHand || 0)) {
@@ -490,6 +494,7 @@ export function EventAllocationsScreen() {
   const [events, setEvents] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [eventFilter, setEventFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -519,12 +524,13 @@ export function EventAllocationsScreen() {
       setOrders(ords ?? []);
       setSessions(sess ?? []);
       setRedemptions(reds ?? []);
+      setLoadFailed(Boolean(projectId) && (!allocs || !rows));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const eventsById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
@@ -948,11 +954,10 @@ export function EventAllocationsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading allocations…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your allocations" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading allocations" />
       ) : (
         <div className="space-y-5">
           <DataTable

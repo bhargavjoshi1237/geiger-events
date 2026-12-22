@@ -14,7 +14,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -33,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { useProject } from "@/context/project-context";
@@ -74,12 +78,12 @@ function RecordMovementDialog({
 
   const submit = () => {
     if (!itemId) {
-      toast.error("Pick an item.");
+      flagField("Item", "Pick an item.");
       return;
     }
     const value = Number(amount) || 0;
     if (value <= 0) {
-      toast.error("Enter a quantity above zero.");
+      flagField("Quantity", "Enter a quantity above zero.");
       return;
     }
     const signed = effective === "out" ? -value : value;
@@ -205,6 +209,7 @@ export function StockMovementsScreen() {
   const [items, setItems] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("all");
   const [itemFilter, setItemFilter] = useState("all");
@@ -224,12 +229,13 @@ export function StockMovementsScreen() {
       const map = {};
       for (const e of events ?? []) map[e.id] = e.name;
       setEventNames(map);
+      setLoadFailed(Boolean(projectId) && !moves);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const itemsById = useMemo(
     () => new Map(items.map((i) => [i.id, i])),
@@ -413,11 +419,10 @@ export function StockMovementsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading movements…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your stock movements" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading movements" />
       ) : (
         <div className="space-y-5">
           <DataTable

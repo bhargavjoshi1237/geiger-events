@@ -61,7 +61,7 @@ export function AudienceField({ projectId, value, onChange }) {
           Scope
         </span>
         <Select value={eventId || "none"} onValueChange={chooseEvent}>
-          <SelectTrigger className="h-9 flex-1 bg-surface-card text-sm sm:max-w-[15rem]">
+          <SelectTrigger aria-label="Scope" className="h-9 flex-1 bg-surface-card text-sm sm:max-w-[15rem]">
             <SelectValue placeholder="All guests (project-wide)" />
           </SelectTrigger>
           <SelectContent>

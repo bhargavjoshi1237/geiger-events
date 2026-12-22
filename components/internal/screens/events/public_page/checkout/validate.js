@@ -6,6 +6,7 @@ export function validateCheckoutDetails({
   name,
   email,
   qty,
+  donationError = "",
   slotRequired,
   bookableSlots,
   selectedSlot,
@@ -30,6 +31,10 @@ export function validateCheckoutDetails({
   }
   if (slotRequired && bookableSlots.length && !selectedSlot) {
     toast.error("Please choose a time slot.");
+    return false;
+  }
+  if (donationError) {
+    toast.error(donationError);
     return false;
   }
   if (isGroup) {

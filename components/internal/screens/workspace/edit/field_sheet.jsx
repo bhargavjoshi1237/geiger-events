@@ -6,6 +6,7 @@ import {
   Button, Checkbox, Input, Label, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Sheet,
   SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Switch, Textarea,
 } from "@geiger/ui";
+import { useFieldLink } from "@/components/internal/shared/field_link";
 import { FORMULA_FUNCTIONS } from "@/lib/workspace/formula/index.js";
 import { formulaForEditing } from "@/lib/workspace/schema/definition.js";
 import { getType, TYPE_GROUPS } from "@/lib/workspace/schema/types/index.js";
@@ -27,14 +28,16 @@ const FILE_PRESETS = [
 ];
 
 function Row({ label, hint, children, htmlFor }) {
+  const { controlId, noteId, body } = useFieldLink({ label, note: hint, htmlFor, children });
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-      {hint ? <p className="text-xs text-text-tertiary">{hint}</p> : null}
+      <Label htmlFor={controlId}>{label}</Label>
+      {body}
+      {hint ? <p id={noteId} className="text-xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
+Row.linksField = true;
 
 const numberOrUndefined = (text) => (text === "" || text === undefined ? undefined : Number(text));
 

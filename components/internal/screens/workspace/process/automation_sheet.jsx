@@ -67,7 +67,7 @@ function TriggerEditor({ data, catalog, value, onChange }) {
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Select value={value.kind} onValueChange={(kind) => onChange({ kind, objectId: value.objectId ?? objects[0]?.id ?? null, time: "09:00" })}>
-          <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="When this happens" className="h-9"><SelectValue /></SelectTrigger>
           <SelectContent>
             {Object.entries(catalog).map(([kind, meta]) => (
               <SelectItem key={kind} value={kind}><span className="flex items-center gap-2"><LucideIcon name={meta.icon} className="h-4 w-4" />{meta.label}</span></SelectItem>
@@ -76,7 +76,7 @@ function TriggerEditor({ data, catalog, value, onChange }) {
         </Select>
         {needsList || OPTIONAL_LIST.has(value.kind) ? (
           <Select value={value.objectId ?? "__none__"} onValueChange={(objectId) => onChange({ kind: value.kind, objectId: objectId === "__none__" ? null : objectId, time: value.time ?? "09:00", every: value.every })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="List" className="h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
               {OPTIONAL_LIST.has(value.kind) ? <SelectItem value="__none__">{value.kind === "schedule" ? "Once, not per record" : "No list"}</SelectItem> : null}
               {objects.map((item) => <SelectItem key={item.id} value={item.id}>{value.kind === "schedule" ? `For each ${item.name.toLowerCase()}` : item.plural}</SelectItem>)}
@@ -87,7 +87,7 @@ function TriggerEditor({ data, catalog, value, onChange }) {
 
       {value.kind === "record.created" ? (
         <Select value={value.source ?? "any"} onValueChange={(source) => set({ source })}>
-          <SelectTrigger className="h-9 sm:w-72"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Created from" className="h-9 sm:w-72"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="any">Added by anyone or anything</SelectItem>
             <SelectItem value="portal">Added in the portal (forms)</SelectItem>
@@ -126,26 +126,26 @@ function TriggerEditor({ data, catalog, value, onChange }) {
 
       {value.kind === "date" && object ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Input type="number" min={0} max={365} className="h-9 w-20" value={Math.abs(value.offsetDays ?? 0)}
+          <Input aria-label="Days" type="number" min={0} max={365} className="h-9 w-20" value={Math.abs(value.offsetDays ?? 0)}
             onChange={(e) => set({ offsetDays: (value.offsetDays ?? 0) > 0 ? Math.abs(Number(e.target.value) || 0) : -Math.abs(Number(e.target.value) || 0) })} />
           <span>days</span>
           <Select value={(value.offsetDays ?? 0) > 0 ? "after" : "before"} onValueChange={(when) => set({ offsetDays: when === "after" ? Math.abs(value.offsetDays ?? 0) : -Math.abs(value.offsetDays ?? 0) })}>
-            <SelectTrigger className="h-9 w-28"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Before or after" className="h-9 w-28"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="before">before</SelectItem><SelectItem value="after">after</SelectItem></SelectContent>
           </Select>
           <Select value={value.fieldId ?? ""} onValueChange={(fieldId) => set({ fieldId })}>
-            <SelectTrigger className="h-9 w-48"><SelectValue placeholder="Choose a date field" /></SelectTrigger>
+            <SelectTrigger aria-label="Date field" className="h-9 w-48"><SelectValue placeholder="Choose a date field" /></SelectTrigger>
             <SelectContent>{fields.filter((field) => field.type === "date" || field.type === "datetime").map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
           </Select>
           <span>at</span>
-          <Input type="time" className="h-9 w-28" value={value.time ?? "09:00"} onChange={(e) => set({ time: e.target.value })} />
+          <Input aria-label="Time" type="time" className="h-9 w-28" value={value.time ?? "09:00"} onChange={(e) => set({ time: e.target.value })} />
         </div>
       ) : null}
 
       {value.kind === "schedule" ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Select value={value.every ?? "day"} onValueChange={(every) => set({ every })}>
-            <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="How often" className="h-9 w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="day">Every day</SelectItem><SelectItem value="weekday">Every weekday</SelectItem>
               <SelectItem value="week">Every week</SelectItem><SelectItem value="month">Every month</SelectItem>
@@ -153,15 +153,15 @@ function TriggerEditor({ data, catalog, value, onChange }) {
           </Select>
           {value.every === "week" ? (
             <Select value={String(value.weekday ?? 1)} onValueChange={(weekday) => set({ weekday: Number(weekday) })}>
-              <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Weekday" className="h-9 w-36"><SelectValue /></SelectTrigger>
               <SelectContent>{DAYS.map((day, index) => <SelectItem key={day} value={String(index)}>on {day}</SelectItem>)}</SelectContent>
             </Select>
           ) : null}
           {value.every === "month" ? (
-            <><span>on day</span><Input type="number" min={1} max={28} className="h-9 w-20" value={value.day ?? 1} onChange={(e) => set({ day: Math.min(28, Math.max(1, Number(e.target.value) || 1)) })} /></>
+            <><span>on day</span><Input aria-label="Day of the month" type="number" min={1} max={28} className="h-9 w-20" value={value.day ?? 1} onChange={(e) => set({ day: Math.min(28, Math.max(1, Number(e.target.value) || 1)) })} /></>
           ) : null}
           <span>at</span>
-          <Input type="time" className="h-9 w-28" value={value.time ?? "09:00"} onChange={(e) => set({ time: e.target.value })} />
+          <Input aria-label="Time" type="time" className="h-9 w-28" value={value.time ?? "09:00"} onChange={(e) => set({ time: e.target.value })} />
         </div>
       ) : null}
 
@@ -239,7 +239,7 @@ function RunResult({ run, catalog }) {
             <li key={step.id ?? index} className="flex items-center gap-3 px-3 py-2.5">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-text-secondary"><LucideIcon name={meta.icon} className="size-3.5" /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-foreground">{meta.label}</p>
+                <p className="text-sm font-medium text-foreground">{meta.label}</p>
                 <p className={cn("break-words text-xs", step.status === "failed" ? "text-red-600 dark:text-red-400" : "text-text-secondary")}>{step.status === "failed" ? step.error : step.detail || "Done"}</p>
               </div>
               <mark.icon className={cn("size-3.5 shrink-0", mark.tone)} strokeWidth={2.5} />
@@ -268,7 +268,7 @@ function TryIt({ eventId, process, automation, catalog }) {
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-card p-1.5 pl-2">
         <div className="min-w-0 flex-1">
           {objectId ? <LinkPicker field={field} value={records} onChange={setRecords} eventId={eventId} />
-            : <span className="text-[13px] text-text-secondary">Runs once, not for a record.</span>}
+            : <span className="text-sm text-text-secondary">Runs once, not for a record.</span>}
         </div>
         <Button type="button" size="sm" onClick={run} disabled={state.busy || (objectId && !records.length)}>
           {state.busy ? <Loader2 className="animate-spin" /> : <Play />}Run now
@@ -277,7 +277,7 @@ function TryIt({ eventId, process, automation, catalog }) {
       {state.runs ? (
         state.runs.length ? (
           <ul className="space-y-2">{state.runs.map((run) => <RunResult key={run.id} run={run} catalog={catalog} />)}</ul>
-        ) : <p className="rounded-lg border border-dashed border-border px-3 py-3 text-[13px] text-text-secondary">Nothing ran. The records may not match the &ldquo;Only if&rdquo; conditions.</p>
+        ) : <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-text-secondary">Nothing ran. The records may not match the &ldquo;Only if&rdquo; conditions.</p>
       ) : null}
     </div>
   );

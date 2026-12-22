@@ -2,6 +2,8 @@
 
 import React from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronsDownUp,
   ChevronsUpDown,
   GitCommitVertical,
@@ -9,6 +11,7 @@ import {
   Rows2,
   Rows3,
   Settings2,
+  Sparkle,
   Square,
   SquareDashed,
 } from "lucide-react";
@@ -38,6 +41,13 @@ export const SCHEDULE_GAPS = [
 export const SCHEDULE_FRAMES = [
   { key: "boxed", label: "Boxed", hint: "In a panel", icon: Square },
   { key: "bare", label: "Bare", hint: "No panel", icon: SquareDashed },
+];
+
+// Only the phone version of the Spotlight layout reorders sessions; every other view keeps the order you set.
+export const SCHEDULE_ORDERS = [
+  { key: "auto", label: "Auto", hint: "Headliner first when a session is billed", icon: Sparkle },
+  { key: "time", label: "In order", hint: "First session first", icon: ArrowDown },
+  { key: "latest", label: "Latest first", hint: "Last session first", icon: ArrowUp },
 ];
 
 function LayoutArt({ kind }) {
@@ -156,6 +166,13 @@ export function ScheduleStyleButton({ section, onChange, disabled }) {
           value={section.frame}
           onChange={set("frame")}
           options={SCHEDULE_FRAMES}
+        />
+        <ChoiceRow
+          label="Order on phones"
+          hint="Spotlight layout"
+          value={section.order}
+          onChange={set("order")}
+          options={SCHEDULE_ORDERS}
         />
 
         <Field

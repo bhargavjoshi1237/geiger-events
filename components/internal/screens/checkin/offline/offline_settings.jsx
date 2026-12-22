@@ -8,6 +8,7 @@ import { SectionCard, SettingRow, SettingsList } from "@/components/internal/sha
 import { Button } from "@geiger/ui/button";
 import { useProject } from "@/context/project-context";
 import { updateCheckinSettings } from "@/lib/supabase/checkin";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { RowSelect } from "../checkin_kit";
 import { withDefaults } from "../constants";
 
@@ -36,6 +37,7 @@ export function OfflineSettings({ config, eventId, eventName, onSaved }) {
   const [slice, setSlice] = useState(initial);
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(slice) !== JSON.stringify(initial);
+  useUnsavedGuard(dirty);
 
   const own = eventId ? slice.events[eventId] : undefined;
   const eventMode = own === true ? "on" : own === false ? "off" : "inherit";

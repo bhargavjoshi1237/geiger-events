@@ -80,7 +80,7 @@ function StatusBadge({ live }) {
   return (
     <Badge
       className={cn(
-        "h-4 shrink-0 px-1.5 text-[9px] font-medium",
+        "h-4 shrink-0 px-1.5 text-[11px] font-medium",
         live
           ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
           : "border-border bg-surface-card text-muted-foreground",

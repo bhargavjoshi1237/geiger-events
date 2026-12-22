@@ -79,7 +79,7 @@ export function MapField({ field, className, scale = 1 }) {
     >
       <Markings shape={shape} stroke={stroke} />
       <span
-        className="relative px-2 text-[10px] font-medium uppercase tracking-widest text-text-secondary"
+        className="relative px-2 text-[11px] font-medium uppercase tracking-widest text-text-secondary"
         style={zoomed ? { transform: `scale(${1 / scale})` } : undefined}
       >
         {label}

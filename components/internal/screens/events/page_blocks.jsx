@@ -228,14 +228,11 @@ function NoteCard({ icon: Icon, title, text }) {
       </div>
     </div>);
 }
-function LocationBlock({ event }) {
-    const m = event.map || {};
-    const coords = m.coords;
+// Where the event is: its own pin, then its venue's, then a rough centre looked up from the address.
+export function useEventPin(event) {
+    const coords = event.map?.coords;
     const isRemote = event.city === "Remote";
     const address = event.address || event.city || "";
-    const gettingThere = nearbyGroups(m, GETTING_THERE_GROUPS);
-    const aroundVenue = nearbyGroups(m, AROUND_VENUE_GROUPS);
-    const mapPlaces = useMemo(() => flattenPlaces(event.map), [event.map]);
     const [venueCoords, setVenueCoords] = useState(null);
     useEffect(() => {
         if (coords || !event.venueId || isRemote)
@@ -271,6 +268,16 @@ function LocationBlock({ event }) {
             alive = false;
         };
     }, [address, pin, isRemote]);
+    return { pin, autoCenter };
+}
+function LocationBlock({ event }) {
+    const m = event.map || {};
+    const isRemote = event.city === "Remote";
+    const address = event.address || event.city || "";
+    const gettingThere = nearbyGroups(m, GETTING_THERE_GROUPS);
+    const aroundVenue = nearbyGroups(m, AROUND_VENUE_GROUPS);
+    const mapPlaces = useMemo(() => flattenPlaces(event.map), [event.map]);
+    const { pin, autoCenter } = useEventPin(event);
     const { layout, mapWidth } = resolveLocationDisplay(event.locationDisplay);
     const side = layout !== "stacked" && !isRemote;
     const header = (<div>
@@ -691,7 +698,7 @@ function SingleRotatorControl({ count, index, onChange, label }) {
         <ChevronLeft className="h-4 w-4"/>
       </button>
       <div className="flex items-center gap-1.5">
-        {Array.from({ length: count }, (_, n) => (<button key={n} type="button" onClick={() => onChange(n)} aria-label={`Go to ${label} ${n + 1}`} aria-current={n === index} className={cn("h-2 rounded-full transition-all", n === index
+        {Array.from({ length: count }, (_, n) => (<button key={n} type="button" onClick={() => onChange(n)} aria-label={`Go to ${label} ${n + 1}`} aria-current={n === index} className={cn("h-2 rounded-full transition-[width,background-color]", n === index
                 ? "w-5 bg-foreground/80"
                 : "w-2 bg-foreground/25 hover:bg-foreground/45")}/>))}
       </div>

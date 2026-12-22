@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionMember } from "@/lib/portal/session";
-import { getPlanForPurchase, enrollMembership } from "@/lib/portal/memberships";
+import { enrollFromSession } from "@/lib/portal/memberships";
 import { getStripe, isStripeConfigured } from "@/lib/stripe/server";
 
 export async function POST(request) {
@@ -35,19 +35,12 @@ export async function POST(request) {
     return NextResponse.json({ enrolled: false, status: session.payment_status });
   }
 
-  const { plan, buyable } = await getPlanForPurchase(meta.planId);
-  if (!plan || !buyable) {
-    return NextResponse.json({ error: "Plan unavailable." }, { status: 404 });
-  }
-
-  const res = await enrollMembership({
-    email: member.email,
-    name: member.name,
-    plan,
-    stripeSessionId: session.id,
-  });
+  const res = await enrollFromSession(session);
   if (!res) {
-    return NextResponse.json({ error: "Couldn't enroll." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Your payment went through, but we couldn't start your membership. Please contact support." },
+      { status: 500 },
+    );
   }
-  return NextResponse.json({ enrolled: true, planName: plan.name });
+  return NextResponse.json({ enrolled: true, planName: res.name });
 }

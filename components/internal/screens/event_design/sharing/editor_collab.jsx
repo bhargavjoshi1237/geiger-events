@@ -330,7 +330,7 @@ function ThreadRow({ thread, number, itemText, active, now, onClick }) {
     >
       <div className="flex items-center gap-1.5 text-xs">
         {number ? (
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold text-background">
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">
             {number}
           </span>
         ) : (

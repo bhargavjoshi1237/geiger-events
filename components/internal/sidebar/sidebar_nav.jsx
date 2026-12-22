@@ -245,8 +245,8 @@ export const workspaceNav = [
     // orders, issuing full/partial refunds, cancellations, the money ledger,
     // receipts/invoices, and disputes. The Tickets area keeps the refund/order
     // *policy* config; this is the ops surface. Backed by events.event_orders +
-    // order_refunds / order_events / order_disputes. Refunds record-only for now
-    // (Stripe-ready hook in events.issue_order_refund).
+    // order_refunds / order_events / order_disputes. Card refunds go out through
+    // Stripe in lib/orders/refund.js.
     title: "Orders",
     icon: ShoppingBag,
     subItems: [

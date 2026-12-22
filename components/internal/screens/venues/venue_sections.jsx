@@ -208,12 +208,17 @@ function LocationSection({ venue, patch, commit }) {
     };
     // Coords stick immediately via the columns; the buckets persist through the
     // shallow-merge RPC so they never clobber another metadata section.
-    commit({
-      latitude: res.coords.lat,
-      longitude: res.coords.lng,
-      nearby: nextNearby,
-    });
-    mergeVenueMeta(venue.id, { nearby: nextNearby });
+    const [placed, listed] = await Promise.all([
+      commit({
+        latitude: res.coords.lat,
+        longitude: res.coords.lng,
+        nearby: nextNearby,
+      }),
+      mergeVenueMeta(venue.id, { nearby: nextNearby }),
+    ]);
+    // A failed venue save has already been reported by commit.
+    if (placed && !listed) toast.error("Couldn't save the nearby places. Run the lookup again.");
+    if (!placed || !listed) return;
     const found =
       res.transit.length +
       res.parking.length +
@@ -568,15 +573,15 @@ function MediaSection({ venue, commit }) {
       return;
     }
     const old = cover;
-    commit({ coverUrl: res.url });
+    if (!(await commit({ coverUrl: res.url }))) return;
     toast.success("Cover image updated.");
     const oldPath = pathFromPublicUrl(old);
     if (oldPath) removeEventImage(oldPath);
   };
 
-  const removeCover = () => {
+  const removeCover = async () => {
     const path = pathFromPublicUrl(cover);
-    commit({ coverUrl: "" });
+    if (!(await commit({ coverUrl: "" }))) return;
     toast.success("Cover image removed.");
     if (path) removeEventImage(path);
   };
@@ -597,14 +602,14 @@ function MediaSection({ venue, commit }) {
       toast.error("Upload failed — only the venue's creator can add images.");
       return;
     }
-    commit({ gallery: [...gallery, ...urls] });
+    if (!(await commit({ gallery: [...gallery, ...urls] }))) return;
     toast.success(`Added ${urls.length} photo${urls.length === 1 ? "" : "s"}.`);
   };
 
-  const removeGalleryImage = (url) => {
+  const removeGalleryImage = async (url) => {
     const path = pathFromPublicUrl(url);
-    commit({ gallery: gallery.filter((g) => g !== url) });
-    if (path) removeEventImage(path);
+    const ok = await commit({ gallery: gallery.filter((g) => g !== url) });
+    if (ok && path) removeEventImage(path);
   };
 
   return (
@@ -679,7 +684,7 @@ function MediaSection({ venue, commit }) {
                 type="button"
                 onClick={() => removeGalleryImage(url)}
                 aria-label="Remove photo"
-                className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-background/80 text-red-700 dark:text-red-300 opacity-0 transition-opacity hover:bg-background group-hover:opacity-100"
+                className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-background/80 text-red-700 dark:text-red-300 opacity-0 transition-opacity hover:bg-background group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -719,7 +724,7 @@ function GuidelinesSection({ venue, patch }) {
     patch({ guidelines: items });
     const res = await mergeVenueMeta(venue.id, { guidelines: items });
     setSaving(false);
-    if (res === false) toast.error("Couldn't save the guidelines.");
+    if (!res) toast.error("Couldn't save the guidelines. Try again.");
     else toast.success("Guidelines saved.");
   };
 

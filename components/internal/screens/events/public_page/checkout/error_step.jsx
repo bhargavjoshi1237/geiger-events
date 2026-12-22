@@ -4,11 +4,17 @@ import { AlertCircle } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 
-export function ErrorStep({ checkout, accentStyle, onClose }) {
-  const { errorMsg, setStep } = checkout;
+export function ErrorStep({ checkout, accentStyle, onClose, onRecheckPayment }) {
+  const { errorMsg, setStep, retryStep, paymentIssue } = checkout;
+  // Paid but sold out needs the organiser, so there is nothing left for the buyer to press.
+  const retry = paymentIssue
+    ? paymentIssue.retry && onRecheckPayment
+      ? { label: "Check again", run: onRecheckPayment }
+      : null
+    : { label: "Try again", run: () => setStep(retryStep) };
 
   return (
-    <div className="flex flex-col items-center gap-4 py-2 text-center">
+    <div role="alert" className="flex flex-col items-center gap-4 py-2 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10 text-red-400">
         <AlertCircle className="h-8 w-8" />
       </div>
@@ -21,13 +27,11 @@ export function ErrorStep({ checkout, accentStyle, onClose }) {
         >
           Close
         </Button>
-        <Button
-          style={accentStyle}
-          className="flex-1 hover:opacity-90"
-          onClick={() => setStep("details")}
-        >
-          Try again
-        </Button>
+        {retry ? (
+          <Button style={accentStyle} className="flex-1 hover:opacity-90" onClick={retry.run}>
+            {retry.label}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

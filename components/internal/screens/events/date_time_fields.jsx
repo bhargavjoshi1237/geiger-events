@@ -87,3 +87,4 @@ export function EventTimeField({ value, onChange, className, ...props }) {
     />
   );
 }
+EventTimeField.takesFieldId = true;

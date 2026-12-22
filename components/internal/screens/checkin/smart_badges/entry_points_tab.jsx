@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Copy, ExternalLink, Info, Loader2, Pencil, Plus, Radio } from "lucide-react";
 
 import { DataTable, EmptyState, Field, StatusPill } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -99,14 +100,14 @@ function PointDialogBody({ initial, sessions, exhibitors, onSave, onClose }) {
 
   const save = async () => {
     if (!name.trim()) {
-      toast.error("Give the point a name.");
+      flagField("Name", "Give the point a name.");
       return;
     }
     const patch = { name: name.trim(), location: location.trim(), purpose };
     if (purpose === "session") {
       const s = allSessions.find((x) => x.value === sessionValue);
       if (!s) {
-        toast.error("Pick the session this reader checks people into.");
+        flagField("Session", "Pick the session this reader checks people into.");
         return;
       }
       patch.sessionId = s.id;
@@ -115,7 +116,7 @@ function PointDialogBody({ initial, sessions, exhibitors, onSave, onClose }) {
     if (purpose === "lead") {
       if (exhibitorValue === "custom") {
         if (!customExhibitor.trim()) {
-          toast.error("Name the exhibitor collecting these leads.");
+          flagField("Exhibitor name", "Name the exhibitor collecting these leads.");
           return;
         }
         patch.exhibitorKind = "custom";
@@ -124,7 +125,7 @@ function PointDialogBody({ initial, sessions, exhibitors, onSave, onClose }) {
       } else {
         const x = allExhibitors.find((e) => e.value === exhibitorValue);
         if (!x) {
-          toast.error("Pick the exhibitor collecting these leads.");
+          flagField("Exhibitor", "Pick the exhibitor collecting these leads.");
           return;
         }
         patch.exhibitorKind = x.kind;

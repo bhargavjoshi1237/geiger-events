@@ -79,10 +79,10 @@ function AddonCard({
             <span className="text-[15px] font-medium text-foreground">
               {addon.name}
             </span>
-            <Badge className="h-4 border-border bg-surface-card px-1.5 text-[9px] font-medium text-muted-foreground">
+            <Badge className="h-4 border-border bg-surface-card px-1.5 text-[11px] font-medium text-muted-foreground">
               v{addon.version}
             </Badge>
-            <Badge className="h-4 border-border bg-surface-card px-1.5 text-[9px] font-medium text-muted-foreground">
+            <Badge className="h-4 border-border bg-surface-card px-1.5 text-[11px] font-medium text-muted-foreground">
               {addon.category}
             </Badge>
           </div>
@@ -93,7 +93,7 @@ function AddonCard({
 
         <div className="flex shrink-0 items-center gap-3">
           {enabled ? (
-            <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Active
             </span>
@@ -134,7 +134,7 @@ function AddonCard({
               {addon.features.map((feature) => (
                 <li
                   key={feature}
-                  className="flex gap-2 text-[13px] leading-relaxed text-text-secondary"
+                  className="flex gap-2 text-sm leading-relaxed text-text-secondary"
                 >
                   <span
                     className={cn("mt-[7px] h-1 w-1 shrink-0 rounded-full", accent.bg)}
@@ -164,7 +164,7 @@ function AddonCard({
           {enabled && addon.nav ? (
             <div className="flex items-center gap-3">
               <div className="flex-1">
-                <span className="text-[12px] text-foreground">
+                <span className="text-xs text-foreground">
                   Sidebar position
                 </span>
                 <p className="mt-0.5 text-[11px] text-text-tertiary">
@@ -176,7 +176,7 @@ function AddonCard({
                 onValueChange={onPositionChange}
                 disabled={busy}
               >
-                <SelectTrigger className="h-8 w-auto min-w-[200px] border-border bg-surface-card text-xs text-foreground">
+                <SelectTrigger aria-label="Sidebar position" className="h-8 w-auto min-w-[200px] border-border bg-surface-card text-xs text-foreground">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="border-border bg-surface-subtle">

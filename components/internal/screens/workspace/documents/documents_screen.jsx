@@ -103,7 +103,7 @@ export function DocumentsScreen({ eventId, ws }) {
         <div className="flex items-center gap-2">
           {tab === "certificates" ? (
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="h-8 w-36 shrink-0"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Status" className="h-8 w-36 shrink-0"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="valid">Valid</SelectItem><SelectItem value="revoked">Revoked</SelectItem></SelectContent>
             </Select>
           ) : null}

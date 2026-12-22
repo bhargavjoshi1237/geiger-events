@@ -30,7 +30,7 @@ function NavItem({ item, active, onSelect }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton type="button" isActive={active} onClick={() => onSelect(item.key)}
-        className={cn("h-9 text-sm transition-all", active ? "bg-sidebar-accent text-foreground" : "text-sidebar-foreground")}>
+        className={cn("h-9 text-sm transition-[width,height,padding,color,background-color]", active ? "bg-sidebar-accent text-foreground" : "text-sidebar-foreground")}>
         {Icon ? <Icon className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-sidebar-foreground/70")} /> : null}
         <span>{item.label}</span>
       </SidebarMenuButton>
@@ -58,7 +58,7 @@ function EventSwitcher({ event, events, onSwitch }) {
     <>
       <EventTile name={event?.name} />
       <span className="grid min-w-0 flex-1 text-left leading-tight">
-        <span className="truncate text-[13px] font-semibold text-foreground">{event?.name}</span>
+        <span className="truncate text-sm font-semibold text-foreground">{event?.name}</span>
         <span className="truncate text-xs text-text-secondary">{eventMeta(event) || "No date set"}</span>
       </span>
     </>

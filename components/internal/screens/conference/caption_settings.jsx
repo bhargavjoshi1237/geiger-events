@@ -32,8 +32,9 @@ import {
   Textarea,
   cn,
 } from "@geiger/ui";
-import { Field, SettingsList, SettingRow } from "@/components/internal/shared/screen_kit";
+import { Field, SettingsList, SettingRow, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { getUser } from "@/lib/supabase/user";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 // Whisper transcription settings — a project-level singleton (module
 // "caption_settings", one record per project) that configures the ASR provider
@@ -134,6 +135,7 @@ export function CaptionSettings({ api, projectId }) {
   const [draft, setDraft] = useState(DEFAULT_SETTINGS);
   const [recordId, setRecordId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [saving, setSaving] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [userId, setUserId] = useState(null);
@@ -151,12 +153,13 @@ export function CaptionSettings({ api, projectId }) {
         setSaved(cfg);
         setDraft(cfg);
       }
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [api, projectId]);
+  }, [api, projectId, attempt, setLoadFailed]);
 
   const providerInfo = PROVIDERS[draft.provider] || PROVIDERS.openai;
   const modelOptions = providerInfo.models;
@@ -177,6 +180,7 @@ export function CaptionSettings({ api, projectId }) {
     () => JSON.stringify(draft) !== JSON.stringify(saved),
     [draft, saved],
   );
+  useUnsavedGuard(dirty);
 
   const configured = Boolean(saved.enabled && saved.apiKey);
 
@@ -256,7 +260,9 @@ export function CaptionSettings({ api, projectId }) {
             </Badge>
           </DialogHeader>
 
-          {loading ? (
+          {loadFailed ? (
+            <LoadError what="your caption settings" onRetry={retryLoad} />
+          ) : loading ? (
             <div className="flex items-center justify-center gap-2 px-5 py-16 text-sm text-text-secondary">
               <LogoLoading size={40} label="Loading settings" />
             </div>
@@ -270,7 +276,7 @@ export function CaptionSettings({ api, projectId }) {
                     Turn Whisper captioning on for this workspace.
                   </p>
                 </div>
-                <Switch
+                <Switch aria-label="Enable transcription"
                   checked={draft.enabled}
                   onCheckedChange={(v) => set({ enabled: v })}
                 />

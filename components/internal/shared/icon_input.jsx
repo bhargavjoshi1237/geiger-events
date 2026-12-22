@@ -36,4 +36,6 @@ export function IconInput({ icon: Icon, trailing, className, wrapperClassName, .
   );
 }
 
+IconInput.takesFieldId = true;
+
 export default IconInput;

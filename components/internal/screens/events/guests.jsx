@@ -25,6 +25,7 @@ import {
   SettingsList,
   SettingRow,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -192,7 +193,7 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the guest a name first.");
+      flagField("Name", "Give the guest a name first.");
       return;
     }
     onSave({
@@ -346,7 +347,7 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
                 </p>
                 {String(draft.bioHtml || "").trim() ? (
                   <div className="rounded-lg border border-border bg-surface-subtle p-4">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                       Preview
                     </p>
                     <div
@@ -539,7 +540,7 @@ function GuestArt({ kind, value }) {
 function SettingsGroup({ title, children }) {
   return (
     <section className="space-y-4 py-5">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
         {title}
       </p>
       {children}
@@ -599,7 +600,7 @@ function PreviewPhoto({ guest, display, className }) {
   }
   return (
     <div className={cn(frame, "flex items-center justify-center")}>
-      <span className="text-[10px] font-medium text-muted-foreground">
+      <span className="text-[11px] font-medium text-muted-foreground">
         {initials(guest.name || "?")}
       </span>
     </div>
@@ -647,7 +648,7 @@ function GuestLayoutPreview({ display, guests }) {
                   <p className="truncate text-[11px] text-text-secondary">{g.role}</p>
                 ) : null}
                 {display.showBio && g.bio ? (
-                  <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                     {g.bio}
                   </p>
                 ) : null}

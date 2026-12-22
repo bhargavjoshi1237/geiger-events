@@ -13,6 +13,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { ActionMenu, Button, LogoLoading } from "@geiger/ui";
@@ -78,6 +80,7 @@ export function ExpoBoothsScreen({ demo = false }) {
   const [rawBooths, setRawBooths] = useState(() => demoSeed?.booths || []);
   const [events, setEvents] = useState(() => (demo ? [DEMO_EVENT] : []));
   const [loading, setLoading] = useState(!demo);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [reloadKey, setReloadKey] = useState(0);
   const [eventId, setEventId] = useState(demo ? DEMO_EVENT.id : "all");
   const [eventState, setEventState] = useState(() => (demo ? { forEvent: DEMO_EVENT.id, ...demoSeed.state } : null));
@@ -98,12 +101,13 @@ export function ExpoBoothsScreen({ demo = false }) {
       setHalls(list);
       setEvents(eventRows ?? []);
       setRawBooths(booths ?? []);
+      setLoadFailed(Boolean(projectId) && (!hallRows || !eventRows || !booths));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, demo, reloadKey]);
+  }, [projectId, demo, reloadKey, attempt, setLoadFailed]);
 
   const selling = useMemo(() => eventsByHall(events), [events]);
   const event = eventId !== "all" ? events.find((e) => e.id === eventId) || null : null;
@@ -390,7 +394,9 @@ export function ExpoBoothsScreen({ demo = false }) {
         <SearchInput value={search} onChange={setSearch} placeholder={event ? "Search booths or exhibitors…" : "Search booths…"} />
       </Toolbar>
 
-      {loading || (event && !live) ? (
+      {loadFailed ? (
+        <LoadError what="your booths" onRetry={retryLoad} />
+      ) : loading || (event && !live) ? (
         <div className="flex items-center justify-center rounded-xl border border-border bg-surface-subtle px-6 py-16">
           <LogoLoading size={48} aria-label="Loading booths" />
         </div>

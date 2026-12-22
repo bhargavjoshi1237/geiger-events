@@ -26,6 +26,7 @@ import {
   EmptyState,
   Field,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -44,6 +45,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@geiger/ui/sheet";
+import { LoadingArea } from "@geiger/ui";
 import { cn } from "@/lib/utils";
 import { useProject } from "@/context/project-context";
 import {
@@ -211,11 +213,11 @@ export function CustomDomainsScreen() {
   const handleAdd = () => {
     const next = draftDomain.trim().toLowerCase();
     if (!next) {
-      toast.error("Enter a domain name.");
+      flagField("Domain name", "Enter a domain name.");
       return;
     }
     if (!/^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/.test(next)) {
-      toast.error("Enter a valid domain name (e.g. events.example.com).");
+      flagField("Domain name", "Enter a valid domain name (e.g. events.example.com).");
       return;
     }
     if (customDomains.some((d) => d.domain === next)) {
@@ -301,10 +303,7 @@ export function CustomDomainsScreen() {
     return (
       <MainScreenWrapper>
         {header}
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading domain settings…
-        </div>
+        <LoadingArea panel label="Loading domain settings" />
       </MainScreenWrapper>
     );
   }

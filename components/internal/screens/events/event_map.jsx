@@ -124,6 +124,7 @@ export function EventMap({
   label = "Venue",
   address = "",
   fitRadiusKm = null,
+  still = false,
 }) {
   const containerRef = useRef(null);
   const basemapRef = useRef(null);
@@ -145,6 +146,8 @@ export function EventMap({
       const map = L.map(elRef.current, {
         zoomControl: false,
         scrollWheelZoom: false,
+        // A still map lets a finger scroll the page past it; pinch and the buttons still zoom.
+        dragging: !still,
         attributionControl: false,
       }).setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], 2);
       const initial = detectScheme(containerRef.current) || "dark";
@@ -166,7 +169,7 @@ export function EventMap({
         basemapRef.current = null;
       }
     };
-  }, []);
+  }, [still]);
 
   useEffect(() => {
     const el = containerRef.current;

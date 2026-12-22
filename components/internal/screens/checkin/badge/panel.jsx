@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { nameControl } from "@/components/internal/shared/field_link";
 import { cn } from "@/lib/utils";
 
 // Shared chrome for the two inspector rails that flank the canvas. Both sides
@@ -29,7 +30,7 @@ export function PanelRow({ title, description, control, className, muted }) {
           <p className="truncate text-xs text-text-tertiary">{description}</p>
         ) : null}
       </div>
-      <div className="shrink-0">{control}</div>
+      <div className="shrink-0">{nameControl(control, title)}</div>
     </div>
   );
 }

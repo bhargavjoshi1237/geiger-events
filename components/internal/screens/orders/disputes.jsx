@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Hourglass, MessageSquareWarning, Plus, Scale, Trash2, XCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, Hourglass, MessageSquareWarning, Plus, Scale, Trash2, XCircle } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -18,7 +18,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -37,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
@@ -80,7 +84,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
 
   const submit = () => {
     if (!orderId) {
-      toast.error("Pick the order being disputed.");
+      flagField("Order", "Pick the order being disputed.");
       return;
     }
     const o = orders.find((x) => x.id === orderId);
@@ -177,6 +181,7 @@ export function DisputesScreen() {
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventId, setEventId] = useState("all");
@@ -196,12 +201,13 @@ export function DisputesScreen() {
       const map = {};
       for (const e of events ?? []) map[e.id] = e.name;
       setEventNames(map);
+      setLoadFailed(Boolean(projectId) && !dp);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const ordersById = useMemo(() => {
     const m = {};
@@ -402,11 +408,10 @@ export function DisputesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading disputes…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your disputes" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading disputes" />
       ) : (
         <div className="space-y-5">
           <DataTable

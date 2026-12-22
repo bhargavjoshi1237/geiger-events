@@ -43,7 +43,7 @@ function NodeCard({ accent, kindLabel, data, selected, showTarget = true }) {
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-text-tertiary">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-text-tertiary">
             {kindLabel}
           </p>
           <p className="truncate text-sm font-medium text-foreground">

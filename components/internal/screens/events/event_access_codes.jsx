@@ -2,13 +2,13 @@
 
 import React, { useState } from "react";
 import { Plus, Trash2, Pencil, KeyRound, Ticket } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   EditorSectionHeader,
   EmptyState,
   Field,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
@@ -43,7 +43,7 @@ function AccessCodeDialog({ open, onOpenChange, ticketTypes, initial, onSave }) 
 
   const submit = () => {
     if (!draft.code.trim()) {
-      toast.error("Give the code a value.");
+      flagField("Code", "Give the code a value.");
       return;
     }
     onSave({

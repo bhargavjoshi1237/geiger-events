@@ -164,7 +164,7 @@ export function ReviewScreen({ eventId, ws }) {
       <PageToolbar>
         <div className="flex items-center gap-2">
           <Select value={setupId} onValueChange={setChosen}>
-            <SelectTrigger className="h-8 w-60 shrink-0"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Review setup" className="h-8 w-60 shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>{process.setups.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
           </Select>
           {canConfigure ? <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New setup</Button> : null}

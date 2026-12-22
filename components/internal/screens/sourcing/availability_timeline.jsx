@@ -252,7 +252,7 @@ export function AvailabilityTimeline({
                   {ticks.map((m) => (
                     <span
                       key={m}
-                      className="absolute top-0.5 text-[10px] tabular-nums text-text-tertiary"
+                      className="absolute top-0.5 text-[11px] tabular-nums text-text-tertiary"
                       style={{ left: (m - range.from) * pxPerMin + 2 }}
                     >
                       {String(Math.floor(m / 60)).padStart(2, "0")}

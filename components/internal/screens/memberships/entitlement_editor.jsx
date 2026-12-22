@@ -309,7 +309,7 @@ function OptionControl({ option, value, onChange }) {
   }
   return (
     <div className="flex items-center gap-2">
-      <Input
+      <Input aria-label={option.label || "Amount"}
         type="number"
         min={option.min ?? 0}
         max={option.max}
@@ -429,7 +429,7 @@ export function EntitlementEditor({
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-24">
                   <p className="mb-1.5 text-xs text-text-secondary">Access for</p>
-                  <Input
+                  <Input aria-label="Access length"
                     type="number"
                     min={1}
                     value={v.duration.amount}
@@ -440,7 +440,7 @@ export function EntitlementEditor({
                 <div className="w-36">
                   <p className="mb-1.5 text-xs text-text-secondary">Unit</p>
                   <Select value={v.duration.unit} onValueChange={(unit) => setDuration({ unit })}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Access length unit">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

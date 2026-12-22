@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Eye, FileText, Receipt, Loader2 } from "lucide-react";
+import { Eye, FileText, Receipt } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -13,17 +13,20 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
   ListPagination,
   usePagination,
 } from "@/components/internal/shared/pagination";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 import { listProjectOrders } from "@/lib/supabase/orders";
-import { addOrderEvent } from "@/lib/supabase/order_events";
+import { addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
 
 import { OrderDetailDrawer } from "./order_detail_drawer";
 import {
@@ -39,6 +42,7 @@ export function BillingReceiptsScreen() {
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventId, setEventId] = useState("all");
@@ -53,13 +57,14 @@ export function BillingReceiptsScreen() {
         const map = {};
         for (const e of events ?? []) map[e.id] = e.name;
         setEventNames(map);
+        setLoadFailed(Boolean(projectId) && !ord);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const documents = useMemo(() => orders.filter((o) => !o.cancelledAt), [orders]);
 
@@ -107,25 +112,20 @@ export function BillingReceiptsScreen() {
   );
 
   const sendReceipt = async (o) => {
-    const ok = await addOrderEvent({
-      orderId: o.id,
-      projectId: o.projectId,
-      type: "receipt_sent",
-      summary: `Receipt sent to ${o.email || "buyer"}`,
-    });
-    if (ok) toast.success("Receipt sent.");
-    else toast.error("Couldn't send the receipt.");
+    const res = await resendReceipt(o);
+    if (res.ok) toast.success(`Receipt sent to ${o.email}.`);
+    else toast.error(res.error || "Couldn't send the receipt.");
   };
 
-  const generateInvoice = async (o) => {
+  const recordInvoice = async (o) => {
     const ok = await addOrderEvent({
       orderId: o.id,
       projectId: o.projectId,
       type: "invoice_generated",
-      summary: `Invoice generated for ${orderRef(o.id)}`,
+      summary: `Invoice recorded for ${orderRef(o.id)}`,
     });
-    if (ok) toast.success("Invoice generated.");
-    else toast.error("Couldn't generate the invoice.");
+    if (ok) toast.success("Invoice noted on the order's timeline.");
+    else toast.error("Couldn't note the invoice.");
   };
 
   const columns = [
@@ -188,7 +188,7 @@ export function BillingReceiptsScreen() {
             { icon: Eye, label: "View order", onSelect: () => setOpenId(o.id) },
             { icon: Receipt, label: "Resend receipt", onSelect: () => sendReceipt(o) },
             { separator: true },
-            { icon: FileText, label: "Generate invoice", onSelect: () => generateInvoice(o) },
+            { icon: FileText, label: "Record invoice", onSelect: () => recordInvoice(o) },
           ]}
         />
       ),
@@ -226,11 +226,10 @@ export function BillingReceiptsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading receipts…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your receipts" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading receipts" />
       ) : (
         <div className="space-y-5">
           <DataTable

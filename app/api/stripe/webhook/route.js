@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 
 import { kickDispatch } from "@/lib/push/server/kick";
 import { enqueueEmails } from "@/lib/push/server/store";
+import { enrollFromSession } from "@/lib/portal/memberships";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
 import {
   demoWebhookSecret,
@@ -69,7 +70,18 @@ export async function POST(request) {
     });
   }
 
-  if (FULFILLMENT_EVENTS.has(event.type)) {
+  // A buyer who closes the tab before the return page still gets the membership they paid for.
+  if (FULFILLMENT_EVENTS.has(event.type) && event.data.object.metadata?.kind === "membership") {
+    const session = event.data.object;
+    if (session.payment_status === "paid" && !(await enrollFromSession(session))) {
+      console.error(`[stripe.webhook] membership session ${session.id} is paid but not enrolled`);
+      return NextResponse.json({ error: "Enrolment failed." }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
+  }
+
+  // Sessions without an event belong to another Geiger product on the same Stripe account.
+  if (FULFILLMENT_EVENTS.has(event.type) && event.data.object.metadata?.eventId) {
     try {
       await fulfillCheckoutSession(event.data.object.id, {
         source: "webhook",

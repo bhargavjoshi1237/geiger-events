@@ -44,14 +44,14 @@ export function MatchTicketsDialog({ open, onOpenChange, eventId, object, fields
           <div className="grid gap-1.5">
             <Label className="text-xs text-text-secondary">Ticket field</Label>
             <Select value={fieldId ?? ""} onValueChange={setFieldId}>
-              <SelectTrigger className="h-9"><SelectValue placeholder="Add a ticket link field first" /></SelectTrigger>
+              <SelectTrigger aria-label="Ticket field" className="h-9"><SelectValue placeholder="Add a ticket link field first" /></SelectTrigger>
               <SelectContent>{tickets.map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="grid gap-1.5">
             <Label className="text-xs text-text-secondary">Match on</Label>
             <Select value={emailFieldId ?? ""} onValueChange={setEmailFieldId}>
-              <SelectTrigger className="h-9"><SelectValue placeholder="Add an email field first" /></SelectTrigger>
+              <SelectTrigger aria-label="Match on" className="h-9"><SelectValue placeholder="Add an email field first" /></SelectTrigger>
               <SelectContent>{emails.map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
             </Select>
           </div>

@@ -94,7 +94,7 @@ export function ProfileDropdown({ children }) {
           >
             <Avatar className="size-full">
               {pfpUrl && <AvatarImage src={pfpUrl} alt={displayName} />}
-              <AvatarFallback className="bg-surface-card text-muted-foreground text-[10px] font-semibold border-0">
+              <AvatarFallback className="bg-surface-card text-muted-foreground text-[11px] font-semibold border-0">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -208,7 +208,7 @@ export function ProfileDropdown({ children }) {
         </div>
 
         <div className="px-3 py-2.5 border-t border-border flex items-center justify-between">
-          <span className="text-[13px] font-medium text-muted-foreground">Theme</span>
+          <span className="text-sm font-medium text-muted-foreground">Theme</span>
           <ToggleGroup
             type="single"
             value={theme}

@@ -85,7 +85,7 @@ export function OutlinePanel({
 
   return (
     <div className="h-full overflow-y-auto p-2">
-      <p className="px-1 pb-2 text-[0.7rem] text-text-tertiary">
+      <p className="px-1 pb-2 text-[11px] text-text-tertiary">
         Drag a section to move it. Click to select it on the canvas.
       </p>
       <ul className="space-y-1">
@@ -133,7 +133,7 @@ export function OutlinePanel({
                   <span className="block truncate text-xs font-medium text-foreground">
                     {section.name || `Section ${index + 1}`}
                   </span>
-                  <span className="block text-[0.65rem] text-text-tertiary">
+                  <span className="block text-[11px] text-text-tertiary">
                     {(section.rows || []).length} row
                     {(section.rows || []).length === 1 ? "" : "s"}
                   </span>

@@ -14,13 +14,6 @@ export function groupTickets(event, tickets) {
   return { sections, ungrouped };
 }
 
-export function eventBase(event) {
-  if (event.sold > 0 && event.revenue > 0) {
-    return Math.max(5, Math.round(event.revenue / event.sold / 5) * 5);
-  }
-  return 25;
-}
-
 export function buildTickets(event, resolved) {
   const source =
     Array.isArray(resolved) && resolved.length
@@ -55,10 +48,10 @@ export function buildTickets(event, resolved) {
         rules: t.rules && typeof t.rules === "object" ? t.rules : {},
       }));
   }
-  if (event.type === "Online" && event.revenue === 0) {
-    return [{ name: "Free registration", price: 0, note: "Online access link sent on registration" }];
-  }
-  return [{ name: "General Admission", price: Math.max(0, eventBase(event)), note: "Standard entry" }];
+  // No tickets set up: take free sign-ups, unless the event has sold tickets before. Never guess a price.
+  if (event.revenue > 0) return [];
+  const note = event.type === "Online" ? "Online access link sent on registration" : "Reserve your place";
+  return [{ name: "Free registration", price: 0, note }];
 }
 
 export function seatLabelSummary(seats, sections) {

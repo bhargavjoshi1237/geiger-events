@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, ShieldCheck, Copy, Trash2, Pencil, Users, Lock, Check, Search, Info, SlidersHorizontal, Loader2 } from "lucide-react";
+import { Plus, ShieldCheck, Copy, Trash2, Pencil, Users, Lock, Check, Search, Info, SlidersHorizontal } from "lucide-react";
 import { expandPatterns, matchesAny } from "@geiger/rbac";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -14,6 +14,8 @@ import {
   SearchInput,
   Toolbar,
   Field,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -51,6 +53,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@geiger/ui/sheet";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { cn } from "@/lib/utils";
 import { ALL_PERMISSION_KEYS } from "@/lib/rbac";
@@ -137,6 +140,7 @@ export function RolesPermissionsScreen() {
   const [roles, setRoles] = useState([]);
   const [grants, setGrants] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [userId, setUserId] = useState(null);
   const [userName, setUserName] = useState("");
 
@@ -170,13 +174,14 @@ export function RolesPermissionsScreen() {
       const rows = await ensureSystemRoles(projectId, null);
       if (!alive) return;
       setRoles(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     })();
     listGrants(projectId).then((rows) => alive && setGrants(rows ?? []));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   // Counted off grants, not the roster overlay — a grant is what authorizes, so
   // it is the only honest answer to "how many people hold this role".
@@ -463,11 +468,10 @@ export function RolesPermissionsScreen() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading roles…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your roles" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading roles" />
       ) : tab === "roles" ? (
         <RolesTab
           roles={filteredRoles}
@@ -830,7 +834,7 @@ function MatrixTab({
                       <span className="w-full truncate text-xs font-semibold tracking-normal text-foreground">
                         {r.name}
                       </span>
-                      <span className="text-[10px] font-medium tracking-normal text-text-tertiary tabular-nums">
+                      <span className="text-[11px] font-medium tracking-normal text-text-tertiary tabular-nums">
                         {isOwnerRole(r)
                           ? `all ${ALL_PERMISSION_KEYS.length}`
                           : `${grantedCount(r)}/${ALL_PERMISSION_KEYS.length}`}
@@ -866,12 +870,12 @@ function MatrixTab({
                             {perm.label}
                           </span>
                           {perm.scopeBy ? (
-                            <span className="shrink-0 rounded border border-border bg-surface-card px-1 py-px text-[10px] text-text-tertiary">
+                            <span className="shrink-0 rounded border border-border bg-surface-card px-1 py-px text-[11px] text-text-tertiary">
                               per {perm.scopeBy}
                             </span>
                           ) : null}
                         </span>
-                        <span className="block font-mono text-[10px] text-text-tertiary">
+                        <span className="block font-mono text-[11px] text-text-tertiary">
                           {perm.key}
                         </span>
                       </TableCell>
@@ -1048,7 +1052,7 @@ function RoleDrawer({
                     </span>
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+                        "rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
                         on ? "bg-primary/15 text-primary" : "text-text-tertiary",
                       )}
                     >
@@ -1081,12 +1085,12 @@ function RoleDrawer({
                               {perm.label}
                             </span>
                             {perm.scopeBy ? (
-                              <span className="shrink-0 rounded border border-border bg-surface-card px-1 py-px text-[10px] text-text-tertiary">
+                              <span className="shrink-0 rounded border border-border bg-surface-card px-1 py-px text-[11px] text-text-tertiary">
                                 per {perm.scopeBy}
                               </span>
                             ) : null}
                           </span>
-                          <span className="block truncate font-mono text-[10px] text-text-tertiary">
+                          <span className="block truncate font-mono text-[11px] text-text-tertiary">
                             {perm.key}
                           </span>
                         </span>

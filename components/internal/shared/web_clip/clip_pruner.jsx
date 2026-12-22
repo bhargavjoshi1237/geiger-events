@@ -259,7 +259,7 @@ export function ClipPruner({ clip, onChange, className }) {
                     >
                       {m.label}
                     </span>
-                    <span className="block truncate text-[10px] leading-tight text-muted-foreground">
+                    <span className="block truncate text-[11px] leading-tight text-muted-foreground">
                       {m.hint}
                     </span>
                   </span>

@@ -10,7 +10,6 @@ import {
   bandLabel,
   parseSlotDate,
 } from "@/lib/events/slots";
-import { currency } from "@/components/internal/screens/tickets/constants";
 
 function fmtSlotTime(slot) {
   const d = parseSlotDate(slot.start);
@@ -26,7 +25,7 @@ function fmtSlotTime(slot) {
     : start;
 }
 
-export function SlotPicker({ slots, slotsSold, ticketId, qty, selectedId, onSelect, accent, label }) {
+export function SlotPicker({ slots, slotsSold, ticketId, qty, selectedId, onSelect, accent, label, money }) {
   if (!slots?.length) return null;
   return (
     <div className="space-y-2">
@@ -80,8 +79,8 @@ export function SlotPicker({ slots, slotsSold, ticketId, qty, selectedId, onSele
                       <MapPin className="h-3 w-3" /> {s.location}
                     </span>
                   ) : null}
-                  {status.waitlisted ? (
-                    <span className="text-amber-600 dark:text-amber-400">Waitlist</span>
+                  {disabled && status.reason === "limit" ? (
+                    <span className="text-text-tertiary">Up to {s.maxPerOrder} per order</span>
                   ) : Number.isFinite(remaining) && remaining <= 10 ? (
                     <span className={disabled ? "text-red-600 dark:text-red-400" : "text-text-tertiary"}>
                       {disabled && status.reason === "full"
@@ -95,7 +94,7 @@ export function SlotPicker({ slots, slotsSold, ticketId, qty, selectedId, onSele
               </span>
               {delta ? (
                 <span className="shrink-0 text-sm font-medium tabular-nums text-foreground">
-                  {delta > 0 ? `+${currency(delta)}` : `−${currency(Math.abs(delta))}`}
+                  {delta > 0 ? `+${money(delta)}` : `−${money(Math.abs(delta))}`}
                 </span>
               ) : null}
             </button>
@@ -117,7 +116,7 @@ function QuantityControl({ value, onChange, max, accent }) {
         onClick={dec}
         disabled={v <= 0}
         aria-label="Decrease"
-        className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-surface-active disabled:opacity-30"
+        className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-surface-active disabled:opacity-30"
       >
         <Minus className="h-3.5 w-3.5" />
       </button>
@@ -128,7 +127,7 @@ function QuantityControl({ value, onChange, max, accent }) {
         disabled={max != null && v >= max}
         aria-label="Increase"
         style={v > 0 ? { backgroundColor: accent.color, color: accent.text, borderColor: accent.color } : undefined}
-        className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-surface-active disabled:opacity-30"
+        className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-surface-active disabled:opacity-30"
       >
         <Plus className="h-3.5 w-3.5" />
       </button>
@@ -136,7 +135,7 @@ function QuantityControl({ value, onChange, max, accent }) {
   );
 }
 
-export function TicketAddonsStep({ purchasables, selections, onToggle, onQty, accent }) {
+export function TicketAddonsStep({ purchasables, selections, onToggle, onQty, accent, money }) {
   if (!purchasables?.length) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 text-center text-text-secondary">
@@ -205,7 +204,7 @@ export function TicketAddonsStep({ purchasables, selections, onToggle, onQty, ac
               </div>
               <div className="mt-auto flex items-center justify-between gap-3">
                 <span className="text-sm font-medium tabular-nums text-foreground">
-                  {Number(p.price) > 0 ? `+${currency(p.price)}` : "Free"}
+                  {Number(p.price) > 0 ? `+${money(p.price)}` : "Free"}
                   {isQty ? <span className="text-xs text-text-tertiary"> ea</span> : null}
                 </span>
                 {isQty ? (

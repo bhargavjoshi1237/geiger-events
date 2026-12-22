@@ -157,7 +157,7 @@ function BidDetailDialog({ target, bids, rfp, onOpenChange, onStatus, onAward, c
         </DialogHeader>
         {revisions.length > 1 ? (
           <Select value={bid?.id} onValueChange={setPicked}>
-            <SelectTrigger className="w-full bg-surface-card sm:w-72">
+            <SelectTrigger aria-label="Bid revision" className="w-full bg-surface-card sm:w-72">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

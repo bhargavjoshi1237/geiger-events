@@ -86,7 +86,7 @@ export function CsvImportSheet({ open, onOpenChange, eventId, object, fields, on
                   <div key={column} className="grid grid-cols-2 items-center gap-3">
                     <Label className="truncate font-normal text-text-secondary" title={name}>{name || `Column ${column + 1}`}</Label>
                     <Select value={mapping[column] ?? SKIP} onValueChange={(fieldId) => setMapping((m) => ({ ...m, [column]: fieldId }))}>
-                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={`Field for ${name || `column ${column + 1}`}`} className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value={SKIP}>Don&apos;t import</SelectItem>
                         {targets.map((target) => (

@@ -72,7 +72,7 @@ export function DiscountCodePicker({ coupons, value, onChange, className }) {
                     {c.name || "Untitled"}
                   </span>
                   {c.active === false ? (
-                    <span className="shrink-0 rounded bg-surface-active px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-text-tertiary">
+                    <span className="shrink-0 rounded bg-surface-active px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-text-tertiary">
                       Off
                     </span>
                   ) : null}
@@ -134,7 +134,7 @@ export function DiscountCodeChips({ coupons, value, className }) {
         <span
           key={c.id}
           className={cn(
-            "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+            "rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
             c.off
               ? "bg-surface-active text-text-tertiary line-through"
               : "bg-surface-hover text-foreground",

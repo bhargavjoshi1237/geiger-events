@@ -106,8 +106,8 @@ export function TemplateRichText({ data, objectId, payload, value, onChange }) {
         ))}
         <div className="ml-auto"><PlaceholderMenu data={data} objectId={objectId} payload={payload} onPick={(text) => exec("insertText", text)} /></div>
       </div>
-      <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
-        className="prose prose-sm min-h-36 max-w-none px-3 py-2 text-sm text-foreground outline-none dark:prose-invert"
+      <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message"
+        className="prose prose-sm min-h-36 max-w-none rounded-b-lg px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: initial }} onInput={sync} />
     </div>
   );

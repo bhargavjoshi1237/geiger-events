@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Plus, Layers, Settings2, Trash2, Loader2 } from "lucide-react";
+import { Plus, Layers, Settings2, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -14,7 +13,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -35,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import {
   EVENTS,
@@ -64,6 +67,7 @@ import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
+import { putBack, settle } from "@/lib/settle";
 import { SeriesDetailScreen } from "./series_detail";
 
 const todayISO = () => {
@@ -86,7 +90,7 @@ function CreateSeriesDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give your series a name first.");
+      flagField("Series name", "Give your series a name first.");
       return;
     }
     onCreate({ ...draft, name: draft.name.trim() });
@@ -175,8 +179,8 @@ function CreateSeriesDialog({ open, onOpenChange, onCreate }) {
 export function EventSeriesScreen() {
   const [seriesList, setSeriesList] = useState(EVENT_SERIES);
   const [events, setEvents] = useState(EVENTS);
-  const [source, setSource] = useState("sample");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -187,24 +191,20 @@ export function EventSeriesScreen() {
   const { projectId } = useProject();
   const defaultOrganizer = useDefaultOrganizer();
 
-  const usingDb = source === "db";
-
   useEffect(() => {
     let alive = true;
     Promise.all([listSeries(projectId), listEvents(projectId)]).then(([rows, evts]) => {
       if (!alive) return;
-      if (rows) {
-        setSeriesList(rows);
-        setSource("db");
-      }
+      if (rows) setSeriesList(rows);
       if (evts) setEvents(evts);
+      setLoadFailed(Boolean(projectId) && (!rows || !evts));
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventsBySeries = useMemo(() => {
     const map = {};
@@ -266,43 +266,46 @@ export function EventSeriesScreen() {
       projectId,
     };
     setSeriesList((prev) => [series, ...prev]);
-    toast.success(`Series "${series.name}" created.`);
-    if (usingDb) {
-      createSeries(series).then((saved) => {
-        if (!saved) toast.error("Couldn't save the series to the server.");
-        else
-          setSeriesList((prev) =>
-            prev.map((s) => (s.id === saved.id ? saved : s)),
-          );
-      });
-    }
+    settle(createSeries(series), {
+      success: `Series "${series.name}" created.`,
+      error: `Couldn't create "${series.name}". Try again.`,
+      undo: () => setSeriesList((prev) => prev.filter((s) => s.id !== series.id)),
+      onSaved: (saved) =>
+        setSeriesList((prev) => prev.map((s) => (s.id === saved.id ? saved : s))),
+    });
   };
 
+  const restoreSeries = (before) => () =>
+    setSeriesList((prev) => prev.map((s) => (s.id === before.id ? before : s)));
+
   const handlePatchSeries = (id, patch) => {
+    const before = seriesList.find((s) => s.id === id);
     setSeriesList((prev) =>
       prev.map((s) => (s.id === id ? { ...s, ...patch } : s)),
     );
-    if (usingDb) {
-      updateSeries(id, patch).then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes to the server.");
-      });
-    }
+    settle(updateSeries(id, patch), {
+      error: "Couldn't save the series. The last saved version is back.",
+      undo: restoreSeries(before),
+    });
   };
 
   const handleMergeSettings = (id, patch) => {
+    const before = seriesList.find((s) => s.id === id);
     setSeriesList((prev) =>
       prev.map((s) =>
         s.id === id ? { ...s, settings: { ...s.settings, ...patch } } : s,
       ),
     );
-    if (usingDb) {
-      mergeSeriesSettings(id, patch).then((ok) => {
-        if (ok === false) toast.error("Couldn't save settings to the server.");
-      });
-    }
+    settle(mergeSeriesSettings(id, patch), {
+      error: "Couldn't save the series settings. The last saved version is back.",
+      undo: restoreSeries(before),
+    });
   };
 
   const handleDelete = (series) => {
+    const index = seriesList.findIndex((s) => s.id === series.id);
+    const members = eventsBySeries[series.id] || [];
+    const memberIds = new Set(members.map((e) => e.id));
     setEvents((prev) =>
       prev.map((e) =>
         e.seriesId === series.id ? { ...e, seriesId: null } : e,
@@ -310,39 +313,49 @@ export function EventSeriesScreen() {
     );
     setSeriesList((prev) => prev.filter((s) => s.id !== series.id));
     if (selectedId === series.id) setSelectedId(null);
-    toast.success(`Deleted "${series.name}".`);
-    if (usingDb) {
-      (eventsBySeries[series.id] || []).forEach((e) =>
-        setEventSeries(e.id, null),
-      );
-      softDeleteSeries(series.id).then((ok) => {
-        if (!ok) toast.error("Couldn't delete the series on the server.");
-      });
-    }
+    // Events are detached only once the series is gone, so a refused delete leaves the series whole.
+    settle(softDeleteSeries(series.id), {
+      success: `Deleted "${series.name}".`,
+      error: `Couldn't delete "${series.name}". Try again.`,
+      undo: () => {
+        setSeriesList((prev) => putBack(prev, series, index));
+        setEvents((prev) =>
+          prev.map((e) => (memberIds.has(e.id) ? { ...e, seriesId: series.id } : e)),
+        );
+      },
+      onSaved: () => members.forEach((e) => setEventSeries(e.id, null)),
+    });
   };
 
   const handleSetEventSeries = (eventId, seriesId) => {
+    const evt = events.find((e) => e.id === eventId);
+    const evtName = evt?.name || "event";
     setEvents((prev) =>
       prev.map((e) => (e.id === eventId ? { ...e, seriesId } : e)),
     );
-    const evt = events.find((e) => e.id === eventId);
-    toast.success(
-      seriesId
-        ? `Added "${evt?.name || "event"}" to the series.`
-        : `Removed "${evt?.name || "event"}" from the series.`,
-    );
-    if (usingDb) {
-      setEventSeries(eventId, seriesId).then((saved) => {
-        if (!saved) toast.error("Couldn't update the event on the server.");
-      });
-    }
+    settle(setEventSeries(eventId, seriesId), {
+      success: seriesId
+        ? `Added "${evtName}" to the series.`
+        : `Removed "${evtName}" from the series.`,
+      error: seriesId
+        ? `Couldn't add "${evtName}" to the series. Try again.`
+        : `Couldn't remove "${evtName}" from the series. Try again.`,
+      undo: () =>
+        setEvents((prev) =>
+          prev.map((e) => (e.id === eventId ? { ...e, seriesId: evt?.seriesId ?? null } : e)),
+        ),
+    });
   };
 
   const handlePatchEvent = (eventId, patch) => {
+    const before = events.find((e) => e.id === eventId);
     setEvents((prev) =>
       prev.map((e) => (e.id === eventId ? { ...e, ...patch } : e)),
     );
-    if (usingDb) updateEvent(eventId, patch);
+    settle(updateEvent(eventId, patch), {
+      error: `Couldn't save "${before?.name || "the event"}". The last saved version is back.`,
+      undo: () => setEvents((prev) => prev.map((e) => (e.id === eventId ? before : e))),
+    });
   };
 
   const handleCreateEventInSeries = (seriesId) => {
@@ -354,12 +367,12 @@ export function EventSeriesScreen() {
       name: `${series?.name || "Series"} event`,
       status: "Draft",
       type: defaults.type || "In-person",
-      date: "2026-07-15",
-      time: "18:00",
+      date: "",
+      time: "",
       venue: "TBD",
       address: "",
-      city: "London",
-      timezone: defaults.timezone || "Europe/London",
+      city: "",
+      timezone: defaults.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
       capacity: defaults.capacity || 0,
       sold: 0,
       revenue: 0,
@@ -373,12 +386,11 @@ export function EventSeriesScreen() {
       projectId,
     };
     setEvents((prev) => [draftEvent, ...prev]);
-    toast.success("Added a new draft event to the series.");
-    if (usingDb) {
-      createEvent(draftEvent).then((saved) => {
-        if (!saved) toast.error("Couldn't create the event on the server.");
-      });
-    }
+    settle(createEvent(draftEvent), {
+      success: "Added a new draft event to the series.",
+      error: "Couldn't add the draft event. Try again.",
+      undo: () => setEvents((prev) => prev.filter((e) => e.id !== id)),
+    });
   };
 
   const selectedSeries = selectedId
@@ -495,11 +507,10 @@ export function EventSeriesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading series…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your event series" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading series" />
       ) : (
         <DataTable
           columns={columns}

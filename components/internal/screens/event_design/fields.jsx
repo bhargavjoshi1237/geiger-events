@@ -69,6 +69,8 @@ export function LengthInput({ metres, unit = "m", onChange, min = 0.01, placehol
   );
 }
 
+LengthInput.takesFieldId = true;
+
 // Whole-number input (seats, rows) that never reports NaN.
 export function CountInput({ value, onChange, min = 0, max = 999, className, ...props }) {
   return (
@@ -87,6 +89,8 @@ export function CountInput({ value, onChange, min = 0, max = 999, className, ...
     />
   );
 }
+
+CountInput.takesFieldId = true;
 
 export function SetupStyleSelect({ value, onChange, className, triggerClassName }) {
   return (
@@ -108,10 +112,10 @@ export function SetupStyleSelect({ value, onChange, className, triggerClassName 
 // Sentinel for "no selection" inside a Radix Select (which can't hold an empty value).
 export const NONE = "__none__";
 
-export function EventSelect({ events, value, onChange, allowNone = true, placeholder = "Pick an event" }) {
+export function EventSelect({ events, value, onChange, allowNone = true, placeholder = "Pick an event", ...control }) {
   return (
     <Select value={value || (allowNone ? NONE : "")} onValueChange={(v) => onChange(v === NONE ? null : v)}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" {...control}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-64">
@@ -125,3 +129,4 @@ export function EventSelect({ events, value, onChange, allowNone = true, placeho
     </Select>
   );
 }
+EventSelect.takesFieldId = true;

@@ -14,12 +14,16 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, LogoLoading } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { getUser } from "@/lib/supabase/user";
 import { conferenceApi } from "@/lib/supabase/conference";
+import { putBack, settle } from "@/lib/settle";
 import { CAPTION_STATUS_MAP } from "./constants";
 import {
   CaptionSettings,
@@ -66,7 +70,7 @@ function NewJobDialog({ open, onOpenChange, recordings, jobOptions, onStart }) {
 
   const submit = () => {
     if (!recordingId) {
-      toast.error("Pick a recording to transcribe first.");
+      flagField("Recording", "Pick a recording to transcribe first.");
       return;
     }
     onStart({ recordingId, model, language });
@@ -181,6 +185,7 @@ export function CaptionsTranscriptionScreen() {
   const [recordings, setRecordings] = useState([]);
   const [jobOptions, setJobOptions] = useState(() => resolveJobOptions(null));
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -224,6 +229,7 @@ export function CaptionsTranscriptionScreen() {
       setJobs(loaded);
       setRecordings(recRows ?? []);
       setJobOptions(resolveJobOptions(settingsRows?.[0]?.config));
+      setLoadFailed(Boolean(projectId) && !jobRows);
       setLoading(false);
       loaded.filter((j) => j.status === "Processing").forEach(runJob);
     });
@@ -233,7 +239,7 @@ export function CaptionsTranscriptionScreen() {
       timersRef.current = {};
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const handleStart = ({ recordingId, model, language }) => {
     const rec = recordings.find((r) => r.id === recordingId);
@@ -262,14 +268,11 @@ export function CaptionsTranscriptionScreen() {
       projectId,
     };
     setJobs((prev) => [job, ...prev]);
-    toast.success(`Transcribing "${job.name}"…`);
-    conferenceApi.create(job).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't start the job on the server.");
-        setJobs((prev) => prev.filter((j) => j.id !== id));
-        return;
-      }
-      runJob(job);
+    settle(conferenceApi.create(job), {
+      success: `Transcribing "${job.name}"…`,
+      error: `Couldn't start transcribing "${job.name}". Try again.`,
+      undo: () => setJobs((prev) => prev.filter((j) => j.id !== id)),
+      onSaved: () => runJob(job),
     });
   };
 
@@ -278,10 +281,12 @@ export function CaptionsTranscriptionScreen() {
       clearTimeout(timersRef.current[job.id]);
       delete timersRef.current[job.id];
     }
+    const index = jobs.findIndex((j) => j.id === job.id);
     setJobs((prev) => prev.filter((j) => j.id !== job.id));
-    toast.success(`Cleared "${job.name}".`);
-    conferenceApi.remove(job.id).then((ok) => {
-      if (!ok) toast.error("Couldn't clear the job on the server.");
+    settle(conferenceApi.remove(job.id), {
+      success: `Cleared "${job.name}".`,
+      error: `Couldn't clear "${job.name}". Try again.`,
+      undo: () => setJobs((prev) => putBack(prev, job, index)),
     });
   };
 
@@ -430,7 +435,9 @@ export function CaptionsTranscriptionScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your transcription jobs" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading jobs" />
         </div>

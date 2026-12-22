@@ -15,13 +15,16 @@ import {
   sellablePackages,
 } from "@/lib/events/packages";
 import { ctaHref } from "@/lib/events/ctas";
+import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
 import { PackagesLeadForm } from "./lead_form";
 
 const GRID_ID = "packages";
 
-function PackageCard({ pkg, primaryBtnStyle, ctaHover, onBuy, onEnquire }) {
+function PackageCard({ pkg, currency, primaryBtnStyle, ctaHover, closed, onBuy, onEnquire }) {
   const [open, setOpen] = useState(false);
-  const soldOut = packageSoldOut(pkg);
+  // Enquiries stay open while sales are closed.
+  const salesOff = pkg.mode === "enquire" ? "" : closed;
+  const soldOut = Boolean(salesOff) || packageSoldOut(pkg);
   const inclusions = pkg.inclusions.filter((i) => i.text.trim());
   const details = String(pkg.details || "")
     .split("\n")
@@ -100,7 +103,7 @@ function PackageCard({ pkg, primaryBtnStyle, ctaHover, onBuy, onEnquire }) {
         <div>
           <p className="text-xs text-text-secondary">Starting at</p>
           <p className="text-xl font-bold text-foreground">
-            {formatPackagePrice(pkg)}
+            {formatPackagePrice(pkg, currency)}
           </p>
         </div>
         <Button
@@ -113,7 +116,7 @@ function PackageCard({ pkg, primaryBtnStyle, ctaHover, onBuy, onEnquire }) {
           onClick={() => (pkg.mode === "enquire" ? onEnquire(pkg) : onBuy(pkg))}
         >
           {soldOut
-            ? "Sold out"
+            ? salesOff || "Sold out"
             : pkg.ctaLabel ||
               (pkg.mode === "enquire" ? "Enquire" : "Buy package")}
         </Button>
@@ -127,6 +130,8 @@ export function PackagesPublicPage({ event, live = false, onBuy }) {
   const { intro } = normalizePackages(event?.packages);
   const packages = sellablePackages(event);
   const [enquiryFor, setEnquiryFor] = useState(null);
+  // A package sold by enquiry needs the form, even with general enquiries switched off.
+  const takesEnquiries = page.leadsEnabled || packages.some((pkg) => pkg.mode === "enquire");
 
   const {
     themed,
@@ -219,8 +224,10 @@ export function PackagesPublicPage({ event, live = false, onBuy }) {
                 <PackageCard
                   key={pkg.id}
                   pkg={pkg}
+                  currency={String(event?.payments?.currency || "usd").toUpperCase()}
                   primaryBtnStyle={primaryBtnStyle}
                   ctaHover={ctaHover}
+                  closed={live && salesClosed(event) ? closedLabel(event) : ""}
                   onBuy={onBuy}
                   onEnquire={setEnquiryFor}
                 />
@@ -270,7 +277,7 @@ export function PackagesPublicPage({ event, live = false, onBuy }) {
         </div>
       ) : null}
 
-      {page.leadsEnabled ? (
+      {takesEnquiries ? (
         <div
           className="mx-auto px-6 pb-16"
           style={{ maxWidth: contentWidth }}

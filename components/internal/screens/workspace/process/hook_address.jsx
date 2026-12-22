@@ -27,7 +27,7 @@ export function HookAddress({ process, automation }) {
     return (
       <div className="space-y-2">
         <div className="flex gap-2">
-          <Input readOnly value={url} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
+          <Input aria-label="Webhook address" readOnly value={url} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
           <Button type="button" variant="outline" size="icon" aria-label="Copy address" onClick={copy}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</Button>
         </div>
         <p className="text-xs text-text-secondary">Copy it now — it won&apos;t be shown again. Steps can read the request body as {"{{payload.…}}"}.</p>

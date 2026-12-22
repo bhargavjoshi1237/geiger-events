@@ -124,7 +124,7 @@ export function BentoLayout({ ctx }) {
         <FactTile
           icon={Gauge}
           label="Tickets"
-          value={cta.soldOut ? "Sold out" : priceLabel(cta.tickets)}
+          value={cta.soldOut ? cta.closedLabel : priceLabel(cta)}
         />
 
         {disclaimerSlot("hero", "sm:col-span-2 lg:col-span-6")}

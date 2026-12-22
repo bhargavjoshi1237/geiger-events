@@ -60,7 +60,7 @@ function NodeToolbar({ kind, onDragStart, onDuplicate, onDelete, canDelete }) {
         role="button"
         tabIndex={-1}
         aria-label={`Move ${KIND_LABEL[kind]}`}
-        className="flex cursor-grab items-center gap-1 rounded px-1.5 py-1 text-[0.7rem] font-medium text-text-secondary hover:bg-surface-hover hover:text-foreground active:cursor-grabbing"
+        className="flex cursor-grab items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-text-secondary hover:bg-surface-hover hover:text-foreground active:cursor-grabbing"
       >
         <GripVertical className="h-3.5 w-3.5" />
         <Icon className="h-3 w-3" />

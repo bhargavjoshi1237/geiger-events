@@ -6,6 +6,8 @@ import { Percent, Plus, Ticket, ShoppingCart } from "lucide-react";
 import {
   EditorSectionHeader,
   Field,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
@@ -34,18 +36,20 @@ export function EventDiscountsSection({ event, headerItem }) {
   const [attached, , saveAttached] = useEventConfig(event, "attached", {});
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
   useEffect(() => {
     let alive = true;
     listRecords(projectId, "discount").then((rows) => {
       if (!alive) return;
       setCoupons((rows ?? []).filter((r) => r.kind === "coupon"));
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const cfg = { ...DEFAULT_SETTINGS, ...(settings || {}) };
   const enabled = cfg.enabled !== false;
@@ -160,7 +164,9 @@ export function EventDiscountsSection({ event, headerItem }) {
             </p>
           </div>
 
-          {loading ? (
+          {loadFailed ? (
+            <LoadError what="your discounts" onRetry={retryLoad} />
+          ) : loading ? (
             <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-10 text-sm text-text-secondary">
               <LogoLoading size={40} label="Loading codes" />
             </div>

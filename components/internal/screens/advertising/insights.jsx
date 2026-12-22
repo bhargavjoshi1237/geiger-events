@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { BarChart3, Loader2 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -11,6 +11,8 @@ import {
   DataTable,
   StatusPill,
   EmptyState,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { useOptionalProject } from "@/context/project-context";
 import { advertisingApi } from "@/lib/supabase/advertising";
@@ -22,12 +24,14 @@ import {
   compactNumber,
   ctr,
 } from "./constants";
+import { LoadingArea } from "@geiger/ui";
 
 const num = (r, key) => Number(r.config?.[key]) || 0;
 
 export function InsightsScreen({ demo = false }) {
   const [campaigns, setCampaigns] = useState(demo ? DEMO_CAMPAIGNS : []);
   const [loading, setLoading] = useState(!demo);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const projectId = useOptionalProject()?.projectId ?? null;
 
   useEffect(() => {
@@ -36,12 +40,13 @@ export function InsightsScreen({ demo = false }) {
     advertisingApi.list(projectId, "campaign").then((rows) => {
       if (!alive) return;
       setCampaigns(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, demo]);
+  }, [projectId, demo, attempt, setLoadFailed]);
 
   const totals = useMemo(() => {
     return campaigns.reduce(
@@ -94,11 +99,10 @@ export function InsightsScreen({ demo = false }) {
         description="How your paid campaigns are performing across every connected platform, in one view."
       />
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading insights…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your campaign results" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading insights" />
       ) : campaigns.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface-subtle">
           <EmptyState

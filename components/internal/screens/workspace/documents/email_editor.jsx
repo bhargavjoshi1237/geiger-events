@@ -6,6 +6,7 @@ import { Button, Input, LogoLoading } from "@geiger/ui";
 import { TemplateInput, TemplateRichText } from "../process/template_input";
 import { Row } from "./block_settings";
 import { DiscardDialog, ListPicker, RecordPicker } from "./editor_parts";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 export const blankEmail = (objectId) => ({ kind: "email", name: "Untitled email", objectId: objectId ?? null, config: { subject: "", body: "" } });
 
@@ -57,6 +58,7 @@ export function EmailEditor({ eventId, ws, documents, document: initial, onClose
   const [bodyKey, setBodyKey] = useState(0);
   const object = data.objects.find((item) => item.id === draft.objectId && !item.deletedAt) ?? null;
   const dirty = !saved || JSON.stringify(draft) !== JSON.stringify(saved);
+  useUnsavedGuard(dirty);
   const setConfig = (patch) => setDraft((current) => ({ ...current, config: { ...current.config, ...patch } }));
 
   const save = async () => {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Menu, Share2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { linkProps } from "@/lib/events/ctas";
 
 export function BrandBar({ headerCfg, barLogo, primaryBtnStyle, ctaHover, onShare }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,9 +44,7 @@ export function BrandBar({ headerCfg, barLogo, primaryBtnStyle, ctaHover, onShar
   const navLink = (l, stacked) => (
     <a
       key={`${l.label}-${l.url}`}
-      href={l.url || "#"}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...linkProps(l.url || "#")}
       style={headerCfg.navStyle}
       onClick={() => setMenuOpen(false)}
       className={cn(
@@ -101,9 +100,7 @@ export function BrandBar({ headerCfg, barLogo, primaryBtnStyle, ctaHover, onShar
       <div className={cn("flex items-center gap-2 sm:gap-3", actionsClass)}>
         {headerCfg.cta ? (
           <a
-            href={headerCfg.cta.url || "#"}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...linkProps(headerCfg.cta.url || "#")}
             className={cn(
               "inline-flex items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-opacity",
               ctaHover || "hover:opacity-90",

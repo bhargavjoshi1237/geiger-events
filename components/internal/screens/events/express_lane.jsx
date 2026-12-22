@@ -31,6 +31,7 @@ import {
   expressClicks,
   expressTickets,
 } from "@/lib/events/express_checkout";
+import { eventMoney } from "@/lib/events/money";
 import { ExpressSheet } from "./public_page/checkout/express_step";
 
 const PREVIEW_ACCENT = { color: "var(--primary)", text: "var(--primary-foreground)" };
@@ -46,7 +47,7 @@ function ClickBudget({ clicks, ready, onNavigate }) {
     <div className="flex items-center gap-4 rounded-xl border border-border bg-surface-subtle p-4">
       <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-surface-card">
         <span className="text-2xl font-bold leading-none tabular-nums text-foreground">{clicks}</span>
-        <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-text-tertiary">
+        <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-text-tertiary">
           clicks
         </span>
       </div>
@@ -354,6 +355,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
                 onFullCheckout={() => {}}
                 accent={PREVIEW_ACCENT}
                 accentStyle={{ backgroundColor: PREVIEW_ACCENT.color, color: PREVIEW_ACCENT.text }}
+                money={eventMoney(event)}
               />
             ) : (
               <p className="py-8 text-center text-xs text-text-tertiary">

@@ -5,9 +5,8 @@ import { Check, Heart, Loader2, Users } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { cn } from "@/lib/utils";
-import { currency } from "@/components/internal/screens/tickets/constants";
 
-export function OfferingsPicker({ offerings, isChosen, selectSingle, toggleMultiple, accent }) {
+export function OfferingsPicker({ offerings, isChosen, selectSingle, toggleMultiple, accent, money }) {
   if (!offerings.length) return null;
 
   return (
@@ -78,7 +77,7 @@ export function OfferingsPicker({ offerings, isChosen, selectSingle, toggleMulti
                       free ? "text-text-secondary" : "text-foreground",
                     )}
                   >
-                    {free ? "Free" : `+${currency(opt.price)}`}
+                    {free ? "Free" : `+${money(opt.price)}`}
                   </span>
                 </button>
               );
@@ -129,6 +128,7 @@ export function DonationField({
   donationCustom,
   setDonationCustom,
   accent,
+  money,
 }) {
   return (
     <div className="space-y-2 border-t border-border pt-4">
@@ -156,15 +156,16 @@ export function DonationField({
                   : "border-border bg-transparent text-muted-foreground hover:bg-surface-card",
               )}
             >
-              ${amt}
+              {money(amt)}
             </button>
           );
         })}
         {donCfg.allowCustom ? (
           <div className="flex items-center gap-1">
-            <span className="text-sm text-text-secondary">$</span>
+            <span className="text-sm text-text-secondary">{money(0).replace(/[\d.,\s]/g, "")}</span>
             <Input
               type="number"
+              aria-label="Other amount"
               min={0}
               inputMode="decimal"
               value={donationCustom}
@@ -180,7 +181,7 @@ export function DonationField({
         ) : null}
       </div>
       {donCfg.minAmount > 0 ? (
-        <p className="text-xs text-text-tertiary">Minimum donation ${donCfg.minAmount}.</p>
+        <p className="text-xs text-text-tertiary">Minimum donation {money(donCfg.minAmount)}.</p>
       ) : null}
     </div>
   );

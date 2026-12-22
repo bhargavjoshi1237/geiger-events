@@ -43,7 +43,7 @@ function CountdownUnit({ value, label, accent }) {
       >
         {String(value).padStart(2, "0")}
       </span>
-      <span className="text-[0.65rem] font-medium uppercase tracking-wider text-text-tertiary">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-text-tertiary">
         {label}
       </span>
     </div>

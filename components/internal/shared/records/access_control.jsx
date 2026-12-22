@@ -70,7 +70,7 @@ function MethodCard({ icon: Icon, title, desc, enabled, onToggle, children }) {
           <p className="text-sm font-medium text-foreground">{title}</p>
           <p className="text-xs text-text-secondary">{desc}</p>
         </div>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
+        <Switch aria-label={title} checked={enabled} onCheckedChange={onToggle} />
       </div>
       {enabled && children ? (
         <div className="border-t border-border px-3.5 py-3.5">{children}</div>
@@ -144,7 +144,7 @@ export function AccessControlField({ projectId, value, onChange }) {
             <p className="text-sm font-medium text-foreground">Require registration</p>
             <p className="text-xs text-text-secondary">Only registered attendees can watch.</p>
           </div>
-          <Switch
+          <Switch aria-label="Registration required"
             checked={v.registrationRequired}
             onCheckedChange={(on) => patch({ registrationRequired: on })}
           />
@@ -242,7 +242,7 @@ export function AccessControlField({ projectId, value, onChange }) {
               <div className="w-[8rem]">
                 <p className="mb-1 text-xs text-text-secondary">Access window</p>
                 <div className="relative">
-                  <Input
+                  <Input aria-label="Access window"
                     type="number"
                     min={1}
                     value={v.rental.days ?? ""}

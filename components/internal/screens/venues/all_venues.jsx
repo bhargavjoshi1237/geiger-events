@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Building2, Copy, Pencil, Plus, Trash2, Loader2 } from "lucide-react";
+import { Building2, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -14,7 +13,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -34,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { newId } from "@/components/internal/screens/events/sample_data";
 import {
@@ -44,6 +47,7 @@ import {
 } from "@/lib/supabase/venues";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { putBack, settle } from "@/lib/settle";
 import { useProject } from "@/context/project-context";
 import {
   VENUE_STATUS_MAP,
@@ -64,7 +68,7 @@ function CreateVenueDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give your venue a name first.");
+      flagField("Venue name", "Give your venue a name first.");
       return;
     }
     onCreate({ ...draft });
@@ -146,6 +150,7 @@ function CreateVenueDialog({ open, onOpenChange, onCreate }) {
 export function VenuesScreen() {
   const [venues, setVenues] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [type, setType] = useState("all");
@@ -165,13 +170,14 @@ export function VenuesScreen() {
     listVenues(projectId).then((rows) => {
       if (!alive) return;
       setVenues(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     return venues.filter((v) => {
@@ -202,15 +208,13 @@ export function VenuesScreen() {
     ];
   }, [venues]);
 
-  const persistCreate = (venue) => {
-    createVenue(venue).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't save the venue to the server.");
-      } else {
-        setVenues((prev) => prev.map((v) => (v.id === saved.id ? saved : v)));
-      }
+  const persistCreate = (venue, success) =>
+    settle(createVenue(venue), {
+      success,
+      error: `Couldn't add "${venue.name}". Try again.`,
+      undo: () => setVenues((prev) => prev.filter((v) => v.id !== venue.id)),
+      onSaved: (saved) => setVenues((prev) => prev.map((v) => (v.id === saved.id ? saved : v))),
     });
-  };
 
   const handleCreate = (draft) => {
     const newVenue = {
@@ -243,23 +247,26 @@ export function VenuesScreen() {
       projectId,
     };
     setVenues((prev) => [newVenue, ...prev]);
-    toast.success(`"${newVenue.name}" added.`);
-    persistCreate(newVenue);
+    persistCreate(newVenue, `"${newVenue.name}" added.`);
   };
 
   const handleUpdate = (updated) => {
+    const before = venues.find((v) => v.id === updated.id);
     setVenues((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
-    updateVenue(updated.id, updated).then((saved) => {
-      if (!saved) toast.error("Couldn't save your changes to the server.");
+    return settle(updateVenue(updated.id, updated), {
+      error: "Couldn't save the venue. Your edits are still in the editor, so try again.",
+      undo: () => setVenues((prev) => prev.map((v) => (v === updated ? before : v))),
     });
   };
 
   const handleDelete = (venue) => {
     setDeleteTarget(null);
+    const index = venues.findIndex((v) => v.id === venue.id);
     setVenues((prev) => prev.filter((v) => v.id !== venue.id));
-    toast.success(`Deleted "${venue.name}".`);
-    softDeleteVenue(venue.id).then((ok) => {
-      if (!ok) toast.error("Couldn't delete the venue on the server.");
+    settle(softDeleteVenue(venue.id), {
+      success: `Deleted "${venue.name}".`,
+      error: `Couldn't delete "${venue.name}". Try again.`,
+      undo: () => setVenues((prev) => putBack(prev, venue, index)),
     });
   };
 
@@ -274,8 +281,7 @@ export function VenuesScreen() {
       gallery: [],
     };
     setVenues((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${venue.name}".`);
-    persistCreate(copy);
+    persistCreate(copy, `Duplicated "${venue.name}".`);
   };
 
   const columns = [
@@ -388,11 +394,10 @@ export function VenuesScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading venues…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your venues" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading venues" />
       ) : (
         <DataTable
           columns={columns}

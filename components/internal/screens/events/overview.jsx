@@ -9,7 +9,10 @@ import {
   SectionCard,
   StatGrid,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -32,6 +35,7 @@ import {
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
 import { getEventNotes, saveEventNotes } from "@/lib/supabase/notes";
+import { settle } from "@/lib/settle";
 import { EventDatePicker } from "./date_time_fields";
 import { PassBackdrop, useEventPass } from "./event_badge";
 import { LogoLoading } from "@geiger/ui";
@@ -68,7 +72,7 @@ function ProgressFill({ pct }) {
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-border">
       <div
-        className="h-full rounded-full bg-primary transition-all"
+        className="h-full rounded-full bg-primary transition-[width]"
         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
       />
     </div>
@@ -83,7 +87,7 @@ function AddNoteDialog({ open, onOpenChange, onAdd }) {
 
   const submit = () => {
     if (!draft.text.trim()) {
-      toast.error("Give the item a name first.");
+      flagField("Item", "Give the item a name first.");
       return;
     }
     onAdd({ text: draft.text.trim(), dueDate: draft.dueDate });
@@ -150,34 +154,29 @@ function AddNoteDialog({ open, onOpenChange, onAdd }) {
 function PreLaunchNotes({ eventId, className }) {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [usingDb, setUsingDb] = useState(false);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     getEventNotes(eventId).then((rows) => {
       if (!alive) return;
-      if (rows) {
-        setNotes(rows);
-        setUsingDb(true);
-      } else {
-        setNotes([]);
-        setUsingDb(false);
-      }
+      setNotes(rows ?? []);
+      setLoadFailed(!rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [eventId]);
+  }, [eventId, attempt, setLoadFailed]);
 
   const persist = (next) => {
+    const before = notes;
     setNotes(next);
-    if (usingDb) {
-      saveEventNotes(eventId, next).then((ok) => {
-        if (!ok) toast.error("Couldn't save your checklist to the server.");
-      });
-    }
+    settle(saveEventNotes(eventId, next), {
+      error: "Couldn't save your checklist. The last saved version is back.",
+      undo: () => setNotes((current) => (current === next ? before : current)),
+    });
   };
 
   const addNote = ({ text, dueDate }) =>
@@ -218,7 +217,9 @@ function PreLaunchNotes({ eventId, className }) {
         </div>
       ) : null}
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your checklist" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading checklist" />
         </div>
@@ -268,7 +269,7 @@ function PreLaunchNotes({ eventId, className }) {
                   size="icon-sm"
                   onClick={() => deleteNote(n.id)}
                   aria-label="Delete checklist item"
-                  className="shrink-0 text-text-tertiary opacity-0 transition-opacity hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 group-hover:opacity-100"
+                  className="shrink-0 text-text-tertiary opacity-0 transition-opacity hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -328,13 +329,11 @@ export function OverviewSection({
     { label: "Days to go", value: daysValue, icon: CalendarClock, hint: daysHint },
   ];
 
-  const setStatus = (status) => {
-    commit({ status });
-    toast.success(`Status set to "${status}".`);
+  const setStatus = async (status) => {
+    if (await commit({ status })) toast.success(`Status set to "${status}".`);
   };
-  const setVisibility = (visibility) => {
-    commit({ visibility });
-    toast.success(`Visibility set to ${visibility}.`);
+  const setVisibility = async (visibility) => {
+    if (await commit({ visibility })) toast.success(`Visibility set to ${visibility}.`);
   };
 
   return (

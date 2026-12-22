@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { AlignLeft, CalendarClock, CalendarDays, CalendarRange, Clock, LayoutGrid, LayoutList, MapPin, Mic, Pencil, Plus, Timer, Trash2, Type, Loader2 } from "lucide-react";
+import { AlignLeft, CalendarClock, CalendarDays, CalendarRange, Clock, LayoutGrid, LayoutList, MapPin, Mic, Pencil, Plus, Timer, Trash2, Type } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
@@ -15,8 +14,11 @@ import {
   StatusPill,
   Toolbar,
   SegmentedTabs,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsList, TabsTrigger, cn } from "@geiger/ui";
+import { flagField } from "@/components/internal/shared/flag_field";
+import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsList, TabsTrigger, cn, LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { IconInput } from "@/components/internal/shared/icon_input";
 import { EventTimeField } from "@/components/internal/screens/events/date_time_fields";
@@ -27,6 +29,7 @@ import { listEvents } from "@/lib/supabase/events";
 import { conferenceApi } from "@/lib/supabase/conference";
 import { getUser } from "@/lib/supabase/user";
 import { agendaTracks } from "@/lib/agenda/sessions";
+import { putBack, settle } from "@/lib/settle";
 import { formatDate, EVENT_STATUS_MAP } from "@/components/internal/screens/events/sample_data";
 import { SESSION_STATUS_MAP } from "./constants";
 import { AgendaGrid, trackStyle } from "./agenda_grid";
@@ -106,7 +109,7 @@ function SessionDialog({ open, onOpenChange, initial, isEdit, onSave }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the session a title first.");
+      flagField("Session title", "Give the session a title first.");
       return;
     }
     onSave(draft);
@@ -595,6 +598,7 @@ export function AgendaBuilderScreen() {
   const [events, setEvents] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [agendaFilter, setAgendaFilter] = useState("all");
@@ -610,13 +614,14 @@ export function AgendaBuilderScreen() {
       if (!alive) return;
       setEvents(evts ?? []);
       setSessions(sess ?? []);
+      setLoadFailed(Boolean(projectId) && (!evts || !sess));
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const selectedEvent = useMemo(
     () => (eventId ? events.find((e) => e.id === eventId) || null : null),
@@ -676,15 +681,17 @@ export function AgendaBuilderScreen() {
       projectId,
     };
     setSessions((prev) => [record, ...prev]);
-    toast.success("Session added.");
-    conferenceApi.create(record).then((saved) => {
-      if (!saved) toast.error("Couldn't save the session.");
-      else setSessions((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
+    settle(conferenceApi.create(record), {
+      success: "Session added.",
+      error: `Couldn't add "${record.name}". Try again.`,
+      undo: () => setSessions((prev) => prev.filter((s) => s.id !== record.id)),
+      onSaved: (saved) => setSessions((prev) => prev.map((s) => (s.id === saved.id ? saved : s))),
     });
   };
 
   const handleUpdate = (id, draft) => {
     const { name, status, ...rest } = draft;
+    const before = sessions.find((s) => s.id === id);
     setSessions((prev) =>
       prev.map((s) =>
         s.id === id
@@ -692,22 +699,26 @@ export function AgendaBuilderScreen() {
           : s,
       ),
     );
-    conferenceApi
-      .update(id, {
+    settle(
+      conferenceApi.update(id, {
         name: name.trim(),
         status,
         config: { ...rest, eventId: selectedEvent.id },
-      })
-      .then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes.");
-      });
+      }),
+      {
+        error: `Couldn't save "${name.trim()}". The last saved version is back.`,
+        undo: () => setSessions((prev) => prev.map((s) => (s.id === id ? before : s))),
+      },
+    );
   };
 
   const handleDelete = (session) => {
+    const index = sessions.findIndex((s) => s.id === session.id);
     setSessions((prev) => prev.filter((s) => s.id !== session.id));
-    toast.success(`Deleted "${session.name}".`);
-    conferenceApi.remove(session.id).then((ok) => {
-      if (!ok) toast.error("Couldn't delete the session.");
+    settle(conferenceApi.remove(session.id), {
+      success: `Deleted "${session.name}".`,
+      error: `Couldn't delete "${session.name}". Try again.`,
+      undo: () => setSessions((prev) => putBack(prev, session, index)),
     });
   };
 
@@ -773,11 +784,10 @@ export function AgendaBuilderScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading events…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your agenda" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading events" />
       ) : filteredEvents.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface-subtle">
           <EmptyState

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase/admin";
-import { getSessionMember, hashPassword, verifyPassword } from "@/lib/portal/session";
+import { getSessionMember, hashPassword, sessionTokenFromRequest, sha256, verifyPassword } from "@/lib/portal/session";
 
 export async function POST(request) {
   const member = await getSessionMember();
@@ -47,5 +47,11 @@ export async function POST(request) {
     console.error("[portal.change-password]", error.message);
     return NextResponse.json({ error: "Couldn't update." }, { status: 500 });
   }
+  // This device stays signed in; every other session ends with the old password.
+  await sb
+    .from("portal_sessions")
+    .delete()
+    .eq("member_id", member.id)
+    .neq("token_hash", sha256(await sessionTokenFromRequest()));
   return NextResponse.json({ ok: true });
 }

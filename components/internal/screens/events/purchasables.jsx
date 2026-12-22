@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { toast } from "sonner";
 import {
   Plus,
   Trash2,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -238,7 +238,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the purchasable a name.");
+      flagField("Name", "Give the purchasable a name.");
       return;
     }
     onSave({
@@ -401,7 +401,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                 value={draft.showIf.match}
                 onValueChange={(v) => setCond("match", v)}
               >
-                <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+                <SelectTrigger aria-label="Match any or every rule" className="h-8 w-32 shrink-0 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -561,7 +561,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       value={draft.showIf.requiresPurchasableId || "none"}
                       onValueChange={(v) => setCond("requiresPurchasableId", v === "none" ? null : v)}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger aria-label="Pick an add-on" className="w-full">
                         <SelectValue placeholder="Pick an add-on" />
                       </SelectTrigger>
                       <SelectContent>
@@ -588,7 +588,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       value={draft.showIf.excludesPurchasableId || "none"}
                       onValueChange={(v) => setCond("excludesPurchasableId", v === "none" ? null : v)}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger aria-label="Pick an add-on" className="w-full">
                         <SelectValue placeholder="Pick an add-on" />
                       </SelectTrigger>
                       <SelectContent>

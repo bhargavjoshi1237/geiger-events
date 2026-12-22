@@ -63,7 +63,7 @@ function ScheduleRow({ item, index, count, onEdit, onRemove, onMove }) {
             {item.title}
           </p>
           {clipped || html ? (
-            <span className="shrink-0 rounded border border-border bg-surface-subtle px-1 py-px text-[10px] font-semibold uppercase tracking-wide text-text-secondary">
+            <span className="shrink-0 rounded border border-border bg-surface-subtle px-1 py-px text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
               {clipped ? clipHostLabel(item.clip) || "Clip" : "HTML"}
             </span>
           ) : null}

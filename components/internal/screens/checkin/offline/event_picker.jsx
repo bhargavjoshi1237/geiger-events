@@ -14,7 +14,7 @@ import {
 export function EventPicker({ events, value, onChange, className }) {
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger className={className || "h-9 w-full bg-surface-card sm:w-auto sm:max-w-[240px]"}>
+      <SelectTrigger aria-label="Select an event" className={className || "h-9 w-full bg-surface-card sm:w-auto sm:max-w-[240px]"}>
         <SelectValue placeholder="Select an event" />
       </SelectTrigger>
       <SelectContent>

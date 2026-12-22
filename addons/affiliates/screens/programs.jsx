@@ -21,7 +21,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -176,7 +179,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   };
 
   const handleEnrol = async () => {
-    if (!enrolDraft.affiliateId) return toast.error("Pick an affiliate to enrol.");
+    if (!enrolDraft.affiliateId) return flagField("Affiliate", "Pick an affiliate to enrol.");
     if (enrolments.some((e) => e.affiliateId === enrolDraft.affiliateId)) {
       return toast.error("That affiliate is already in this program.");
     }
@@ -258,7 +261,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
             value={program.status}
             onValueChange={(status) => patchProgram({ status })}
           >
-            <SelectTrigger className="h-9 w-[140px] border-border bg-surface-card">
+            <SelectTrigger aria-label="Status" className="h-9 w-[140px] border-border bg-surface-card">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="border-border bg-surface-subtle">
@@ -503,7 +506,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                         handleEnrolmentChange(enrolment, { tierId: v })
                       }
                     >
-                      <SelectTrigger className="h-8 w-[160px] border-border bg-surface-subtle text-xs">
+                      <SelectTrigger aria-label="Commission tier" className="h-8 w-[160px] border-border bg-surface-subtle text-xs">
                         <SelectValue placeholder="No tier" />
                       </SelectTrigger>
                       <SelectContent className="border-border bg-surface-subtle">
@@ -691,6 +694,7 @@ export function ProgramsScreen() {
   const [events, setEvents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -708,12 +712,13 @@ export function ProgramsScreen() {
       setPrograms(p ?? []);
       setEvents(e ?? []);
       setTemplates(t ?? []);
+      setLoadFailed(!p || !e);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventName = (id) => events.find((e) => e.id === id)?.name || "Unknown event";
 
@@ -747,7 +752,7 @@ export function ProgramsScreen() {
   );
 
   const handleCreate = async () => {
-    if (!draft.eventId) return toast.error("Pick the event this program runs for.");
+    if (!draft.eventId) return flagField("Event", "Pick the event this program runs for.");
     if (programs.some((p) => p.eventId === draft.eventId)) {
       return toast.error("That event already has a program.");
     }
@@ -898,7 +903,9 @@ export function ProgramsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your programs" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea />
       ) : (
         <DataTable

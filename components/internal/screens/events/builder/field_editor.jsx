@@ -55,7 +55,7 @@ function FieldLabel({ field, bindable, onInsert, tokenized }) {
       <span className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
         {field.label}
         {tokenized ? (
-          <span className="rounded bg-primary/15 px-1 py-0.5 text-[0.6rem] font-medium text-primary">
+          <span className="rounded bg-primary/15 px-1 py-0.5 text-[11px] font-medium text-primary">
             dynamic
           </span>
         ) : null}
@@ -101,7 +101,7 @@ function TextControl({ field, value, onChange, multiline, mono }) {
         />
       )}
       {field.hint || field.type === "richtext" ? (
-        <p className="text-[0.7rem] leading-relaxed text-text-tertiary">
+        <p className="text-[11px] leading-relaxed text-text-tertiary">
           {field.hint || RICHTEXT_HINT}
         </p>
       ) : null}
@@ -168,12 +168,12 @@ function SwitchControl({ field, value, onChange }) {
       <div className="min-w-0">
         <p className="text-xs font-medium text-foreground">{field.label}</p>
         {field.hint ? (
-          <p className="mt-0.5 text-[0.7rem] leading-relaxed text-text-tertiary">
+          <p className="mt-0.5 text-[11px] leading-relaxed text-text-tertiary">
             {field.hint}
           </p>
         ) : null}
       </div>
-      <Switch checked={!!value} onCheckedChange={onChange} />
+      <Switch aria-label={field.label} checked={!!value} onCheckedChange={onChange} />
     </div>
   );
 }
@@ -215,7 +215,7 @@ function ItemsControl({ field, value, onChange }) {
               className="space-y-3 rounded-lg border border-border bg-surface-card p-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[0.65rem] font-medium uppercase tracking-wider text-text-tertiary">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-text-tertiary">
                   {i + 1}
                 </span>
                 <div className="flex items-center gap-0.5">
@@ -354,7 +354,7 @@ function CloneAssetsControl({ field, value, onChange }) {
                 onCheckedChange={(v) => patch({ enabled: v })}
               />
             </div>
-            <p className="text-[0.7rem] text-text-tertiary">
+            <p className="text-[11px] text-text-tertiary">
               {enabled
                 ? "Loaded on your public page."
                 : "Off — loaded only while switched on."}
@@ -363,11 +363,11 @@ function CloneAssetsControl({ field, value, onChange }) {
               {assets.slice(0, 6).map((a, i) => (
                 <p
                   key={`${a.url}-${i}`}
-                  className="truncate font-mono text-[0.7rem] text-text-secondary"
+                  className="truncate font-mono text-[11px] text-text-secondary"
                 >
                   <span
                     className={cn(
-                      "mr-1 rounded px-1 py-px text-[0.65rem] font-semibold",
+                      "mr-1 rounded px-1 py-px text-[11px] font-semibold",
                       a.kind === "css"
                         ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
                         : "bg-purple-500/15 text-purple-700 dark:text-purple-300",
@@ -379,14 +379,14 @@ function CloneAssetsControl({ field, value, onChange }) {
                 </p>
               ))}
               {assets.length > 6 ? (
-                <p className="text-[0.7rem] text-text-tertiary">
+                <p className="text-[11px] text-text-tertiary">
                   +{assets.length - 6} more
                 </p>
               ) : null}
             </div>
           </div>
         ) : enabled ? (
-          <p className="text-[0.7rem] text-text-tertiary">
+          <p className="text-[11px] text-text-tertiary">
             Switched on but no assets yet — fetch them from the page URL above.
           </p>
         ) : null}
@@ -438,7 +438,7 @@ export function FieldList({ fields, values, onChange }) {
       {(fields || []).filter(visible).map((field) => (
         <React.Fragment key={field.key}>
           {field.group ? (
-            <p className="border-t border-border pt-4 text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
+            <p className="border-t border-border pt-4 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
               {field.group}
             </p>
           ) : null}

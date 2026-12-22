@@ -15,6 +15,7 @@ import {
   RULE_LIMITS,
   setupStyleLabel,
 } from "@/lib/event_design";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { CountInput, LengthInput, UnitToggle } from "../fields";
 import { densityFromDisplay, densityToDisplay, formatPerPerson } from "./format";
 
@@ -34,7 +35,7 @@ const ROW_RULES = [
   { key: "perimeterSetbackM", label: "Table to wall", hint: "Pulled-out chair plus a walkway behind it." },
 ];
 
-function DensityInput({ value, unit, onChange }) {
+function DensityInput({ value, unit, onChange, ...control }) {
   const shown = String(densityToDisplay(value, unit));
   const [draft, setDraft] = useState(shown);
   const [synced, setSynced] = useState(shown);
@@ -46,6 +47,7 @@ function DensityInput({ value, unit, onChange }) {
   return (
     <div className="relative">
       <Input
+        {...control}
         inputMode="decimal"
         value={draft}
         onChange={(e) => {
@@ -66,6 +68,7 @@ function DensityInput({ value, unit, onChange }) {
     </div>
   );
 }
+DensityInput.takesFieldId = true;
 
 export function PlanningRulesForm({ rules, customised, sampleSpace, saving, onSave }) {
   const [unit, setUnit] = useState(sampleSpace?.unit === "ft" ? "ft" : "m");
@@ -76,6 +79,7 @@ export function PlanningRulesForm({ rules, customised, sampleSpace, saving, onSa
     setDraft(rules);
   }
   const dirty = JSON.stringify(normalisePlanningRules(draft)) !== JSON.stringify(normalisePlanningRules(rules));
+  useUnsavedGuard(dirty);
   const isDefault = JSON.stringify(normalisePlanningRules(draft)) === JSON.stringify(normalisePlanningRules(DEFAULT_PLANNING_RULES));
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
 

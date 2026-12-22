@@ -64,7 +64,7 @@ function LayerRow({
           onDragStart(e, { kind, nodeId: node.id });
         }}
         aria-label={`Move ${labelFor(node, kind)}`}
-        className="cursor-grab text-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+        className="cursor-grab text-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 active:cursor-grabbing"
       >
         <GripVertical className="h-3.5 w-3.5" />
       </span>
@@ -75,7 +75,7 @@ function LayerRow({
       {hasOffset(node) ? (
         <span
           title="Nudged out of position — check it on tablet and mobile"
-          className="shrink-0 rounded bg-primary/15 px-1 text-[0.55rem] font-medium text-primary"
+          className="shrink-0 rounded bg-primary/15 px-1 text-[11px] font-medium text-primary"
         >
           nudged
         </span>
@@ -120,7 +120,7 @@ export function LayersPanel({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-1.5 border-b border-border px-3 py-2.5 text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
+      <div className="flex items-center gap-1.5 border-b border-border px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
         <ChevronRight className="h-3 w-3" /> Page structure
       </div>
       <div role="tree" className="flex-1 overflow-y-auto p-1.5">

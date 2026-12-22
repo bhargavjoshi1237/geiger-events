@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Mic, Plus } from "lucide-react";
 
-import { EditorSectionHeader, StatusPill } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
 import { Avatar, AvatarFallback } from "@geiger/ui/avatar";
@@ -34,18 +34,20 @@ function AttachRecordsSection({
   const [stored, , save] = useEventConfig(event, metaKey, []);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
   useEffect(() => {
     let alive = true;
     conferenceApi.list(projectId, module).then((rows) => {
       if (!alive) return;
       setRecords(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, module]);
+  }, [projectId, module, attempt, setLoadFailed]);
 
   const selected = useMemo(() => (Array.isArray(stored) ? stored : []), [stored]);
   const selectedCount = useMemo(
@@ -77,7 +79,9 @@ function AttachRecordsSection({
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="this section" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea panel label={`Loading ${tabTitle.toLowerCase()}`} />
       ) : records.length === 0 ? (
         <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-border bg-surface-card px-6 py-10">

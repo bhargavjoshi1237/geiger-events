@@ -1,3 +1,5 @@
+import { eventMoney } from "@/lib/events/money";
+
 export const WALL_VIEWS = [
   { key: "cards", label: "Cards" },
   { key: "list", label: "List" },
@@ -49,7 +51,7 @@ export function cardPriceLabel(event) {
     : [];
   if (!prices.length) return null;
   const min = Math.min(...prices);
-  return min === 0 ? "Free" : `$${min}`;
+  return min === 0 ? "Free" : eventMoney(event)(min);
 }
 
 export function isSoldOut(event) {

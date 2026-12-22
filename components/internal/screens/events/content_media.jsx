@@ -32,6 +32,7 @@ import {
   SettingsList,
   SettingRow,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -430,15 +431,15 @@ export function CoverMediaSection({ event, onCommit }) {
       return;
     }
     const old = cover;
-    commit({ coverUrl: res.url });
+    if (!(await commit({ coverUrl: res.url }))) return;
     toast.success(isVideo ? "Cover video updated." : "Cover image updated.");
     const oldPath = pathFromPublicUrl(old);
     if (oldPath) removeEventImage(oldPath);
   };
 
-  const removeCover = () => {
+  const removeCover = async () => {
     const path = pathFromPublicUrl(cover);
-    commit({ coverUrl: "" });
+    if (!(await commit({ coverUrl: "" }))) return;
     toast.success("Cover removed.");
     if (path) removeEventImage(path);
   };
@@ -467,7 +468,7 @@ export function CoverMediaSection({ event, onCommit }) {
       toast.error("Upload failed — only the event's creator can add media.");
       return;
     }
-    commit({ gallery: [...gallery, ...urls] });
+    if (!(await commit({ gallery: [...gallery, ...urls] }))) return;
     toast.success(
       videos
         ? `${urls.length} item${urls.length > 1 ? "s" : ""} added.`
@@ -475,22 +476,22 @@ export function CoverMediaSection({ event, onCommit }) {
     );
   };
 
-  const addGalleryLink = (url, type = "auto") => {
+  const addGalleryLink = async (url, type = "auto") => {
     if (gallery.some((g) => entryUrl(g) === url)) {
       toast.error("That link is already in the gallery.");
       return;
     }
     const entry = type === "auto" ? url : { url, type };
-    commit({ gallery: [...gallery, entry] });
+    if (!(await commit({ gallery: [...gallery, entry] }))) return;
     toast.success(
       galleryItem(entry).kind === "video" ? "Video added." : "Image added.",
     );
   };
 
-  const removeGalleryImage = (url) => {
+  const removeGalleryImage = async (url) => {
     const path = pathFromPublicUrl(url);
-    commit({ gallery: gallery.filter((g) => entryUrl(g) !== url) });
-    if (path) removeEventImage(path);
+    const ok = await commit({ gallery: gallery.filter((g) => entryUrl(g) !== url) });
+    if (ok && path) removeEventImage(path);
   };
 
   const [removeTarget, setRemoveTarget] = useState(null);
@@ -502,9 +503,8 @@ export function CoverMediaSection({ event, onCommit }) {
     setRemoveTarget(null);
   };
 
-  const setAsCover = (url) => {
-    commit({ coverUrl: url });
-    toast.success("Cover updated.");
+  const setAsCover = async (url) => {
+    if (await commit({ coverUrl: url })) toast.success("Cover updated.");
   };
 
   const patchItemSettings = (url, patch) => {
@@ -1007,7 +1007,7 @@ export function CustomQuestionsSection({ event, headerItem, onPatch }) {
 
   const addQuestion = () => {
     if (!draft.label.trim()) {
-      toast.error("Add a question label.");
+      flagField("Question label", "Add a question label.");
       return;
     }
     saveQuestions([...questions, { ...draft, id: Date.now() }], {
@@ -1093,6 +1093,7 @@ export function CustomQuestionsSection({ event, headerItem, onPatch }) {
             <Button
               variant="ghost"
               size="icon-sm"
+              aria-label="Remove question"
               className="text-text-secondary hover:bg-red-500/10 hover:text-red-400"
               onClick={() => remove(q.id)}
             >

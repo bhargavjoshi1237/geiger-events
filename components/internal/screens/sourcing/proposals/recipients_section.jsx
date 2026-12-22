@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { DataTable, EmptyState, Field, SectionCard, StatusPill } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -55,7 +56,7 @@ function ContactDialog({ open, initial, title, description, submitLabel, onOpenC
       return;
     }
     if (!isEmail(draft?.email)) {
-      toast.error("Enter a valid email address.");
+      flagField("Email", "Enter a valid email address.");
       return;
     }
     setBusy(true);

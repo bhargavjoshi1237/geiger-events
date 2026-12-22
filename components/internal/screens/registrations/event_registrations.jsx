@@ -115,8 +115,9 @@ export function EventRegistrationsDetail({
     });
 
   const runBulk = (status) => {
-    onBulkStatus(selectedVisible, status);
+    const saving = onBulkStatus(selectedVisible, status);
     setSelected(new Set());
+    return saving;
   };
 
   const handleBulk = async (status) => {

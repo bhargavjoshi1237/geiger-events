@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -98,7 +99,7 @@ function SlotDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
 
   const submit = () => {
     if (!draft.label.trim()) {
-      toast.error("Give the slot a name.");
+      flagField("Name", "Give the slot a name.");
       return;
     }
     if (!draft.start) {
@@ -124,7 +125,6 @@ function SlotDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
         draft.maxPerOrder === "" || draft.maxPerOrder == null
           ? null
           : Number(draft.maxPerOrder) || null,
-      waitlist: Boolean(draft.waitlist),
       color: draft.color,
       enabled: Boolean(draft.enabled),
     });
@@ -317,10 +317,6 @@ function SlotDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
 
           <div className="grid gap-3 rounded-xl border border-border bg-surface-card p-3">
             <label className="flex items-center justify-between text-sm text-muted-foreground">
-              Offer a waitlist when full
-              <Switch checked={draft.waitlist} onCheckedChange={(v) => set("waitlist")(v)} />
-            </label>
-            <label className="flex items-center justify-between text-sm text-muted-foreground">
               Slot available
               <Switch checked={draft.enabled} onCheckedChange={(v) => set("enabled")(v)} />
             </label>
@@ -484,7 +480,6 @@ export function SlotsSection({ event, headerItem }) {
                           {Number(s.priceDelta) > 0 ? `+$${Number(s.priceDelta)}` : `-$${Math.abs(Number(s.priceDelta))}`}
                         </Badge>
                       ) : null}
-                      {s.waitlist ? <Badge variant="warning">Waitlist</Badge> : null}
                     </div>
                     <div className="flex flex-1 items-center">
                       <Switch

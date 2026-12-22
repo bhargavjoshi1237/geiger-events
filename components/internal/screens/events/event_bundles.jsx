@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { Package, Plus, Trash2, Pencil } from "lucide-react";
 
 import {
@@ -10,6 +9,7 @@ import {
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -65,7 +65,7 @@ function BundleDialog({ open, onOpenChange, tickets, initial, onSave }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the bundle a name.");
+      flagField("Bundle name", "Give the bundle a name.");
       return;
     }
     onSave({

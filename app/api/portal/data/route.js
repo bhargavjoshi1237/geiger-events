@@ -19,6 +19,11 @@ export async function GET() {
     listMemberRefunds(member.email),
   ]);
 
+  // A failed read must not look like an empty account.
+  if (!orders || !memberships) {
+    return NextResponse.json({ error: "Couldn't load your account. Try again." }, { status: 503 });
+  }
+
   const withRefund = orders.map((o) => ({ ...o, refund: refunds[o.id] || null }));
 
   const entitlements = await listMemberEntitlements(withRefund);

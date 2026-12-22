@@ -21,11 +21,14 @@ import {
   SearchInput,
   StatsBar,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
-import { ActionMenu, Tabs, TabsContent, TabsList, TabsTrigger } from "@geiger/ui";
+import { ActionMenu, Tabs, TabsContent, TabsList, TabsTrigger, LoadingArea } from "@geiger/ui";
 import {
   Dialog,
   DialogContent,
@@ -56,6 +59,7 @@ import {
   receivePurchaseOrder,
 } from "@/lib/supabase/inventory_purchasing";
 import { stockableItems } from "@/lib/inventory/demand";
+import { putBack, settle } from "@/lib/settle";
 
 import { ItemThumb } from "./item_image";
 import {
@@ -76,7 +80,7 @@ function SupplierDialog({ open, onOpenChange, onCreate, pending }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the supplier a name.");
+      flagField("Name", "Give the supplier a name.");
       return;
     }
     onCreate(draft);
@@ -468,7 +472,7 @@ function ReceiveDialog({ open, onOpenChange, po, items, onConfirm, pending }) {
                     </p>
                   </div>
                 </div>
-                <Input
+                <Input aria-label={`Quantity received for ${line.name}`}
                   type="number"
                   min="0"
                   max={outstanding}
@@ -510,6 +514,7 @@ export function SuppliersPurchaseOrdersScreen() {
   const [orders, setOrders] = useState([]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [tab, setTab] = useState("orders");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -530,12 +535,13 @@ export function SuppliersPurchaseOrdersScreen() {
       setSuppliers(sups ?? []);
       setOrders(pos ?? []);
       setItems(rows ?? []);
+      setLoadFailed(Boolean(projectId) && (!sups || !pos));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const stocked = useMemo(() => stockableItems(items), [items]);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -624,13 +630,12 @@ export function SuppliersPurchaseOrdersScreen() {
 
   const handleDeleteSupplier = (supplier) => {
     setConfirmTarget(null);
+    const index = suppliers.findIndex((s) => s.id === supplier.id);
     setSuppliers((prev) => prev.filter((s) => s.id !== supplier.id));
-    toast.success("Supplier removed.");
-    softDeleteSupplier(supplier.id).then((ok) => {
-      if (!ok) {
-        setSuppliers((prev) => [supplier, ...prev]);
-        toast.error("Couldn't remove the supplier.");
-      }
+    settle(softDeleteSupplier(supplier.id), {
+      success: "Supplier removed.",
+      error: `Couldn't remove ${supplier.name}. Try again.`,
+      undo: () => setSuppliers((prev) => putBack(prev, supplier, index)),
     });
   };
 
@@ -680,13 +685,12 @@ export function SuppliersPurchaseOrdersScreen() {
 
   const handleDeletePo = (po) => {
     setConfirmTarget(null);
+    const index = orders.findIndex((p) => p.id === po.id);
     setOrders((prev) => prev.filter((p) => p.id !== po.id));
-    toast.success("Purchase order removed.");
-    softDeletePurchaseOrder(po.id).then((ok) => {
-      if (!ok) {
-        setOrders((prev) => [po, ...prev]);
-        toast.error("Couldn't remove the purchase order.");
-      }
+    settle(softDeletePurchaseOrder(po.id), {
+      success: "Purchase order removed.",
+      error: "Couldn't remove the purchase order. Try again.",
+      undo: () => setOrders((prev) => putBack(prev, po, index)),
     });
   };
 
@@ -984,11 +988,10 @@ export function SuppliersPurchaseOrdersScreen() {
         </div>
 
         <TabsContent value="orders" className="min-w-0 space-y-4">
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading purchase orders…
-            </div>
+          {loadFailed ? (
+            <LoadError what="your suppliers and orders" onRetry={retryLoad} />
+          ) : loading ? (
+            <LoadingArea panel label="Loading purchase orders" />
           ) : (
             <DataTable
               columns={orderColumns}
@@ -1016,11 +1019,10 @@ export function SuppliersPurchaseOrdersScreen() {
         </TabsContent>
 
         <TabsContent value="suppliers" className="min-w-0 space-y-4">
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading suppliers…
-            </div>
+          {loadFailed ? (
+            <LoadError what="your suppliers and orders" onRetry={retryLoad} />
+          ) : loading ? (
+            <LoadingArea panel label="Loading suppliers" />
           ) : (
             <DataTable
               columns={supplierColumns}

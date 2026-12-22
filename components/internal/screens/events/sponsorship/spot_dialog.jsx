@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 
 import { Field, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { ChipsInput } from "@/components/internal/shared/records/record_fields";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -39,7 +40,7 @@ export function SpotDialog({ open, onOpenChange, initial, minQuantity = 1, onSav
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the spot a name first.");
+      flagField("Name", "Give the spot a name first.");
       return;
     }
     const quantity = Math.max(1, Math.round(Number(draft.quantity)) || 1);

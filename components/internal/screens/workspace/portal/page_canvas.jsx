@@ -34,10 +34,12 @@ function ToolButton({ label, onClick, children, disabled }) {
 // The selection outline and the small toolbar around a block in the editor.
 function BlockChrome({ block, selected, onSelect, interactive, tools, dragProps, fill = false, children }) {
   return (
-    <div onClick={(event) => { event.stopPropagation(); onSelect(block.id); }}
-      className={cn("group/block relative rounded-xl outline-offset-4", selected ? "outline-2 outline-solid outline-primary" : "hover:outline-2 hover:outline-dotted hover:outline-text-tertiary", fill && "h-full")}>
+    <div role="group" tabIndex={0} aria-label={`${BLOCK_KINDS[block.kind]?.label || "Content"} block`}
+      onKeyDown={(event) => { if (event.key === "Enter" && event.target === event.currentTarget) onSelect(block.id); }}
+      onClick={(event) => { event.stopPropagation(); onSelect(block.id); }}
+      className={cn("group/block relative rounded-xl outline-offset-4", selected ? "outline-2 outline-solid outline-primary" : "hover:outline-2 hover:outline-dotted hover:outline-text-tertiary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring", fill && "h-full")}>
       <div className={cn("absolute -top-3.5 left-3 z-20 items-center gap-0.5 rounded-md border border-border bg-surface-card px-1 py-0.5 shadow-sm",
-        selected ? "flex" : "hidden group-hover/block:flex")}>
+        selected ? "flex" : "hidden group-hover/block:flex group-focus-within/block:flex")}>
         <span {...dragProps} className={cn("flex h-6 items-center gap-1 px-1 text-xs font-medium text-text-secondary", dragProps && "cursor-grab active:cursor-grabbing")}>
           {dragProps?.onPointerDown ? <Move className="h-3.5 w-3.5" /> : <GripVertical className="h-3.5 w-3.5" />}{BLOCK_KINDS[block.kind]?.label}
         </span>
@@ -86,9 +88,9 @@ export function EditRows({ page, selected, onSelect, onBody, interactive, onAdd 
     <div className="@container/page grid gap-6" onClick={() => onSelect(null)}>
       {(body.rows ?? []).map((row, rowIndex) => (
         <div key={row.id} className="group/row relative rounded-xl border border-dashed border-transparent p-2 hover:border-border">
-          <div className="absolute -top-3.5 right-3 z-20 hidden items-center gap-0.5 rounded-md border border-border bg-surface-card px-1 py-0.5 shadow-sm group-hover/row:flex">
+          <div className="absolute -top-3.5 right-3 z-20 hidden items-center gap-0.5 rounded-md border border-border bg-surface-card px-1 py-0.5 shadow-sm group-hover/row:flex group-focus-within/row:flex pointer-coarse:flex">
             {COLUMN_WIDTHS.map((widths) => (
-              <button key={widths.join("-")} type="button" title={`Columns ${widths.join(" / ")}`}
+              <button key={widths.join("-")} type="button" title={`Columns ${widths.join(" / ")}`} aria-label={`Columns ${widths.join(" / ")}`}
                 onClick={(event) => { event.stopPropagation(); onBody(setRowWidths(body, row.id, widths)); }}
                 className={cn("flex h-6 items-center rounded px-1", JSON.stringify(widths) === JSON.stringify(row.widths) ? "bg-surface-active text-foreground" : "text-text-tertiary hover:text-foreground")}>
                 <SplitIcon widths={widths} />
@@ -147,7 +149,7 @@ export function EditRows({ page, selected, onSelect, onBody, interactive, onAdd 
       <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-5">
         <span className="text-sm text-text-secondary">New row</span>
         {COLUMN_WIDTHS.map((widths) => (
-          <Button key={widths.join("-")} type="button" variant="outline" size="sm" title={`Columns ${widths.join(" / ")}`}
+          <Button key={widths.join("-")} type="button" variant="outline" size="sm" title={`Columns ${widths.join(" / ")}`} aria-label={`Add row with columns ${widths.join(" / ")}`}
             onClick={(event) => { event.stopPropagation(); onAdd(null, { widths }); }}>
             <SplitIcon widths={widths} />
           </Button>

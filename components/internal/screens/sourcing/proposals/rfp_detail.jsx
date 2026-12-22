@@ -63,6 +63,8 @@ import { LinksDialog } from "./links_dialog";
 import { RecipientsSection } from "./recipients_section";
 import { RequirementsSection } from "./requirements_section";
 import { RFP_STATUS_MAP, isBriefLocked, isFinal, useNow } from "./constants";
+import { LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
 const EDIT_KEYS = [
   "title", "eventId", "summary", "startDate", "endDate", "datesFlexible", "alternateDates", "attendees", "location",
@@ -95,6 +97,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
   const [recipients, setRecipients] = useState([]);
   const [bids, setBids] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [sources, setSources] = useState(null);
   const [busy, setBusy] = useState(false);
   const [linksResult, setLinksResult] = useState(null);
@@ -113,6 +116,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
       if (!alive) return;
       setRecipients(r ?? []);
       setBids(b ?? []);
+      setLoadFailed(!r || !b);
       setLoading(false);
     });
     Promise.all([
@@ -127,10 +131,11 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
     return () => {
       alive = false;
     };
-  }, [rfpId, projectId]);
+  }, [rfpId, projectId, attempt, setLoadFailed]);
 
   const keys = editableKeys(saved);
   const dirty = useMemo(() => JSON.stringify(pick(form, keys)) !== JSON.stringify(pick(saved, keys)), [form, saved, keys]);
+  const { leave, dialog: unsavedDialog } = useUnsavedGuard(dirty);
   const locked = isBriefLocked(saved);
   const final = isFinal(saved);
   const event = events.find((e) => e.id === form.eventId) || null;
@@ -333,7 +338,8 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
     if (key === "requirements") {
       return <RequirementsSection form={form} patch={patch} locked={locked} presets={presets} onSavePreset={onSavePreset} />;
     }
-    if (loading) return <LoadingArea size={48} panel label="Loading" />;
+    if (loadFailed) return <LoadError what="the venues and bids" onRetry={retryLoad} />;
+    if (loading) return <LoadingArea size={48} panel label="Loading venues and bids" />;
     if (key === "recipients") {
       return (
         <RecipientsSection
@@ -386,7 +392,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
   return (
     <>
       <EditorShell
-        back={{ label: "Smart Custom Proposals", onClick: onBack }}
+        back={{ label: "Smart Custom Proposals", onClick: () => leave(onBack) }}
         title={form.title || "Untitled RFP"}
         status={saved.status}
         statusMap={RFP_STATUS_MAP}
@@ -436,6 +442,8 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
       >
         {({ activeItem }) => sectionBody(activeItem.key)}
       </EditorShell>
+
+      {unsavedDialog}
 
       <LinksDialog result={linksResult} onOpenChange={(o) => !o && setLinksResult(null)} />
 

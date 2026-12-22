@@ -33,6 +33,7 @@ import type { ControlAdmitResult, ControlCheckinStats, ControlEventDetail } from
 const STATS_POLL_MS = 10_000;
 const SAME_CODE_MS = 3_000;
 const RESULT_MS = 3_500;
+const DUE_MS = 7_000;
 const RECENT_LIMIT = 8;
 
 type Method = "qr" | "manual";
@@ -45,6 +46,8 @@ const OUTCOME: Record<ControlAdmitResult["status"], { tone: OutcomeTone; icon: I
   blocked: { tone: "danger", icon: "circle-x", label: "Not admitted" },
   capacity: { tone: "warning", icon: "door-open", label: "At capacity" },
 };
+
+const PAYMENT_DUE = { tone: "warning", icon: "circle-alert", label: "Payment outstanding" } as const;
 
 const TONE_COLOR: Record<OutcomeTone, string> = {
   success: colors.success,
@@ -87,7 +90,7 @@ export default function ControlCheckinScreen() {
   // A refusal with an override waits for a decision; every other result clears itself so the door keeps moving.
   useEffect(() => {
     if (!shown || (shown.outcome.status === "capacity" && shown.outcome.canOverride)) return undefined;
-    const timer = setTimeout(() => setShown((current) => (current?.key === shown.key ? null : current)), RESULT_MS);
+    const timer = setTimeout(() => setShown((current) => (current?.key === shown.key ? null : current)), shown.outcome.paymentDue ? DUE_MS : RESULT_MS);
     return () => clearTimeout(timer);
   }, [shown]);
 
@@ -150,7 +153,7 @@ export default function ControlCheckinScreen() {
   const expected = stats?.expected ?? 0;
   const pct = expected > 0 ? Math.round((admitted / expected) * 100) : 0;
   const lastIn = stats?.recent[0];
-  const outcome = shown ? OUTCOME[shown.outcome.status] : null;
+  const outcome = shown ? (shown.outcome.paymentDue ? PAYMENT_DUE : OUTCOME[shown.outcome.status]) : null;
   // The viewfinder and frame take the last result's colour so the door can read it at a glance.
   const tint = outcome ? TONE_COLOR[outcome.tone] : colors.primary;
   const recent = stats?.recent.slice(0, RECENT_LIMIT) ?? [];

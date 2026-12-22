@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorSections } from "@/components/internal/shared/editor_shell";
-import { ScreenHeader } from "@/components/internal/shared/screen_kit";
+import { ScreenHeader, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { useProject } from "@/context/project-context";
 import { getSetting, upsertSetting } from "@/lib/supabase/ticketing_settings";
@@ -38,6 +38,7 @@ export function SettingsScreen({
     typeof defaultConfig === "function" ? defaultConfig() : { ...defaultConfig },
   );
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [saving, setSaving] = useState(false);
 
   const base = useMemo(
@@ -54,12 +55,13 @@ export function SettingsScreen({
       if (!alive) return;
       // Merge saved config over defaults so new keys always have a value.
       setConfig({ ...base, ...(res?.config || {}) });
+      setLoadFailed(Boolean(projectId) && !res);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, module, base]);
+  }, [projectId, module, base, attempt, setLoadFailed]);
 
   const set = (patch) => setConfig((c) => ({ ...c, ...patch }));
 
@@ -69,12 +71,9 @@ export function SettingsScreen({
     setSaving(true);
     const res = await upsertSetting(projectId, module, payload);
     setSaving(false);
-    if (res === false || res === null) {
-      // null here means not-configured OR failure; treat a hard failure only.
-      if (res === false) {
-        toast.error("Couldn't save your settings to the server.");
-        return false;
-      }
+    if (!res) {
+      toast.error("Couldn't save your settings. Try again.");
+      return false;
     }
     toast.success("Settings saved.");
     return true;
@@ -88,7 +87,7 @@ export function SettingsScreen({
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving || loading}
+            disabled={saving || loading || loadFailed}
             onClick={() => save()}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -97,7 +96,9 @@ export function SettingsScreen({
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="these settings" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea panel />
       ) : sections?.length ? (
         <EditorSections nav={sections} defaultSection={sections[0].key}>

@@ -24,7 +24,7 @@ export async function GET(request) {
   } catch (error) {
     console.error("[checkout.verify]", error);
     return NextResponse.json(
-      { ok: false, error: "Couldn't verify this payment." },
+      { ok: false, retry: true, error: "We couldn't check your payment just now. Please don't pay again; check again in a minute." },
       { status: 502 },
     );
   }

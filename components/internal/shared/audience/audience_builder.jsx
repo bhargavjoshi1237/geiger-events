@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
-  Loader2,
   Ticket,
   Tag,
   CircleDot,
@@ -30,6 +29,7 @@ import {
 } from "@geiger/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { Input } from "@geiger/ui/input";
+import { LoadingArea } from "@geiger/ui";
 import { listOrders } from "@/lib/supabase/orders";
 import { listGuests } from "@/lib/supabase/contacts";
 import { listSegments } from "@/lib/supabase/segments";
@@ -59,7 +59,7 @@ function FacetFilter({ label, icon: Icon, options, selected, onToggle }) {
           {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
           {label}
           {count ? (
-            <span className="rounded-full bg-primary/15 px-1.5 text-[10px] font-medium text-primary">
+            <span className="rounded-full bg-primary/15 px-1.5 text-[11px] font-medium text-primary">
               {count}
             </span>
           ) : null}
@@ -485,9 +485,7 @@ export function AudienceBuilder({
       ) : (
         <div className="max-h-56 overflow-y-auto p-2">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-secondary">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading people…
-            </div>
+            <LoadingArea size={32} label="Loading people" className="py-8" />
           ) : !shown.length ? (
             <p className="py-8 text-center text-xs text-text-secondary">
               {data.pool.length

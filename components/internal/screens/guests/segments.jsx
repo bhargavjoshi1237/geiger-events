@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { ListChecks, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -13,6 +12,8 @@ import {
   SearchInput,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { Button } from "@geiger/ui/button";
@@ -53,6 +54,7 @@ import {
   isSegmentMember,
 } from "@/lib/supabase/segments";
 import { getUser } from "@/lib/supabase/user";
+import { putBack, settle } from "@/lib/settle";
 import {
   CONTACT_STATUS_VALUES,
   SEGMENT_COLOR_MAP,
@@ -76,6 +78,7 @@ export function SegmentsScreen() {
   const [attendingEmails, setAttendingEmails] = useState(new Set());
   const [eventsByEmail, setEventsByEmail] = useState(new Map());
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -106,13 +109,14 @@ export function SegmentsScreen() {
       }
       setAttendingEmails(emails);
       setEventsByEmail(byEmail);
+      setLoadFailed(Boolean(projectId) && !segs);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const ctx = useMemo(
     () => ({ attendingEmails, eventsByEmail }),
@@ -168,13 +172,15 @@ export function SegmentsScreen() {
       rules: draft.rules || [],
     };
     if (draft.id) {
+      const before = segments.find((s) => s.id === draft.id);
       setSegments((prev) =>
         prev.map((s) => (s.id === draft.id ? { ...s, ...clean } : s)),
       );
-      updateSegment(draft.id, clean).then((res) => {
-        if (res === false) toast.error("Couldn't save the segment.");
+      settle(updateSegment(draft.id, clean), {
+        success: "Segment updated.",
+        error: `Couldn't save "${clean.name}". The last saved version is back.`,
+        undo: () => setSegments((prev) => prev.map((s) => (s.id === draft.id ? before : s))),
       });
-      toast.success("Segment updated.");
     } else {
       const seg = {
         id: crypto.randomUUID(),
@@ -184,11 +190,11 @@ export function SegmentsScreen() {
         ...clean,
       };
       setSegments((prev) => [seg, ...prev]);
-      toast.success("Segment created.");
-      createSegment(seg).then((saved) => {
-        if (saved === null) return;
-        if (!saved) toast.error("Couldn't save the segment.");
-        else setSegments((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
+      settle(createSegment(seg), {
+        success: "Segment created.",
+        error: `Couldn't create "${seg.name}". Try again.`,
+        undo: () => setSegments((prev) => prev.filter((s) => s.id !== seg.id)),
+        onSaved: (saved) => setSegments((prev) => prev.map((s) => (s.id === saved.id ? saved : s))),
       });
     }
     setEditorOpen(false);
@@ -196,10 +202,12 @@ export function SegmentsScreen() {
   };
 
   const handleDelete = (seg) => {
+    const index = segments.findIndex((s) => s.id === seg.id);
     setSegments((prev) => prev.filter((s) => s.id !== seg.id));
-    toast.success("Segment deleted.");
-    softDeleteSegment(seg.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteSegment(seg.id), {
+      success: "Segment deleted.",
+      error: `Couldn't delete "${seg.name}". Try again.`,
+      undo: () => setSegments((prev) => putBack(prev, seg, index)),
     });
   };
 
@@ -314,7 +322,9 @@ export function SegmentsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your segments" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading segments" />
         </div>
@@ -579,7 +589,7 @@ function RuleRow({ rule, events, onChangeField, onChange, onRemove, removable })
   return (
     <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-card p-2">
       <Select value={rule.field} onValueChange={onChangeField}>
-        <SelectTrigger className="w-40 shrink-0">
+        <SelectTrigger aria-label="Field" className="w-40 shrink-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -592,7 +602,7 @@ function RuleRow({ rule, events, onChangeField, onChange, onRemove, removable })
       </Select>
 
       <Select value={rule.op} onValueChange={(v) => onChange({ op: v })}>
-        <SelectTrigger className="w-24 shrink-0">
+        <SelectTrigger aria-label="Condition" className="w-24 shrink-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -607,7 +617,7 @@ function RuleRow({ rule, events, onChangeField, onChange, onRemove, removable })
       <div className="min-w-0 flex-1">
         {def.input === "status" ? (
           <Select value={rule.value} onValueChange={(v) => onChange({ value: v })}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Status" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -623,7 +633,7 @@ function RuleRow({ rule, events, onChangeField, onChange, onRemove, removable })
             value={String(rule.value)}
             onValueChange={(v) => onChange({ value: v })}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Value" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -633,7 +643,7 @@ function RuleRow({ rule, events, onChangeField, onChange, onRemove, removable })
           </Select>
         ) : def.input === "event" ? (
           <Select value={rule.value} onValueChange={(v) => onChange({ value: v })}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Event" className="w-full">
               <SelectValue placeholder="Select event" />
             </SelectTrigger>
             <SelectContent>

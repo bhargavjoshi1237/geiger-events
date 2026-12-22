@@ -104,7 +104,7 @@ export function EventLinkField({ record, commit, configKey = "eventId" }) {
 
   return (
     <Select value={current || "__none"} onValueChange={set}>
-      <SelectTrigger>
+      <SelectTrigger aria-label="Select an event">
         <SelectValue placeholder="Select an event" />
       </SelectTrigger>
       <SelectContent>

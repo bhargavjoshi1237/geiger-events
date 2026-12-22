@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { cn } from "@/lib/utils";
 import { followOrganiser } from "@/lib/supabase/discovery";
 
@@ -64,7 +65,7 @@ export function FollowButton({ projectId, organiserName, subtle = false, classNa
   const submit = async () => {
     const value = email.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
-      toast.error("Enter a valid email address.");
+      flagField("Email", "Enter a valid email address.");
       return;
     }
     setSaving(true);

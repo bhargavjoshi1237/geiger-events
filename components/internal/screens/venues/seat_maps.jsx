@@ -9,7 +9,10 @@ import {
   Field,
   SectionCard,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import {
   ActionMenu,
   Button,
@@ -60,7 +63,7 @@ function CreateDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the configuration a name first.");
+      flagField("Name", "Give the configuration a name first.");
       return;
     }
     onCreate(draft);
@@ -140,6 +143,7 @@ export function SeatMapsSection({ venue }) {
   const projectId = useOptionalProject()?.projectId ?? null;
   const [maps, setMaps] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [openId, setOpenId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [userId, setUserId] = useState(null);
@@ -155,13 +159,14 @@ export function SeatMapsSection({ venue }) {
     listSeatMaps(venue.id).then((rows) => {
       if (!alive) return;
       setMaps(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [venue?.id, reloadToken]);
+  }, [venue?.id, reloadToken, attempt, setLoadFailed]);
 
   const openMap = useMemo(() => maps.find((m) => m.id === openId) || null, [maps, openId]);
 
@@ -208,6 +213,8 @@ export function SeatMapsSection({ venue }) {
   if (openMap) {
     return <SeatMapEditor mapId={openMap.id} onBack={() => setOpenId(null)} />;
   }
+
+  if (loadFailed) return <LoadError what="your seat maps" onRetry={retryLoad} />;
 
   if (loading) {
     return (

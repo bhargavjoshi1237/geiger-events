@@ -9,7 +9,10 @@ import {
   Field,
   SectionCard,
   StatusPill,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import {
   ActionMenu,
   Button,
@@ -188,7 +191,7 @@ function NewSpaceDialog({ open, onOpenChange, onCreate }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give the space a name first.");
+      flagField("Name", "Give the space a name first.");
       return;
     }
     onCreate(draft);
@@ -586,6 +589,7 @@ export function VenueSpacesSection({ venue }) {
   const projectId = useOptionalProject()?.projectId ?? venue?.projectId ?? null;
   const [spaces, setSpaces] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [openId, setOpenId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -599,13 +603,14 @@ export function VenueSpacesSection({ venue }) {
     listVenueSpaces(projectId, { venueId: venue.id }).then((rows) => {
       if (!alive) return;
       setSpaces(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [venue?.id, projectId, reloadToken]);
+  }, [venue?.id, projectId, reloadToken, attempt, setLoadFailed]);
 
   const openSpace = useMemo(() => spaces.find((s) => s.id === openId) || null, [spaces, openId]);
 
@@ -657,6 +662,8 @@ export function VenueSpacesSection({ venue }) {
     }
     toast.success("Space deleted.");
   };
+
+  if (loadFailed) return <LoadError what="your spaces" onRetry={retryLoad} />;
 
   if (loading && projectId) {
     return (

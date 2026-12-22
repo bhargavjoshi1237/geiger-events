@@ -33,7 +33,7 @@ const slidePane = (active) =>
   );
 
 export function TicketCheckout(props) {
-  const { open, onClose, event, live, accent, daConfig } = props;
+  const { open, onClose, event, live, accent, daConfig, onRecheckPayment } = props;
   const checkout = useCheckout(props);
   const { step, headerLabel, disclaimerSlot } = checkout;
   const accentStyle = { backgroundColor: accent.color, color: accent.text };
@@ -190,6 +190,7 @@ export function TicketCheckout(props) {
               checkout={checkout}
               accentStyle={accentStyle}
               onClose={onClose}
+              onRecheckPayment={onRecheckPayment}
             />
           ) : null}
         </div>

@@ -17,6 +17,7 @@ import {
   groupConfig,
   groupAllowsTicket,
   groupDiscountAmount,
+  maxOrderQty,
 } from "@/lib/events/group";
 import { ticketAvailable } from "@/lib/events/reserved";
 import { ticketReleaseAvailable } from "@/lib/events/ticket_releases";
@@ -124,7 +125,7 @@ export function derivePricing({
 
   const total = Math.max(0, subtotal - discountAmount - groupDiscount) + donationAmount;
   const isFree = total === 0;
-  const hardMax = groupOn ? (gCfg.maxSeats > 0 ? gCfg.maxSeats : 50) : 10;
+  const hardMax = isBundle ? 10 : maxOrderQty(event, ticketId);
   const availCap = ticketAvailable(event, { id: ticketId, qty: ticket?.qty }, event.ticketSold || {});
   // Batched releases narrow the cap to the unlocked tranches.
   const releaseCap = ticket?.releaseState?.hasReleases

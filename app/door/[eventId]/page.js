@@ -17,7 +17,7 @@ import {
 import { Field, SectionCard } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
 import { getEvent } from "@/lib/supabase/events";
-import { buyTicket } from "@/lib/supabase/orders";
+import { sellAtDoor } from "@/lib/checkin/door_sale";
 import { checkinStats } from "@/lib/supabase/checkin";
 import { describeOutcome } from "@/lib/checkin/offline/feedback";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
@@ -76,19 +76,10 @@ function DoorPos({ eventId, code, role, exit, event }) {
 
   const sell = async () => {
     setSubmitting(true);
-    const res = await buyTicket({
-      eventId,
-      name,
-      email,
-      ticket: ticket.name,
-      ticketId: ticket.id,
-      price: unit,
-      quantity: qty,
-      selections: { doorMethod: method },
-    });
-    if (!res?.ok) {
+    const res = await sellAtDoor({ eventId, code, ticketId: ticket.id, quantity: qty, method, name, email });
+    if (!res.ok) {
       setSubmitting(false);
-      setReceipt({ error: res?.soldOut ? "That ticket is sold out." : "Couldn't complete the sale." });
+      setReceipt({ error: res.error });
       return;
     }
     // The order is new, so it isn't in the cached guest list; if the line drops now the admit still queues.
@@ -102,7 +93,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
       name: name || "Walk-in",
       ticket: ticket.name,
       qty,
-      total,
+      total: res.total,
       method,
       admitted: admitted?.kind === "success",
       queued: admitted?.kind === "success" && !!admitted.offline,

@@ -138,7 +138,7 @@ export function UidCapture({
             : "USB readers type into this box and press Enter."}
         </span>
         <Select value={format} onValueChange={setFormat}>
-          <SelectTrigger className="h-7 w-auto gap-1 border-border bg-surface-card px-2 text-xs">
+          <SelectTrigger aria-label="Format" className="h-7 w-auto gap-1 border-border bg-surface-card px-2 text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

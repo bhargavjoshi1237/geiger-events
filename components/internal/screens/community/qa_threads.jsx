@@ -27,6 +27,7 @@ import {
   ScreenHeader,
   SearchInput,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
@@ -127,7 +128,7 @@ function ModeBadge({ mode }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium",
+        "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium",
         open
           ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
           : "border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400",
@@ -159,12 +160,12 @@ function ThreadCard({ channel, eventName, onSelect }) {
           <p className="truncate text-sm font-medium text-foreground">{channel.name}</p>
           <ModeBadge mode={channel.postingMode} />
           {channel.audience === "selected" ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[10px] text-text-tertiary">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[11px] text-text-tertiary">
               {describeSpec(channel.audienceSpec)}
             </span>
           ) : null}
           {archived ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-text-tertiary">
+            <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
               <Archive className="h-3 w-3" /> Archived
             </span>
           ) : null}
@@ -217,11 +218,11 @@ function CreateThreadDialog({ open, onOpenChange, projectId, events, onCreate })
 
   const submit = async () => {
     if (!draft.eventId) {
-      toast.error("Pick an event for this thread.");
+      flagField("Event", "Pick an event for this thread.");
       return;
     }
     if (!draft.name.trim()) {
-      toast.error("Give the thread a name.");
+      flagField("Thread name", "Give the thread a name.");
       return;
     }
     if (spec.mode === "filtered" && isEmptyFilters(spec.filters) && !spec.include.length) {
@@ -491,7 +492,7 @@ function ThreadParticipantsDialog({ open, onOpenChange, projectId, channel }) {
                       </span>
                       <span className="truncate text-sm text-foreground">Member</span>
                       {p.muted ? (
-                        <span className="shrink-0 rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                        <span className="shrink-0 rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
                           Muted
                         </span>
                       ) : null}

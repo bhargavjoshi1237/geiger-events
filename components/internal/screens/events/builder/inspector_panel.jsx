@@ -151,7 +151,7 @@ function OverrideBadge({ active, onClear }) {
       onClick={onClear}
       title="Reset to inherited value"
       aria-label="Reset to inherited value"
-      className="flex items-center gap-1 rounded px-1 text-[0.6rem] font-medium text-primary hover:bg-primary/10"
+      className="flex items-center gap-1 rounded px-1 text-[11px] font-medium text-primary hover:bg-primary/10"
     >
       <RotateCcw className="h-3 w-3" />
       reset
@@ -318,7 +318,7 @@ export function InspectorPanel({
             onChange={(e) => onRename(e.target.value)}
             className="bg-surface-card"
           />
-          <p className="text-[0.7rem] text-text-tertiary">
+          <p className="text-[11px] text-text-tertiary">
             Shown in the layers list only — visitors never see it.
           </p>
         </div>
@@ -370,7 +370,7 @@ export function InspectorPanel({
                     onSet("style", "offsetX", 0);
                     onSet("style", "offsetY", 0);
                   }}
-                  className="flex items-center gap-1 rounded px-1 text-[0.6rem] font-medium text-primary hover:bg-primary/10"
+                  className="flex items-center gap-1 rounded px-1 text-[11px] font-medium text-primary hover:bg-primary/10"
                 >
                   <RotateCcw className="h-3 w-3" />
                   clear

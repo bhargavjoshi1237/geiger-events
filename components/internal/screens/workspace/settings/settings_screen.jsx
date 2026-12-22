@@ -77,7 +77,7 @@ function Lists({ ws, onOpenObject }) {
                 onClick={() => onOpenObject(object.id)} className={cn("cursor-pointer", dragging === object.id && "opacity-50")}>
                 <TableCell className="px-4 py-3">{canReorder ? <GripVertical className="h-3.5 w-3.5 cursor-grab text-text-tertiary" /> : null}</TableCell>
                 <TableCell className="px-4 py-3">
-                  <span className="flex min-w-0 items-center gap-2.5 font-medium text-foreground"><ObjectIcon icon={object.icon} className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{object.plural}</span></span>
+                  <button type="button" onClick={(event) => { event.stopPropagation(); onOpenObject(object.id); }} className="flex min-w-0 max-w-full items-center gap-2.5 rounded-sm text-left font-medium text-foreground"><ObjectIcon icon={object.icon} className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{object.plural}</span></button>
                 </TableCell>
                 <TableCell className="px-4 py-3 font-mono text-xs text-text-secondary">{object.numberPrefix}</TableCell>
                 <TableCell className="px-4 py-3 text-right tabular-nums text-muted-foreground">{counts[object.id]?.toLocaleString() ?? "—"}</TableCell>
@@ -250,7 +250,7 @@ function DeleteWorkspace({ ws, eventName }) {
             <DialogTitle>Delete this workspace?</DialogTitle>
             <DialogDescription>Type <span className="font-medium text-foreground">{confirmText}</span> to confirm. Everything in it is removed for good.</DialogDescription>
           </DialogHeader>
-          <Input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Input aria-label={`Type ${confirmText} to confirm`} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button className="bg-red-500/90 text-white hover:bg-red-500" disabled={busy || typed.trim() !== confirmText} onClick={remove}>

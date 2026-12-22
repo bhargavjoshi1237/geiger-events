@@ -1,0 +1,367 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { Button } from "@geiger/ui/button";
+import { RadioGroup, RadioGroupItem } from "@geiger/ui/radio-group";
+import { cn } from "@/lib/utils";
+import { activeCtas, normalizeCtas } from "@/lib/events/ctas";
+import { expressClicks } from "@/lib/events/express_checkout";
+import { splitDash } from "@/lib/events/phone_layout";
+import { eventCountdown } from "@/lib/events/schedule";
+import { ticketSelectionActive } from "@/lib/events/ticket_selection";
+import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
+import { aspectRatio } from "@/lib/seating/geometry";
+import { getEventSeatPlan } from "@/lib/supabase/seating";
+
+import { groupTickets } from "../../tickets";
+import { AccessCodeField } from "../../sidebar_cards";
+import { priceLabel } from "../shared";
+import { Heading, LinkRow } from "./kit";
+
+const shortName = (ticket) => {
+  const [a, b] = splitDash(ticket.name);
+  return b || a;
+};
+
+const isPaused = (t) => t.releaseState?.hasReleases && (t.releaseState.remaining || 0) <= 0;
+
+function ticketsLeft(t) {
+  const tier = Number(t.qty) > 0 ? Math.max(0, Number(t.qty) - (Number(t.sold) || 0)) : Infinity;
+  const released = t.releaseState?.hasReleases ? Number(t.releaseState.remaining ?? Infinity) : Infinity;
+  return Math.min(tier, released);
+}
+
+function priceOf(ticket, money) {
+  if (isPaused(ticket)) return "Paused";
+  if (ticket.soldOut) return "Sold out";
+  return ticket.price === 0 ? "Free" : money(ticket.price);
+}
+
+// The size of the drawing: every block's corners after rotation, plus the field.
+function planBox(rects) {
+  const xs = [];
+  const ys = [];
+  for (const { cx, cy, w, h, r } of rects) {
+    const a = (r * Math.PI) / 180;
+    const hw = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
+    const hh = (Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) / 2;
+    xs.push(cx - hw, cx + hw);
+    ys.push(cy - hh, cy + hh);
+  }
+  const x = Math.min(...xs) - 1;
+  const y = Math.min(...ys) - 1;
+  return { x, y, w: Math.max(...xs) + 1 - x, h: Math.max(...ys) + 1 - y };
+}
+
+function toRect(item, ar) {
+  const w = Number(item.width) * ar;
+  const h = Number(item.height);
+  return { w, h, cx: Number(item.x) * ar + w / 2, cy: Number(item.y) + h / 2, r: Number(item.rotation) || 0 };
+}
+
+function FieldShape({ field, rect }) {
+  const line = { fill: "none", stroke: "var(--foreground)", strokeWidth: 0.7 };
+  if (field.shape === "ring") {
+    const r = Math.min(rect.w, rect.h) / 2;
+    const points = Array.from({ length: 8 }, (_, i) => {
+      const a = ((i + 0.5) * Math.PI) / 4;
+      return `${(rect.cx + r * Math.cos(a)).toFixed(2)},${(rect.cy + r * Math.sin(a)).toFixed(2)}`;
+    }).join(" ");
+    return <polygon points={points} {...line} />;
+  }
+  return (
+    <rect
+      x={rect.cx - rect.w / 2}
+      y={rect.cy - rect.h / 2}
+      width={rect.w}
+      height={rect.h}
+      transform={`rotate(${rect.r} ${rect.cx} ${rect.cy})`}
+      {...line}
+    />
+  );
+}
+
+// The venue as plain blocks, with the picked ticket's blocks lit. The rows below are the accessible way to choose.
+function ArenaPlan({ event, tickets, active, onPick, caption }) {
+  const [plan, setPlan] = useState(null);
+  const seatMapId = event.seating?.seatMapId;
+
+  useEffect(() => {
+    if (!seatMapId) return undefined;
+    let alive = true;
+    getEventSeatPlan(event.id).then((p) => alive && setPlan(p));
+    return () => {
+      alive = false;
+    };
+  }, [event.id, seatMapId]);
+
+  const drawing = useMemo(() => {
+    if (!plan?.sections.length) return null;
+    const ar = aspectRatio(plan.aspect);
+    const tiers = event.seating?.sectionTiers || {};
+    const levels = (groupTickets(event, tickets)?.sections || []).map((g) => new Set(g.items.map((t) => t.id)));
+    const blocks = plan.sections.map((s) => {
+      const ticketId = tiers[s.id] || null;
+      const level = levels.findIndex((ids) => ids.has(ticketId));
+      return { id: s.id, ticketId, rect: toRect(s, ar), shade: 34 - Math.min(2, level < 0 ? 1 : level) * 9 };
+    });
+    const field = plan.field && plan.field.shape !== "none" ? toRect(plan.field, ar) : null;
+    return { blocks, field, box: planBox([...blocks.map((b) => b.rect), ...(field ? [field] : [])]) };
+  }, [plan, event, tickets]);
+
+  if (!drawing) return null;
+  const { blocks, field, box } = drawing;
+
+  return (
+    <figure className="px-5 pt-5">
+      <svg
+        role="img"
+        aria-label="Seating plan with your ticket's area highlighted"
+        viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+        className="block max-h-[320px] w-full"
+      >
+        {blocks.map(({ id, ticketId, rect, shade }) => (
+          <rect
+            key={id}
+            x={rect.cx - rect.w / 2}
+            y={rect.cy - rect.h / 2}
+            width={rect.w}
+            height={rect.h}
+            transform={`rotate(${rect.r} ${rect.cx} ${rect.cy})`}
+            onClick={ticketId ? () => onPick(ticketId) : undefined}
+            style={{
+              fill:
+                ticketId && ticketId === active
+                  ? "var(--primary)"
+                  : `color-mix(in srgb, var(--foreground) ${shade}%, var(--background))`,
+              transition: "fill 150ms",
+            }}
+          />
+        ))}
+        {field ? <FieldShape field={plan.field} rect={field} /> : null}
+      </svg>
+      <figcaption className="pt-3.5 text-sm leading-5 text-text-secondary">{caption}</figcaption>
+    </figure>
+  );
+}
+
+function TicketRow({ ticket, index, active, money, showRemaining }) {
+  const [first, second] = splitDash(ticket.name);
+  const left = ticketsLeft(ticket);
+  const small = [
+    second ? first : "",
+    showRemaining && !ticket.soldOut && Number.isFinite(left) ? `${left.toLocaleString("en-US")} left` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <label className={cn("block px-5", active && "bg-surface-subtle", ticket.soldOut && "opacity-70")}>
+      <span className="flex min-h-[60px] items-center gap-3 py-2">
+        <RadioGroupItem
+          value={String(index)}
+          className="size-[22px] border-2 border-text-secondary bg-transparent data-[state=checked]:border-[7px] data-[state=checked]:border-foreground [&_svg]:hidden"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold leading-[22px] text-foreground">{second || first}</span>
+          {small ? <span className="block text-sm leading-[19px] text-text-secondary">{small}</span> : null}
+          {ticket.releaseNote ? (
+            <span className="block text-sm leading-[19px] text-text-secondary">{ticket.releaseNote}</span>
+          ) : null}
+        </span>
+        <span className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+      </span>
+      {active && ticket.note ? (
+        <span className="block pb-4 pl-[34px] text-sm leading-[21px] text-text-secondary">{ticket.note}</span>
+      ) : null}
+    </label>
+  );
+}
+
+export function TicketsSection({ ctx, title, note, picked, onPick }) {
+  const { event, cta } = ctx;
+  const { tickets, selected, soldOut, showRemaining, money, accessCode, onCheckout, express } = cta;
+  const groups = groupTickets(event, tickets);
+  const selection = ticketSelectionActive(event);
+  const chosen = picked ? tickets[selected] : null;
+  const going = Number(cta.soldCount) || 0;
+  const noun = event.seating?.seatMapId ? "seats" : "tickets";
+  const calendarEntry = eventCalendarEntry(event);
+  const chosenLeft = chosen ? ticketsLeft(chosen) : Infinity;
+  const caption = chosen
+    ? `Highlighted: ${shortName(chosen)}${showRemaining && Number.isFinite(chosenLeft) ? `, ${chosenLeft.toLocaleString("en-US")} ${noun} left` : ""}`
+    : "Pick a ticket to see where it sits";
+
+  const row = (t) => {
+    const index = tickets.indexOf(t);
+    return (
+      <TicketRow
+        key={t.id || t.bundleId || t.name}
+        ticket={t}
+        index={index}
+        active={picked && index === selected}
+        money={money}
+        showRemaining={showRemaining}
+      />
+    );
+  };
+
+  const footnotes = selection
+    ? [selection.mode !== "price" && selection.autoAssignNote, soldOut && selection.soldOutNote]
+        .map((t) => String(t || "").trim())
+        .filter(Boolean)
+    : [];
+  // Section links repeat the bar at the top, so only links that lead somewhere else are listed.
+  const links = activeCtas(event).filter((c) => !c.href.startsWith("#"));
+
+  return (
+    <>
+      <Heading note={note}>{title}</Heading>
+      <p className="px-5 pt-2.5 text-base leading-6 text-text-secondary">
+        {showRemaining && Number.isFinite(cta.eventRemaining) ? (
+          <span className="text-foreground">
+            {cta.eventRemaining.toLocaleString("en-US")} of {Number(event.capacity).toLocaleString("en-US")} {noun} left.{" "}
+          </span>
+        ) : null}
+        {going > 0 ? `${going.toLocaleString("en-US")} going.` : null}
+      </p>
+
+      <ArenaPlan
+        event={event}
+        tickets={tickets}
+        active={chosen?.id || null}
+        onPick={(id) => {
+          const index = tickets.findIndex((t) => t.id === id);
+          if (index >= 0) onPick(index);
+        }}
+        caption={caption}
+      />
+
+      <div className="px-5 pt-4 empty:hidden">
+        <AccessCodeField event={event} {...accessCode} />
+      </div>
+      <RadioGroup
+        aria-label={title}
+        value={picked ? String(selected) : ""}
+        onValueChange={(v) => onPick(Number(v))}
+        className="block gap-0 pt-2"
+      >
+        {groups
+          ? groups.sections.map((g) => (
+              <div key={g.tierId} className="pt-5">
+                <p className="px-5 pb-1 text-[15px] font-semibold leading-5 text-text-secondary">
+                  {splitDash(g.name).filter(Boolean).join(", ")}
+                </p>
+                {g.items.map(row)}
+              </div>
+            ))
+          : tickets.map(row)}
+        {groups?.ungrouped.length ? <div className="pt-5">{groups.ungrouped.map(row)}</div> : null}
+      </RadioGroup>
+
+      <div className="space-y-4 px-5 pt-5">
+        {selection && selection.mode === "both" && !soldOut ? (
+          <Button
+            variant="outline"
+            className="h-12 w-full border-border bg-transparent text-foreground hover:bg-surface-active"
+            onClick={() => onCheckout("price")}
+          >
+            {selection.priceLabel || "Selection by price"}
+          </Button>
+        ) : null}
+        {express && express.placement !== "replace" && !soldOut ? (
+          <Button
+            variant="outline"
+            className="h-12 w-full border-border bg-transparent text-foreground hover:bg-surface-active"
+            onClick={() => onCheckout("express")}
+          >
+            {express.buttonLabel || "Express checkout"}, {expressClicks(event)} clicks
+          </Button>
+        ) : null}
+        {footnotes.map((t) => (
+          <p key={t} className="text-sm leading-[21px] text-text-secondary">
+            {t}
+          </p>
+        ))}
+        <div className="border-b border-border">
+          {links.map((c) => (
+            <LinkRow key={c.id} href={c.href}>
+              {c.label}
+            </LinkRow>
+          ))}
+          {buildEventICS(calendarEntry) ? (
+            <LinkRow onClick={() => downloadICS(calendarEntry)}>Add to calendar</LinkRow>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// The one buy button on the page. It leads to the tickets first, then straight to checkout once one is picked.
+export function Dock({ ctx, picked }) {
+  const { event, cta, accent, now } = ctx;
+  const { tickets, selected, soldOut, onCheckout, money, primaryBtnStyle, ctaHover } = cta;
+  const current = tickets[selected] || null;
+  const chosen = picked ? current : null;
+  const selection = ticketSelectionActive(event);
+  const noun = event.seating?.seatMapId ? "seats" : "tickets";
+  const gated = cta.accessCode.gatedIds.size > 0;
+  const past = now && eventCountdown(event, now)?.tone === "past";
+
+  let top = priceLabel(cta);
+  let bottom = "";
+  if (!tickets.length) top = gated ? "By access code" : "Not on sale yet";
+  else if (chosen) {
+    top = priceOf(chosen, money);
+    bottom = shortName(chosen);
+  } else if (past) bottom = "Past event";
+  else if (cta.showRemaining && Number.isFinite(cta.eventRemaining)) {
+    bottom = `${cta.eventRemaining.toLocaleString("en-US")} ${noun} left`;
+  }
+
+  const label =
+    normalizeCtas(event.ctas).primaryLabel.trim() || (current?.price === 0 ? "Register" : "Get tickets");
+  // One flat colour: the two-tone button fill reads as decoration at this size.
+  const fill = primaryBtnStyle?.backgroundImage
+    ? { ...primaryBtnStyle, backgroundImage: "none", backgroundColor: accent.color }
+    : primaryBtnStyle;
+
+  const act = () => {
+    const box = document.getElementById("tickets")?.getBoundingClientRect();
+    const onScreen = box && box.top < window.innerHeight / 2 && box.bottom > window.innerHeight / 2;
+    if (current && (chosen || tickets.length === 1 || onScreen)) {
+      onCheckout(selection && selection.mode !== "price" ? "seats" : null);
+      return;
+    }
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("tickets")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  };
+
+  return (
+    <div
+      data-phone-dock
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface-subtle pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="flex h-[75px] items-center justify-between gap-4 pl-5 pr-3">
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold leading-6 tabular-nums text-foreground">{top}</p>
+          {bottom ? <p className="truncate text-sm leading-[19px] text-text-secondary">{bottom}</p> : null}
+        </div>
+        {tickets.length || gated ? (
+          <Button
+            style={soldOut ? undefined : fill}
+            disabled={soldOut}
+            onClick={act}
+            className={cn(
+              "h-[52px] max-w-[62vw] shrink-0 px-5 text-sm font-bold disabled:opacity-60",
+              soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
+            )}
+          >
+            <span className="truncate">{soldOut ? cta.closedLabel : !tickets.length ? "Enter code" : label}</span>
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

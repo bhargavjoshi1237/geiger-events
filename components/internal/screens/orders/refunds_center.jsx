@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { RotateCcw, Trash2, Loader2 } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -13,6 +13,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { ActionMenu } from "@geiger/ui/action-menu";
@@ -24,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
@@ -53,6 +56,7 @@ export function RefundsCenterScreen() {
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [eventId, setEventId] = useState("all");
@@ -73,12 +77,13 @@ export function RefundsCenterScreen() {
       const map = {};
       for (const e of events ?? []) map[e.id] = e.name;
       setEventNames(map);
+      setLoadFailed(Boolean(projectId) && (!rf || !ord));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const ordersById = useMemo(() => {
     const m = {};
@@ -131,7 +136,7 @@ export function RefundsCenterScreen() {
     return [
       { label: "Refunds", value: String(refunds.length), footer: `${pending} pending` },
       { label: "Issued", value: String(issued.length), footer: "Completed" },
-      { label: "Refunded", value: currency(issuedTotal), footer: "Total paid back" },
+      { label: "Refunded", value: currency(issuedTotal), footer: "Total refunded" },
       { label: "Refund rate", value: `${rate}%`, footer: "Of gross revenue" },
     ];
   }, [refunds, orders]);
@@ -213,19 +218,24 @@ export function RefundsCenterScreen() {
           label="Refund actions"
           items={[
             { icon: RotateCcw, label: "View order", onSelect: () => setOpenId(r.orderId) },
-            { separator: true },
-            ...NEXT_STATUS.filter((s) => s !== r.status).map((s) => ({
-              key: s,
-              label: `Mark ${s.toLowerCase()}`,
-              onSelect: () => setStatusFor(r, s),
-            })),
-            { separator: true },
-            {
-              icon: Trash2,
-              label: "Remove",
-              variant: "destructive",
-              onSelect: () => setRemoveTarget(r),
-            },
+            // A refund Stripe has sent is final, so only recorded ones can be changed.
+            ...(r.stripeRefundId
+              ? []
+              : [
+                  { separator: true },
+                  ...NEXT_STATUS.filter((s) => s !== r.status).map((s) => ({
+                    key: s,
+                    label: `Mark ${s.toLowerCase()}`,
+                    onSelect: () => setStatusFor(r, s),
+                  })),
+                  { separator: true },
+                  {
+                    icon: Trash2,
+                    label: "Remove",
+                    variant: "destructive",
+                    onSelect: () => setRemoveTarget(r),
+                  },
+                ]),
           ]}
         />
       ),
@@ -236,7 +246,7 @@ export function RefundsCenterScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Refunds & Cancellations"
-        description="Every refund raised against an order — approve, deny, or issue full and partial refunds and keep a running total."
+        description="Every refund raised against an order. Open an order to refund it in full or in part."
       />
 
       <StatsBar stats={stats} />
@@ -269,11 +279,10 @@ export function RefundsCenterScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading refunds…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your refunds" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading refunds" />
       ) : (
         <DataTable
           columns={columns}
@@ -288,7 +297,7 @@ export function RefundsCenterScreen() {
                 description={
                   refunds.length
                     ? "Try clearing the search or filters."
-                    : "Issue a refund from any order and it'll be tracked here."
+                    : "Refund any order and it'll be tracked here."
                 }
               />
             </div>

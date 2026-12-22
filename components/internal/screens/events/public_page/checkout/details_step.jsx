@@ -5,8 +5,6 @@ import { CheckCircle2, ChevronRight, Loader2, Lock } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 
-import { currency } from "@/components/internal/screens/tickets/constants";
-
 import { SlotPicker } from "../../ticket_addons_step";
 import { QtyStepper } from "./qty_stepper";
 import { DetailsTotals } from "./order_totals";
@@ -70,10 +68,16 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     applyDiscount,
     discountBusy,
     busy,
+    money,
     submitDetails,
     detailsContinues,
     requiresApproval,
   } = checkout;
+
+  // Seats or booths chosen on a map set the quantity; changing it here would charge for a different number.
+  const spotsPicked =
+    (checkout.seatMode === "map-first" && checkout.seatSel?.seatIds?.length > 0) ||
+    checkout.boothSel?.boothIds?.length > 0;
 
   // Dividers only sit between blocks that render — the totals carry their own top border.
   const summaryNote = checkout.disclaimerSlot("checkout-summary");
@@ -106,13 +110,17 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
               ) : null}
             </div>
             <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-              {isFree ? "Free" : currency(price)}
+              {price > 0 ? money(price) : "Free"}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-muted-foreground">Quantity</span>
-            <QtyStepper qty={qty} setQty={setQty} max={maxQty} accent={accent} />
+            {spotsPicked ? (
+              <span className="text-sm font-semibold tabular-nums text-foreground">{qty}</span>
+            ) : (
+              <QtyStepper qty={qty} setQty={setQty} max={maxQty} accent={accent} />
+            )}
           </div>
           {hasExtras ? <div className="border-t border-border" /> : null}
 
@@ -126,6 +134,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
                 selectedId={slotId}
                 onSelect={setSlotId}
                 accent={accent}
+                money={money}
                 label={event.slotBooking?.label}
               />
               {afterSlots ? <div className="border-t border-border" /> : null}
@@ -138,6 +147,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
             selectSingle={selectSingle}
             toggleMultiple={toggleMultiple}
             accent={accent}
+            money={money}
           />
 
           {donationOn ? (
@@ -148,6 +158,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
               donationCustom={donationCustom}
               setDonationCustom={setDonationCustom}
               accent={accent}
+              money={money}
             />
           ) : null}
 
@@ -170,19 +181,25 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
         <div className="grid gap-4 content-start md:border-l md:border-border md:pl-6">
           <div className="grid gap-3">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-muted-foreground">
+              <label htmlFor="checkout-name" className="text-sm font-medium text-muted-foreground">
                 Full name
               </label>
               <Input
+                id="checkout-name"
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jordan Lee"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-muted-foreground">Email</label>
+              <label htmlFor="checkout-email" className="text-sm font-medium text-muted-foreground">
+                Email
+              </label>
               <Input
+                id="checkout-email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"

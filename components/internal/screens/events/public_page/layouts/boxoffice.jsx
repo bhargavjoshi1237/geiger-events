@@ -12,6 +12,8 @@ function TierCard({ ticket, index, ctx }) {
   const { cta } = ctx;
   const active = cta.selected === index;
   const free = Number(ticket.price) === 0;
+  // The shared flag describes the selected ticket; every other tier answers for itself.
+  const soldOut = cta.closed || (active ? cta.soldOut : ticket.soldOut);
 
   return (
     <div
@@ -23,7 +25,7 @@ function TierCard({ ticket, index, ctx }) {
     >
       <p className="text-sm font-semibold text-foreground">{ticket.name}</p>
       <p className="mt-4 text-3xl font-bold tabular-nums text-foreground">
-        {free ? "Free" : `$${ticket.price}`}
+        {free ? "Free" : cta.money(ticket.price)}
       </p>
       {ticket.note ? (
         <p className="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -31,19 +33,19 @@ function TierCard({ ticket, index, ctx }) {
         </p>
       ) : null}
       <Button
-        style={cta.soldOut ? undefined : cta.primaryBtnStyle}
-        disabled={cta.soldOut}
+        style={soldOut ? undefined : cta.primaryBtnStyle}
+        disabled={soldOut}
         className={cn(
           "mt-auto w-full disabled:opacity-60",
-          cta.soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
+          soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
         )}
         onClick={() => {
           cta.setSelected(index);
           cta.onCheckout(null);
         }}
       >
-        {cta.soldOut ? (
-          "Sold out"
+        {soldOut ? (
+          cta.closed ? cta.closedLabel : "Sold out"
         ) : active ? (
           <>
             <Check className="h-4 w-4" /> {free ? "Register" : "Continue"}
@@ -132,7 +134,7 @@ export function BoxOfficeLayout({ ctx }) {
           {cta.showRemaining && Number.isFinite(cta.remaining) ? (
             <p className="mt-5 text-center text-sm text-text-secondary">
               {cta.soldOut
-                ? "Sold out"
+                ? cta.closedLabel
                 : `${cta.remaining.toLocaleString("en-US")} tickets remaining`}
             </p>
           ) : null}

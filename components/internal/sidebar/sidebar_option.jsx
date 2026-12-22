@@ -43,8 +43,9 @@ export function SidebarOption({
         isActive={isActive}
         tooltip={title}
         aria-expanded={subItems ? Boolean(isExpanded) : undefined}
+        aria-current={isActive && !subItems ? "page" : undefined}
         className={cn(
-          "transition-all text-sm h-9 group-data-[collapsible=icon]:justify-center",
+          "transition-[width,height,padding,color,background-color] text-sm h-9 group-data-[collapsible=icon]:justify-center",
           isActive && !subItems
             ? "bg-sidebar-accent text-foreground"
             : isExpanded
@@ -73,7 +74,7 @@ export function SidebarOption({
           />
         )}
         {badge && !subItems && !isCollapsed && (
-          <SidebarMenuBadge className="mr-2 text-muted-foreground text-[10px] px-1.5 py-0.5 rounded border border-border ml-auto">
+          <SidebarMenuBadge className="mr-2 text-muted-foreground text-[11px] px-1.5 py-0.5 rounded border border-border ml-auto">
             {badge}
           </SidebarMenuBadge>
         )}
@@ -86,6 +87,7 @@ export function SidebarOption({
               <Button
                 type="button"
                 variant="ghost"
+                aria-current={activeSubTab === sub.title ? "page" : undefined}
                 data-active={activeSubTab === sub.title ? "true" : undefined}
                 onClick={(e) => {
                   e.preventDefault();
@@ -124,6 +126,8 @@ export function SidebarOption({
                   <Button
                     type="button"
                     variant="ghost"
+                    aria-label={sub.title}
+                    aria-current={activeSubTab === sub.title ? "page" : undefined}
                     data-active={activeSubTab === sub.title ? "true" : undefined}
                     onClick={(e) => {
                       e.preventDefault();

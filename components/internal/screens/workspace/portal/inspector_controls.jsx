@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Filter, Plus, X } from "lucide-react";
 import {
   Button, Input, Label, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch,
 } from "@geiger/ui";
+import { useFieldLink } from "@/components/internal/shared/field_link";
 import { cn } from "@/lib/utils";
 import { typeIcon } from "../state/format";
 import { liveFieldsOf } from "../state/use_workspace";
@@ -14,14 +15,16 @@ const NONE = "__none__";
 export const STATUS = { id: "status", name: "Status", type: "status" };
 
 export function Row({ label, hint, children, htmlFor }) {
+  const { controlId, noteId, body } = useFieldLink({ label, note: hint, htmlFor, children });
   return (
     <div className="grid gap-1.5">
-      {label ? <Label htmlFor={htmlFor} className="text-xs font-medium text-text-secondary">{label}</Label> : null}
-      {children}
-      {hint ? <p className="text-xs text-text-tertiary">{hint}</p> : null}
+      {label ? <Label htmlFor={controlId} className="text-xs font-medium text-text-secondary">{label}</Label> : null}
+      {body}
+      {hint ? <p id={noteId} className="text-xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
+Row.linksField = true;
 
 export function Toggle({ label, hint, checked, onChange }) {
   return (
@@ -32,14 +35,15 @@ export function Toggle({ label, hint, checked, onChange }) {
   );
 }
 
-export function TextInput({ value, onChange, placeholder, maxLength = 120, id }) {
-  return <Input id={id} value={value ?? ""} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+export function TextInput({ value, onChange, placeholder, maxLength = 120, ...control }) {
+  return <Input value={value ?? ""} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} {...control} />;
 }
+TextInput.takesFieldId = true;
 
-export function Choice({ value, onChange, options, placeholder = "Choose…", allowNone = false, noneLabel = "None" }) {
+export function Choice({ value, onChange, options, placeholder = "Choose…", allowNone = false, noneLabel = "None", ...control }) {
   return (
     <Select value={value ?? (allowNone ? NONE : "")} onValueChange={(next) => onChange(next === NONE ? null : next)}>
-      <SelectTrigger className="w-full"><SelectValue placeholder={placeholder} /></SelectTrigger>
+      <SelectTrigger className="w-full" {...control}><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
         {allowNone ? <SelectItem value={NONE}>{noneLabel}</SelectItem> : null}
         {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
@@ -47,6 +51,7 @@ export function Choice({ value, onChange, options, placeholder = "Choose…", al
     </Select>
   );
 }
+Choice.takesFieldId = true;
 
 export function ListChoice({ ws, value, onChange }) {
   return <Choice value={value} onChange={onChange} options={ws.objects.map((object) => ({ value: object.id, label: object.plural }))} placeholder="Choose a list" />;
@@ -97,7 +102,7 @@ export function FieldList({ ws, objectId, value = [], onChange, test = () => tru
       ) : null}
       {rest.length && chosen.length < max ? (
         <Select value="" onValueChange={(id) => onChange([...chosen, id])}>
-          <SelectTrigger className="h-8 w-full border-dashed text-text-secondary"><span className="inline-flex items-center gap-1.5"><Plus className="h-3.5 w-3.5" />{addLabel}</span></SelectTrigger>
+          <SelectTrigger aria-label={addLabel} className="h-8 w-full border-dashed text-text-secondary"><span className="inline-flex items-center gap-1.5"><Plus className="h-3.5 w-3.5" />{addLabel}</span></SelectTrigger>
           <SelectContent>{rest.map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}</SelectContent>
         </Select>
       ) : null}

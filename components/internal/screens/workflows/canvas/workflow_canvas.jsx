@@ -60,7 +60,7 @@ function Palette() {
         <div className="max-h-[52vh] space-y-2 overflow-y-auto">
           {groups.map((group) => (
             <div key={group.group}>
-              <p className="px-1 py-0.5 text-[10px] font-medium uppercase tracking-wider text-text-tertiary">
+              <p className="px-1 py-0.5 text-[11px] font-medium uppercase tracking-wider text-text-tertiary">
                 {group.group}
               </p>
               {group.items.map((item) => {

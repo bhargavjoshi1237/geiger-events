@@ -76,7 +76,7 @@ const jsonLd = {
         highPrice: "119",
         offerCount: 4,
         url: `${SITE_URL}/pricing`,
-        description: "A free Early access plan, then Basic $29, Plus $79 and Pro $119 a month. No platform fee on ticket sales; Stripe's processing fee applies.",
+        description: "A free plan, then Basic $29, Plus $79 and Pro $119 a month. No platform fee on ticket sales; Stripe's processing fee applies.",
       },
       publisher: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Geiger Studios", url: `${SITE_URL}/` },
     },

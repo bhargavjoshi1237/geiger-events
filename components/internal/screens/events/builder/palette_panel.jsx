@@ -45,7 +45,7 @@ function PaletteTile({ label, icon: Icon, glyph, onPointerDown, onClick, disable
           {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
         </span>
       )}
-      <span className="text-[0.7rem] font-medium leading-tight text-foreground">
+      <span className="text-[11px] font-medium leading-tight text-foreground">
         {label}
       </span>
     </button>
@@ -91,7 +91,7 @@ export function PalettePanel({
       <div className="flex-1 space-y-5 overflow-y-auto p-3">
         {!search ? (
           <section className="space-y-2">
-            <p className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
               <Rows3 className="h-3 w-3" /> Sections
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -112,7 +112,7 @@ export function PalettePanel({
 
         {categories.map((category) => (
           <section key={category.key} className="space-y-2">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
               {category.label}
             </p>
             <div className="grid grid-cols-2 gap-2">

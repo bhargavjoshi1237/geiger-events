@@ -4,20 +4,23 @@ import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 import {
   Button, Checkbox, Input, Label, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch,
 } from "@geiger/ui";
+import { useFieldLink } from "@/components/internal/shared/field_link";
 import { cn } from "@/lib/utils";
 import { liveFieldsOf } from "../state/use_workspace";
 import { Muted } from "../ws_ui";
 import { TemplateInput } from "../process/template_input";
 
 export function Row({ label, hint, children, className }) {
+  const { controlId, noteId, body } = useFieldLink({ label, note: hint, children });
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)}>
-      <Label className="text-xs font-medium text-text-secondary">{label}</Label>
-      {children}
-      {hint ? <p className="text-xs text-text-tertiary">{hint}</p> : null}
+      <Label htmlFor={controlId} className="text-xs font-medium text-text-secondary">{label}</Label>
+      {body}
+      {hint ? <p id={noteId} className="text-xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
+Row.linksField = true;
 
 const ALIGNS = [["left", AlignLeft], ["center", AlignCenter], ["right", AlignRight]];
 
@@ -34,15 +37,16 @@ export function AlignPicker({ value = "left", onChange }) {
   );
 }
 
-function NumberInput({ value, min, max, onChange, suffix }) {
+function NumberInput({ value, min, max, onChange, suffix, ...control }) {
   return (
     <div className="flex items-center gap-2">
-      <Input type="number" min={min} max={max} className="h-9 w-24" value={value ?? ""}
+      <Input type="number" min={min} max={max} className="h-9 w-24" value={value ?? ""} {...control}
         onChange={(e) => onChange(e.target.value === "" ? min : Math.max(min, Math.min(max, Number(e.target.value))))} />
       {suffix ? <span className="text-sm text-text-secondary">{suffix}</span> : null}
     </div>
   );
 }
+NumberInput.takesFieldId = true;
 
 export function FieldChecklist({ fields, value, onChange, placeholder = "Choose fields" }) {
   const chosen = new Set(value ?? []);

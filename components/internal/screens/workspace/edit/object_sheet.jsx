@@ -99,7 +99,7 @@ function ObjectSheetBody({ onOpenChange, data, object, run, onCreated, onDeleted
             <div className="space-y-1.5">
               <Label>Title field</Label>
               <Select value={titleFieldId ?? NUMBER} onValueChange={(next) => setTitleFieldId(next === NUMBER ? null : next)}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Title field" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NUMBER}>Record number</SelectItem>
                   {titleChoices.map((field) => <SelectItem key={field.id} value={field.id}>{field.name}</SelectItem>)}

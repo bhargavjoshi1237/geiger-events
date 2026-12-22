@@ -24,7 +24,10 @@ import {
   EmptyState,
   Toolbar,
   SearchInput,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -98,6 +101,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
 
   const [team, setTeam] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [roster, setRoster] = useState([]);
   const [user, setUser] = useState(null);
 
@@ -120,7 +124,12 @@ export function CoHostsAdminsSection({ event, headerItem }) {
       const [rows, me] = await Promise.all([listEventTeam(eventId), getUser()]);
       if (!alive) return;
       setUser(me);
-      let next = rows ?? [];
+      setLoadFailed(!rows);
+      if (!rows) {
+        setLoading(false);
+        return;
+      }
+      let next = rows;
       if (!next.length && me) {
         const owner = await addEventTeamMember({
           id: crypto.randomUUID(),
@@ -143,7 +152,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
     return () => {
       alive = false;
     };
-  }, [eventId, projectId]);
+  }, [eventId, projectId, attempt, setLoadFailed]);
 
   useEffect(() => {
     let alive = true;
@@ -259,11 +268,11 @@ export function CoHostsAdminsSection({ event, headerItem }) {
     const name = form.name.trim();
     const email = form.email.trim().toLowerCase();
     if (!name && !email) {
-      toast.error("Enter a name or an email address.");
+      flagField("Name", "Enter a name or an email address.");
       return;
     }
     if (email && !email.includes("@")) {
-      toast.error("Enter a valid email address.");
+      flagField("Email address", "Enter a valid email address.");
       return;
     }
     if (
@@ -450,7 +459,9 @@ export function CoHostsAdminsSection({ event, headerItem }) {
         }
       />
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="the event team" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-10 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading team" />
         </div>
@@ -558,7 +569,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
                       >
                         <Avatar className="h-7 w-7">
                           {r.avatarUrl ? <AvatarImage src={r.avatarUrl} alt="" /> : null}
-                          <AvatarFallback className="border border-border bg-surface-subtle text-[10px] font-medium text-muted-foreground">
+                          <AvatarFallback className="border border-border bg-surface-subtle text-[11px] font-medium text-muted-foreground">
                             {initials(r.name || r.email || "?")}
                           </AvatarFallback>
                         </Avatar>

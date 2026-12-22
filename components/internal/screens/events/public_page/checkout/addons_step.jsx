@@ -5,7 +5,6 @@ import { ArrowLeft, ChevronRight, Loader2, Lock } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
-import { currency } from "@/components/internal/screens/tickets/constants";
 
 import { TicketAddonsStep } from "../../ticket_addons_step";
 
@@ -26,6 +25,7 @@ export function AddonsStep({ checkout, accent, accentStyle }) {
     reviewOn,
     total,
     qty,
+    money,
   } = checkout;
 
   const here = flowSteps.findIndex((s) => s.id === "addons");
@@ -44,6 +44,7 @@ export function AddonsStep({ checkout, accent, accentStyle }) {
         onToggle={togglePurchasable}
         onQty={setPurchasableQty}
         accent={accent}
+        money={money}
       />
 
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border pt-4">
@@ -52,7 +53,7 @@ export function AddonsStep({ checkout, accent, accentStyle }) {
             Total
           </p>
           <p className="text-xl font-bold leading-tight tabular-nums text-foreground">
-            {total === 0 ? "Free" : currency(total)}
+            {total === 0 ? "Free" : money(total)}
           </p>
           <p className="text-xs text-text-tertiary">
             {qty} ticket{qty === 1 ? "" : "s"}

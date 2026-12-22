@@ -69,7 +69,7 @@ function GuestRow({ guest, index, selected, onSelect }) {
     >
       <span
         className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
           guest.seated ? "bg-primary/15 text-primary" : "border border-border bg-surface-card text-text-secondary",
           guest.vip && "ring-1 ring-amber-500/60",
         )}

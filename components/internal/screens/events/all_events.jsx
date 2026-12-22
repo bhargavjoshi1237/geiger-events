@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Trash2, Loader2 } from "lucide-react";
+import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -18,7 +17,10 @@ import {
   StatusPill,
   Toolbar,
   Field,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
@@ -38,6 +40,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { EventDatePicker, EventTimeField } from "./date_time_fields";
 import {
@@ -51,6 +54,7 @@ import {
 import {
   listEvents,
   createEvent,
+  duplicateEvent,
   updateEvent,
   softDeleteEvent,
 } from "@/lib/supabase/events";
@@ -59,6 +63,7 @@ import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
+import { putBack, settle } from "@/lib/settle";
 import { EventDetailScreen } from "./event_detail";
 
 const STATUS_FILTER_OPTIONS = [
@@ -81,7 +86,7 @@ function ProgressFill({ pct }) {
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-border">
       <div
-        className="h-full rounded-full bg-primary transition-all"
+        className="h-full rounded-full bg-primary transition-[width]"
         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
       />
     </div>
@@ -119,7 +124,7 @@ function CreateEventDialog({ open, onOpenChange, onCreate, venues = [] }) {
 
   const submit = () => {
     if (!draft.name.trim()) {
-      toast.error("Give your event a name first.");
+      flagField("Event name", "Give your event a name first.");
       return;
     }
     onCreate({
@@ -217,8 +222,8 @@ function CreateEventDialog({ open, onOpenChange, onCreate, venues = [] }) {
 
 export function AllEventsScreen() {
   const [events, setEvents] = useState([]);
-  const [source, setSource] = useState("sample");
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [type, setType] = useState("all");
@@ -230,8 +235,6 @@ export function AllEventsScreen() {
   const [userId, setUserId] = useState(null);
   const defaultOrganizer = useDefaultOrganizer();
 
-  const usingDb = source === "db";
-
   const selectedEvent = useMemo(
     () => (eventId ? events.find((e) => e.id === eventId) || null : null),
     [eventId, events],
@@ -241,10 +244,8 @@ export function AllEventsScreen() {
     let alive = true;
     listEvents(projectId).then((rows) => {
       if (!alive) return;
-      if (rows) {
-        setEvents(rows);
-        setSource("db");
-      }
+      if (rows) setEvents(rows);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
@@ -252,7 +253,7 @@ export function AllEventsScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     return events.filter((e) => {
@@ -285,14 +286,12 @@ export function AllEventsScreen() {
     ];
   }, [events]);
 
-  const persistCreate = (event) => {
-    if (!usingDb) return;
-    createEvent(event).then((saved) => {
-      if (!saved) {
-        toast.error("Couldn't save the event to the server.");
-      } else {
-        setEvents((prev) => prev.map((e) => (e.id === saved.id ? saved : e)));
-      }
+  const persistCreate = (event, success) => {
+    settle(createEvent(event), {
+      success,
+      error: `Couldn't create "${event.name}". Try again.`,
+      undo: () => setEvents((prev) => prev.filter((e) => e.id !== event.id)),
+      onSaved: (saved) => setEvents((prev) => prev.map((e) => (e.id === saved.id ? saved : e))),
     });
   };
 
@@ -303,13 +302,13 @@ export function AllEventsScreen() {
       name,
       status: "Draft",
       type: draft.type,
-      date: draft.date || "2026-07-15",
-      time: draft.time || "18:00",
+      date: draft.date || "",
+      time: draft.time || "",
       venue: draft.venue || "TBD",
       venueId: draft.venueId || null,
       address: draft.address || "",
-      city: draft.city || "London",
-      timezone: "Europe/London",
+      city: draft.city || "",
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
       capacity: draft.capacity,
       sold: 0,
       revenue: 0,
@@ -322,46 +321,40 @@ export function AllEventsScreen() {
       projectId,
     };
     setEvents((prev) => [newEvent, ...prev]);
-    toast.success(`"${newEvent.name}" created as a draft.`);
-    persistCreate(newEvent);
+    persistCreate(newEvent, `"${newEvent.name}" created as a draft.`);
   };
 
   const handleUpdate = (updated) => {
+    const before = events.find((e) => e.id === updated.id);
     setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-    if (usingDb) {
-      updateEvent(updated.id, updated).then((saved) => {
-        if (!saved) toast.error("Couldn't save your changes to the server.");
-      });
-    }
+    return settle(updateEvent(updated.id, updated), {
+      error: "Couldn't save the event. Your edits are still in the editor, so try again.",
+      undo: () => setEvents((prev) => prev.map((e) => (e === updated ? before : e))),
+    });
   };
 
   const handleDelete = (event) => {
     setDeleteTarget(null);
+    const index = events.findIndex((e) => e.id === event.id);
     setEvents((prev) => prev.filter((e) => e.id !== event.id));
-    toast.success(`Deleted "${event.name}".`);
-    if (usingDb) {
-      softDeleteEvent(event.id).then((ok) => {
-        if (!ok) toast.error("Couldn't delete the event on the server.");
-      });
-    }
+    settle(softDeleteEvent(event.id), {
+      success: `Deleted "${event.name}".`,
+      error: `Couldn't delete "${event.name}". Try again.`,
+      undo: () => setEvents((prev) => putBack(prev, event, index)),
+    });
   };
 
   const handleDuplicate = (event) => {
-    const copy = {
-      ...event,
-      id: newEventId(),
-      name: `${event.name} (copy)`,
-      status: "Draft",
-      sold: 0,
-      revenue: 0,
-      createdBy: userId,
-      projectId,
-      coverUrl: "",
-      gallery: [],
-    };
+    const id = newEventId();
+    const name = `${event.name} (copy)`;
+    const copy = { ...event, id, name, status: "Draft", sold: 0, revenue: 0, isListable: false, coverUrl: "", gallery: [] };
     setEvents((prev) => [copy, ...prev]);
-    toast.success(`Duplicated "${event.name}".`);
-    persistCreate(copy);
+    settle(duplicateEvent(event, { id, name, createdBy: userId }), {
+      success: `Duplicated "${event.name}" as a draft.`,
+      error: `Couldn't duplicate "${event.name}". Try again.`,
+      undo: () => setEvents((prev) => prev.filter((e) => e.id !== id)),
+      onSaved: (saved) => setEvents((prev) => prev.map((e) => (e.id === id ? saved : e))),
+    });
   };
 
   const handleViewPage = (event) => {
@@ -382,8 +375,9 @@ export function AllEventsScreen() {
         <div className="flex flex-col gap-1">
           <span className="font-medium text-foreground">{e.name}</span>
           <span className="text-xs text-text-secondary">
-            {formatDate(e.date)} · {e.time} · {e.venue}
-            {e.city && e.city !== "Remote" ? `, ${e.city}` : ""}
+            {[formatDate(e.date), e.time, [e.venue, e.city !== "Remote" && e.city].filter(Boolean).join(", ")]
+              .filter(Boolean)
+              .join(" · ") || "No date yet"}
           </span>
         </div>
       ),
@@ -458,6 +452,7 @@ export function AllEventsScreen() {
         events={events}
         onBack={closeEvent}
         onUpdate={handleUpdate}
+        onSaved={(id, partial) => setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, ...partial } : e)))}
         onDelete={(ev) => {
           handleDelete(ev);
           closeEvent();
@@ -506,10 +501,9 @@ export function AllEventsScreen() {
       </Toolbar>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading Events…
-        </div>
+        <LoadingArea panel label="Loading Events" />
+      ) : loadFailed ? (
+        <LoadError what="your events" onRetry={retryLoad} />
       ) : (
         <div className="space-y-5">
           <DataTable

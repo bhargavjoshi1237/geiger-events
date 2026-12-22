@@ -59,7 +59,7 @@ export default function EndpointsTab({
             <Webhook className="h-4 w-4" />
           </div>
           <div className="flex min-w-0 max-w-[22rem] flex-col gap-1">
-            <span className="truncate font-mono text-[13px] text-foreground" title={e.url}>
+            <span className="truncate font-mono text-sm text-foreground" title={e.url}>
               {hostPath(e.url)}
             </span>
             {e.disabledReason ? (

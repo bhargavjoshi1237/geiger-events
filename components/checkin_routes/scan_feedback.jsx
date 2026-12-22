@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, DoorOpen, ShieldAlert, Users, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CreditCard, DoorOpen, ShieldAlert, Users, XCircle } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,13 +9,14 @@ import { cn } from "@/lib/utils";
 // Scan outcome states. Colour carries the result so staff don't have to read it.
 export const FEEDBACK = {
   success: { icon: CheckCircle2, cls: "border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" },
+  due: { icon: CreditCard, cls: "border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-200" },
   already: { icon: AlertTriangle, cls: "border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-200" },
   capacity: { icon: Users, cls: "border-orange-500/40 bg-orange-500/15 text-orange-900 dark:text-orange-200" },
   exit: { icon: DoorOpen, cls: "border-sky-500/30 bg-sky-500/15 text-sky-800 dark:text-sky-200" },
   error: { icon: XCircle, cls: "border-red-500/30 bg-red-500/15 text-red-800 dark:text-red-200" },
 };
 
-const BUZZ = { success: 40, exit: 40, already: [80, 60, 80], capacity: [220, 80, 220], error: 220 };
+const BUZZ = { success: 40, exit: 40, due: [80, 60, 80], already: [80, 60, 80], capacity: [220, 80, 220], error: 220 };
 
 // A short haptic per outcome where the device supports it.
 export function buzz(kind) {

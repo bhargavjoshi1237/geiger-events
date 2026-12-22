@@ -368,9 +368,9 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
     if (!Number.isFinite(value) || value <= 0) return error("Enter an amount above zero.");
     if (value > order.refundable) return error(`At most ${moneyIn(order.refundable, order.currency)} can be refunded.`);
     setBusy(true);
-    const res = await controlApi<{ refunded: number }>(`/api/control/orders/${order.id}/refund`, {
+    const res = await controlApi<{ refunded: number; stripe: boolean }>(`/api/control/orders/${order.id}/refund`, {
       method: "POST",
-      body: { amount: value, reasonCode, reason: reason.trim() },
+      body: { amount: value, reasonCode, reason: reason.trim(), method: "auto" },
     });
     setBusy(false);
     if (!res.ok) {
@@ -379,7 +379,8 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
       return;
     }
     successFeedback();
-    success(`Recorded a ${moneyIn(value, order.currency)} refund.`);
+    const sum = moneyIn(value, order.currency);
+    success(res.data.stripe ? `${sum} is on its way back to the buyer's card.` : `Recorded a ${sum} refund.`);
     setReason("");
     onDone();
   };
@@ -389,7 +390,7 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.form}>
           <Text style={styles.hint}>
-            This records the refund on the order. Return the money through your payment provider, as you would from the dashboard.
+            Card payments go back to the buyer&apos;s card from your Stripe balance, and can&apos;t be undone. For anything else, this only records the refund.
           </Text>
           <Field label="Amount" hint={`${moneyIn(order.refundable, order.currency)} left on this order`}>
             <Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" selectTextOnFocus />
@@ -417,7 +418,7 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
           </Field>
           <View style={styles.sheetActions}>
             <Button title="Cancel" variant="ghost" onPress={onClose} />
-            <Button title="Record refund" onPress={() => void submit()} loading={busy} />
+            <Button title="Refund" onPress={() => void submit()} loading={busy} />
           </View>
         </View>
       </KeyboardAvoidingView>

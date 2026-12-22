@@ -10,6 +10,8 @@ import {
   SectionCard,
   SettingsList,
   SettingRow,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import {
@@ -19,8 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { LoadingArea } from "@geiger/ui";
 import { useProject } from "@/context/project-context";
 import { getCheckinSettings, updateCheckinSettings } from "@/lib/supabase/checkin";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { withDefaults } from "./constants";
 
 // Shared scaffold for the nine Check-in settings screens. Loads the project's
@@ -39,6 +43,7 @@ export function CheckinSettingsScreen({
 }) {
   const { projectId } = useProject();
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [slice, setSlice] = useState(() => withDefaults({}, feature));
   const [saved, setSaved] = useState(() => withDefaults({}, feature));
   const [saving, setSaving] = useState(false);
@@ -50,12 +55,13 @@ export function CheckinSettingsScreen({
       const next = withDefaults(res?.config || {}, feature);
       setSlice(next);
       setSaved(next);
+      setLoadFailed(Boolean(projectId) && !res);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId, feature]);
+  }, [projectId, feature, attempt, setLoadFailed]);
 
   const set = (patch) => setSlice((s) => ({ ...s, ...patch }));
 
@@ -63,6 +69,7 @@ export function CheckinSettingsScreen({
     () => JSON.stringify(slice) !== JSON.stringify(saved),
     [slice, saved],
   );
+  useUnsavedGuard(dirty);
 
   const save = async () => {
     setSaving(true);
@@ -96,11 +103,10 @@ export function CheckinSettingsScreen({
         }
       />
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading settings…
-        </div>
+      {loadFailed ? (
+        <LoadError what="these settings" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading settings" />
       ) : (
         <div className="space-y-6">
           {enableLabel ? (
@@ -128,10 +134,10 @@ export function CheckinSettingsScreen({
 }
 
 // Compact select for use as a SettingRow `control`.
-export function RowSelect({ value, onChange, options, className }) {
+export function RowSelect({ value, onChange, options, className, ...control }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={className || "h-9 w-48 bg-surface-card"}>
+      <SelectTrigger className={className || "h-9 w-48 bg-surface-card"} {...control}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -144,3 +150,4 @@ export function RowSelect({ value, onChange, options, className }) {
     </Select>
   );
 }
+RowSelect.takesFieldId = true;

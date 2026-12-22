@@ -304,7 +304,7 @@ export function ObjectScreen({ eventId, ws, object }) {
         <div className="flex items-center gap-2">
           {kind === "board" || groupBy ? (
             <Select value={groupBy ?? "status"} onValueChange={(value) => setGroupBy(value === "status" && kind === "board" ? null : value)}>
-              <SelectTrigger className="h-8 w-36 shrink-0"><SelectValue placeholder="Group by" /></SelectTrigger>
+              <SelectTrigger aria-label="Group by" className="h-8 w-36 shrink-0"><SelectValue placeholder="Group by" /></SelectTrigger>
               <SelectContent>{groupChoices.map((choice) => <SelectItem key={choice.id} value={choice.id}>By {choice.name.toLowerCase()}</SelectItem>)}</SelectContent>
             </Select>
           ) : null}

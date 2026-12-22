@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Eye, ExternalLink } from "lucide-react";
+import { Eye, ExternalLink, Loader2 } from "lucide-react";
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { Button } from "@geiger/ui/button";
 import { useAddons } from "@/context/addons-context";
 
@@ -15,11 +16,16 @@ import { EventCardViewerButton } from "./event_card_viewer";
 import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
 import { updateEventMeta } from "@/lib/supabase/events";
+import { EventSavedContext } from "@/lib/events/use-event-config";
 import { useWorkspace } from "../workspace/state/use_workspace";
 import { isWorkspaceSection, withWorkspaceNav } from "../workspace/nav";
 import { WorkspaceShell } from "../workspace/shell/workspace_shell";
 
-export function EventDetailScreen({ event, events, onBack, onUpdate }) {
+// What Save Changes writes. Sections that save themselves keep other keys on the form, and those never count as unsaved.
+const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId", "address", "city", "timezone", "visibility", "organizer", "summary", "coverUrl", "gallery", "seriesId", "capacity", "isListable"];
+const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
+
+export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) {
   const { section: active, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
   const workspace = useWorkspace(event?.id);
@@ -29,11 +35,16 @@ export function EventDetailScreen({ event, events, onBack, onUpdate }) {
     () => event?.pageDesign || defaultPageDesign(),
   );
   const [form, setForm] = useState(event);
+  const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState(() => savedState(form, design));
+  const current = savedState(form, design);
+  const { leave, dialog } = useUnsavedGuard(current.form !== baseline.form || current.design !== baseline.design);
   const [seedId, setSeedId] = useState(event?.id);
   if (event && event.id !== seedId) {
     setSeedId(event.id);
     setForm(event);
     setDesign(event?.pageDesign || defaultPageDesign());
+    setBaseline(savedState(event, event?.pageDesign || defaultPageDesign()));
   }
 
   if (!event) return null;
@@ -46,24 +57,40 @@ export function EventDetailScreen({ event, events, onBack, onUpdate }) {
   }
 
   const patch = (partial) => setForm((f) => ({ ...f, ...partial }));
-
-  const commit = (partial) => {
-    const next = { ...form, ...partial };
-    setForm(next);
-    onUpdate?.(next);
+  const mirrorSaved = (partial) => {
+    patch(partial);
+    onSaved?.(form.id, partial);
   };
 
-  const save = () => {
-    const next = { ...form, pageDesign: design };
-    onUpdate?.(next);
-    updateEventMeta(form.id, { pageDesign: design });
-    toast.success("Changes saved.");
+  const commit = async (partial) => {
+    const next = { ...form, ...partial };
+    setForm(next);
+    const ok = await onUpdate?.(next);
+    if (ok) setBaseline((prev) => ({ ...prev, form: savedState(next).form }));
+    return ok;
+  };
+
+  const save = async () => {
+    setSaving(true);
+    const [eventSaved, designSaved] = await Promise.all([
+      onUpdate?.({ ...form, pageDesign: design }),
+      updateEventMeta(form.id, { pageDesign: design }),
+    ]);
+    setSaving(false);
+    // A failed event save has already been reported by onUpdate.
+    if (!designSaved) toast.error("Couldn't save the page design. Try again.");
+    else if (eventSaved) {
+      setBaseline(current);
+      toast.success("Changes saved.");
+    }
   };
 
   const persistDesign = async (next) => {
     setDesign(next);
     onUpdate?.({ ...form, pageDesign: next });
-    return (await updateEventMeta(form.id, { pageDesign: next })) !== false;
+    const ok = Boolean(await updateEventMeta(form.id, { pageDesign: next }));
+    if (ok) setBaseline((prev) => ({ ...prev, design: JSON.stringify(next) }));
+    return ok;
   };
 
   const viewLive = () => {
@@ -77,9 +104,10 @@ export function EventDetailScreen({ event, events, onBack, onUpdate }) {
   };
 
   return (
+    <EventSavedContext.Provider value={mirrorSaved}>
     <EditorShell
       searchable
-      back={{ label: "All Events", onClick: onBack }}
+      back={{ label: "All Events", onClick: () => leave(onBack) }}
       title={form.name}
       status={form.status}
       statusMap={EVENT_STATUS_MAP}
@@ -102,8 +130,10 @@ export function EventDetailScreen({ event, events, onBack, onUpdate }) {
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={saving}
             onClick={save}
           >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Save Changes
           </Button>
         </>
@@ -163,6 +193,8 @@ export function EventDetailScreen({ event, events, onBack, onUpdate }) {
         );
       }}
     </EditorShell>
+    {dialog}
+    </EventSavedContext.Provider>
   );
 }
 

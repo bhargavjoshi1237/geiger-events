@@ -84,6 +84,7 @@ function CodeBlock({ code }) {
       <Button
         variant="ghost"
         size="icon-sm"
+        aria-label="Copy code"
         onClick={copy}
         className="absolute right-2 top-2 text-text-secondary hover:bg-surface-active hover:text-foreground"
       >

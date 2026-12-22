@@ -208,7 +208,7 @@ export function SmartBadgesScreen() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={eventId} onValueChange={pickEvent} disabled={!eventList.length}>
-              <SelectTrigger className="h-9 w-full bg-surface-card sm:w-56">
+              <SelectTrigger aria-label="Event" className="h-9 w-full bg-surface-card sm:w-56">
                 <SelectValue placeholder={loading ? "Loading events…" : "Pick an event"} />
               </SelectTrigger>
               <SelectContent>

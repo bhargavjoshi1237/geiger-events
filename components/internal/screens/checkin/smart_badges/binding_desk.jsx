@@ -27,7 +27,7 @@ function ToggleRow({ title, description, checked, onCheckedChange }) {
         <p className="text-sm text-foreground">{title}</p>
         {description ? <p className="mt-0.5 text-xs text-text-secondary">{description}</p> : null}
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch aria-label={title} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function BindingDesk({ eventId, roster, batches, liveByHolder, onChanged 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm text-text-secondary">New chips go into</span>
               <Select value={deskBatch} onValueChange={setDeskBatch}>
-                <SelectTrigger className="h-9 w-full bg-surface-card sm:w-56">
+                <SelectTrigger aria-label="New chips go into" className="h-9 w-full bg-surface-card sm:w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

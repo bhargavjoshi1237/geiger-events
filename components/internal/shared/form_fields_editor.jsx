@@ -173,7 +173,7 @@ export function FormFieldsEditor({
                           })
                         }
                       >
-                        <SelectTrigger className="h-8 w-44">
+                        <SelectTrigger aria-label="Show when" className="h-8 w-44">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

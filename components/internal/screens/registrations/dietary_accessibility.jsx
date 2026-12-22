@@ -32,6 +32,8 @@ import {
   StatusPill,
   Toolbar,
   SegmentedTabs,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ActionMenu, Badge, Button, Input, LoadingArea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea } from "@geiger/ui";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@geiger/ui/dialog";
@@ -45,6 +47,7 @@ import {
   updateDietaryRequest,
   softDeleteDietaryRequest,
 } from "@/lib/supabase/dietary";
+import { putBack, settle } from "@/lib/settle";
 import { useProject } from "@/context/project-context";
 import {
   DIETARY_ANSWER_PREFIX,
@@ -381,16 +384,19 @@ function RequestsTab({ config, onConfigChange, requests, setRequests, events, ev
     setRequests((prev) =>
       prev.map((r) => (r.id === req.id ? { ...r, status } : r)),
     );
-    updateDietaryRequest(req.id, { status }).then((res) => {
-      if (res === null) toast.error("Couldn't update the request.");
+    settle(updateDietaryRequest(req.id, { status }), {
+      error: `Couldn't mark the request ${status.toLowerCase()}. Try again.`,
+      undo: () => setRequests((prev) => prev.map((r) => (r.id === req.id ? req : r))),
     });
   };
 
   const remove = (req) => {
+    const index = requests.findIndex((r) => r.id === req.id);
     setRequests((prev) => prev.filter((r) => r.id !== req.id));
-    toast.success("Request deleted.");
-    softDeleteDietaryRequest(req.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteDietaryRequest(req.id), {
+      success: "Request deleted.",
+      error: "Couldn't delete the request. Try again.",
+      undo: () => setRequests((prev) => putBack(prev, req, index)),
     });
   };
 
@@ -872,6 +878,7 @@ export function DietaryAccessibilityScreen() {
   const [config, setConfig] = useState(null);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [tab, setTab] = useState("report");
   const [exportHandler, setExportHandler] = useState(null);
   const { projectId } = useProject();
@@ -898,12 +905,13 @@ export function DietaryAccessibilityScreen() {
         },
       );
       setRequests(reqs ?? []);
+      setLoadFailed(Boolean(projectId) && (!rows || !cfg));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventNames = useMemo(() => {
     const m = {};
@@ -953,7 +961,9 @@ export function DietaryAccessibilityScreen() {
         actions={tabSwitch}
       />
 
-      {loading || !config ? (
+      {loadFailed ? (
+        <LoadError what="dietary and access needs" onRetry={retryLoad} />
+      ) : loading || !config ? (
         <LoadingArea panel />
       ) : (
         <>

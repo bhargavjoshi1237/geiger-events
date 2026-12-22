@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { TEMPLATE_CATEGORIES } from "../constants";
 import { EventSelect } from "../fields";
 import { SpacePicker } from "./space_picker";
@@ -88,7 +89,7 @@ export function SaveAsDialog({ open, onOpenChange, mode, initial, ctx, projectId
 
   const submit = async () => {
     if (!draft.name.trim()) {
-      toast.error("Give it a name first.");
+      flagField("Name", "Give it a name first.");
       return;
     }
     if (mode === "library" && !draft.venueSpaceId) {

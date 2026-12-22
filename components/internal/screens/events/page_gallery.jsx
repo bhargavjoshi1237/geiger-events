@@ -319,7 +319,7 @@ function Carousel({ items, settings, onOpen }) {
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === index}
               className={cn(
-                "h-1.5 rounded-full transition-all",
+                "h-1.5 rounded-full transition-[width,background-color]",
                 i === index
                   ? "w-5 bg-foreground"
                   : "w-1.5 bg-border hover:bg-border-strong",

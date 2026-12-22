@@ -56,7 +56,7 @@ function FieldControl({ field, value, onChange }) {
   if (field.type === "select") {
     return (
       <Select value={value || field.default} onValueChange={onChange}>
-        <SelectTrigger className={SELECT_AS_INPUT}>
+        <SelectTrigger aria-label={field.label} className={SELECT_AS_INPUT}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -74,6 +74,7 @@ function FieldControl({ field, value, onChange }) {
     // ragged next to one another.
     return (
       <Textarea
+        aria-label={field.label}
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}
         placeholder={field.label}
@@ -83,6 +84,7 @@ function FieldControl({ field, value, onChange }) {
   }
   return (
     <Input
+      aria-label={field.label}
       type={field.type === "number" ? "number" : "text"}
       value={value || ""}
       onChange={(e) => onChange(e.target.value)}
@@ -216,7 +218,7 @@ export function WorkflowStepList({ steps, onChange }) {
               When this happens
             </p>
             <Select value={triggerStep?.type || ""} onValueChange={setTriggerType}>
-              <SelectTrigger className="mt-1 h-9 border-0 bg-transparent px-0 text-sm font-medium text-foreground shadow-none focus:ring-0">
+              <SelectTrigger aria-label="When this happens" className="mt-1 h-9 border-0 bg-transparent px-0 text-sm font-medium text-foreground shadow-none focus:ring-0">
                 <SelectValue placeholder="Choose a trigger" />
               </SelectTrigger>
               <SelectContent>

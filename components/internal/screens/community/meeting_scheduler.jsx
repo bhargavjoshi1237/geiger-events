@@ -323,7 +323,7 @@ export function MeetingSchedulerScreen() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={eventId} onValueChange={setEventId}>
-          <SelectTrigger className="w-full bg-surface-card sm:w-[280px]">
+          <SelectTrigger aria-label="Choose an event" className="w-full bg-surface-card sm:w-[280px]">
             <SelectValue placeholder="Choose an event" />
           </SelectTrigger>
           <SelectContent>

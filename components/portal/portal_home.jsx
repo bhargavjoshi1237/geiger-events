@@ -99,9 +99,13 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
   const stats = useMemo(() => {
     const upcomingCount = (tickets || []).filter((t) => isUpcoming(t.eventDate)).length;
     const activeMemberships = (memberships || []).filter((m) => m.status === "Active").length;
-    const spent = (orders || [])
-      .filter((o) => o.status !== "refunded" && o.status !== "cancelled")
-      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+    // One figure per currency: amounts in different currencies don't add up.
+    const byCurrency = new Map();
+    for (const o of orders || []) {
+      if (o.status === "refunded" || o.status === "cancelled" || !Number(o.total)) continue;
+      byCurrency.set(o.currency, (byCurrency.get(o.currency) || 0) + Number(o.total));
+    }
+    const spent = [...byCurrency].map(([currency, sum]) => money(sum, currency)).join(" + ") || money(0);
     return {
       upcoming: upcomingCount,
       tickets: (tickets || []).length,
@@ -133,7 +137,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
         <StatTile icon={CalendarDays} label="Upcoming" value={stats.upcoming} />
         <StatTile icon={Ticket} label="Tickets" value={stats.tickets} />
         <StatTile icon={BadgeCheck} label="Memberships" value={stats.memberships} />
-        <StatTile icon={Wallet} label="Total spent" value={money(stats.spent)} />
+        <StatTile icon={Wallet} label="Total spent" value={stats.spent} />
       </div>
 
       {availablePlans > 0 && stats.memberships === 0 ? (
@@ -184,7 +188,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <StatusPill status={o.status} map={ORDER_STATUS} />
-                  <span className="text-sm tabular-nums text-foreground">{money(o.total)}</span>
+                  <span className="text-sm tabular-nums text-foreground">{money(o.total, o.currency)}</span>
                 </div>
               </div>
             ))}

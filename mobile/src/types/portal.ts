@@ -414,6 +414,8 @@ export type ControlAdmitResult = {
   message: string;
   code: string;
   canOverride?: boolean;
+  /** Let in, but no payment is on record for the guest. */
+  paymentDue?: boolean;
 };
 
 export type ControlCheckinStats = {

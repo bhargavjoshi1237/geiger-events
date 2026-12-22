@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { ownBaseUrl } from "@/lib/net/return_url";
 import { sessionClient } from "@/lib/pay/server";
 import { normalizeVenueBooking } from "@/lib/venue_booking/normalize";
 import { sendBookingEmails } from "@/lib/venue_booking/notify";
@@ -9,17 +10,6 @@ import { sendBookingEmails } from "@/lib/venue_booking/notify";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = new Set(["confirmation", "hold", "cancellation"]);
-
-function siteBase(request) {
-  let origin = "";
-  try {
-    const header = request.headers.get("origin");
-    origin = header && /^https?:\/\//i.test(header) ? new URL(header).origin : request.nextUrl.origin;
-  } catch {
-    origin = request.nextUrl.origin;
-  }
-  return `${origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}`;
-}
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
@@ -49,7 +39,7 @@ export async function POST(request) {
 
   const { noRecipients, ...result } = await sendBookingEmails({
     db: sb,
-    baseUrl: siteBase(request),
+    baseUrl: ownBaseUrl(request),
     row,
     booking: normalizeVenueBooking(row),
     kind,

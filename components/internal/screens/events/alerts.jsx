@@ -24,6 +24,7 @@ import {
   EmptyState,
   Field,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Switch } from "@geiger/ui/switch";
@@ -440,7 +441,7 @@ function AlertDialog({ open, onOpenChange, projectId, eventId, initial, onSave }
     const extraEmails = alsoEmail ? draft.extraEmails : "";
     const audience = alsoAudience ? draft.audience : null;
     if (!draft.notifyTeam && !parseEmails(extraEmails).length && !audienceActive(audience)) {
-      toast.error("Choose at least one recipient.");
+      flagField("Recipients", "Choose at least one recipient.");
       return;
     }
     onSave({ ...draft, extraEmails, audience });

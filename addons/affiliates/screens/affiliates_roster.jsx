@@ -20,7 +20,10 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -65,6 +68,7 @@ export function AffiliatesRosterScreen() {
   const [rows, setRows] = useState([]);
   const [totals, setTotals] = useState({});
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -83,13 +87,14 @@ export function AffiliatesRosterScreen() {
         if (!alive) return;
         setRows(affiliates ?? []);
         setTotals(rollups ?? {});
+        setLoadFailed(Boolean(projectId) && !affiliates);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,7 +124,7 @@ export function AffiliatesRosterScreen() {
   const handleInvite = async () => {
     const name = draft.name.trim();
     const email = draft.email.trim();
-    if (!name) return toast.error("Give the affiliate a name.");
+    if (!name) return flagField("Name", "Give the affiliate a name.");
     if (!email || !email.includes("@")) {
       return toast.error("A valid email is required to send the invite.");
     }
@@ -296,7 +301,9 @@ export function AffiliatesRosterScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your affiliates" onRetry={retryLoad} />
+      ) : loading ? (
         <LoadingArea />
       ) : (
         <DataTable

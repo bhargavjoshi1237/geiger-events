@@ -64,7 +64,7 @@ function TicketCard({ t, onOpen }) {
       name={t.eventName}
       description={t.ticket || "Admission"}
       meta={meta}
-      stubValue={Number(t.total) > 0 ? money(t.total) : "Free"}
+      stubValue={Number(t.total) > 0 ? money(t.total, t.currency) : "Free"}
       stubLabel="paid"
     />
   );
@@ -299,7 +299,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
                         </span>
                         {p?.total > 0 ? (
                           <span className="tabular-nums text-text-secondary">
-                            {money(p.total)}
+                            {money(p.total, ticket.currency)}
                           </span>
                         ) : null}
                       </li>
@@ -328,7 +328,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
               {ticket.discount ? (
                 <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
                   <span>Discount ({ticket.discount.code})</span>
-                  <span className="tabular-nums">−{money(ticket.discount.amount)}</span>
+                  <span className="tabular-nums">−{money(ticket.discount.amount, ticket.currency)}</span>
                 </div>
               ) : null}
               {/* Order-level amounts only on single-buyer orders — group rows show
@@ -336,7 +336,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
               {!ticket.group && ticket.earlybird?.amount > 0 ? (
                 <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
                   <span>Early bird</span>
-                  <span className="tabular-nums">−{money(ticket.earlybird.amount)}</span>
+                  <span className="tabular-nums">−{money(ticket.earlybird.amount, ticket.currency)}</span>
                 </div>
               ) : null}
               {!ticket.group && ticket.donation?.amount > 0 ? (
@@ -344,12 +344,12 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
                   <span className="text-text-secondary">
                     Donation{ticket.donation.cause ? ` · ${ticket.donation.cause}` : ""}
                   </span>
-                  <span className="tabular-nums text-foreground">{money(ticket.donation.amount)}</span>
+                  <span className="tabular-nums text-foreground">{money(ticket.donation.amount, ticket.currency)}</span>
                 </div>
               ) : null}
               <div className="mt-1 flex items-center justify-between border-t border-border pt-2 font-semibold text-foreground">
                 <span>Total paid</span>
-                <span className="tabular-nums">{money(ticket.total)}</span>
+                <span className="tabular-nums">{money(ticket.total, ticket.currency)}</span>
               </div>
             </div>
 

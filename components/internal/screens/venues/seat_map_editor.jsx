@@ -1175,10 +1175,10 @@ export function SeatMapEditor({ mapId, onBack }) {
                           : undefined,
                       }}
                     >
-                      <span className="pointer-events-none absolute left-2 top-1.5 text-[10px] font-medium uppercase tracking-wide text-foreground">
+                      <span className="pointer-events-none absolute left-2 top-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground">
                         {section.name}
                       </span>
-                      <span className="pointer-events-none absolute right-2 top-1.5 text-[10px] tabular-nums text-text-secondary">
+                      <span className="pointer-events-none absolute right-2 top-1.5 text-[11px] tabular-nums text-text-secondary">
                         {count}
                       </span>
 

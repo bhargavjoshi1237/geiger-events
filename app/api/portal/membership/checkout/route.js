@@ -5,6 +5,7 @@ import {
   hasActiveMembership,
   enrollMembership,
 } from "@/lib/portal/memberships";
+import { ownReturnUrl } from "@/lib/net/return_url";
 import { getStripe, isStripeConfigured } from "@/lib/stripe/server";
 
 export async function POST(request) {
@@ -49,9 +50,7 @@ export async function POST(request) {
       { status: 503 },
     );
   }
-  const base = typeof returnUrl === "string" && /^https?:\/\//i.test(returnUrl)
-    ? returnUrl
-    : "";
+  const base = ownReturnUrl(request, returnUrl);
   if (!base) {
     return NextResponse.json({ error: "Missing return URL." }, { status: 400 });
   }

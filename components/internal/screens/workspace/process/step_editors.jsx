@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import {
   Button, Checkbox, Input, Label, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Textarea,
 } from "@geiger/ui";
+import { useFieldLink } from "@/components/internal/shared/field_link";
 import { getType } from "@/lib/workspace/schema/types/index.js";
 import { liveFieldsOf } from "../state/use_workspace";
 import { Muted, OptionChip } from "../ws_ui";
@@ -57,13 +58,13 @@ export function ValuesEditor({ data, eventId, timeZone, objectId, subjectId, pay
               const next = fields.find((entry) => entry.id === fieldId);
               set(index, { fieldId, value: initialFor("fixed", next) });
             }}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Field" className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {fields.filter((entry) => entry.id === field.id || !used.has(entry.id)).map((entry) => <SelectItem key={entry.id} value={entry.id}>{entry.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={mode} onValueChange={(next) => set(index, { ...item, value: initialFor(next, field) })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="How to set it" className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>{modesFor(field, subjectId).map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
             </Select>
             <div className="min-w-0">
@@ -88,11 +89,11 @@ export function ValuesEditor({ data, eventId, timeZone, objectId, subjectId, pay
   );
 }
 
-export function StatusSelect({ object, value, onChange, keepLabel = "Don't change" }) {
+export function StatusSelect({ object, value, onChange, keepLabel = "Don't change", ...control }) {
   if (!object?.statuses?.length) return null;
   return (
     <Select value={value ?? KEEP} onValueChange={(next) => onChange(next === KEEP ? null : next)}>
-      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+      <SelectTrigger className="h-9" aria-label="Status" {...control}><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={KEEP}><Muted>{keepLabel}</Muted></SelectItem>
         {object.statuses.map((status) => <SelectItem key={status.key} value={status.key}><OptionChip option={status} /></SelectItem>)}
@@ -100,16 +101,19 @@ export function StatusSelect({ object, value, onChange, keepLabel = "Don't chang
     </Select>
   );
 }
+StatusSelect.takesFieldId = true;
 
 function Row({ label, hint, children }) {
+  const { controlId, noteId, body } = useFieldLink({ label, note: hint, children });
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs font-medium text-text-secondary">{label}</Label>
-      {children}
-      {hint ? <p className="text-xs text-text-tertiary">{hint}</p> : null}
+      <Label htmlFor={controlId} className="text-xs font-medium text-text-secondary">{label}</Label>
+      {body}
+      {hint ? <p id={noteId} className="text-xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
+Row.linksField = true;
 
 function MemberPicker({ members, value, onChange, placeholder = "Choose people" }) {
   const chosen = new Set(value ?? []);
@@ -169,7 +173,7 @@ function RecipientsEditor({ data, subjectId, members, payload, value, onChange }
         else if (key === "payload") onChange([...items, { kind: "payload", path: "payload.email" }]);
         else onChange([...items, options.find((option) => option.key === key).item]);
       }}>
-        <SelectTrigger className="h-9 w-56"><SelectValue placeholder="Add recipient" /></SelectTrigger>
+        <SelectTrigger aria-label="Add recipient" className="h-9 w-56"><SelectValue placeholder="Add recipient" /></SelectTrigger>
         <SelectContent>
           {options.filter((option) => !items.some((item) => keyOf(item) === option.key)).map((option) => <SelectItem key={option.key} value={option.key}>{option.label}</SelectItem>)}
           <SelectItem value="team">Team members</SelectItem>
@@ -181,14 +185,15 @@ function RecipientsEditor({ data, subjectId, members, payload, value, onChange }
   );
 }
 
-function ListSelect({ data, value, onChange, placeholder = "Choose a list" }) {
+function ListSelect({ data, value, onChange, placeholder = "Choose a list", ...control }) {
   return (
     <Select value={value ?? ""} onValueChange={onChange}>
-      <SelectTrigger className="h-9"><SelectValue placeholder={placeholder} /></SelectTrigger>
+      <SelectTrigger className="h-9" {...control}><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>{data.objects.filter((object) => !object.deletedAt).map((object) => <SelectItem key={object.id} value={object.id}>{object.plural}</SelectItem>)}</SelectContent>
     </Select>
   );
 }
+ListSelect.takesFieldId = true;
 
 const objectOf = (data, id) => data.objects.find((object) => object.id === id && !object.deletedAt);
 
@@ -399,9 +404,9 @@ export const STEP_EDITORS = {
   wait({ step, onChange }) {
     return (
       <div className="flex items-center gap-2">
-        <Input type="number" min={1} max={365} className="h-9 w-24" value={step.amount ?? 1} onChange={(e) => onChange({ ...step, amount: Math.max(1, Number(e.target.value) || 1) })} />
+        <Input aria-label="Wait length" type="number" min={1} max={365} className="h-9 w-24" value={step.amount ?? 1} onChange={(e) => onChange({ ...step, amount: Math.max(1, Number(e.target.value) || 1) })} />
         <Select value={step.unit ?? "days"} onValueChange={(unit) => onChange({ ...step, unit })}>
-          <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Wait unit" className="h-9 w-32"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="minutes">minutes</SelectItem><SelectItem value="hours">hours</SelectItem><SelectItem value="days">days</SelectItem></SelectContent>
         </Select>
         <span className="text-sm text-text-secondary">then carry on</span>

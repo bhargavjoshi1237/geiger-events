@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useSyncExternalStore } from "react";
 import { ChevronDown, Ticket } from "lucide-react";
 
 import { Badge } from "@geiger/ui/badge";
@@ -14,9 +15,43 @@ import {
   EventMetaLine,
   OVER_COVER,
   priceLabel,
+  blockAnchor,
 } from "./shared";
+import { SpotlightPhone } from "./spotlight_phone";
 
+const PHONE = "(max-width: 767px)";
+
+function watchPhone(onChange) {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The server can't tell a phone from a desktop, so it sends both and CSS shows one; the browser then drops the other.
 export function SpotlightLayout({ ctx }) {
+  const phone = useSyncExternalStore(
+    watchPhone,
+    () => window.matchMedia(PHONE).matches,
+    () => null,
+  );
+  return (
+    <>
+      {phone === true ? null : (
+        <div key="desktop" className="hidden md:contents">
+          <SpotlightDesktop ctx={ctx} anchored={phone === false} />
+        </div>
+      )}
+      {phone === false ? null : (
+        <div key="phone" className="contents md:hidden">
+          <SpotlightPhone ctx={ctx} />
+        </div>
+      )}
+    </>
+  );
+}
+
+// Section ids wait until the phone version is gone: while both are on the page, an id must name only one of them.
+function SpotlightDesktop({ ctx, anchored }) {
   const {
     event,
     contentWidth,
@@ -35,10 +70,17 @@ export function SpotlightLayout({ ctx }) {
   } = ctx;
 
   const split = splitGrid(ctx, true, "lg:grid-cols-[380px_minmax(0,1fr)]");
+  const anchor = (id) => (anchored ? id : undefined);
+
+  // The ids arrive after the browser has already looked for the one in the address, so look again.
+  useEffect(() => {
+    const id = anchored ? window.location.hash.slice(1) : "";
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [anchored]);
 
   return (
     <>
-      <div className="relative z-10 min-h-[88vh] w-full overflow-hidden">
+      <div id={anchor("sec-top")} className="relative z-10 min-h-[88vh] w-full overflow-hidden">
         <div
           className={cn(
             "absolute inset-0",
@@ -93,10 +135,10 @@ export function SpotlightLayout({ ctx }) {
                   onClick={() => cta.onCheckout(null)}
                 >
                   <Ticket className="h-4 w-4" />
-                  {cta.soldOut ? "Sold out" : "Get tickets"}
+                  {cta.soldOut ? cta.closedLabel : "Get tickets"}
                 </Button>
                 <span className="text-sm font-medium text-text-secondary">
-                  {priceLabel(cta.tickets)}
+                  {priceLabel(cta)}
                 </span>
               </div>
             </div>
@@ -117,9 +159,14 @@ export function SpotlightLayout({ ctx }) {
         >
           {parts.hostsBlock}
           {parts.gallery}
-          {blocks.map((b) => b.node)}
+          {blocks.map((b) => (
+            <section key={b.id} id={anchor(blockAnchor(b))} className="min-w-0 scroll-mt-8 empty:hidden">
+              {b.node}
+            </section>
+          ))}
           <div
-            className={cn("grid items-start gap-6 lg:gap-10", split.className)}
+            id={anchor("tickets")}
+            className={cn("grid scroll-mt-8 grid-cols-1 items-start gap-6 lg:gap-10", split.className)}
             style={split.style}
           >
             <div>{register}</div>

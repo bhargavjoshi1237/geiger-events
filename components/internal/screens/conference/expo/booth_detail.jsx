@@ -7,6 +7,7 @@ import { CalendarDays, Loader2, Map as MapIcon, Save } from "lucide-react";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
 import { Field, SectionCard, StatusPill } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import {
   ActionMenu,
   Badge,
@@ -24,6 +25,7 @@ import { formatDate } from "@/components/internal/screens/events/sample_data";
 import { BOOTH_SIZE_CLASSES } from "@/lib/event_design";
 import { updateExpoBooth } from "@/lib/supabase/expo_halls";
 import { PlanRenderer } from "@/components/internal/screens/event_design/plan_renderer";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { BOOTH_STATE_MAP, boothFootprint, boothStateOf, loadEventBoothState } from "./booth_state";
 import { boothEventActions } from "./booth_actions";
 
@@ -62,10 +64,11 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
 
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(booth));
+  const { leave, dialog: unsavedDialog } = useUnsavedGuard(dirty);
 
   const save = async () => {
     if (!draft.label.trim()) {
-      toast.error("Give the booth a number.");
+      flagField("Booth number", "Give the booth a number.");
       return;
     }
     setSaving(true);
@@ -93,7 +96,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
   return (
     <MainScreenWrapper>
       <EditorHeader
-        back={{ label: "Expo Booths", onClick: onBack }}
+        back={{ label: "Expo Booths", onClick: () => leave(onBack) }}
         title={`Booth ${booth.code || "—"}`}
         badges={
           <>
@@ -230,6 +233,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
           )}
         </SectionCard>
       </div>
+      {unsavedDialog}
     </MainScreenWrapper>
   );
 }

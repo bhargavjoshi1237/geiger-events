@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays, Copy, Layers3, LayoutTemplate, Loader2, Plus } from "lucide-react";
-import { Button, Card, SectionCard, SettingRow, SettingsList } from "@geiger/ui";
+import { Button, Card, SectionCard, SettingsList } from "@geiger/ui";
+import { SettingRow } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
 import { workspaceApi } from "@/lib/workspace/client";
 import { formatDate } from "../state/format";

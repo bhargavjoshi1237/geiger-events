@@ -12,6 +12,8 @@ import {
   SearchInput,
   StatsBar,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import {
@@ -33,6 +35,7 @@ export function LeadRetrievalScreen() {
   const [events, setEvents] = useState([]);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [eventFilter, setEventFilter] = useState("all");
   const [search, setSearch] = useState("");
 
@@ -43,13 +46,14 @@ export function LeadRetrievalScreen() {
         if (!alive) return;
         setEvents(evts ?? []);
         setLeads(lds ?? []);
+        setLoadFailed(Boolean(projectId) && !lds);
         setLoading(false);
       },
     );
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventName = useMemo(() => {
     const m = {};
@@ -142,7 +146,7 @@ export function LeadRetrievalScreen() {
 
       <Toolbar>
         <Select value={eventFilter} onValueChange={setEventFilter}>
-          <SelectTrigger className="h-9 w-full bg-surface-card sm:max-w-[220px]">
+          <SelectTrigger aria-label="Filter by event" className="h-9 w-full bg-surface-card sm:max-w-[220px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -161,7 +165,9 @@ export function LeadRetrievalScreen() {
         />
       </Toolbar>
 
-      {loading ? (
+      {loadFailed ? (
+        <LoadError what="your leads" onRetry={retryLoad} />
+      ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading leads" />
         </div>

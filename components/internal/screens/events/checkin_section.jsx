@@ -133,9 +133,10 @@ export function CheckinOptionsSection({ event, headerItem }) {
   );
 }
 
-function DisabledSwitch() {
-  return <Switch checked={false} disabled />;
+function DisabledSwitch(control) {
+  return <Switch checked={false} disabled {...control} />;
 }
+DisabledSwitch.takesFieldId = true;
 
 // Per-event gate/zone CRUD: create new ones for this event, flip them on/off,
 // or remove them. Also lets staff pull in a name already used elsewhere on the
@@ -187,7 +188,7 @@ function GateZoneManager({ placeholder, items, catalog, onChange, emptyHint }) {
               className="flex items-center gap-3 rounded-lg border border-border bg-surface-card px-3 py-2"
             >
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{it.name}</span>
-              <Switch checked={it.enabled !== false} onCheckedChange={(v) => toggle(it.id, v)} />
+              <Switch aria-label={it.name} checked={it.enabled !== false} onCheckedChange={(v) => toggle(it.id, v)} />
               <button
                 type="button"
                 aria-label={`Remove ${it.name}`}

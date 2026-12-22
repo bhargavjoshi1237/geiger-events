@@ -220,13 +220,13 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
     if (saveTimer.current) clearTimeout(saveTimer.current);
     if (immediate) {
       saveTimer.current = null;
-      onPersistRef.current(next);
-      return;
+      return onPersistRef.current(next);
     }
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
       onPersistRef.current(next);
     }, SAVE_DEBOUNCE_MS);
+    return undefined;
   }, []);
 
   // Flush a pending save when the builder unmounts, so leaving the screen never
@@ -300,9 +300,13 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
     toast.success("Live board URL copied.");
   };
 
-  const togglePublished = (value) => {
-    commit({ ...configRef.current, published: value }, { immediate: true });
-    toast.success(value ? "Board published." : "Board unpublished.");
+  const togglePublished = async (value) => {
+    if (await commit({ ...configRef.current, published: value }, { immediate: true })) {
+      toast.success(value ? "Board published." : "Board unpublished.");
+    } else {
+      configRef.current = { ...configRef.current, published: !value };
+      setConfig(configRef.current);
+    }
   };
 
   const runExport = async () => {
@@ -467,7 +471,7 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
                   Makes the live URL readable on a screen that isn&apos;t signed in.
                 </p>
               </div>
-              <Switch checked={published} onCheckedChange={togglePublished} />
+              <Switch aria-label="Published" checked={published} onCheckedChange={togglePublished} />
             </div>
 
             <Field label="Theme">

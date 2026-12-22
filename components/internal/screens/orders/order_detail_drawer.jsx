@@ -39,9 +39,10 @@ import {
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
-import { Field, StatusPill } from "@/components/internal/shared/screen_kit";
+import { Field, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 
-import { listOrderEvents, addOrderEvent } from "@/lib/supabase/order_events";
+import { listOrderEvents, addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
 import { listAssignments } from "@/lib/supabase/seating";
 import { listRefundsForOrder, issueRefund } from "@/lib/supabase/order_refunds";
 import { cancelOrder } from "@/lib/supabase/orders";
@@ -56,21 +57,24 @@ import {
   orderRef,
   reasonLabel,
   methodLabel,
+  refundDone,
 } from "./constants";
 
-function RefundDialog({ open, onOpenChange, order, onConfirm, pending }) {
+export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, askedAmount = 0 }) {
   const remaining = Math.max(0, (order?.total || 0) - (order?.refundedTotal || 0));
-  const [amount, setAmount] = useState(remaining);
+  const paidOnline = Boolean(order?.stripeSessionId);
+  const [amount, setAmount] = useState(Math.min(askedAmount || remaining, remaining));
   const [reasonCode, setReasonCode] = useState("requested_by_customer");
-  const [method, setMethod] = useState("original");
+  const [method, setMethod] = useState(paidOnline ? "original" : "manual");
   const [reason, setReason] = useState("");
 
+  const toCard = method === "original";
   const value = Number(amount) || 0;
   const amountInvalid = value <= 0 || value > remaining;
 
   const submit = () => {
     if (value <= 0) {
-      toast.error("Enter a refund amount above zero.");
+      flagField("Amount", "Enter a refund amount above zero.");
       return;
     }
     if (value > remaining) {
@@ -84,11 +88,14 @@ function RefundDialog({ open, onOpenChange, order, onConfirm, pending }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md bg-background">
         <DialogHeader>
-          <DialogTitle>Issue a refund</DialogTitle>
+          <DialogTitle>Refund order</DialogTitle>
           <DialogDescription>
             {order ? `${order.name || "This buyer"} · ${orderRef(order.id)}` : ""}
             {" — "}
-            {currency(remaining)} refundable.
+            {currency(remaining)} refundable.{" "}
+            {toCard
+              ? "The money goes from your Stripe balance back to the buyer's card. This can't be undone."
+              : "This updates your records only, so return the money yourself."}
           </DialogDescription>
         </DialogHeader>
 
@@ -111,7 +118,7 @@ function RefundDialog({ open, onOpenChange, order, onConfirm, pending }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {REFUND_METHOD_OPTIONS.map((m) => (
+                  {REFUND_METHOD_OPTIONS.filter((m) => paidOnline || m.value !== "original").map((m) => (
                     <SelectItem key={m.value} value={m.value}>
                       {m.label}
                     </SelectItem>
@@ -158,7 +165,7 @@ function RefundDialog({ open, onOpenChange, order, onConfirm, pending }) {
             onClick={submit}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Refund {currency(Number(amount) || 0)}
+            {toCard ? `Refund ${currency(value)}` : `Record ${currency(value)} refund`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -229,6 +236,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
   const [events, setEvents] = useState([]);
   const [refunds, setRefunds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [refundOpen, setRefundOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState("");
@@ -246,12 +254,13 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
       setEvents(ev ?? []);
       setRefunds(rf ?? []);
       setSeats((assignments ?? []).filter((a) => a.orderId === order.id));
+      setLoadFailed(!ev || !rf);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [order.id, order.eventId]);
+  }, [order.id, order.eventId, attempt, setLoadFailed]);
 
   const remaining = Math.max(0, (order.total || 0) - (order.refundedTotal || 0));
   const canRefund = !order.cancelledAt && remaining > 0;
@@ -329,12 +338,12 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
       reason,
     });
     setPending(false);
-    if (!res || !res.ok) {
-      toast.error("Couldn't issue the refund.");
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't refund this order.");
       return;
     }
     setRefundOpen(false);
-    toast.success(`Refunded ${currency(amount)}.`);
+    toast.success(refundDone(amount, res));
     const [ev, rf] = await Promise.all([
       listOrderEvents(order.id),
       listRefundsForOrder(order.id),
@@ -359,18 +368,13 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
 
   const handleReceipt = async () => {
     if (!order) return;
-    const saved = await addOrderEvent({
-      orderId: order.id,
-      projectId: order.projectId,
-      type: "receipt_sent",
-      summary: `Receipt re-sent to ${order.email || "buyer"}`,
-    });
-    if (!saved) {
-      toast.error("Couldn't send the receipt.");
+    const res = await resendReceipt(order);
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't send the receipt.");
       return;
     }
-    setEvents((prev) => [saved, ...prev]);
-    toast.success("Receipt sent.");
+    if (res.event) setEvents((prev) => [res.event, ...prev]);
+    toast.success(`Receipt sent to ${order.email}.`);
   };
 
   const handleNote = async () => {
@@ -596,7 +600,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                     <summary className="cursor-pointer text-xs font-medium text-text-secondary hover:text-foreground">
                       Full stored Stripe response
                     </summary>
-                    <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-background p-3 font-mono text-[10px] leading-relaxed text-text-secondary">
+                    <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-text-secondary">
                       {JSON.stringify(stripeDetails.snapshot, null, 2)}
                     </pre>
                   </details>
@@ -614,7 +618,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   disabled={!canRefund}
                   onClick={() => setRefundOpen(true)}
                 >
-                  <RotateCcw className="h-4 w-4" /> Issue refund
+                  <RotateCcw className="h-4 w-4" /> Refund
                 </Button>
                 <Button
                   variant="outline"
@@ -678,7 +682,9 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                 <p className="mb-3 text-[11px] font-medium uppercase tracking-wider text-text-secondary">
                   Timeline
                 </p>
-                {loading ? (
+                {loadFailed ? (
+                  <LoadError what="the timeline" onRetry={retryLoad} />
+                ) : loading ? (
                   <div className="flex items-center py-4">
                     <LogoLoading size={40} />
                   </div>
@@ -738,7 +744,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
               <span className="font-medium text-foreground">
                 {order.name || "this buyer"}
               </span>
-              ? The buyer loses their tickets. This can&apos;t be undone.
+              ? The buyer loses their tickets, and no money is returned. To return it, refund the order first. This can&apos;t be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -11,7 +11,7 @@ import { plural } from "../state/format";
 import { Muted, OptionChip } from "../ws_ui";
 import { FieldInput } from "../record/field_input";
 
-const ACTION = "h-[30px] gap-1.5 px-2.5 text-[13px] font-normal text-foreground hover:bg-surface-strong";
+const ACTION = "h-[30px] gap-1.5 px-2.5 text-sm font-normal text-foreground hover:bg-surface-strong";
 
 // Floating actions for the selected rows: change status, set a field, export, delete.
 export function BulkBar({ object, fields, count, can, eventId, timeZone, stageRules, onApply, onExport, onDelete, onClear }) {
@@ -27,7 +27,7 @@ export function BulkBar({ object, fields, count, can, eventId, timeZone, stageRu
   };
   return (
     <div className="absolute bottom-14 left-1/2 z-30 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-[10px] border border-border bg-surface-dialog py-1.5 pl-3.5 pr-1.5 shadow-xl">
-      <span className="mr-2 shrink-0 text-[13px] font-medium text-foreground">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : plural(count, "selected", "selected")}</span>
+      <span className="mr-2 shrink-0 text-sm font-medium text-foreground">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : plural(count, "selected", "selected")}</span>
       <Separator orientation="vertical" className="mx-1 shrink-0 bg-border-strong data-[orientation=vertical]:h-5" />
       {can.update && object.statuses?.length ? (
         <DropdownMenu>
@@ -47,7 +47,7 @@ export function BulkBar({ object, fields, count, can, eventId, timeZone, stageRu
             <div className="space-y-1.5">
               <Label>Field</Label>
               <Select value={fieldId} onValueChange={(next) => { setFieldId(next); setValue(null); }}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Field" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>{editable.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>

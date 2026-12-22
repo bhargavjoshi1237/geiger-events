@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, ChevronRight, Download, Inbox, UserPlus, Users, Loader2 } from "lucide-react";
+import { CalendarDays, ChevronRight, Download, Inbox, UserPlus, Users } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -13,17 +13,21 @@ import {
   SegmentedTabs,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
+import { LoadingArea } from "@geiger/ui";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 import {
   listRegistrations,
   createRegistration,
-  updateRegistration,
   softDeleteRegistration,
 } from "@/lib/supabase/registrations";
+import { changeStatus, restoreRows } from "@/lib/registrations/decide";
+import { putBack, settle } from "@/lib/settle";
 import { getUser } from "@/lib/supabase/user";
 import {
   REGISTRATION_STATUS_MAP,
@@ -69,7 +73,7 @@ function DateBlock({ iso }) {
   }
   return (
     <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-px rounded-lg bg-surface-card">
-      <span className="text-[9px] font-semibold uppercase leading-none tracking-wider text-text-secondary">
+      <span className="text-[11px] font-semibold uppercase leading-none tracking-wider text-text-secondary">
         {parts.month}
       </span>
       <span className="text-sm font-semibold leading-none text-foreground tabular-nums">
@@ -146,6 +150,7 @@ export function RegistrationsScreen() {
   const [regs, setRegs] = useState([]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [view, setView] = useState("events");
   const [eventLimit, setEventLimit] = useState(PAGE_EVENTS);
@@ -163,13 +168,14 @@ export function RegistrationsScreen() {
       if (!alive) return;
       setRegs(rows ?? []);
       setEvents(evts ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, attempt, setLoadFailed]);
 
   const eventNames = useMemo(() => {
     const m = {};
@@ -222,43 +228,41 @@ export function RegistrationsScreen() {
       createdAt: new Date().toISOString(),
     };
     setRegs((prev) => [reg, ...prev]);
-    toast.success(`Added ${reg.name}.`);
-    createRegistration(reg).then((saved) => {
-      if (saved === null) return;
-      if (!saved) toast.error("Couldn't save the registration to the server.");
-      else setRegs((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
+    settle(createRegistration(reg), {
+      success: `Added ${reg.name}.`,
+      error: `Couldn't add ${reg.name}. Please try again.`,
+      undo: () => setRegs((prev) => prev.filter((r) => r.id !== reg.id)),
+      onSaved: (saved) => setRegs((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
+    });
+  };
+
+  const moveTo = (list, next) => {
+    const ids = new Set(list.map((r) => r.id));
+    setRegs((prev) => prev.map((r) => (ids.has(r.id) ? { ...r, status: next } : r)));
+    return changeStatus(list, next, {
+      by: userId,
+      onSaved: (saved) => setRegs((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
+      undo: (failed) => setRegs((prev) => restoreRows(prev, failed)),
     });
   };
 
   const handleStatusChange = (reg, next) => {
-    if (reg.status === next) return;
-    setRegs((prev) =>
-      prev.map((r) => (r.id === reg.id ? { ...r, status: next } : r)),
-    );
-    toast.success(`${reg.name} → ${next}.`);
-    updateRegistration(reg.id, { status: next }).then((res) => {
-      if (res === false) toast.error("Couldn't update on the server.");
-    });
+    if (reg.status !== next) moveTo([reg], next);
   };
 
   const handleBulkStatus = (ids, next) => {
-    const idSet = new Set(ids);
-    setRegs((prev) =>
-      prev.map((r) => (idSet.has(r.id) ? { ...r, status: next } : r)),
-    );
-    toast.success(`${ids.length} updated → ${next}.`);
-    ids.forEach((id) =>
-      updateRegistration(id, { status: next }).then((res) => {
-        if (res === false) toast.error("Some changes didn't save.");
-      }),
-    );
+    const wanted = new Set(ids);
+    const list = regs.filter((r) => wanted.has(r.id) && r.status !== next);
+    return list.length ? moveTo(list, next) : undefined;
   };
 
   const handleDelete = (reg) => {
+    const index = regs.indexOf(reg);
     setRegs((prev) => prev.filter((r) => r.id !== reg.id));
-    toast.success(`Removed ${reg.name}.`);
-    softDeleteRegistration(reg.id).then((ok) => {
-      if (ok === false) toast.error("Couldn't delete on the server.");
+    settle(softDeleteRegistration(reg.id), {
+      success: `Removed ${reg.name}.`,
+      error: `Couldn't remove ${reg.name}. Please try again.`,
+      undo: () => setRegs((prev) => putBack(prev, reg, index)),
     });
   };
 
@@ -412,11 +416,10 @@ export function RegistrationsScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading registrations…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your registrations" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading registrations" />
       ) : view === "events" ? (
         eventCards.length ? (
           <>

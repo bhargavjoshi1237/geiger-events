@@ -27,6 +27,8 @@ import { VenueDetailsDialog } from "./venue_dialog";
 import { TicketCheckout } from "./checkout/ticket_checkout";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
+import { eventMoney } from "@/lib/events/money";
+import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
 import {
   activeExpress,
@@ -40,6 +42,7 @@ export function EventPublicPageContent({
   live = false,
   onShare = null,
   themeOverride = null,
+  modeSwitch = null,
 }) {
   const data = usePageData({ event, live });
   const page = usePageTheme({ design, live, themeOverride });
@@ -62,6 +65,7 @@ export function EventPublicPageContent({
     setSoldOverride,
     resumeResult,
     setResumeResult,
+    recheckPayment,
     approvedResume,
     setApprovedResume,
     venueOpen,
@@ -121,7 +125,9 @@ export function EventPublicPageContent({
         : Infinity)
     : Infinity;
   const remaining = Math.min(eventRemaining, tierRemaining, releaseRemaining);
-  const soldOut = Number.isFinite(remaining) && remaining <= 0;
+  // The organiser's own preview of a draft keeps its working buttons.
+  const closed = (live || event.status !== "Draft") && Boolean(salesClosed(event));
+  const soldOut = closed || (Number.isFinite(remaining) && remaining <= 0);
   const checkoutRemaining = Number.isFinite(remaining) ? remaining : 9999;
   const showRemaining = event.regSettings?.showRemaining !== false;
 
@@ -274,6 +280,11 @@ export function EventPublicPageContent({
     hero,
     sidebarLeft,
     brandBar,
+    header: { cfg: headerCfg, logo: barLogo, onShare },
+    modeSwitch,
+    now,
+    guidelines,
+    regQuestions,
     heroRegion,
     disclaimerSlot,
     parts: {
@@ -294,11 +305,18 @@ export function EventPublicPageContent({
       selected,
       setSelected,
       soldOut,
+      closed,
+      closedLabel: closedLabel(event),
       remaining,
       showRemaining,
+      soldCount,
+      eventRemaining,
+      express,
       primaryBtnStyle,
       ctaHover,
       onCheckout: openCheckout,
+      money: eventMoney(event),
+      accessCode: { gatedIds, codeInput, setCodeInput, codeBusy, applyAccessCode },
     },
   };
 
@@ -306,6 +324,8 @@ export function EventPublicPageContent({
     <div
       className={cn(
         "text-foreground",
+        // Room for a layout that pins its buy bar across the bottom of a phone.
+        "max-md:has-[[data-phone-dock]]:pb-[calc(76px+env(safe-area-inset-bottom))]",
         themed ? "ev-themed min-h-screen bg-background" : fontClass,
       )}
       style={wrapperStyle}
@@ -425,6 +445,7 @@ export function EventPublicPageContent({
         live={live}
         accent={accent}
         resumeResult={resumeResult}
+        onRecheckPayment={recheckPayment}
         approvedResume={approvedResume}
         daConfig={daConfig}
         onPurchased={(res) => {

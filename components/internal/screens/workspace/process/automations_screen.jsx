@@ -139,7 +139,7 @@ export function AutomationsScreen({ eventId, ws }) {
         </div>
         {tab === "automations" ? <SearchInput value={search} onChange={setSearch} placeholder="Search automations" /> : (
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="h-8 w-40 shrink-0"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Status" className="h-8 w-40 shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All runs</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>

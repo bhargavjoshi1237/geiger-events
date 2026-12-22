@@ -121,7 +121,7 @@ export function ZoneCard({ card, series, bucketMinutes, defaultReentry, eventCap
       <div className="relative h-2 overflow-hidden rounded-full bg-surface-strong">
         {capped ? (
           <>
-            <div className={cn("h-full rounded-full transition-all", BAR[card.level])} style={{ width: `${width}%` }} />
+            <div className={cn("h-full rounded-full transition-[width]", BAR[card.level])} style={{ width: `${width}%` }} />
             <div className="absolute inset-y-0 w-px bg-foreground/30" style={{ left: `${Math.min(100, card.warnPct)}%` }} aria-hidden="true" />
           </>
         ) : null}

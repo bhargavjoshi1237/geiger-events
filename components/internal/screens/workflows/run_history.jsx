@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { History, CheckCircle2, XCircle, Clock, MinusCircle, Loader2 } from "lucide-react";
+import { History, CheckCircle2, XCircle, Clock, MinusCircle } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -12,6 +12,8 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  LoadError,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
@@ -22,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@geiger/ui/sheet";
+import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 
 import { listWorkflowRuns } from "@/lib/supabase/workflow_runs";
@@ -161,6 +164,7 @@ export function RunHistoryScreen() {
   const [runs, setRuns] = useState([]);
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [workflowFilter, setWorkflowFilter] = useState("all");
@@ -173,13 +177,14 @@ export function RunHistoryScreen() {
     listWorkflowRuns(projectId).then((rows) => {
       if (!alive) return;
       setRuns(rows ?? []);
+      setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
     listWorkflows(projectId).then((rows) => alive && setWorkflows(rows ?? []));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [projectId, attempt, setLoadFailed]);
 
   const workflowName = useMemo(() => {
     const map = new Map((workflows || []).map((w) => [w.id, w.name]));
@@ -301,11 +306,10 @@ export function RunHistoryScreen() {
         />
       </Toolbar>
 
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle px-6 py-16 text-sm text-text-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading runs…
-        </div>
+      {loadFailed ? (
+        <LoadError what="your run history" onRetry={retryLoad} />
+      ) : loading ? (
+        <LoadingArea panel label="Loading runs" />
       ) : (
         <DataTable
           columns={columns}

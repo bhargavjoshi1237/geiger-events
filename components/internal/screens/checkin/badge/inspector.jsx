@@ -777,7 +777,7 @@ export function Inspector({
                     />
                     {role}
                     {present ? null : (
-                      <span className="text-[10px] text-text-tertiary">—</span>
+                      <span className="text-[11px] text-text-tertiary">—</span>
                     )}
                   </button>
                 );

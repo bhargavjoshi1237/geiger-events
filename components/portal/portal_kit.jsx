@@ -5,15 +5,18 @@ import React, { useEffect, useState } from "react";
 import { CalendarPlus, LucideGamepadDirectional, LucideMousePointer2, MapPin, Ticket } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
+import { eventMoney } from "@/lib/events/money";
 import { buildEventICS, directionsUrl, downloadICS } from "@/lib/portal/calendar";
 
 // ---- formatters -----------------------------------------------------------
-export const money = (n) =>
-  `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+export const money = (n, currency = "usd") => eventMoney({ payments: { currency } })(n);
+
+// "2026-12-22" alone would parse as midnight UTC, which is the day before in the Americas.
+const asDate = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
 
 export const fmtDate = (d) =>
   d
-    ? new Date(d).toLocaleDateString("en-US", {
+    ? asDate(d).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -32,7 +35,7 @@ export const fmtDateTime = (d) =>
 
 export const fmtDay = (d) =>
   d
-    ? new Date(d).toLocaleDateString("en-US", {
+    ? asDate(d).toLocaleDateString("en-US", {
         weekday: "long",
         month: "long",
         day: "numeric",

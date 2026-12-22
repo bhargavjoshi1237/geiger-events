@@ -281,7 +281,7 @@ export function EventSeatingSection({ event, headerItem }) {
                       value={seating.sectionTiers?.[section.id] || NONE}
                       onValueChange={(v) => setSectionTier(section.id, v)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={`Ticket type for ${section.name}`}>
                         <SelectValue placeholder="Not sellable" />
                       </SelectTrigger>
                       <SelectContent>

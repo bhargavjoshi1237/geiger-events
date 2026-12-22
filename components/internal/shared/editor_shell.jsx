@@ -91,6 +91,7 @@ function NavItem({ item, active, onSelect }) {
     <button
       type="button"
       data-active={isActive ? "true" : undefined}
+      aria-current={isActive ? "page" : undefined}
       onClick={() => onSelect(item.key)}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors",
@@ -153,6 +154,7 @@ function EditorNav({
       ) : null}
       <nav
         ref={navRef}
+        aria-label="Sections"
         className={cn(
           "lg:overflow-y-auto lg:pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           fullHeight
@@ -179,7 +181,7 @@ function EditorNav({
               return (
                 <div key={group.group || `g${ri}`} className={gapFor(run, ri)}>
                   {group.group ? (
-                    <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                    <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                       {group.group}
                     </p>
                   ) : null}

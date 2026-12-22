@@ -51,7 +51,7 @@ function LinkValue({ target, value, onChange, tokens, eventId }) {
     <div className="grid gap-2">
       {choices.length ? (
         <Select value={token ?? SPECIFIC} onValueChange={(next) => onChange(next === SPECIFIC ? [] : [next])}>
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Value" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             {choices.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}
             <SelectItem value={SPECIFIC}>Specific records…</SelectItem>
@@ -76,7 +76,7 @@ function ValueInput({ target, operator, value, onChange, statuses, tokens, event
       return (
         <div className="flex flex-wrap gap-1">
           {options.map((option) => (
-            <button key={option.id} type="button" onClick={() => onChange(chosen.includes(option.id) ? chosen.filter((id) => id !== option.id) : [...chosen, option.id])}
+            <button key={option.id} type="button" aria-pressed={chosen.includes(option.id)} onClick={() => onChange(chosen.includes(option.id) ? chosen.filter((id) => id !== option.id) : [...chosen, option.id])}
               className={cn("rounded-md border px-1 py-0.5", chosen.includes(option.id) ? "border-foreground/40" : "border-transparent opacity-60 hover:opacity-100")}>
               <OptionChip option={option} />
             </button>
@@ -86,7 +86,7 @@ function ValueInput({ target, operator, value, onChange, statuses, tokens, event
     }
     return (
       <Select value={value ?? ""} onValueChange={onChange}>
-        <SelectTrigger className="w-full"><SelectValue placeholder="Choose…">{value ? <OptionChip option={options.find((o) => o.id === value) ?? optionOf(target.field, value)} /> : null}</SelectValue></SelectTrigger>
+        <SelectTrigger aria-label="Value" className="w-full"><SelectValue placeholder="Choose…">{value ? <OptionChip option={options.find((o) => o.id === value) ?? optionOf(target.field, value)} /> : null}</SelectValue></SelectTrigger>
         <SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}><OptionChip option={option} /></SelectItem>)}</SelectContent>
       </Select>
     );
@@ -96,20 +96,20 @@ function ValueInput({ target, operator, value, onChange, statuses, tokens, event
     return (
       <div className="flex gap-2">
         <Select value={today ? "today" : "date"} onValueChange={(mode) => onChange(mode === "today" ? TOKENS.today : null)}>
-          <SelectTrigger className="w-28 shrink-0"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Today or a date" className="w-28 shrink-0"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="today">Today</SelectItem><SelectItem value="date">A date</SelectItem></SelectContent>
         </Select>
-        {!today ? <Input type="date" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} /> : null}
+        {!today ? <Input aria-label="Date" type="date" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} /> : null}
       </div>
     );
   }
-  if (target.cast === "numeric") return <Input type="number" value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
+  if (target.cast === "numeric") return <Input aria-label="Value" type="number" value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
   const mine = value === TOKENS.myEmail;
   if (target.field?.type === "email" || target.field?.type === "short_text") {
     return (
       <div className="flex gap-2">
         <Select value={mine ? "mine" : "text"} onValueChange={(mode) => onChange(mode === "mine" ? TOKENS.myEmail : "")}>
-          <SelectTrigger className="w-32 shrink-0"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Their email or some text" className="w-32 shrink-0"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="mine">Their email</SelectItem><SelectItem value="text">Some text</SelectItem></SelectContent>
         </Select>
         {!mine ? <Input value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="Value" /> : null}
@@ -124,7 +124,7 @@ function Condition({ item, targets, data, objectId, depth, tokens, eventId, onCh
   const statuses = (data?.objects ?? []).find((object) => object.id === objectId)?.statuses ?? [];
   const pick = (
     <Select value={target.id} onValueChange={(id) => onChange(blankFor(targets.find((entry) => entry.id === id)))}>
-      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label="Field" className="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>{targets.map((entry) => <SelectItem key={entry.id} value={entry.id}>{entry.related ? <span className="inline-flex items-center gap-1.5"><Link2 className="h-3.5 w-3.5" />{entry.name}</span> : entry.name}</SelectItem>)}</SelectContent>
     </Select>
   );
@@ -147,7 +147,7 @@ function Condition({ item, targets, data, objectId, depth, tokens, eventId, onCh
         <div className="flex h-9 items-center px-1 text-sm text-text-secondary">is me (the viewer)</div>
       ) : (
         <Select value={item.operator} onValueChange={(operator) => onChange({ ...item, operator, value: LIST_OPERATORS.has(operator) === LIST_OPERATORS.has(item.operator) ? item.value : undefined })}>
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Operator" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>{target.operators.map((op) => <SelectItem key={op} value={op}>{OPERATOR_LABELS[op]}</SelectItem>)}</SelectContent>
         </Select>
       )}
@@ -175,7 +175,7 @@ export function RuleBuilder({ data, objectId, value, onChange, tokens = {}, even
         <div className="flex items-center gap-2 text-sm text-text-secondary">
           Match
           <Select value={node.op} onValueChange={(op) => onChange({ ...node, op })}>
-            <SelectTrigger className="h-8 w-24"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Match" className="h-8 w-24"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="and">all</SelectItem><SelectItem value="or">any</SelectItem></SelectContent>
           </Select>
           of these
@@ -187,7 +187,7 @@ export function RuleBuilder({ data, objectId, value, onChange, tokens = {}, even
           <div className="flex items-center gap-2 text-xs text-text-secondary">
             Group matching
             <Select value={item.op} onValueChange={(op) => setItems(node.items.map((x, i) => (i === index ? { ...item, op } : x)))}>
-              <SelectTrigger className="h-7 w-20"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Group matching" className="h-7 w-20"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="and">all</SelectItem><SelectItem value="or">any</SelectItem></SelectContent>
             </Select>
             <Button type="button" size="icon" variant="ghost" className="ml-auto h-7 w-7" aria-label="Remove group" onClick={() => setItems(node.items.filter((_, i) => i !== index))}><Trash2 className="h-3.5 w-3.5" /></Button>

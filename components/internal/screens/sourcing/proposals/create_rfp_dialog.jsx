@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { toast } from "sonner";
 import { FileText, Loader2, Plus } from "lucide-react";
 
 import { Field } from "@/components/internal/shared/screen_kit";
+import { flagField } from "@/components/internal/shared/flag_field";
 import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -58,7 +58,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
     const draft = buildDraft(event, preset);
     const name = title.trim() || draft.title;
     if (!name) {
-      toast.error("Give the RFP a title, or start it from an event.");
+      flagField("Title", "Give the RFP a title, or start it from an event.");
       return;
     }
     setBusy(true);

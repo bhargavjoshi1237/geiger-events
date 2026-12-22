@@ -9,8 +9,6 @@ import { cn } from "@/lib/utils";
 import { QtyStepper } from "./qty_stepper";
 import { PurchaseDisclaimerBody } from "./purchase_gate";
 
-const money = (n) => `$${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-US")}`;
-
 function ClickTrail({ clicks, accent }) {
   return (
     <div className="flex items-center gap-1.5" aria-label={`${clicks} clicks to checkout`}>
@@ -31,7 +29,7 @@ function ClickTrail({ clicks, accent }) {
   );
 }
 
-function TicketChoice({ ticket, on, onPick, accent }) {
+function TicketChoice({ ticket, on, onPick, accent, money }) {
   return (
     <button
       type="button"
@@ -77,6 +75,7 @@ export function ExpressSheet({
   onFullCheckout,
   accent,
   accentStyle,
+  money,
 }) {
   const current = tickets.find((t) => String(t.id) === String(ticketId)) || tickets[0];
   const canSwitch = cfg.allowTicketSwitch && tickets.length > 1;
@@ -102,11 +101,12 @@ export function ExpressSheet({
               on={current && String(t.id) === String(current.id)}
               onPick={() => onTicket?.(t.id)}
               accent={accent}
+              money={money}
             />
           ))}
         </div>
       ) : current ? (
-        <TicketChoice ticket={current} on accent={accent} />
+        <TicketChoice ticket={current} on accent={accent} money={money} />
       ) : null}
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
@@ -222,6 +222,7 @@ export function ExpressStep({ checkout, accent, accentStyle }) {
       onFullCheckout={leaveExpress}
       accent={accent}
       accentStyle={accentStyle}
+      money={checkout.money}
     />
   );
 }
