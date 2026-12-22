@@ -14,7 +14,6 @@ type ApiInit = {
   method?: string;
   body?: unknown;
   token?: string;
-  signal?: AbortSignal;
   // Control calls carry the team token; their 401 must not sign the attendee out.
   onUnauthorized?: "signOut" | "ignore";
 };
@@ -33,6 +32,21 @@ function parseJson<T>(text: string): T {
   }
 }
 
+const TIMEOUT_MS = 20_000;
+
+// Expo's fetch never times out on its own, so a dropped connection would leave a screen loading forever.
+export function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error("Timed out"));
+      controller.abort();
+    }, TIMEOUT_MS);
+  });
+  return Promise.race([run(controller.signal), limit]).finally(() => clearTimeout(timer));
+}
+
 export async function api<T>(
   path: string,
   init: ApiInit = {},
@@ -44,19 +58,27 @@ export async function api<T>(
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method: init.method || "GET",
+  const method = init.method || "GET";
+  const send = async (signal?: AbortSignal) => {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
       headers,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: init.signal,
+      signal,
     });
+    return { res, text: await res.text().catch(() => "{}") };
+  };
+
+  let reply: Awaited<ReturnType<typeof send>>;
+  try {
+    // Only reads are cut off: a write that timed out may still have gone through.
+    reply = method === "GET" ? await withTimeout(send) : await send();
   } catch {
-    return { ok: false, error: "You appear to be offline.", status: 0 };
+    return { ok: false, error: "Couldn't connect. Check your connection and try again.", status: 0 };
   }
 
-  const data = parseJson<T>(await res.text().catch(() => "{}"));
+  const { res, text } = reply;
+  const data = parseJson<T>(text);
   if (res.status === 401) {
     if (init.onUnauthorized !== "ignore") unauthorizedHandler?.();
     return { ok: false, error: errorText(data), status: 401 };

@@ -4,6 +4,7 @@ import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { AppState, Platform } from "react-native";
 
+import { withTimeout } from "@/lib/api";
 import { secureChunkStorage } from "@/lib/secure_chunks";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
@@ -24,6 +25,8 @@ export const teamAuthConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 // Auth only: team data always comes from /api/control/*, never from Supabase tables.
 export const teamAuth = teamAuthConfigured
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      // Every Control read waits for this session, so a token refresh must not hang either.
+      global: { fetch: (input, init) => withTimeout((signal) => fetch(input, { ...init, signal })) },
       auth: {
         storage: Platform.OS === "web" ? undefined : secureChunkStorage,
         storageKey: SESSION_KEY,

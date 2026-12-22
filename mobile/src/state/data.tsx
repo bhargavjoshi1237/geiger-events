@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 
+import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
 import { useAppConfig } from "@/state/app_config";
 import { useSession } from "@/state/session";
@@ -72,6 +73,7 @@ const PortalDataContext = createContext<PortalDataState | null>(null);
 export function PortalDataProvider({ children }: { children: React.ReactNode }) {
   const { status, token, member } = useSession();
   const { isOn } = useAppConfig();
+  const { error } = useToast();
   const [data, setData] = useState<PortalData | null>(null);
   const [plans, setPlans] = useState<PlansState>(EMPTY_PLANS);
   const [watch, setWatch] = useState<WatchItem[] | null>(null);
@@ -95,13 +97,15 @@ export function PortalDataProvider({ children }: { children: React.ReactNode }) 
   const memberId = member?.id;
   const memberIdRef = useRef(memberId);
 
+  // False when the account couldn't be loaded; a 401 signs out instead, so it isn't reported as one.
   const loadData = useCallback(async () => {
-    if (!token) return;
+    if (!token) return true;
     setLoading((l) => ({ ...l, data: true }));
     const res = await api<PortalData>("/api/portal/data", { token });
     if (res.ok) setData(res.data);
-    else setData({ orders: [], memberships: [], entitlements: {}, tickets: [] });
+    else setData((prev) => prev ?? { orders: [], memberships: [], entitlements: {}, tickets: [] });
     setLoading((l) => ({ ...l, data: false }));
+    return res.ok || res.status === 401;
   }, [token]);
 
   const loadPlans = useCallback(async () => {
@@ -158,10 +162,10 @@ export function PortalDataProvider({ children }: { children: React.ReactNode }) 
     setLoading((l) => ({ ...l, channels: false }));
   }, [token]);
 
-  const refreshAll = useCallback(async () => {
+  const refreshAll = useCallback(async function refresh(): Promise<void> {
     if (!token) return;
     setRefreshing(true);
-    await Promise.all([
+    const [accountLoaded] = await Promise.all([
       loadData(),
       loadPlans(),
       loadWatch(),
@@ -171,8 +175,15 @@ export function PortalDataProvider({ children }: { children: React.ReactNode }) 
       refreshChannels(),
     ]);
     setRefreshing(false);
+    if (!accountLoaded) {
+      error("Couldn't load your account.", {
+        persistent: true,
+        action: { label: "Try again", onPress: () => void refresh() },
+      });
+    }
   }, [
     token,
+    error,
     loadData,
     loadPlans,
     loadWatch,
@@ -189,9 +200,10 @@ export function PortalDataProvider({ children }: { children: React.ReactNode }) 
     void refreshAll();
   }, [status, token, memberId, refreshAll]);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- resetting on auth change */
   useEffect(() => {
     if (status !== "guest") return;
+    // Without this, signing back in as the same member would skip the load.
+    memberIdRef.current = undefined;
     setData(null);
     setPlans(EMPTY_PLANS);
     setWatch(null);
@@ -201,7 +213,6 @@ export function PortalDataProvider({ children }: { children: React.ReactNode }) 
     setChannels(null);
     setQaChannels(null);
   }, [status]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const markNotificationsRead = useCallback(async () => {
     if (!token) return;
