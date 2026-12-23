@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { SeatBlock } from "@/components/SeatBlock";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { CountBadge } from "@/components/ui/CountBadge";
@@ -25,6 +26,7 @@ import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { GUEST_STATUS_META } from "@/lib/control_meta";
 import { errorFeedback, successFeedback, tapFeedback } from "@/lib/haptics";
+import { seatLines } from "@/lib/seats";
 import { useControlQuery } from "@/lib/use_control_query";
 import { createStyles } from "@/theme/theme";
 import { radius, spacing, type } from "@/theme/tokens";
@@ -251,7 +253,7 @@ function GuestRow({ guest, divided, onPress }: { guest: ControlGuest; divided: b
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${guest.name || "Guest"}, ${party}${guest.checkedIn ? "inside" : status.label}`}
+      accessibilityLabel={`${guest.name || "Guest"}, ${party}${guest.seatLabel ? `${guest.seatLabel}, ` : ""}${guest.checkedIn ? "inside" : status.label}`}
       onPress={() => {
         tapFeedback();
         onPress();
@@ -268,6 +270,7 @@ function GuestRow({ guest, divided, onPress }: { guest: ControlGuest; divided: b
             {guest.email}
           </Text>
         ) : null}
+        {guest.seatLabel ? <Text style={styles.rowSeat}>{seatLines(guest.seatLabel)}</Text> : null}
       </View>
       {guest.partySize > 1 ? <CountBadge value={`×${guest.partySize}`} /> : null}
       {guest.checkedIn ? <Pill label="Inside" tone="success" /> : <Pill label={status.label} tone={status.tone} variant="outline" />}
@@ -390,6 +393,8 @@ function GuestSheet({ eventId, guest, canEdit, canCheckIn, onClose, onChanged }:
               </View>
             </View>
           </View>
+
+          <SeatBlock seats={guest.seats} />
 
           <ListGroup title="Details">
             {details.map((d, i) => (
@@ -580,6 +585,10 @@ const useStyles = createStyles((colors) => ({
   rowMeta: {
     ...type.caption,
     color: colors.textSecondary,
+  },
+  rowSeat: {
+    ...type.captionStrong,
+    color: colors.foreground,
   },
   sheetBody: {
     gap: spacing.xl,

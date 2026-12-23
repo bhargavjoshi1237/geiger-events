@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { IconTile } from "@/components/ui/IconTile";
 import { Pill } from "@/components/ui/Pill";
 import { tapFeedback } from "@/lib/haptics";
+import { seatLines } from "@/lib/seats";
 import type { StatusMeta, Tone } from "@/lib/status";
 import { createStyles } from "@/theme/theme";
 import { spacing, type } from "@/theme/tokens";
@@ -21,6 +22,8 @@ type Props = {
   icon?: IconName;
   // A reference code, set in mono at the end of the meta line.
   code?: string;
+  // Reserved seats, on their own lines under the meta so they are never cut.
+  seat?: string;
   amount?: string;
   amountTone?: "default" | "negative" | "void";
   status?: StatusMeta | null;
@@ -31,7 +34,7 @@ type Props = {
 };
 
 // A ledger line: who and what on the left, the amount in a right-aligned mono column with its status under it.
-export function MoneyRow({ title, meta, time, date, icon, code, amount, amountTone = "default", status, flag, onPress, divider }: Props) {
+export function MoneyRow({ title, meta, time, date, icon, code, seat, amount, amountTone = "default", status, flag, onPress, divider }: Props) {
   const styles = useStyles();
   const timed = time !== undefined;
   const leading = timed ? (
@@ -56,6 +59,7 @@ export function MoneyRow({ title, meta, time, date, icon, code, amount, amountTo
             {code ? <Text style={styles.code}>{code}</Text> : null}
           </Text>
         ) : null}
+        {seat ? <Text style={styles.seat}>{seatLines(seat)}</Text> : null}
         {flag ? (
           <View style={styles.flag}>
             <Icon name={flag.icon ?? "clock"} size={12} color={TONE_COLOR[flag.tone]} />
@@ -83,7 +87,7 @@ export function MoneyRow({ title, meta, time, date, icon, code, amount, amountTo
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, amount, status?.label].filter(Boolean).join(", ")}
+      accessibilityLabel={[title, seat, amount, status?.label].filter(Boolean).join(", ")}
       onPress={() => {
         tapFeedback();
         onPress();
@@ -141,6 +145,10 @@ const useStyles = createStyles((colors) => ({
     ...type.monoSmall,
     fontSize: 11,
     color: colors.mutedForeground,
+  },
+  seat: {
+    ...type.captionStrong,
+    color: colors.foreground,
   },
   flag: {
     flexDirection: "row",

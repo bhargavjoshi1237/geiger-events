@@ -15,8 +15,9 @@ import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { fmtDate, fmtDateTime, money } from "@/lib/format";
+import { fmtDate, fmtDateTime, money, pluralize } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
+import { seatLines } from "@/lib/seats";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
 import { createStyles, useColors } from "@/theme/theme";
@@ -174,6 +175,13 @@ export default function OrderDetailScreen() {
           label="Event date"
           value={order.eventDate ? fmtDate(order.eventDate) : "TBA"}
         />
+        {order.seatLabel ? (
+          <DetailRow
+            label={pluralize(order.seats?.length ?? 1, "Seat", "Seats")}
+            value={seatLines(order.seatLabel)}
+            valueLines={0}
+          />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Copy order code"

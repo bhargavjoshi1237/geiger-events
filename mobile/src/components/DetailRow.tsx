@@ -11,9 +11,11 @@ type DetailRowProps = {
   icon?: IconName;
   mono?: boolean;
   divider?: boolean;
+  // How many lines the value may take before it's cut; 0 never cuts it.
+  valueLines?: number;
 };
 
-export function DetailRow({ label, value, icon, mono = false, divider = true }: DetailRowProps) {
+export function DetailRow({ label, value, icon, mono = false, divider = true, valueLines = mono ? 1 : 4 }: DetailRowProps) {
   const styles = useStyles();
   const colors = useColors();
   return (
@@ -22,7 +24,7 @@ export function DetailRow({ label, value, icon, mono = false, divider = true }: 
         {icon ? <Icon name={icon} size={15} color={colors.textSecondary} /> : null}
         <Text style={styles.label}>{label}</Text>
       </View>
-      <Text style={[styles.value, mono && styles.mono]} numberOfLines={mono ? 1 : 4} ellipsizeMode={mono ? "middle" : "tail"}>
+      <Text style={[styles.value, mono && styles.mono]} numberOfLines={valueLines} ellipsizeMode={mono ? "middle" : "tail"}>
         {value}
       </Text>
     </View>

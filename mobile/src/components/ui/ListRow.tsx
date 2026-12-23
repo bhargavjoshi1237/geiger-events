@@ -10,6 +10,8 @@ type ListRowProps = {
   leading?: React.ReactNode;
   title: string;
   subtitle?: string;
+  // How many lines the subtitle may take before it's cut; 0 never cuts it.
+  subtitleLines?: number;
   trailing?: React.ReactNode;
   onPress?: () => void;
   // Rows that navigate show one by default; pass false for rows that act in place, like Sign out.
@@ -21,6 +23,7 @@ export function ListRow({
   leading,
   title,
   subtitle,
+  subtitleLines = 2,
   trailing,
   onPress,
   chevron,
@@ -39,7 +42,7 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={2}>
+          <Text style={styles.subtitle} numberOfLines={subtitleLines}>
             {subtitle}
           </Text>
         ) : null}

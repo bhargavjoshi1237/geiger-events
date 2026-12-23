@@ -35,7 +35,12 @@ export type RefundInfo = {
   createdAt: string | null;
 };
 
-export type Order = {
+export type Seat = { section: string; row: string; seat: string };
+
+// Reserved seats on an order or ticket: seats is [] and seatLabel "" when there are none, and an older server sends neither.
+export type Seating = { seats?: Seat[]; seatLabel?: string };
+
+export type Order = Seating & {
   id: string;
   orderCode: string;
   eventId: string | null;
@@ -392,7 +397,7 @@ export type ControlTicket = {
 
 export type ControlGuestStatus = "Confirmed" | "Pending" | "Waitlisted" | "Declined" | "Checked-in" | "Cancelled";
 
-export type ControlGuest = {
+export type ControlGuest = Seating & {
   id: string;
   code: string;
   name: string;
@@ -407,7 +412,7 @@ export type ControlGuest = {
   createdAt: string | null;
 };
 
-export type ControlAdmitResult = {
+export type ControlAdmitResult = Seating & {
   status: "admitted" | "already" | "blocked" | "capacity";
   name: string;
   party: number;
@@ -421,12 +426,12 @@ export type ControlAdmitResult = {
 export type ControlCheckinStats = {
   admitted: number;
   expected: number;
-  recent: { id: string; name: string; code: string; method: string; gate: string; by: string; at: string }[];
+  recent: (Seating & { id: string; name: string; code: string; method: string; gate: string; by: string; at: string })[];
 };
 
 export type ControlOrderStatus = "Paid" | "Partially refunded" | "Refunded" | "Cancelled";
 
-export type ControlOrder = {
+export type ControlOrder = Seating & {
   id: string;
   code: string;
   eventId: string | null;

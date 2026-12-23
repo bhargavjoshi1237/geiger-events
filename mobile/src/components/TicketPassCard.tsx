@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icons";
 import { Perforation } from "@/components/ui/Perforation";
 import { Pill } from "@/components/ui/Pill";
 import { tapFeedback } from "@/lib/haptics";
+import { seatLines } from "@/lib/seats";
 import type { Tone } from "@/lib/status";
 import { createStyles, useColors } from "@/theme/theme";
 import { radius, spacing, spring, type } from "@/theme/tokens";
@@ -16,6 +17,7 @@ type TicketPassCardProps = {
   name: string;
   ticketLine: string;
   venue?: string;
+  seat?: string;
   status?: { label: string; tone: Tone } | null;
   timing: string;
   price: string;
@@ -30,6 +32,7 @@ export function TicketPassCard({
   name,
   ticketLine,
   venue,
+  seat,
   status,
   timing,
   price,
@@ -51,7 +54,7 @@ export function TicketPassCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${status ? status.label : timing}`}
+      accessibilityLabel={[name, seat, status ? status.label : timing].filter(Boolean).join(", ")}
       onPressIn={pressIn}
       onPressOut={pressOut}
       onPress={() => {
@@ -87,6 +90,8 @@ export function TicketPassCard({
             ) : null}
           </View>
         </View>
+
+        {seat ? <Text style={styles.seat}>{seatLines(seat)}</Text> : null}
 
         <Perforation notchColor={colors.background} />
 
@@ -177,6 +182,14 @@ const useStyles = createStyles((colors) => ({
     fontSize: 14,
     lineHeight: 19,
     color: colors.textSecondary,
+  },
+  // The card's full width, so one row of seats stays on one line and a longer order wraps.
+  seat: {
+    ...type.labelStrong,
+    marginTop: -spacing.xs,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    color: colors.foreground,
   },
   stub: {
     flexDirection: "row",

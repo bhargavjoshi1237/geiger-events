@@ -8,6 +8,7 @@ import { CoverWash } from "@/components/control/CoverWash";
 import { localDay, signedMoney } from "@/components/control/money/ledger";
 import { StatusButton } from "@/components/control/StatusButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { SeatBlock } from "@/components/SeatBlock";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -183,6 +184,12 @@ function OrderBody({ detail, onOpen }: { detail: ControlOrderDetail; onOpen: (ki
           </View>
         ) : null}
       </Animated.View>
+
+      {order.seats?.length ? (
+        <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
+          <SeatBlock seats={order.seats} />
+        </Animated.View>
+      ) : null}
 
       <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
         <Readout

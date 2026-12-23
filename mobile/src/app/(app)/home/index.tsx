@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { Countdown } from "@/components/Countdown";
 import { EventCover } from "@/components/EventCover";
 import { ScreenTitle } from "@/components/ScreenTitle";
+import { SeatBlock } from "@/components/SeatBlock";
 import { ShareTicketSheet } from "@/components/ShareTicketSheet";
 import { TicketQr } from "@/components/TicketQr";
 import { TeamCard } from "@/components/TeamCard";
@@ -40,7 +41,7 @@ import { ORDER_STATUS, statusPill } from "@/lib/status";
 import { useAppConfig } from "@/state/app_config";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
-import { createStyles, useColors } from "@/theme/theme";
+import { createStyles, ThemeScope, useColors } from "@/theme/theme";
 import { radius, spacing, type } from "@/theme/tokens";
 import type { AppSection, Entitlement, LiveRoom, Ticket } from "@/types/portal";
 
@@ -338,6 +339,14 @@ function EventDayPass({ ticket, onOpenPass }: { ticket: Ticket; onOpenPass: () =
       <Text style={styles.passLine} numberOfLines={2}>
         {line}
       </Text>
+
+      {ticket.seats?.length ? (
+        <View style={styles.passSeats}>
+          <ThemeScope scheme="light">
+            <SeatBlock seats={ticket.seats} plain />
+          </ThemeScope>
+        </View>
+      ) : null}
 
       <View style={styles.passRule}>
         <Perforation dashColor={colors.paperDash} notchColor={colors.background} notchSize={20} />
@@ -640,6 +649,9 @@ const useStyles = createStyles((colors) => ({
     lineHeight: 20,
     color: colors.paperMuted,
     marginTop: 6,
+  },
+  passSeats: {
+    marginTop: spacing.lg,
   },
   passRule: {
     marginVertical: spacing.xl - 4,

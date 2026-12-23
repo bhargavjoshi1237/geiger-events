@@ -6,6 +6,7 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from "react-native-reanimated";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { SeatBlock } from "@/components/SeatBlock";
 import { Button } from "@/components/ui/Button";
 import { CountBadge } from "@/components/ui/CountBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,6 +26,7 @@ import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { fmtClock } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
+import { seatLines } from "@/lib/seats";
 import { useControlQuery } from "@/lib/use_control_query";
 import { useAppFocused, usePoll } from "@/lib/use_poll";
 import { createStyles, useColors } from "@/theme/theme";
@@ -34,7 +36,8 @@ import type { ControlAdmitResult, ControlCheckinStats, ControlEventDetail } from
 const STATS_POLL_MS = 10_000;
 const SAME_CODE_MS = 3_000;
 const RESULT_MS = 3_500;
-const DUE_MS = 7_000;
+// A payment to collect or a seat to point out takes longer to act on; the next scan replaces it either way.
+const LONG_RESULT_MS = 7_000;
 const RECENT_LIMIT = 8;
 
 type Method = "qr" | "manual";
@@ -93,7 +96,7 @@ export default function ControlCheckinScreen() {
   // A refusal with an override waits for a decision; every other result clears itself so the door keeps moving.
   useEffect(() => {
     if (!shown || (shown.outcome.status === "capacity" && shown.outcome.canOverride)) return undefined;
-    const timer = setTimeout(() => setShown((current) => (current?.key === shown.key ? null : current)), shown.outcome.paymentDue ? DUE_MS : RESULT_MS);
+    const timer = setTimeout(() => setShown((current) => (current?.key === shown.key ? null : current)), shown.outcome.paymentDue || shown.outcome.seats?.length ? LONG_RESULT_MS : RESULT_MS);
     return () => clearTimeout(timer);
   }, [shown]);
 
@@ -253,6 +256,11 @@ export default function ControlCheckinScreen() {
                   <Text style={styles.resultTitle}>{shown.outcome.message}</Text>
                 </View>
               </View>
+              {shown.outcome.seats?.length ? (
+                <View style={styles.resultSeats}>
+                  <SeatBlock seats={shown.outcome.seats} plain />
+                </View>
+              ) : null}
               {shown.outcome.name || shown.outcome.code || shown.outcome.party > 1 ? (
                 <View style={styles.resultFacts}>
                   {shown.outcome.name ? (
@@ -296,7 +304,13 @@ export default function ControlCheckinScreen() {
                   key={entry.id}
                   leading={<IconTile icon={METHOD_ICON[entry.method] ?? "user-check"} size={36} />}
                   title={entry.name}
-                  subtitle={[METHOD_LABEL[entry.method] ?? entry.method, entry.gate].filter(Boolean).join(" · ")}
+                  subtitle={[
+                    entry.seatLabel ? seatLines(entry.seatLabel) : "",
+                    [METHOD_LABEL[entry.method] ?? entry.method, entry.gate].filter(Boolean).join(" · "),
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
+                  subtitleLines={0}
                   trailing={
                     <View style={styles.stamp}>
                       <Text style={styles.stampTime}>{fmtClock(entry.at)}</Text>
@@ -489,6 +503,11 @@ const useStyles = createStyles((colors) => ({
   resultTitle: {
     ...type.heading,
     color: colors.foreground,
+  },
+  resultSeats: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
+    paddingTop: spacing.md,
   },
   resultFacts: {
     flexDirection: "row",

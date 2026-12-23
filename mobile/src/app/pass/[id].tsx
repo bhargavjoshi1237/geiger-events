@@ -2,10 +2,11 @@ import * as Brightness from "expo-brightness";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/ui/icons";
+import { SeatBlock } from "@/components/SeatBlock";
 import { TicketQr } from "@/components/TicketQr";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Perforation } from "@/components/ui/Perforation";
@@ -20,7 +21,9 @@ import { lightColors, radius, spacing, type } from "@/theme/tokens";
 const SHEET_GAP = spacing.sm;
 const SHEET_RADIUS = radius.xxxl + 8;
 // Height taken by the bar, heading, code and the torn-off stub sitting around the QR.
-const QR_RESERVED_HEIGHT = 476;
+const QR_RESERVED_HEIGHT = 482;
+// One row of seats, until the block reports its real height.
+const SEATS_HEIGHT = 76;
 // The sheet pads its content, so full-bleed bands pull back out by the same amount.
 const SHEET_PAD = spacing.xl;
 const QR_MIN = 190;
@@ -46,6 +49,7 @@ function Pass() {
   const { status } = useSession();
   const { data } = usePortalData();
   const [brightened, setBrightened] = useState(false);
+  const [seatsHeight, setSeatsHeight] = useState(SEATS_HEIGHT);
 
   useEffect(() => {
     let restore: number | null = null;
@@ -104,13 +108,19 @@ function Pass() {
     : null;
   // Stamp takes its colour from the status: requested is yellow, refunded is red.
   const refundColor = refundState === "refunded" ? lightColors.danger : lightColors.warning;
-  // The pass never scrolls, so the QR has to shrink to whatever height is left.
+  const seated = Boolean(ticket.seats?.length);
+  // The QR shrinks to whatever height is left; the pass only scrolls when even the smallest QR won't fit.
   const qrSize = Math.max(
     QR_MIN,
     Math.min(
       QR_MAX,
       width - 96,
-      height - insets.top - insets.bottom - QR_RESERVED_HEIGHT - (showRefundStatus ? 48 : 0),
+      height -
+        insets.top -
+        insets.bottom -
+        QR_RESERVED_HEIGHT -
+        (showRefundStatus ? 48 : 0) -
+        (seated ? seatsHeight + spacing.lg : 0),
     ),
   );
   const gate = [ticket.ticket || "Admission", ticket.quantity > 1 ? `× ${ticket.quantity}` : null]
@@ -126,49 +136,62 @@ function Pass() {
           <RoundButton icon="x" label="Close pass" onPress={() => router.back()} />
         </View>
 
-        <View style={styles.head}>
-          <View style={styles.kickerRow}>
-            {brightened ? <Icon name="sun" size={13} color={colors.paperSecondary} /> : null}
-            <Text style={styles.kicker}>Present at entrance</Text>
-          </View>
-          <Text style={styles.eventName} numberOfLines={2}>
-            {ticket.eventName}
-          </Text>
-          <Text style={styles.gate} numberOfLines={1}>
-            {[gate, ticket.venue].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-
-        <View style={styles.qrWrap}>
-          <TicketQr orderId={ticket.id} size={qrSize} padded={false} />
-        </View>
-        <Text style={styles.code}>{ticket.orderCode}</Text>
-        {showRefundStatus ? (
-          <Text style={[styles.refundStatus, { color: refundColor }]}>{refundLabel}</Text>
-        ) : null}
-
-        <View style={styles.stubWrap}>
-          <Perforation
-            dashColor={colors.paperDash}
-            notchColor={colors.background}
-            notchSize={22}
-          />
-          <View style={styles.stub}>
-            <View style={styles.admitRow}>
-              <Text style={styles.admit}>Admit {ticket.quantity > 1 ? ticket.quantity : "one"}</Text>
-              <View style={styles.passCount}>
-                <Icon name="users" size={13} color={colors.paperMuted} />
-                <Text style={styles.passCountText}>
-                  {ticket.quantity} {pluralize(ticket.quantity, "pass", "passes")}
-                </Text>
-              </View>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} alwaysBounceVertical={false}>
+          <View style={styles.head}>
+            <View style={styles.kickerRow}>
+              {brightened ? <Icon name="sun" size={13} color={colors.paperSecondary} /> : null}
+              <Text style={styles.kicker}>Present at entrance</Text>
             </View>
-            <DetailLine label="Attendee" value={ticket.buyerName || ticket.buyerEmail} />
-            {when ? <DetailLine label="Doors" value={when} /> : null}
-            <DetailLine label="Paid" value={ticket.paid ? money(ticket.total) : "Free"} />
-            <DetailLine label="Issued by" value={ticket.organizer || "Organiser"} />
+            <Text style={styles.eventName} numberOfLines={2}>
+              {ticket.eventName}
+            </Text>
+            <Text style={styles.gate} numberOfLines={1}>
+              {[gate, ticket.venue].filter(Boolean).join(" · ")}
+            </Text>
           </View>
-        </View>
+
+          {seated ? (
+            <View
+              style={styles.seats}
+              onLayout={(e) => setSeatsHeight(Math.round(e.nativeEvent.layout.height))}
+            >
+              <ThemeScope scheme="light">
+                <SeatBlock seats={ticket.seats} />
+              </ThemeScope>
+            </View>
+          ) : null}
+
+          <View style={styles.qrWrap}>
+            <TicketQr orderId={ticket.id} size={qrSize} padded={false} />
+          </View>
+          <Text style={styles.code}>{ticket.orderCode}</Text>
+          {showRefundStatus ? (
+            <Text style={[styles.refundStatus, { color: refundColor }]}>{refundLabel}</Text>
+          ) : null}
+
+          <View style={styles.stubWrap}>
+            <Perforation
+              dashColor={colors.paperDash}
+              notchColor={colors.background}
+              notchSize={22}
+            />
+            <View style={styles.stub}>
+              <View style={styles.admitRow}>
+                <Text style={styles.admit}>Admit {ticket.quantity > 1 ? ticket.quantity : "one"}</Text>
+                <View style={styles.passCount}>
+                  <Icon name="users" size={13} color={colors.paperMuted} />
+                  <Text style={styles.passCountText}>
+                    {ticket.quantity} {pluralize(ticket.quantity, "pass", "passes")}
+                  </Text>
+                </View>
+              </View>
+              <DetailLine label="Attendee" value={ticket.buyerName || ticket.buyerEmail} />
+              {when ? <DetailLine label="Doors" value={when} /> : null}
+              <DetailLine label="Paid" value={ticket.paid ? money(ticket.total) : "Free"} />
+              <DetailLine label="Issued by" value={ticket.organizer || "Organiser"} />
+            </View>
+          </View>
+        </ScrollView>
       </View>
     </View>
   );
@@ -246,9 +269,21 @@ const useStyles = createStyles((colors) => ({
   pressed: {
     opacity: 0.6,
   },
+  // Runs the sheet's full width so the tear line's notches aren't clipped at the padding.
+  scroll: {
+    flex: 1,
+    marginHorizontal: -SHEET_PAD,
+  },
+  scrollBody: {
+    flexGrow: 1,
+    paddingHorizontal: SHEET_PAD,
+  },
   head: {
     alignItems: "center",
     marginTop: spacing.sm,
+  },
+  seats: {
+    marginTop: spacing.lg,
   },
   kickerRow: {
     flexDirection: "row",

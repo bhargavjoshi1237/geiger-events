@@ -76,7 +76,7 @@ export function buildEventICS(order: Order): string {
     dtEnd,
     `SUMMARY:${esc(order.eventName)}`,
     `LOCATION:${esc(locationText(order))}`,
-    `DESCRIPTION:${esc(`Your ticket: ${order.ticket || "Admission"} × ${order.quantity || 1} · ${order.orderCode || ""}`)}`,
+    `DESCRIPTION:${esc([`Your ticket: ${order.ticket || "Admission"} × ${order.quantity || 1}`, order.seatLabel, order.orderCode].filter(Boolean).join(" · "))}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];

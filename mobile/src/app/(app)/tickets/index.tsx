@@ -140,6 +140,7 @@ export default function TicketsScreen() {
                   name={t.eventName}
                   ticketLine={`${t.ticket || "Admission"}${t.quantity > 1 ? ` × ${t.quantity}` : ""} · ${when}`}
                   venue={[t.venue, t.city].filter(Boolean).join(", ")}
+                  seat={t.seatLabel}
                   status={status}
                   timing={
                     segment === "past"

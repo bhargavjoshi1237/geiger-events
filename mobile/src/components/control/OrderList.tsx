@@ -157,6 +157,7 @@ export function OrderList({ basePath, showEvent = false }: Props) {
                     title={o.name || o.email || "Buyer"}
                     meta={[showEvent ? o.eventName : "", `${o.ticket || "Admission"}${o.quantity > 1 ? ` × ${o.quantity}` : ""}`].filter(Boolean).join(" · ")}
                     code={o.code}
+                    seat={o.seatLabel}
                     amount={moneyIn(o.total, o.currency)}
                     amountTone={o.cancelled ? "void" : "default"}
                     status={ORDER_STATUS_META[o.status]}

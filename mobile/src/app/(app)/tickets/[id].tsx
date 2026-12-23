@@ -9,6 +9,7 @@ import { DetailHero } from "@/components/DetailHero";
 import { DetailRow } from "@/components/DetailRow";
 import { RefundSheet } from "@/components/RefundSheet";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { SeatBlock } from "@/components/SeatBlock";
 import { ShareTicketSheet } from "@/components/ShareTicketSheet";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -107,6 +108,12 @@ export default function TicketDetailScreen() {
         meta={when}
         onBack={() => goBack("/(app)/tickets" as Href)}
       />
+
+      {ticket.seats?.length ? (
+        <View style={styles.seats}>
+          <SeatBlock seats={ticket.seats} />
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
         <View style={styles.primary}>
@@ -263,6 +270,9 @@ function EntitlementRow({ e }: { e: Entitlement }) {
 
 // Refund status colour comes from the Pill; this screen only owns layout.
 const useStyles = createStyles((colors) => ({
+  seats: {
+    marginBottom: spacing.lg,
+  },
   actions: {
     flexDirection: "row",
     alignItems: "center",

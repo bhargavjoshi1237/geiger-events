@@ -21,6 +21,7 @@ import { EventDetailSkeleton } from "@/components/ui/Skeleton";
 import { buildEventICS, directionsUrl, openDirections, shareEventICS } from "@/lib/calendar";
 import { fmtShortDay, isUpcoming, money, pluralize } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
+import { seatLines } from "@/lib/seats";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
 import { useColors } from "@/theme/theme";
@@ -172,7 +173,8 @@ export default function EventDetailScreen() {
             <ListRow
               key={t.id}
               title={`${t.ticket || "Admission"}${t.quantity > 1 ? ` × ${t.quantity}` : ""}`}
-              subtitle={t.orderCode}
+              subtitle={[t.seatLabel ? seatLines(t.seatLabel) : "", t.orderCode].filter(Boolean).join("\n")}
+              subtitleLines={0}
               trailing={refund ? <Pill label={refund.label} tone={refund.tone} /> : null}
               onPress={() => router.push(`/tickets/${t.id}`)}
               divider={idx < tickets.length - 1}

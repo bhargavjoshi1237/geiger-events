@@ -37,6 +37,7 @@ export function sharePass(ticket: Ticket): Promise<boolean> {
   const lines = [
     `My pass: ${ticket.eventName}`,
     [whenLine(ticket), placeLine(ticket)].filter(Boolean).join(" · "),
+    ticket.seatLabel,
     `Order ${ticket.orderCode} · ${ticket.buyerName || ticket.buyerEmail}`,
   ];
   return deviceShare(`Pass · ${ticket.eventName}`, lines.filter(Boolean).join("\n"));
@@ -46,6 +47,7 @@ export function shareTicket(ticket: Ticket): Promise<boolean> {
   const lines = [
     `${ticket.eventName} — ${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`,
     [whenLine(ticket), placeLine(ticket)].filter(Boolean).join(" · "),
+    ticket.seatLabel,
     `Order ${ticket.orderCode}${ticket.paid ? ` · ${money(ticket.total)}` : ""}`,
   ];
   return deviceShare(`Ticket · ${ticket.eventName}`, lines.filter(Boolean).join("\n"));
