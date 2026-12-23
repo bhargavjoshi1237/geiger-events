@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArmchairIcon,
@@ -22,6 +22,7 @@ import {
 import { MapField } from "@/components/internal/shared/map_field";
 import { VenueChart } from "@/components/internal/shared/venue_chart";
 import { MapFloorPanel } from "@/components/internal/shared/map_floor_panel";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
 import {
   Button,
   Dialog,
@@ -45,6 +46,7 @@ import { aspectRatio } from "@/lib/seating/geometry";
 import { measureSeatPitch } from "@/lib/seating/viewport";
 import { parseManifest } from "@/lib/seating/csv";
 import { BOWL_SHAPES, bowlSeatCount, planBowl, suggestField } from "@/lib/seating/bowl";
+import { hasCustomLabels } from "@/lib/seating/reconcile";
 import {
   createBowl,
   createSection,
@@ -52,7 +54,7 @@ import {
   getSeatMap,
   importManifest,
   rebuildMapSeats,
-  regenerateSectionSeats,
+  saveSectionSeats,
   updateSeat,
   updateSeatMap,
   updateSection,
@@ -87,6 +89,9 @@ const SEAT_KIND_HEX = {
 // A stable identity for "this section has no chairs to show", so the chart
 // isn't handed a fresh array on every render.
 const EMPTY_SEATS = [];
+
+// How to free a seat that blocks an edit; ends every "locked" message.
+const FREE_SEATS = "Cancel those orders, or release the held seats in the event's box office, then try again.";
 
 // A section's box, in percent of the ELEMENT, for the window currently drawn.
 // This is what keeps the draggable overlay sitting exactly on the block the
@@ -472,18 +477,41 @@ function BowlDialog({ open, onOpenChange, field, aspect, onGenerate, hasSections
   );
 }
 
+// Compares layouts by content, since the database hands the keys back in its own order.
+const layoutKey = (layout) => JSON.stringify(Object.entries(layout || {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+
 // Layout fields are buffered locally and committed on blur, so typing "12" into
-// a seats-per-row box doesn't regenerate the section once per keystroke.
-function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRotation, onDelete }) {
-  const [draft, setDraft] = useState(section.layout || {});
-  const [seedId, setSeedId] = useState(section.id);
-  if (section.id !== seedId) {
-    setSeedId(section.id);
-    setDraft(section.layout || {});
+// a seats-per-row box doesn't save the section once per keystroke.
+function SectionPanel({
+  section,
+  seatCount,
+  customLabels,
+  deleting,
+  onPatch,
+  onKind,
+  onRotate,
+  onCommitLayout,
+  onCommitRotation,
+  onDelete,
+}) {
+  const saved = section.layout || {};
+  const [draft, setDraft] = useState(saved);
+  // Starts over for another section, or when the saved layout comes back different from the draft.
+  const seed = `${section.id}${layoutKey(saved)}`;
+  const [seededFrom, setSeededFrom] = useState(seed);
+  if (seed !== seededFrom) {
+    setSeededFrom(seed);
+    setDraft(saved);
   }
 
   const setLayout = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
-  const commit = () => onCommitLayout(draft);
+  const commit = () => {
+    // An emptied box falls back to the saved count instead of clearing the section.
+    const next = { ...draft };
+    for (const key of ["rows", "seatsPerRow"]) if (!next[key]) next[key] = saved[key] || 0;
+    setDraft(next);
+    if (layoutKey(next) !== layoutKey(saved)) onCommitLayout(next);
+  };
 
   const isGa = section.kind === "ga";
 
@@ -496,9 +524,10 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
           variant="ghost"
           className="text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
           onClick={onDelete}
+          disabled={deleting}
           aria-label="Delete section"
         >
-          <Trash2 className="h-4 w-4" />
+          {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         </Button>
       }
     >
@@ -512,7 +541,7 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
         </Field>
 
         <Field label="Type" hint="A GA zone sells by capacity and has no chairs.">
-          <Select value={section.kind} onValueChange={(v) => onPatch({ kind: v })}>
+          <Select value={section.kind} onValueChange={onKind}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -533,7 +562,7 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
             max={359}
             inputMode="numeric"
             value={Math.round(section.rotation ?? 0)}
-            onChange={(e) => onPatch({ rotation: Number(e.target.value) || 0 })}
+            onChange={(e) => onRotate(Number(e.target.value) || 0)}
             onBlur={onCommitRotation}
             className="tabular-nums"
           />
@@ -581,6 +610,7 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
               <Field label="Row labels">
                 <Select
                   value={draft.rowLabels || "alpha"}
+                  disabled={customLabels}
                   onValueChange={(v) => {
                     const next = { ...draft, rowLabels: v };
                     setDraft(next);
@@ -599,6 +629,7 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
               <Field label="First row">
                 <Input
                   value={draft.rowLabelStart ?? "A"}
+                  disabled={customLabels}
                   onChange={(e) => setLayout("rowLabelStart")(e.target.value)}
                   onBlur={commit}
                 />
@@ -607,10 +638,15 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
 
             <Field
               label="Seat numbering"
-              hint="Odd/even counts outward from the centre aisle, the American theatre convention."
+              hint={
+                customLabels
+                  ? "These seats have their own row and seat labels, so the label settings are off."
+                  : "Odd/even counts outward from the centre aisle, the American theatre convention."
+              }
             >
               <Select
                 value={draft.numbering || "continental"}
+                disabled={customLabels}
                 onValueChange={(v) => {
                   const next = { ...draft, numbering: v };
                   setDraft(next);
@@ -673,6 +709,9 @@ function SectionPanel({ section, seatCount, onPatch, onCommitLayout, onCommitRot
   );
 }
 
+// Pixels the pointer may move before a press counts as a drag.
+const DRAG_SLOP = 4;
+
 export function SeatMapEditor({ mapId, onBack }) {
   const [map, setMap] = useState(null);
   const [sections, setSections] = useState([]);
@@ -682,6 +721,8 @@ export function SeatMapEditor({ mapId, onBack }) {
   const [importOpen, setImportOpen] = useState(false);
   const [bowlOpen, setBowlOpen] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   // Panning is suppressed while a block is being dragged, so the floor doesn't
   // slide out from under it.
   const [dragging, setDragging] = useState(false);
@@ -724,14 +765,14 @@ export function SeatMapEditor({ mapId, onBack }) {
     [sections, selectedId],
   );
 
-  // Chairs are rebuilt by deleting them, which cascades to whatever has been
-  // sold off them — so the destructive paths refuse and say why.
-  const seatsLocked = () =>
-    toast.error("This map has seats already sold, comped or held — rebuilding them would wipe those. Release them from the event's box office first.");
-
   const selectedSeats = useMemo(
     () => (selected ? seats.filter((s) => s.sectionId === selected.id) : EMPTY_SEATS),
     [seats, selected],
+  );
+
+  const customLabels = useMemo(
+    () => Boolean(selected) && hasCustomLabels(selectedSeats, selected, aspect),
+    [selectedSeats, selected, aspect],
   );
 
   // The window the canvas is currently drawing, published by the chart. The
@@ -800,29 +841,44 @@ export function SeatMapEditor({ mapId, onBack }) {
     });
   };
 
-  // Layout changes rebuild the section's chairs, so they persist and regenerate
-  // together and the canvas reloads the new seats.
-  const commitLayout = async (id, layout) => {
-    const next = sections.find((s) => s.id === id);
-    if (!next) return;
-    const merged = { ...next, layout };
-    setSections((prev) => prev.map((s) => (s.id === id ? merged : s)));
-    const saved = await updateSection(id, { layout });
-    if (!saved) {
-      toast.error("Couldn't save the layout.");
-      return;
-    }
-    const count = await regenerateSectionSeats(merged, aspect);
-    if (count === "locked") {
-      seatsLocked();
-      reload();
-      return;
-    }
-    if (count === false) {
-      toast.error("Couldn't rebuild the seats.");
-      return;
-    }
-    reload();
+  // Saves run one at a time, so a later edit never overtakes an earlier one.
+  const savesRef = useRef({ last: Promise.resolve(), waiting: 0, failed: false });
+
+  // Saves an edit that moves chairs. The section already shows it; the chairs follow once it lands, and a refused edit is undone.
+  const saveSection = useCallback((id, patch) => {
+    const saves = savesRef.current;
+    saves.waiting += 1;
+    saves.last = saves.last.then(async () => {
+      const result = await saveSectionSeats(id, patch, aspectRef.current);
+      saves.waiting -= 1;
+      if (result === "locked") {
+        toast.error(`That would remove seats that are sold or held, so nothing was changed. ${FREE_SEATS}`);
+      } else if (!result) {
+        toast.error("Couldn't save the section.");
+      } else {
+        setSeats((prev) => [...prev.filter((s) => s.sectionId !== id), ...result.seats]);
+        if (!saves.waiting) {
+          const { layout } = result.section;
+          setSections((prev) => prev.map((s) => (s.id === id ? { ...s, layout } : s)));
+        }
+      }
+      saves.failed ||= !result || result === "locked";
+      if (saves.failed && !saves.waiting) {
+        saves.failed = false;
+        setReloadToken((t) => t + 1);
+      }
+    });
+  }, []);
+
+  const editSection = (id, patch) => {
+    setSections((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    saveSection(id, patch);
+  };
+
+  // Fields save on blur, so leave the open one before the panel switches to another section.
+  const select = (id) => {
+    document.activeElement?.blur?.();
+    setSelectedId(id);
   };
 
   const addSection = async () => {
@@ -842,22 +898,40 @@ export function SeatMapEditor({ mapId, onBack }) {
       toast.error("Couldn't add the section.");
       return;
     }
-    const count = await regenerateSectionSeats(created, aspect);
-    if (count === false) toast.error("Section added, but its seats didn't generate.");
-    reload();
+    const result = await saveSectionSeats(created.id, {}, aspect);
+    if (!result?.seats) toast.error("Section added, but its seats didn't generate.");
+    setSections((prev) => [...prev, created]);
+    setSeats((prev) => [...prev, ...(result?.seats ?? [])]);
     setSelectedId(created.id);
   };
 
-  const removeSection = async (id) => {
-    setSections((prev) => prev.filter((s) => s.id !== id));
-    setSeats((prev) => prev.filter((s) => s.sectionId !== id));
-    setSelectedId(null);
-    const ok = await deleteSection(id);
-    if (!ok) {
+  const removeSection = async (section) => {
+    const count = seats.filter((s) => s.sectionId === section.id).length;
+    const sure = await confirm({
+      title: `Delete ${section.name || "this section"}?`,
+      description: `${
+        count ? `This also deletes its ${count.toLocaleString("en-US")} seat${count === 1 ? "" : "s"}. ` : ""
+      }It disappears from every event that uses this map, and you can't undo it.`,
+      action: "Delete section",
+      destructive: true,
+    });
+    if (!sure) return;
+    setDeleting(true);
+    await savesRef.current.last;
+    const result = await deleteSection(section.id);
+    setDeleting(false);
+    if (result === "locked") {
+      toast.error(`This section has seats that are sold or held, so it can't be deleted. ${FREE_SEATS}`);
+      return;
+    }
+    if (!result) {
       toast.error("Couldn't delete the section.");
       reload();
       return;
     }
+    setSections((prev) => prev.filter((s) => s.id !== section.id));
+    setSeats((prev) => prev.filter((s) => s.sectionId !== section.id));
+    setSelectedId((current) => (current === section.id ? null : current));
     toast.success("Section deleted.");
   };
 
@@ -869,35 +943,33 @@ export function SeatMapEditor({ mapId, onBack }) {
     });
   };
 
-  // Rotating a section moves its chairs with it, so the seats are rebuilt on
-  // commit exactly as a layout change does.
-  const commitRotation = async () => {
-    const current = sections.find((s) => s.id === selectedId);
-    if (!current) return;
-    const saved = await updateSection(current.id, { rotation: current.rotation });
-    if (!saved) {
-      toast.error("Couldn't save the rotation.");
-      return;
-    }
-    if ((await regenerateSectionSeats(saved, aspect)) === "locked") seatsLocked();
-    reload();
+  // The block turns as you type; it saves with its chairs when you leave the field.
+  const turnedRef = useRef(false);
+  const rotateSection = (rotation) => {
+    turnedRef.current = true;
+    setSections((prev) => prev.map((s) => (s.id === selectedId ? { ...s, rotation } : s)));
+  };
+  const commitRotation = () => {
+    if (!turnedRef.current || !selected) return;
+    turnedRef.current = false;
+    saveSection(selected.id, { rotation: selected.rotation });
   };
 
-  // Repairs a map whose chairs were generated before the coordinate fix: the
-  // blocks are already right, only the seats need re-laying.
+  // Repairs a map whose chairs drifted from their blocks: the blocks stay, and the chairs are laid out on them again.
   const runRebuild = async () => {
     setRebuilding(true);
+    await savesRef.current.last;
     const result = await rebuildMapSeats(mapId, aspect);
     setRebuilding(false);
-    if (result === "locked") {
-      seatsLocked();
-      return;
-    }
     if (!result) {
       toast.error("Couldn't rebuild the seats.");
       return;
     }
     reload();
+    if (result.partial) {
+      toast.error(`Only ${result.sections} sections were rebuilt. Rebuild again to finish the rest.`);
+      return;
+    }
     toast.success(
       `Rebuilt ${result.seats.toLocaleString("en-US")} seats across ${result.sections} sections.`,
     );
@@ -912,7 +984,7 @@ export function SeatMapEditor({ mapId, onBack }) {
       aspect,
     });
     if (result === "locked") {
-      seatsLocked();
+      toast.error(`A new bowl replaces every seat on this map, and some are sold or held. ${FREE_SEATS}`);
       return false;
     }
     if (!result) {
@@ -945,6 +1017,15 @@ export function SeatMapEditor({ mapId, onBack }) {
 
   // --- canvas drag ---------------------------------------------------------
 
+  // The section's box lies over its chairs, so a click on the selected section is passed on to the chair beneath it.
+  const chairClickRef = useRef(false);
+  const onSectionBoxClick = (event) => {
+    if (!chairClickRef.current) return;
+    chairClickRef.current = false;
+    const seat = canvasRef.current?.seatAt(event.clientX, event.clientY);
+    if (seat) cycleSeatKind(seat);
+  };
+
   const onPointerDown = (event, section, mode) => {
     event.preventDefault();
     event.stopPropagation();
@@ -952,18 +1033,21 @@ export function SeatMapEditor({ mapId, onBack }) {
     dragRef.current = {
       id: section.id,
       mode,
+      wasSelected: section.id === selectedId,
       startX: event.clientX,
       startY: event.clientY,
       origin: { x: section.x, y: section.y, width: section.width, height: section.height },
     };
     setDragging(true);
-    setSelectedId(section.id);
+    select(section.id);
   };
 
   useEffect(() => {
     const onMove = (event) => {
       const drag = dragRef.current;
       if (!drag) return;
+      // A hand that slips a pixel or two is still clicking.
+      if (!drag.next && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_SLOP) return;
       // Deltas go through the canvas so a block tracks the cursor at any zoom.
       const { x: dx, y: dy } = canvasRef.current.toPercentDelta(
         event.clientX - drag.startX,
@@ -990,24 +1074,11 @@ export function SeatMapEditor({ mapId, onBack }) {
     const onUp = () => {
       const drag = dragRef.current;
       dragRef.current = null;
+      chairClickRef.current = Boolean(drag && !drag.next && drag.mode === "move" && drag.wasSelected);
       setDragging(false);
       // No movement between down and up is a plain click, not a drag.
       if (!drag?.next) return;
-      // Persist the final geometry, then rebuild chairs so they follow the box.
-      // The aspect comes through a ref because this listener is bound once.
-      updateSection(drag.id, drag.next).then(async (row) => {
-        if (!row) {
-          toast.error("Couldn't save the position.");
-          return;
-        }
-        const rebuilt = await regenerateSectionSeats(row, aspectRef.current);
-        if (rebuilt === "locked") {
-          toast.error(
-            "This section has seats already sold or held — move it back, or release them from the event's box office first.",
-          );
-        }
-        reload();
-      });
+      saveSection(drag.id, drag.next);
     };
 
     window.addEventListener("pointermove", onMove);
@@ -1016,7 +1087,7 @@ export function SeatMapEditor({ mapId, onBack }) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, []);
+  }, [saveSection]);
 
   if (loading) {
     return (
@@ -1108,7 +1179,10 @@ export function SeatMapEditor({ mapId, onBack }) {
         <div
           className="relative overflow-hidden rounded-xl border border-border bg-surface-subtle"
           style={{ aspectRatio: map.aspect }}
-          onPointerDown={() => setSelectedId(null)}
+          // The zoom buttons sit on the canvas too, and using them keeps the section selected.
+          onPointerDown={(e) => {
+            if (!e.target.closest("button")) select(null);
+          }}
         >
           <VenueChart
             ref={canvasRef}
@@ -1154,6 +1228,7 @@ export function SeatMapEditor({ mapId, onBack }) {
                       role="button"
                       tabIndex={0}
                       onPointerDown={(e) => onPointerDown(e, section, "move")}
+                      onClick={onSectionBoxClick}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") setSelectedId(section.id);
                       }}
@@ -1202,10 +1277,14 @@ export function SeatMapEditor({ mapId, onBack }) {
             <SectionPanel
               section={selected}
               seatCount={selectedSeats.length}
+              customLabels={customLabels}
+              deleting={deleting}
               onPatch={(partial) => patchSection(selected.id, partial)}
-              onCommitLayout={(layout) => commitLayout(selected.id, layout)}
+              onKind={(kind) => editSection(selected.id, { kind })}
+              onRotate={rotateSection}
+              onCommitLayout={(layout) => editSection(selected.id, { layout })}
               onCommitRotation={commitRotation}
-              onDelete={() => removeSection(selected.id)}
+              onDelete={() => removeSection(selected)}
             />
           ) : (
             <MapFloorPanel
@@ -1250,6 +1329,7 @@ export function SeatMapEditor({ mapId, onBack }) {
         hasSections={sections.length > 0}
         onGenerate={runBowl}
       />
+      {confirmDialog}
     </div>
   );
 }

@@ -1,10 +1,10 @@
+import { guestViews } from "@/lib/control/guests/seats";
 import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
 import {
   REGISTRATION_COLUMNS,
   REGISTRATION_STATUSES,
   parseGuest,
-  registrationView,
   searchTerm,
 } from "@/lib/control/records";
 import { eventScope, must, readJson } from "@/lib/control/scope";
@@ -58,7 +58,7 @@ export async function GET(request, { params }) {
         : [];
       const byId = new Map(rows.map((r) => [r.id, r]));
       return {
-        guests: ids.map((id) => byId.get(id)).filter(Boolean).map((r) => registrationView(r, true)),
+        guests: await guestViews(scope.db, eventId, ids.map((id) => byId.get(id)).filter(Boolean), () => true),
         nextOffset: entries.length === PAGE ? offset + PAGE : null,
       };
     }
@@ -75,7 +75,7 @@ export async function GET(request, { params }) {
         : [],
     );
     return {
-      guests: rows.map((r) => registrationView(r, inside.has(r.id))),
+      guests: await guestViews(scope.db, eventId, rows, (r) => inside.has(r.id)),
       nextOffset: rows.length === PAGE ? offset + PAGE : null,
     };
   });
@@ -105,6 +105,7 @@ export async function POST(request, { params }) {
         .single(),
       "guests.add",
     );
-    return { guest: registrationView(row, false) };
+    const [added] = await guestViews(scope.db, eventId, [row]);
+    return { guest: added };
   });
 }

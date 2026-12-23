@@ -184,6 +184,7 @@ export function usePageData({ event, live }) {
       quantity: data.quantity,
       name: data.name,
       email: data.email,
+      seatLabel: data.seatLabel,
     });
     setCheckoutOpen(true);
     // An unsettled payment keeps its session in the address, so a reload checks it again.

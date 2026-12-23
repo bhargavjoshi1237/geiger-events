@@ -2,20 +2,22 @@ import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
 import { ORDER_COLUMNS, orderView, parseOrderPatch, refundView, timelineView } from "@/lib/control/records";
 import { actorOf, must, readJson, recordScope } from "@/lib/control/scope";
+import { seatsForOrders } from "@/lib/supabase/order_seats";
 
 const orderScope = (ctx, orderId, permission, also = []) =>
   recordScope(ctx, { table: "event_orders", id: orderId, columns: ORDER_COLUMNS, permission, notFound: "Order not found.", also });
 
-// The order, its refunds and timeline, and whether this team member may change it.
+// The order with its seats, its refunds and timeline, and whether this team member may change it.
 async function orderDetail(scope) {
   const { db, row } = scope;
-  const [event, refunds, timeline] = await Promise.all([
+  const [event, refunds, timeline, seating] = await Promise.all([
     db.from("events").select("name,currency:metadata->payments->>currency").eq("id", row.event_id).maybeSingle().then((r) => must(r, "order.event")),
     db.from("order_refunds").select("*").eq("order_id", row.id).is("deleted_at", null).order("created_at", { ascending: false }).then((r) => must(r, "order.refunds")),
     db.from("order_events").select("*").eq("order_id", row.id).order("created_at", { ascending: false }).limit(50).then((r) => must(r, "order.timeline")),
+    seatsForOrders([row.id], { client: db }),
   ]);
   return {
-    order: orderView(row, event?.name || "", event?.currency),
+    order: orderView(row, event?.name || "", event?.currency, seating?.get(row.id)),
     refunds: refunds.map(refundView),
     timeline: timeline.map(timelineView),
     can: {

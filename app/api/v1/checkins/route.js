@@ -8,6 +8,8 @@ import {
   parseTime,
   parseUuid,
 } from "@/lib/api_webhooks/server/public_api";
+import { apiSeatFields } from "@/lib/seating/seat_fields";
+import { seatsForOrders } from "@/lib/supabase/order_seats";
 
 // GET /api/v1/checkins?event_id=&since=&limit=&starting_after=
 export const GET = apiRoute("read:checkins", async ({ db, projectId, query }) => {
@@ -95,17 +97,20 @@ export const POST = apiRoute("write:checkins", async ({ request, db, projectId, 
   );
   if (!match) throw new ApiError(404, "ticket_not_found", "No ticket with that code for this event.");
 
-  const result = await callRpc(db, "checkin_admit", {
-    p_event: eventId,
-    p_code: accessCode,
-    p_registration: match.registration_id || null,
-    p_order: match.order_id || null,
-    p_ticket_code: match.ticket_code || null,
-    p_gate: gate,
-    p_session: session,
-    p_method: "api",
-    p_staff: `API: ${key.name || "key"}`.slice(0, 120),
-  });
+  const [result, bought] = await Promise.all([
+    callRpc(db, "checkin_admit", {
+      p_event: eventId,
+      p_code: accessCode,
+      p_registration: match.registration_id || null,
+      p_order: match.order_id || null,
+      p_ticket_code: match.ticket_code || null,
+      p_gate: gate,
+      p_session: session,
+      p_method: "api",
+      p_staff: `API: ${key.name || "key"}`.slice(0, 120),
+    }),
+    seatsForOrders([match.order_id], { client: db }),
+  ]);
 
   const attendee = {
     name: result?.name || match.name || "",
@@ -113,6 +118,7 @@ export const POST = apiRoute("write:checkins", async ({ request, db, projectId, 
     order_id: match.order_id || null,
     registration_id: match.registration_id || null,
     party_size: result?.party ?? match.party_size ?? 1,
+    ...apiSeatFields(bought?.get(match.order_id)?.seats),
   };
 
   if (result?.ok) {

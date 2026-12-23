@@ -21,12 +21,12 @@ import { seatLabelSummary } from "../tickets";
 import { PostPurchaseRequest } from "./post_purchase_request";
 import { TicketEmailStatus } from "./ticket_email_status";
 
-function SummaryRow({ icon: Icon, label, children }) {
+function SummaryRow({ icon: Icon, label, wrap = false, children }) {
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
       <Icon className="h-4 w-4 shrink-0 text-text-tertiary" />
       <span className="shrink-0 text-text-secondary">{label}</span>
-      <span className="ml-auto min-w-0 truncate text-right font-medium text-foreground">
+      <span className={cn("ml-auto min-w-0 text-right font-medium text-foreground", wrap ? "break-words" : "truncate")}>
         {children}
       </span>
     </div>
@@ -36,6 +36,8 @@ function SummaryRow({ icon: Icon, label, children }) {
 export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose }) {
   const { regStatus, order, qty, doneTicketName, ticket, seatSel, email, name } = checkout;
   const calendarEntry = eventCalendarEntry(event);
+  // The picked seats live in this tab only; after the trip to Stripe the label comes with the confirmed order.
+  const seatLabel = seatSel?.seats?.length ? seatLabelSummary(seatSel.seats, seatSel.sections) : order?.seatLabel || "";
   const isConfirmed = regStatus !== "Pending" && regStatus !== "Waitlisted";
   // Paid orders coming back from Stripe show the ticket email's real state instead of a plain address row.
   const tracksEmail = isConfirmed && !!order?.sessionId;
@@ -97,9 +99,9 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
             {regStatus === "Pending" ? "Pending review" : "Waitlisted"}
           </SummaryRow>
         )}
-        {isConfirmed && seatSel?.seats?.length ? (
-          <SummaryRow icon={Armchair} label="Seats">
-            {seatLabelSummary(seatSel.seats, seatSel.sections)}
+        {isConfirmed && seatLabel ? (
+          <SummaryRow icon={Armchair} label="Seats" wrap>
+            {seatLabel}
           </SummaryRow>
         ) : null}
         <SummaryRow icon={CalendarCheck} label="When">

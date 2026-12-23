@@ -53,8 +53,10 @@ All responses are JSON. Times are ISO 8601 in UTC; amounts are decimals in the e
   "ticket_code": "3F2B9C1E",
   "status": "paid",
   "buyer": { "name": "Ada Lovelace", "email": "ada@example.com" },
-  "ticket_name": "General Admission",
+  "ticket_name": "Stalls",
   "quantity": 2,
+  "seats": [{ "section": "A", "row": "F", "seat": "12" }, { "section": "A", "row": "F", "seat": "13" }],
+  "seat_label": "Sec A · Row F · Seats 12, 13",
   "unit_price": 49,
   "total": 98,
   "refunded_total": 0,
@@ -65,6 +67,8 @@ All responses are JSON. Times are ISO 8601 in UTC; amounts are decimals in the e
   "updated_at": "2026-11-08T09:12:44+00:00"
 }
 ```
+
+`seats` and `seat_label` are the order's reserved seats as they are now, in webhooks too. They are `[]` and `""` when the order has none, for example general admission or a cancelled order. The `attendee` in a check-in result carries the same two fields.
 
 Events, attendees and check-ins follow the same pattern (`object`, `id`, fields, `created_at`, `updated_at`); see the event type samples below for each shape.
 

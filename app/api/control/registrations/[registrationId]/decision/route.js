@@ -1,6 +1,7 @@
+import { guestViews } from "@/lib/control/guests/seats";
 import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
-import { REGISTRATION_COLUMNS, registrationView } from "@/lib/control/records";
+import { REGISTRATION_COLUMNS } from "@/lib/control/records";
 import { must, readJson, recordScope } from "@/lib/control/scope";
 import { ApiError } from "@/lib/staff_access/errors";
 
@@ -25,6 +26,7 @@ export async function POST(request, { params }) {
       "registration.decide",
     );
     const row = must(await scope.db.from("registrations").select(REGISTRATION_COLUMNS).eq("id", registrationId).single(), "registration.reload");
-    return { guest: registrationView(row, false) };
+    const [guest] = await guestViews(scope.db, row.event_id, [row]);
+    return { guest };
   });
 }

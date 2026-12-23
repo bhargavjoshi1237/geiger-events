@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, CreditCard, DoorOpen, ShieldAlert, Users, XCircle } from "lucide-react";
+import { AlertTriangle, Armchair, CheckCircle2, CreditCard, DoorOpen, ShieldAlert, Users, XCircle } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,11 @@ export function ScanFeedback({ feedback, onOverride }) {
       <fb.icon className="mt-0.5 h-6 w-6 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-base font-semibold leading-snug">{feedback.title}</p>
+        {feedback.seat ? (
+          <p className="mt-1 flex items-start gap-1.5 text-lg font-bold leading-snug">
+            <Armchair className="mt-0.5 h-5 w-5 shrink-0" /> <span className="min-w-0 break-words">{feedback.seat}</span>
+          </p>
+        ) : null}
         {feedback.detail ? <p className="mt-0.5 text-sm opacity-90">{feedback.detail}</p> : null}
       </div>
       {onOverride ? (

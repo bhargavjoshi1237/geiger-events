@@ -6,17 +6,19 @@ import { getDemoStripe, isDemoConfigured, isStripeConfigured } from "@/lib/strip
 import { checkoutBranding } from "@/lib/stripe/branding";
 import { channelParam, getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
-import { heldBooths, heldSeats } from "@/lib/supabase/held_inventory";
+import { heldBooths, heldSeats, mapSections, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
 import { donationEnabled, donationProblem } from "@/lib/events/donation";
 import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
-import { groupDiscountAmount, maxOrderQty } from "@/lib/events/group";
+import { eventBundles } from "@/lib/events/bundles";
+import { groupDiscountAmount, maxOrderQty, orderLimitMessage } from "@/lib/events/group";
 import { resolveTicketReleases } from "@/lib/events/ticket_releases";
 import { expressConfig } from "@/lib/events/express_checkout";
 import { isGatedTicket, unlockedTicketIds } from "@/lib/events/access_codes";
 import { requiresApproval } from "@/lib/events/approval";
 import { ownReturnUrl } from "@/lib/net/return_url";
 import { hasStock, orderTotal, salesClosed } from "@/lib/events/sale_checks";
+import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
 import { fileOrderRegistration } from "@/lib/stripe/fulfill-checkout";
 import { emailPattern } from "@/lib/portal/email_pattern";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
@@ -27,6 +29,10 @@ const NOT_READY = {
   error: "The organiser hasn't finished setting up payments, so tickets can't be bought online yet.",
   status: 409,
 };
+
+// @geiger/pay silently drops app metadata past this many keys, and a dropped one could lose the buyer's seats or answers.
+const MAX_METADATA_KEYS = 44;
+const TOO_LONG = { error: "Your answers are too long to send with this order. Please shorten them and try again." };
 
 // Add-ons as named lines at the server's prices; one "Add-ons" line when they don't add up to the charge.
 function addonLineItems({ currency, qty, addonUnit, purchasables, selections, slot }) {
@@ -68,6 +74,37 @@ async function isApprovedGuest(eventId, email) {
     .limit(1);
   if (error) throw new Error(`Load registration: ${error.message}`);
   return data.length > 0;
+}
+
+// An order without a seat hold can't be for chairs, and has to fit the standing zones its ticket opens. buy_ticket repeats the capacity check under a lock.
+async function checkSeatless(event, { ticketId, bundleId, qty }) {
+  if (!soldOnMap(event, { id: ticketId, bundleId })) return null;
+  const { seatMapId, sectionTiers } = event.seating;
+  const unread = { error: "Couldn't check the seating plan. Please try again.", status: 503 };
+
+  const sections = await mapSections(seatMapId);
+  if (!sections) return unread;
+  const bundle = bundleId ? eventBundles(event).find((b) => String(b.id) === String(bundleId)) : null;
+  const lines = bundle
+    ? bundle.items.map((item) => ({ ticketId: item.ticketId, qty: item.qty * qty }))
+    : [{ ticketId, qty }];
+
+  const seatedByTicket = {};
+  for (const id of new Set(lines.map((line) => String(line.ticketId)))) {
+    if (!ticketPlaces(sections, sectionTiers, id).standing.length) continue;
+    const rows = await soldSeatRows(event.id, id);
+    if (!rows) return unread;
+    seatedByTicket[id] = seatedSales(rows);
+  }
+  const error = seatlessProblem({
+    sections,
+    sectionTiers,
+    lines,
+    ticketSold: event.ticketSold,
+    seatedByTicket,
+    bundle: Boolean(bundle),
+  });
+  return error ? { error, status: 409 } : null;
 }
 
 // Nothing to pay: book the tickets here, so the browser never writes an order itself.
@@ -241,11 +278,15 @@ export async function POST(request) {
   }
 
   const limit = bundleId ? 10 : maxOrderQty(event, ticketId);
-  if (!seats && !booths && qty > limit) {
-    return NextResponse.json({ error: `You can buy up to ${limit} tickets in one order.` }, { status: 400 });
+  if (!booths && qty > limit) {
+    return NextResponse.json({ error: orderLimitMessage(limit) }, { status: 400 });
   }
   if (!hasStock(event, { ticketId, bundleId, qty })) {
     return NextResponse.json({ error: "There aren't enough tickets left for this order." }, { status: 409 });
+  }
+  if (!seats && !booths) {
+    const refused = await checkSeatless(event, { ticketId, bundleId, qty });
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
   }
 
   // Batched releases: refuse to start Stripe when the unlocked tranches can't
@@ -338,7 +379,9 @@ export async function POST(request) {
         attendees: attendeeList,
         bundleId,
         accessCode,
+        seatIds: seats?.map((seat) => seat.seatId) ?? null,
         seatToken,
+        boothIds: booths?.map((booth) => booth.boothId) ?? null,
         boothToken,
       },
       registration: needsApproval ? null : { formId, name, email, quantity: qty, answers, clientRef },
@@ -400,11 +443,11 @@ export async function POST(request) {
     formId,
   });
   const attendeesMeta = packMetadata("attendees", attendeeList);
-  if (!extraMeta || !attendeesMeta) {
-    return NextResponse.json(
-      { error: "Your answers are too long to send with this order. Please shorten them and try again." },
-      { status: 400 },
-    );
+  // Exactly the places this price covers: the buyer can hold others on the same token before the payment is booked.
+  const seatsMeta = packMetadata("seatIds", seats?.map((seat) => seat.seatId));
+  const boothsMeta = packMetadata("boothIds", booths?.map((booth) => booth.boothId));
+  if (!extraMeta || !attendeesMeta || !seatsMeta || !boothsMeta) {
+    return NextResponse.json(TOO_LONG, { status: 400 });
   }
 
   const discount =
@@ -427,6 +470,8 @@ export async function POST(request) {
     const separator = returnBase.includes("?") ? "&" : "?";
     const metadata = {
       eventId,
+      ...seatsMeta,
+      ...boothsMeta,
       ticketName: pricing.ticketName || "General Admission",
       ticketId: ticketId != null ? String(ticketId) : "",
       slotId: pricing.slot ? String(pricing.slot.id) : "",
@@ -449,6 +494,7 @@ export async function POST(request) {
       ...extraMeta,
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
     };
+    if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
     const checkout = {
       channel,
       event,

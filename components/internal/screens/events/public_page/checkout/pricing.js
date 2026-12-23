@@ -171,5 +171,6 @@ export function derivePricing({
     total,
     isFree,
     maxQty,
+    orderLimit: hardMax,
   };
 }

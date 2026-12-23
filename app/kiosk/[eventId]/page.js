@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
+  Armchair,
   ScanLine,
   UserPlus,
   Ticket,
@@ -36,7 +37,7 @@ const AMBER_ALERT =
 
 const DONE_MS = 4000;
 
-function Done({ title, message, onDone }) {
+function Done({ title, message, seat, onDone }) {
   const [drain, setDrain] = useState(false);
 
   useEffect(() => {
@@ -57,6 +58,15 @@ function Done({ title, message, onDone }) {
         <p className="text-2xl font-semibold text-foreground">{title}</p>
         <p className="text-text-secondary">{message}</p>
       </div>
+      {seat ? (
+        <div className="flex max-w-md items-center gap-3 rounded-2xl border border-border bg-surface-subtle px-5 py-4 text-left">
+          <Armchair className="h-6 w-6 shrink-0 text-text-secondary" />
+          <div className="min-w-0">
+            <p className="text-sm text-text-secondary">Where to sit</p>
+            <p className="break-words text-lg font-semibold text-foreground">{seat}</p>
+          </div>
+        </div>
+      ) : null}
       <Button className="h-12 bg-primary px-8 text-base text-primary-foreground hover:bg-primary/90" onClick={onDone}>
         Done
       </Button>
@@ -75,6 +85,10 @@ function Done({ title, message, onDone }) {
   );
 }
 
+// The kiosk is public, so a repeat visit shows the seat only to someone holding the ticket, not to a name search.
+const alreadyIn = (row, hasTicket) =>
+  `${row.name || "You"} are already checked in.${hasTicket && row.seatLabel ? ` Where to sit: ${row.seatLabel}` : ""}`;
+
 function CheckinAction({ engine, status, role, onDone, onBack }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -88,10 +102,11 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
       onDone(
         `Welcome, ${row.name || "guest"}!`,
         res.paymentDue ? "You're checked in. We don't have a payment on record for you yet, so please speak to a member of staff." : "You're checked in. Enjoy the event.",
+        row.seatLabel,
       );
     }
     else if (res.kind === "blocked") setMsg(`${blockedMessage(res.reason)}. Please see staff.`);
-    else if (res.kind === "already") setMsg(`${row.name || "You"} are already checked in.`);
+    else if (res.kind === "already") setMsg(alreadyIn(row, false));
     else if (res.kind === "capacity") setMsg("The venue is at capacity right now. Please see staff.");
     else setMsg("Couldn't check in — please see staff.");
   };
@@ -107,7 +122,7 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
     const exact = res.row;
     if (exact && !exact.admissible) setMsg(`${blockedMessage(exact.status.toLowerCase())}. Please see staff.`);
     else if (exact && !exact.checkedIn) admit(exact, "self");
-    else if (exact?.checkedIn) setMsg(`${exact.name || "You"} are already checked in.`);
+    else if (exact?.checkedIn) setMsg(alreadyIn(exact, !!id));
     else if (res.unavailable) setMsg("Check-in is offline right now — please see staff.");
     else if (!res.rows?.length || id) setMsg("No match — try your name or see staff.");
   };
@@ -263,8 +278,8 @@ function Kiosk({ eventId, code, role, exit, event }) {
   const [view, setView] = useState("idle");
   const [done, setDone] = useState(null);
 
-  const finish = (title, message) => {
-    setDone({ title, message });
+  const finish = (title, message, seat = "") => {
+    setDone({ title, message, seat });
     setView("done");
   };
   const toIdle = () => {
@@ -272,7 +287,7 @@ function Kiosk({ eventId, code, role, exit, event }) {
     setView("idle");
   };
 
-  if (view === "done" && done) return <Done title={done.title} message={done.message} onDone={toIdle} />;
+  if (view === "done" && done) return <Done title={done.title} message={done.message} seat={done.seat} onDone={toIdle} />;
 
   if (view === "idle") {
     return (

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Accessibility, Check, ChevronRight, Star, Ticket } from "lucide-react";
+import { Accessibility, Check, ChevronRight, EyeOff, Star, Ticket } from "lucide-react";
 
 import {
   Button,
@@ -82,6 +82,15 @@ function QualityBadge({ score }) {
   );
 }
 
+function RestrictedBadge() {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-px text-[11px] font-medium leading-4 text-amber-700 dark:text-amber-400">
+      <EyeOff className="h-3 w-3" />
+      Restricted view
+    </span>
+  );
+}
+
 function availability(offer, quantity) {
   if (!offer.fits) return `${offer.available} open · not together`;
   return quantity > 1 ? `${quantity} together · ${offer.available} open` : `${offer.available} open`;
@@ -104,7 +113,7 @@ function OfferRow({ offer, selected, onSelect, quantity, accent }) {
         )}
       >
         <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-        <QualityBadge score={offer.quality} />
+        {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
         <span
           className={cn(
             "ml-auto min-w-0 truncate pl-2 text-xs tabular-nums",
@@ -117,6 +126,43 @@ function OfferRow({ offer, selected, onSelect, quantity, accent }) {
           <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
         ) : (
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+        )}
+      </button>
+    </li>
+  );
+}
+
+// A standing zone sells by number: choosing one opens the quantity control in the selection bar.
+function ZoneRow({ zone, selected, onSelect, formatPrice, accent, dot }) {
+  const soldOut = zone.left < 1;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(zone)}
+        disabled={soldOut}
+        aria-pressed={selected}
+        className={cn(
+          "group flex w-full items-center gap-2 px-3 py-2 text-left transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          selected ? "bg-surface-active" : "enabled:hover:bg-surface-hover",
+        )}
+      >
+        <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", dot || "bg-border-strong")} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-foreground">{zone.name}</span>
+          <span className="block truncate text-xs tabular-nums text-text-tertiary">
+            {[zone.ticketName, soldOut ? "Sold out" : `${zone.left} left`].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
+          {formatPrice(zone.price)}
+        </span>
+        {selected ? (
+          <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
         )}
       </button>
     </li>
@@ -152,6 +198,11 @@ function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent })
           <span className="block truncate text-xs tabular-nums text-text-tertiary">
             {availability(offer, quantity)}
           </span>
+          {offer.restricted ? (
+            <span className="mt-1 block">
+              <RestrictedBadge />
+            </span>
+          ) : null}
         </span>
         <span className="flex shrink-0 items-center gap-1">
           <span className="text-sm font-semibold tabular-nums text-foreground">
@@ -170,6 +221,9 @@ function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent })
 
 export function SeatOffers({
   offers,
+  zones = [],
+  selectedZoneId = null,
+  onSelectZone,
   sort,
   onSortChange,
   maxPrice,
@@ -218,7 +272,7 @@ export function SeatOffers({
       <div className="space-y-3 border-b border-border p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-            Rows on sale
+            {zones.length ? "On sale" : "Rows on sale"}
           </h2>
           <Button
             type="button"
@@ -290,7 +344,7 @@ export function SeatOffers({
         ) : null}
       </div>
 
-      {offers.length === 0 ? (
+      {offers.length + zones.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-active">
             <Ticket className="h-5 w-5 text-text-tertiary" />
@@ -332,7 +386,25 @@ export function SeatOffers({
             />
           ) : null}
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 lg:overflow-y-auto">
+            {zones.length ? (
+              <section className="border-b border-border/60 pb-1 last:border-b-0">
+                <h3 className="px-3 pb-1 pt-2.5 text-xs font-semibold text-foreground">Standing</h3>
+                <ul>
+                  {zones.map((zone) => (
+                    <ZoneRow
+                      key={zone.id}
+                      zone={zone}
+                      selected={zone.id === selectedZoneId}
+                      onSelect={onSelectZone}
+                      formatPrice={formatPrice}
+                      accent={accent}
+                      dot={colorBySectionId?.[zone.id]?.dot}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {groups.map((group) => (
               <section key={group.id} className="border-b border-border/60 pb-1 last:border-b-0">
                 <h3 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-subtle/95 px-3 pb-1 pt-2.5 backdrop-blur">
@@ -373,13 +445,15 @@ export function SeatOffers({
             ))}
           </div>
 
-          <p className="flex items-center gap-1.5 border-t border-border bg-surface-subtle px-3 py-2 text-[11px] text-text-tertiary">
-            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-            <span className="tabular-nums">
-              {offers.length} row{offers.length === 1 ? "" : "s"} across {groups.length} section
-              {groups.length === 1 ? "" : "s"}
-            </span>
-          </p>
+          {offers.length ? (
+            <p className="flex items-center gap-1.5 border-t border-border bg-surface-subtle px-3 py-2 text-[11px] text-text-tertiary">
+              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              <span className="tabular-nums">
+                {offers.length} row{offers.length === 1 ? "" : "s"} across {groups.length} section
+                {groups.length === 1 ? "" : "s"}
+              </span>
+            </p>
+          ) : null}
         </>
       )}
     </div>

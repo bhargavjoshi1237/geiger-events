@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, DoorOpen, LogIn, LogOut, Search, UserCheck, Loader2 } from "lucide-react";
+import { Armchair, CheckCircle2, DoorOpen, LogIn, LogOut, Search, UserCheck, Loader2 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { IconInput } from "@/components/internal/shared/icon_input";
@@ -84,13 +84,13 @@ function Scanner({ eventId, code, role, exit, event }) {
         : null;
 
   const show = (outcome, row, method) => {
-    const next = describeOutcome(outcome);
+    const next = describeOutcome({ ...outcome, seatLabel: row?.seatLabel });
     const overridable =
       outcome.kind === "capacity" && outcome.reason === "capacity_full" && outcome.canOverride && online;
     setFeedback({ ...next, override: overridable ? { ...outcome, row, method } : null });
     buzz(next.kind);
     if (fbTimer.current) clearTimeout(fbTimer.current);
-    fbTimer.current = setTimeout(() => setFeedback(null), overridable ? 9000 : next.kind === "due" ? 7000 : next.kind === "success" ? 2600 : 4200);
+    fbTimer.current = setTimeout(() => setFeedback(null), overridable ? 9000 : next.kind === "due" ? 7000 : next.kind === "success" && !next.seat ? 2600 : 4200);
     if (outcome.cap !== null && outcome.cap !== undefined && outcome.occupancy !== null && outcome.occupancy !== undefined) {
       const key = capFor(status.caps, outcome.zone, sessionId)?.zoneKey ?? "";
       // Shown until the next heartbeat brings a newer count.
@@ -267,6 +267,12 @@ function Scanner({ eventId, code, role, exit, event }) {
                   <p className="truncate text-xs text-text-secondary">
                     {r.ticketName ? `${r.ticketName} · ` : ""}{r.email || "No email"} · <span className="font-mono">{r.ticketCode}</span>
                   </p>
+                  {r.seatLabel ? (
+                    <p className="mt-1 flex items-start gap-1.5 text-sm font-medium text-foreground">
+                      <Armchair className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
+                      <span className="min-w-0 break-words">{r.seatLabel}</span>
+                    </p>
+                  ) : null}
                 </div>
                 {!r.admissible && !exitMode ? (
                   <span className="shrink-0 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-700 dark:text-red-300">

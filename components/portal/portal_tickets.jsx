@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Armchair,
   Ticket,
   Clock,
   MapPin,
@@ -52,6 +53,7 @@ function TicketCard({ t, onOpen }) {
   const dateLabel = t.eventDate ? fmtDate(t.eventDate) : "Date TBA";
   const meta = [
     { label: `${t.quantity} ticket${t.quantity > 1 ? "s" : ""}` },
+    t.seatLabel ? { label: t.seatLabel } : null,
     { label: t.eventTime ? `${dateLabel} · ${t.eventTime}` : dateLabel },
     t.venue || t.city ? { label: [t.venue, t.city].filter(Boolean).join(", ") } : null,
     t.refund ? { label: REFUND_STATUS[t.refund.status]?.label || "Refund", muted: true } : null,
@@ -213,11 +215,22 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
             <p className="-mt-2 text-center text-xs text-text-tertiary">
               Please Present At Entrance · {ticket.orderCode}
             </p>
+            {ticket.seatLabel ? (
+              <p className="flex items-start justify-center gap-1.5 text-center text-base font-semibold text-foreground">
+                <Armchair className="mt-1 h-4 w-4 shrink-0 text-text-tertiary" />
+                <span className="min-w-0 break-words">{ticket.seatLabel}</span>
+              </p>
+            ) : null}
 
             <div className="space-y-2 rounded-xl border border-border bg-surface-card p-4 text-sm">
               <Row icon={Ticket} label="Ticket">
                 {ticket.ticket || "Admission"} × {ticket.quantity}
               </Row>
+              {ticket.seatLabel ? (
+                <Row icon={Armchair} label={ticket.seats?.length > 1 ? "Seats" : "Seat"}>
+                  {ticket.seatLabel}
+                </Row>
+              ) : null}
               {ticket.buyerName ? (
                 <Row icon={User} label="Attendee">
                   {ticket.buyerName}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Search, Loader2, CheckCircle2, UserCheck } from "lucide-react";
+import { Armchair, Search, Loader2, CheckCircle2, UserCheck } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -25,6 +25,7 @@ import { listEvents } from "@/lib/supabase/events";
 import { listRegistrationsByEvent } from "@/lib/supabase/registrations";
 import {
   listAttendanceByEvent,
+  listSeatsByEmail,
   admitCheckinAsMember,
 } from "@/lib/supabase/checkin";
 import { PAYMENT_DUE, blockedMessage } from "@/lib/checkin/scan";
@@ -70,6 +71,7 @@ export function NameSearchLookupScreen() {
   const [eventId, setEventId] = useState("");
   const [attendees, setAttendees] = useState([]);
   const [checkedIn, setCheckedIn] = useState(new Set());
+  const [seatsByEmail, setSeatsByEmail] = useState(null);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [loadingList, setLoadingList] = useState(false);
   const [search, setSearch] = useState("");
@@ -98,12 +100,14 @@ export function NameSearchLookupScreen() {
     let alive = true;
     const load = async () => {
       setLoadingList(true);
-      const [regs, att] = await Promise.all([
+      const [regs, att, seats] = await Promise.all([
         listRegistrationsByEvent(eventId),
         listAttendanceByEvent(eventId),
+        listSeatsByEmail(eventId),
       ]);
       if (!alive) return;
       setAttendees(regs ?? []);
+      setSeatsByEmail(seats);
       setCheckedIn(
         new Set(
           (att ?? [])
@@ -145,12 +149,15 @@ export function NameSearchLookupScreen() {
     resetKey: `${eventId}|${search}|${statusFilter}|${checkinFilter}|${sortBy}`,
   });
 
+  const seatOf = (reg) => seatsByEmail?.get((reg.email || "").trim().toLowerCase())?.seatLabel || "";
+
   const markIn = (id) => setCheckedIn((prev) => new Set(prev).add(id));
 
   // Same admit as the gate scanners: ticket status, duplicates and Capacity Control caps all apply.
   const admit = async (reg, overrideReason = null) => {
     if (checkedIn.has(reg.id) || admittingId) return;
     const name = reg.name || "attendee";
+    const seat = seatOf(reg);
     setAdmittingId(reg.id);
     const res = await admitCheckinAsMember({
       eventId,
@@ -164,11 +171,14 @@ export function NameSearchLookupScreen() {
       toast.error("Couldn't record the check-in.");
     } else if (res.ok) {
       markIn(reg.id);
-      if (res.paymentDue) toast.warning(`Checked in ${name}, payment outstanding.`, { description: PAYMENT_DUE, duration: 7000 });
-      else toast.success(res.override ? `Checked in ${name} — capacity override recorded.` : `Checked in ${name}.`);
+      if (res.paymentDue) toast.warning(`Checked in ${name}, payment outstanding.`, {
+        description: seat ? `${seat}. ${PAYMENT_DUE}` : PAYMENT_DUE,
+        duration: 7000,
+      });
+      else toast.success(res.override ? `Checked in ${name} — capacity override recorded.` : `Checked in ${name}.`, { description: seat || undefined });
     } else if (res.already) {
       markIn(reg.id);
-      toast.warning(`${name} is already checked in.`);
+      toast.warning(`${name} is already checked in.`, { description: seat || undefined });
     } else if (res.capacity) {
       setOverrideTarget({ reg, name: reg.name, party: res.party, zone: res.zone, occupancy: res.occupancy, cap: res.cap });
     } else if (res.blocked) {
@@ -252,6 +262,7 @@ export function NameSearchLookupScreen() {
           <div className="grid gap-2">
             {pager.pageItems.map((a) => {
               const isIn = checkedIn.has(a.id);
+              const seat = seatOf(a);
               return (
                 <div
                   key={a.id}
@@ -273,6 +284,12 @@ export function NameSearchLookupScreen() {
                       {a.email || "No email"}
                       {a.partySize > 1 ? ` · party of ${a.partySize}` : ""}
                     </p>
+                    {seat ? (
+                      <p className="mt-1 flex items-start gap-1.5 text-sm font-medium text-foreground">
+                        <Armchair className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
+                        <span className="min-w-0 break-words">{seat}</span>
+                      </p>
+                    ) : null}
                   </div>
                   {isIn ? (
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300">

@@ -3,6 +3,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Armchair,
   ShoppingBag,
   Receipt,
   MessageSquare,
@@ -134,6 +135,11 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                     {order.city}
                   </DetailRow>
                 ) : null}
+                {order.seatLabel ? (
+                  <DetailRow icon={Armchair} label={order.seats?.length > 1 ? "Seats" : "Seat"} wide>
+                    {order.seatLabel}
+                  </DetailRow>
+                ) : null}
               </dl>
 
               {/* Actions */}
@@ -165,15 +171,15 @@ function Line({ label, value }) {
   );
 }
 
-function DetailRow({ icon: Icon, label, children }) {
+function DetailRow({ icon: Icon, label, wide = false, children }) {
   return (
-    <div className="flex items-start gap-2.5">
+    <div className={`flex items-start gap-2.5 ${wide ? "col-span-2" : ""}`}>
       <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface-card text-text-tertiary">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
         <dt className="text-[11px] uppercase tracking-wide text-text-tertiary">{label}</dt>
-        <dd className="truncate text-sm text-foreground">{children}</dd>
+        <dd className={`${wide ? "break-words" : "truncate"} text-sm text-foreground`}>{children}</dd>
       </div>
     </div>
   );

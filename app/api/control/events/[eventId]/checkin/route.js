@@ -1,3 +1,4 @@
+import { seatsForGuests } from "@/lib/checkin/door_seats";
 import { scanQuery } from "@/lib/checkin/scan";
 import { requireId, withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
@@ -8,7 +9,7 @@ import { ApiError } from "@/lib/staff_access/errors";
 
 const NOT_FOUND = "No ticket with that code for this event.";
 
-// GET — door numbers: who's inside, who's expected, and the latest admissions.
+// GET — door numbers: who's inside, who's expected, and the latest admissions with their seats.
 export async function GET(request, { params }) {
   const { eventId } = await params;
   return withControl(request, async (ctx) => {
@@ -17,7 +18,7 @@ export async function GET(request, { params }) {
       loadDoorCounts(scope.db, eventId),
       scope.db
         .from("checkin_attendance")
-        .select("id,attendee_name,ticket_code,method,gate,checked_in_by,checked_in_at")
+        .select("id,registration_id,order_id,attendee_name,ticket_code,method,gate,checked_in_by,checked_in_at")
         .eq("event_id", eventId)
         .is("session_id", null)
         .is("deleted_at", null)
@@ -25,10 +26,15 @@ export async function GET(request, { params }) {
         .limit(15)
         .then((res) => must(res, "checkin.recent")),
     ]);
+    const seating = await seatsForGuests(
+      scope.db,
+      eventId,
+      recent.map((r) => ({ orderId: r.order_id, registrationId: r.registration_id })),
+    );
     return {
       admitted,
       expected,
-      recent: recent.map((r) => ({
+      recent: recent.map((r, i) => ({
         id: r.id,
         name: r.attendee_name || "Guest",
         code: r.ticket_code || "",
@@ -36,6 +42,7 @@ export async function GET(request, { params }) {
         gate: r.gate || "",
         by: r.checked_in_by || "",
         at: r.checked_in_at,
+        ...seating[i],
       })),
     };
   });
@@ -87,8 +94,8 @@ export async function POST(request, { params }) {
     const ticket = await resolveTicket(scope.db, eventId, body);
     const overrideReason = typeof body.overrideReason === "string" ? body.overrideReason.trim().slice(0, 300) || null : null;
     const clientId = typeof body.clientId === "string" && /^[0-9a-f-]{36}$/i.test(body.clientId) ? body.clientId : null;
-    const result = must(
-      await scope.db.rpc("checkin_admit_member", {
+    const [admit, [seating]] = await Promise.all([
+      scope.db.rpc("checkin_admit_member", {
         p_event: eventId,
         p_registration: ticket.registrationId,
         p_order: ticket.orderId,
@@ -98,8 +105,8 @@ export async function POST(request, { params }) {
         p_override_reason: overrideReason,
         p_client_id: clientId,
       }),
-      "checkin.admit",
-    );
-    return { ...admitOutcome(result, ticket.name), code: ticket.code };
+      seatsForGuests(scope.db, eventId, [ticket]),
+    ]);
+    return { ...admitOutcome(must(admit, "checkin.admit"), ticket.name), code: ticket.code, ...seating };
   });
 }

@@ -69,6 +69,9 @@ export const VenueChart = forwardRef(function VenueChart({
   seatColors,
   seatInteractive = (state) => INTERACTIVE.has(state),
   onSeatClick,
+  // Optional: return true to handle a click on a section yourself instead of zooming to it.
+  onSectionClick,
+  // { available, price, unit } per section; `unit` replaces "seat" for zones sold by number.
   sectionMeta,
   disabledSectionIds,
   seatLabel,
@@ -155,36 +158,6 @@ export const VenueChart = forwardRef(function VenueChart({
       raf.current = requestAnimationFrame(tick);
     },
     [aspect, viewAspect, stopCamera],
-  );
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      focusSeats(target) {
-        const frame = frameSeats(target || [], aspect, seatPitch);
-        if (frame) animateTo(frame);
-      },
-      fit() {
-        animateTo(fitView(aspect, viewAspect), { settle: true });
-      },
-      toPercent(clientX, clientY) {
-        const box = hostRef.current?.getBoundingClientRect();
-        if (!box?.width || !box.height) return { x: 0, y: 0 };
-        return {
-          x: (window_.xMin + ((clientX - box.left) / box.width) * window_.spanX) / ar,
-          y: window_.yMin + ((clientY - box.top) / box.height) * window_.spanY,
-        };
-      },
-      toPercentDelta(dx, dy) {
-        const box = hostRef.current?.getBoundingClientRect();
-        if (!box?.width || !box.height) return { x: 0, y: 0 };
-        return {
-          x: ((dx / box.width) * window_.spanX) / ar,
-          y: (dy / box.height) * window_.spanY,
-        };
-      },
-    }),
-    [aspect, viewAspect, seatPitch, window_, ar, animateTo],
   );
 
   useEffect(() => {
@@ -589,6 +562,41 @@ export const VenueChart = forwardRef(function VenueChart({
     [toUnits, opacity, visibleSeats, sections, ar, seatPitch],
   );
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusSeats(target) {
+        const frame = frameSeats(target || [], aspect, seatPitch);
+        if (frame) animateTo(frame);
+      },
+      fit() {
+        animateTo(fitView(aspect, viewAspect), { settle: true });
+      },
+      toPercent(clientX, clientY) {
+        const box = hostRef.current?.getBoundingClientRect();
+        if (!box?.width || !box.height) return { x: 0, y: 0 };
+        return {
+          x: (window_.xMin + ((clientX - box.left) / box.width) * window_.spanX) / ar,
+          y: window_.yMin + ((clientY - box.top) / box.height) * window_.spanY,
+        };
+      },
+      toPercentDelta(dx, dy) {
+        const box = hostRef.current?.getBoundingClientRect();
+        if (!box?.width || !box.height) return { x: 0, y: 0 };
+        return {
+          x: ((dx / box.width) * window_.spanX) / ar,
+          y: (dy / box.height) * window_.spanY,
+        };
+      },
+      // The chair under a screen point, or null when there's none or the chairs are too small to show.
+      seatAt(clientX, clientY) {
+        const hit = hitTest(clientX, clientY);
+        return hit?.kind === "seat" ? hit.seat : null;
+      },
+    }),
+    [aspect, viewAspect, seatPitch, window_, ar, animateTo, hitTest],
+  );
+
   const onMove = useCallback(
     (event) => {
       onPointerMove(event);
@@ -616,6 +624,7 @@ export const VenueChart = forwardRef(function VenueChart({
         return;
       }
       if (disabledSectionIds?.has(hit.id)) return;
+      if (onSectionClick?.(hit.section)) return;
       const section = hit.section;
       const height = Number(section.height) || 10;
       animateTo({
@@ -624,7 +633,7 @@ export const VenueChart = forwardRef(function VenueChart({
         spanY: Math.max(6, height * 1.9),
       });
     },
-    [hitTest, seatState, seatInteractive, onSeatClick, disabledSectionIds, ar, animateTo],
+    [hitTest, seatState, seatInteractive, onSeatClick, onSectionClick, disabledSectionIds, ar, animateTo],
   );
 
   const hoverLabel = useMemo(() => {
@@ -648,10 +657,11 @@ export const VenueChart = forwardRef(function VenueChart({
         {sections.map((section) => {
           const meta = sectionMeta?.(section) || {};
           const available = meta.available ?? 0;
+          const unit = meta.unit || "seat";
           return (
             <li key={section.id}>
               {`${section.name || "Section"}: ${available} ${
-                available === 1 ? "seat" : "seats"
+                available === 1 ? unit : `${unit}s`
               } available${meta.price ? `, ${meta.price}` : ""}${disabledSectionIds?.has(section.id) ? ", unavailable" : ""}`}
             </li>
           );
@@ -679,7 +689,7 @@ export const VenueChart = forwardRef(function VenueChart({
 
       {hoverLabel && hover?.point ? (
         <div
-          className="pointer-events-none absolute z-20 max-w-[15rem] -translate-x-1/2 -translate-y-[calc(100%+0.7rem)] whitespace-nowrap rounded-lg border border-white/10 bg-black/85 px-2.5 py-1.5 text-xs font-medium tracking-tight text-white shadow-xl shadow-black/50 ring-1 ring-inset ring-white/5 backdrop-blur-md"
+          className="pointer-events-none absolute z-20 w-max max-w-[15rem] -translate-x-1/2 -translate-y-[calc(100%+0.7rem)] rounded-lg border border-white/10 bg-black/85 px-2.5 py-1.5 text-xs font-medium tracking-tight text-white shadow-xl shadow-black/50 ring-1 ring-inset ring-white/5 backdrop-blur-md"
           style={{
             left: `${((hover.point.x - window_.xMin) / window_.spanX) * 100}%`,
             top: `${((hover.point.y - window_.yMin) / window_.spanY) * 100}%`,

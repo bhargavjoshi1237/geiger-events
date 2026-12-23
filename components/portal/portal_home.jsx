@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Ticket, BadgeCheck, CalendarDays, Wallet, MapPin, ArrowRight } from "lucide-react";
+import { Armchair, Ticket, BadgeCheck, CalendarDays, Wallet, MapPin, ArrowRight } from "lucide-react";
 
 import {
   Cover,
@@ -60,6 +60,12 @@ function NextEventHero({ ticket, onOpenTicket }) {
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5" />
                 {[ticket.venue, ticket.city].filter(Boolean).join(", ")}
+              </span>
+            ) : null}
+            {ticket.seatLabel ? (
+              <span className="inline-flex items-center gap-1">
+                <Armchair className="h-3.5 w-3.5 shrink-0" />
+                {ticket.seatLabel}
               </span>
             ) : null}
           </p>

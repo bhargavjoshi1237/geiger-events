@@ -3,6 +3,8 @@ import { after, NextResponse } from "next/server";
 import { channelFromParam } from "@/lib/pay/server";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
 import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
+import { seatFields } from "@/lib/seating/seat_fields";
+import { seatsForOrders } from "@/lib/supabase/order_seats";
 
 export async function GET(request) {
   const sessionId = request.nextUrl.searchParams.get("session_id");
@@ -20,7 +22,9 @@ export async function GET(request) {
       defer: after,
       channel,
     });
-    return NextResponse.json(result);
+    if (!result.ok) return NextResponse.json(result);
+    const bought = await seatsForOrders([result.orderId]);
+    return NextResponse.json({ ...result, ...seatFields(bought?.get(result.orderId)?.seats) });
   } catch (error) {
     console.error("[checkout.verify]", error);
     return NextResponse.json(

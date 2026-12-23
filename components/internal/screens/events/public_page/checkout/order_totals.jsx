@@ -2,20 +2,12 @@
 
 import { earlybirdLabel } from "@/lib/events/earlybird";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
+import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
 import { cn } from "@/lib/utils";
 
-// "Sec B · Row E · Seats 3, 4" for each row held for this order.
-function seatDetail(seatSel) {
-  const names = new Map((seatSel?.sections ?? []).map((s) => [s.id, s.name]));
-  const rows = new Map();
-  for (const seat of seatSel?.seats ?? []) {
-    const key = `${seat.sectionId}|${seat.rowLabel}`;
-    if (!rows.has(key)) rows.set(key, { section: names.get(seat.sectionId) ?? "", row: seat.rowLabel, seats: [] });
-    rows.get(key).seats.push(seat.seatLabel);
-  }
-  return [...rows.values()]
-    .map((r) => `Sec ${r.section} · Row ${r.row} · Seat${r.seats.length > 1 ? "s" : ""} ${r.seats.join(", ")}`)
-    .join("; ");
+function placeDetail(seatSel) {
+  if (seatSel?.standing) return `Standing · ${seatSel.standing.name}`;
+  return [seatLine(seatSel?.seats, seatSel?.sections), restrictedNote(seatSel?.seats)].filter(Boolean).join(" · ");
 }
 
 // Every line the order is made of, add-ons by name so the summary matches the Stripe receipt.
@@ -45,7 +37,7 @@ function orderLines(event, checkout) {
       label: ticket?.name || "Tickets",
       count: qty,
       value: money(price * qty),
-      detail: seatDetail(seatSel),
+      detail: placeDetail(seatSel),
     },
   ];
   if (ebReduction > 0) {
@@ -122,7 +114,7 @@ function Lines({ lines, className }) {
               ) : null}
             </span>
             {line.detail ? (
-              <span className="mt-0.5 block truncate text-xs text-text-tertiary">{line.detail}</span>
+              <span className="mt-0.5 block break-words text-xs text-text-tertiary">{line.detail}</span>
             ) : null}
           </span>
           <span className="shrink-0 tabular-nums">{line.value}</span>

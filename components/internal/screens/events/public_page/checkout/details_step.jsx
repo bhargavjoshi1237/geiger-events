@@ -5,8 +5,11 @@ import { CheckCircle2, ChevronRight, Loader2, Lock } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 
+import { orderLimitMessage } from "@/lib/events/group";
+
 import { SlotPicker } from "../../ticket_addons_step";
 import { QtyStepper } from "./qty_stepper";
+import { SeatSummary } from "./seat_summary";
 import { DetailsTotals } from "./order_totals";
 import {
   RegistrationQuestions,
@@ -29,6 +32,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     qty,
     setQty,
     maxQty,
+    orderLimit,
     bookableSlots,
     ticketId,
     slotId,
@@ -74,9 +78,10 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     requiresApproval,
   } = checkout;
 
-  // Seats or booths chosen on a map set the quantity; changing it here would charge for a different number.
+  // Places or booths chosen on a map set the quantity; changing it here would charge for a different number.
+  const { seatSel } = checkout;
   const spotsPicked =
-    (checkout.seatMode === "map-first" && checkout.seatSel?.seatIds?.length > 0) ||
+    (checkout.seatMode === "map-first" && !seatSel?.auto && (seatSel?.seatIds?.length > 0 || !!seatSel?.standing)) ||
     checkout.boothSel?.boothIds?.length > 0;
 
   // Dividers only sit between blocks that render — the totals carry their own top border.
@@ -122,6 +127,10 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
               <QtyStepper qty={qty} setQty={setQty} max={maxQty} accent={accent} />
             )}
           </div>
+          {!spotsPicked && qty >= orderLimit ? (
+            <p className="-mt-2 text-right text-xs text-text-tertiary">{orderLimitMessage(orderLimit)}</p>
+          ) : null}
+          <SeatSummary checkout={checkout} />
           {hasExtras ? <div className="border-t border-border" /> : null}
 
           {bookableSlots.length ? (
@@ -242,7 +251,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
           <Button
             style={accentStyle}
             className="w-full hover:opacity-90"
-            disabled={busy}
+            disabled={busy || checkout.seatsPending}
             onClick={submitDetails}
           >
             {busy ? (
