@@ -2,6 +2,7 @@ import { File, Paths } from "expo-file-system";
 import * as Linking from "expo-linking";
 import * as Sharing from "expo-sharing";
 
+import { mixedLines } from "@/lib/format";
 import type { Order } from "@/types/portal";
 
 function parseTime(raw: string | undefined): { h: number; m: number } | null {
@@ -65,6 +66,10 @@ export function buildEventICS(order: Order): string {
       .replace(/,/g, "\\,")
       .replace(/\r?\n/g, "\\n");
 
+  const tickets = mixedLines(order)
+    ? `Your tickets: ${order.ticket}`
+    : `Your ticket: ${order.ticket || "Admission"} × ${order.quantity || 1}`;
+
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -76,7 +81,7 @@ export function buildEventICS(order: Order): string {
     dtEnd,
     `SUMMARY:${esc(order.eventName)}`,
     `LOCATION:${esc(locationText(order))}`,
-    `DESCRIPTION:${esc([`Your ticket: ${order.ticket || "Admission"} × ${order.quantity || 1}`, order.seatLabel, order.orderCode].filter(Boolean).join(" · "))}`,
+    `DESCRIPTION:${esc([tickets, order.seatLabel, order.orderCode].filter(Boolean).join(" · "))}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];

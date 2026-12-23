@@ -89,7 +89,7 @@ export function TransactionsScreen() {
   const ticketFilterOptions = useMemo(
     () => [
       { value: "all", label: "All tickets" },
-      ...[...new Set(orders.map((o) => o.ticket).filter(Boolean))]
+      ...[...new Set(orders.flatMap((o) => o.lines.map((line) => line.name)))]
         .sort((a, b) => a.localeCompare(b))
         .map((name) => ({ value: name, label: name })),
     ],
@@ -108,6 +108,7 @@ export function TransactionsScreen() {
       name: o.name || "Unnamed",
       eventId: o.eventId,
       ticket: o.ticket,
+      lines: o.lines,
       method: o.stripePaymentIntentId ? "original" : "manual",
       amount: o.total,
       date: o.createdAt,
@@ -123,6 +124,7 @@ export function TransactionsScreen() {
         name: o?.name || "Unnamed",
         eventId: r.eventId || o?.eventId,
         ticket: o?.ticket,
+        lines: o?.lines || [],
         method: r.method,
         amount: -r.amount,
         date: r.createdAt,
@@ -138,7 +140,7 @@ export function TransactionsScreen() {
     return ledger.filter((t) => {
       if (type !== "all" && t.type !== type) return false;
       if (eventId !== "all" && t.eventId !== eventId) return false;
-      if (ticket !== "all" && t.ticket !== ticket) return false;
+      if (ticket !== "all" && !t.lines.some((line) => line.name === ticket)) return false;
       if (
         q &&
         !`${t.name} ${t.ticket || ""} ${eventNames[t.eventId] || ""} ${orderRef(t.orderId)}`

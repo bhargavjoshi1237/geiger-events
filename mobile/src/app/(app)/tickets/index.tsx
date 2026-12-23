@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { Screen } from "@/components/ui/Screen";
 import { Segmented } from "@/components/ui/Segmented";
 import { TicketsSkeleton } from "@/components/ui/Skeleton";
-import { fmtDate, fmtShortDay, isUpcoming, money, relativeDayLabel } from "@/lib/format";
+import { fmtDate, fmtShortDay, isUpcoming, money, relativeDayLabel, ticketSummary } from "@/lib/format";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
 import { spacing } from "@/theme/tokens";
@@ -138,7 +138,7 @@ export default function TicketsScreen() {
                 <TicketPassCard
                   image={t.coverUrl}
                   name={t.eventName}
-                  ticketLine={`${t.ticket || "Admission"}${t.quantity > 1 ? ` × ${t.quantity}` : ""} · ${when}`}
+                  ticketLine={`${ticketSummary(t)} · ${when}`}
                   venue={[t.venue, t.city].filter(Boolean).join(", ")}
                   seat={t.seatLabel}
                   status={status}

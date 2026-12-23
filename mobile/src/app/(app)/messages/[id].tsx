@@ -12,7 +12,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, ticketSummary } from "@/lib/format";
 import { usePoll } from "@/lib/use_poll";
 import { usePortalData } from "@/state/data";
 import { useSession } from "@/state/session";
@@ -159,8 +159,7 @@ export default function ThreadDetailScreen() {
               {order.eventName}
             </Text>
             <Text style={styles.contextCode} numberOfLines={1}>
-              {order.orderCode} · {order.ticket || "Admission"}
-              {order.quantity > 1 ? ` × ${order.quantity}` : ""}
+              {order.orderCode} · {ticketSummary(order)}
             </Text>
           </View>
           <Icon name="chevron-right" size={17} color={colors.foreground} />

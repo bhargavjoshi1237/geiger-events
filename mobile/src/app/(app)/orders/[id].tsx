@@ -15,7 +15,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { fmtDate, fmtDateTime, money, pluralize } from "@/lib/format";
+import { fmtDate, fmtDateTime, mixedLines, money, pluralize } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { seatLines } from "@/lib/seats";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
@@ -99,10 +99,15 @@ export default function OrderDetailScreen() {
         </View>
 
         <View style={styles.lines}>
-          <Line
-            label={`${order.ticket || "Admission"} × ${order.quantity}`}
-            value={money(order.unitPrice * order.quantity)}
-          />
+          {/* Mixed tickets show their full price, as the early bird line below takes the saving off. */}
+          {mixedLines(order)?.map((line) => (
+            <Line key={line.ticketId} label={`${line.name} × ${line.qty}`} value={money(line.price * line.qty)} />
+          )) ?? (
+            <Line
+              label={`${order.ticket || "Admission"} × ${order.quantity}`}
+              value={money(order.unitPrice * order.quantity)}
+            />
+          )}
           {order.offerings?.map((o, i) => (
             <Line key={`o-${i}`} label={addonLabel(o)} value="" />
           ))}

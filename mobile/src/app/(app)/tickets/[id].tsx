@@ -19,7 +19,7 @@ import { Pill } from "@/components/ui/Pill";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { directionsUrl, openDirections } from "@/lib/calendar";
-import { fmtDateTime, fmtShortDay, money } from "@/lib/format";
+import { fmtDateTime, fmtShortDay, money, ticketSummary } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
@@ -103,7 +103,7 @@ export default function TicketDetailScreen() {
       <DetailHero
         navTitle="Ticket"
         cover={ticket.coverUrl}
-        kicker={`${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`}
+        kicker={ticketSummary(ticket)}
         name={ticket.eventName}
         meta={when}
         onBack={() => goBack("/(app)/tickets" as Href)}

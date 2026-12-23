@@ -284,7 +284,7 @@ function OrdersListView({ tabs }) {
                         {o.name || "Unnamed"}
                       </p>
                       <p className="truncate text-xs text-text-secondary">
-                        {eventNames[o.eventId] || "—"} · {o.ticket} ×{o.quantity}
+                        {eventNames[o.eventId] || "—"} · {o.lines.length > 1 ? o.ticket : `${o.ticket} ×${o.quantity}`}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">

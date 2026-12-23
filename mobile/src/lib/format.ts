@@ -1,3 +1,4 @@
+import type { OrderLine } from "@/types/portal";
 
 export const money = (n: number | string | null | undefined): string =>
   `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
@@ -146,6 +147,17 @@ export function isUpcoming(dateStr: string | null | undefined): boolean {
   const d = new Date(`${dateStr}T23:59:59`);
   if (Number.isNaN(d.getTime())) return true;
   return d.getTime() >= Date.now();
+}
+
+// The order's lines when it mixes ticket types, or null for an ordinary order.
+export function mixedLines(order: { lines?: OrderLine[] }): OrderLine[] | null {
+  return order.lines && order.lines.length > 1 ? order.lines : null;
+}
+
+// "Adult × 2"; an order that mixes tickets already counts each one in its name.
+export function ticketSummary(order: { ticket: string; quantity: number; lines?: OrderLine[] }): string {
+  const name = order.ticket || "Admission";
+  return order.quantity > 1 && !mixedLines(order) ? `${name} × ${order.quantity}` : name;
 }
 
 export function pluralize(n: number, one: string, many: string): string {

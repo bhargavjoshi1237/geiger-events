@@ -28,7 +28,7 @@ import { TickMeter } from "@/components/ui/TickMeter";
 import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { moneyIn, ORDER_STATUS_META } from "@/lib/control_meta";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, mixedLines } from "@/lib/format";
 import { errorFeedback, successFeedback } from "@/lib/haptics";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { useControlQuery } from "@/lib/use_control_query";
@@ -115,8 +115,9 @@ function OrderBody({ detail, onOpen }: { detail: ControlOrderDetail; onOpen: (ki
   const { order, can, refunds, timeline } = detail;
   const status = ORDER_STATUS_META[order.status];
   const money = (n: number) => moneyIn(n, order.currency);
-  const itemsTotal = Math.round(order.unitPrice * order.quantity * 100) / 100;
-  // Whatever the ticket line doesn't explain (add-ons, discounts), so the column still sums to the total.
+  const items = mixedLines(order) ?? [{ name: order.ticket || "Admission", qty: order.quantity, unit: order.unitPrice }];
+  const itemsTotal = Math.round(items.reduce((sum, item) => sum + item.unit * item.qty, 0) * 100) / 100;
+  // Whatever the ticket lines don't explain (add-ons, discounts), so the column still sums to the total.
   const adjustment = Math.round((order.total - itemsTotal) * 100) / 100;
   const canCheckIn = can.checkIn && Boolean(order.eventId) && !order.cancelled && order.status !== "Refunded";
   const canRefund = can.refund && !order.cancelled && order.refundable > 0;
@@ -208,7 +209,9 @@ function OrderBody({ detail, onOpen }: { detail: ControlOrderDetail; onOpen: (ki
 
       <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
         <ListGroup title="Line items">
-          <LedgerLine label={order.ticket || "Admission"} detail={`${order.quantity} × ${money(order.unitPrice)}`} amount={money(itemsTotal)} first />
+          {items.map((item, i) => (
+            <LedgerLine key={i} label={item.name} detail={`${item.qty} × ${money(item.unit)}`} amount={money(item.unit * item.qty)} first={i === 0} />
+          ))}
           {adjustment !== 0 ? <LedgerLine label="Adjustments" amount={signedMoney(adjustment, order.currency, true)} /> : null}
           <LedgerLine label="Total" amount={money(order.total)} strong />
         </ListGroup>

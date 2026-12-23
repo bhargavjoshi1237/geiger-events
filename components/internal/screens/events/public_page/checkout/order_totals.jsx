@@ -5,17 +5,33 @@ import { buildPurchasableSelections } from "@/lib/events/purchasables";
 import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
 import { cn } from "@/lib/utils";
 
+const seatDetail = (seats, sections) => [seatLine(seats, sections), restrictedNote(seats)].filter(Boolean).join(" · ");
+
 function placeDetail(seatSel) {
   if (seatSel?.standing) return `Standing · ${seatSel.standing.name}`;
-  return [seatLine(seatSel?.seats, seatSel?.sections), restrictedNote(seatSel?.seats)].filter(Boolean).join(" · ");
+  return seatDetail(seatSel?.seats, seatSel?.sections);
+}
+
+// The tickets themselves: one line, or one for each ticket a mixed order holds.
+function ticketLines({ ticket, qty, price, lines, seatSel, money }) {
+  if (!lines) {
+    return [{ key: "tickets", label: ticket?.name || "Tickets", count: qty, value: money(price * qty), detail: placeDetail(seatSel) }];
+  }
+  return lines.map((line) => ({
+    key: `ticket-${line.ticketId}`,
+    label: line.name,
+    count: line.qty,
+    showOne: true,
+    value: line.price > 0 ? money(line.price * line.qty) : "Free",
+    detail: seatDetail(seatSel.seats.filter((seat) => line.seatIds.includes(seat.id)), seatSel.sections),
+  }));
 }
 
 // Every line the order is made of, add-ons by name so the summary matches the Stripe receipt.
 function orderLines(event, checkout) {
   const {
-    ticket,
     qty,
-    price,
+    lines: mixed,
     ebReduction,
     usePurchasables,
     visiblePurs,
@@ -26,25 +42,17 @@ function orderLines(event, checkout) {
     groupDiscount,
     gCfg,
     donationAmount,
-    seatSel,
     money,
   } = checkout;
   const credit = (n) => `−${money(n)}`;
 
-  const lines = [
-    {
-      key: "tickets",
-      label: ticket?.name || "Tickets",
-      count: qty,
-      value: money(price * qty),
-      detail: placeDetail(seatSel),
-    },
-  ];
-  if (ebReduction > 0) {
+  const lines = ticketLines(checkout);
+  const earlybird = mixed ? mixed.reduce((sum, line) => sum + (line.price - line.unit) * line.qty, 0) : ebReduction * qty;
+  if (earlybird > 0) {
     lines.push({
       key: "earlybird",
       label: `Early bird (${earlybirdLabel(event)})`,
-      value: credit(ebReduction * qty),
+      value: credit(earlybird),
       credit: true,
     });
   }
@@ -109,7 +117,7 @@ function Lines({ lines, className }) {
           <span className="min-w-0">
             <span className="block truncate">
               {line.label}
-              {line.count > 1 ? (
+              {line.count > 1 || line.showOne ? (
                 <span className="text-text-tertiary"> × {line.count}</span>
               ) : null}
             </span>

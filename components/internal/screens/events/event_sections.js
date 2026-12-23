@@ -623,9 +623,9 @@ export const NAV_GROUPS = [
     items: [
       {
         key: "url",
-        label: "Custom URL",
+        label: "Event link",
         icon: Link2,
-        desc: "Give your event a clean, memorable link.",
+        desc: "The address guests open to see and book this event.",
         ownHeader: true,
       },
       {

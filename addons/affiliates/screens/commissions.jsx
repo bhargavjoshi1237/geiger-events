@@ -181,7 +181,7 @@ export function CommissionsScreen() {
       render: (row) => (
         <div className="min-w-0">
           <p className="truncate text-foreground">
-            {row.order?.ticketName || "Ticket"} × {row.order?.quantity || 0}
+            {row.order?.lines.length > 1 ? row.order.ticketName : `${row.order?.ticketName || "Ticket"} × ${row.order?.quantity || 0}`}
           </p>
           <p className="truncate text-xs text-text-secondary">
             {row.order?.buyerEmail || ""}

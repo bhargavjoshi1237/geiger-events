@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { sendNotificationEmail } from "@/lib/email/notifications";
+import { settleGuestEmail } from "@/lib/guest_emails/runner";
 import { ownBaseUrl } from "@/lib/net/return_url";
 import { approvalEmail } from "@/lib/registrations/approval_email";
 import { UUID_RE, userClient } from "@/lib/sourcing/server";
@@ -49,5 +50,7 @@ export async function POST(request) {
       url: `${ownBaseUrl(request)}/e/${event.id}?${params}`,
     }),
   });
+  // The database queued the same news in case this page closed before sending it.
+  if (res.ok) await settleGuestEmail(`registration:${registrationId}:Confirmed`);
   return NextResponse.json({ ok: res.ok, skipped: res.skipped, error: res.error });
 }

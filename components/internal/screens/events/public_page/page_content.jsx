@@ -37,17 +37,18 @@ import {
 } from "@/lib/events/express_checkout";
 
 export function EventPublicPageContent({
-  event,
+  event: loaded,
   design,
   live = false,
   onShare = null,
   themeOverride = null,
   modeSwitch = null,
 }) {
-  const data = usePageData({ event, live });
+  const data = usePageData({ event: loaded, live });
   const page = usePageTheme({ design, live, themeOverride });
 
   const {
+    event,
     gatedIds,
     codeInput,
     setCodeInput,

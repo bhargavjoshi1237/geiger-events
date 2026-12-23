@@ -51,7 +51,9 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     inquiryQuestions,
     inquiryKey,
     toggleInquiryMulti,
-    ticketQuestions,
+    lines,
+    ticketForms,
+    placeLabel,
     ticketAnswers,
     setTicketAnswer,
     isGroup,
@@ -105,19 +107,22 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
 
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <div className="grid gap-4 content-start">
-          <div className="flex items-center justify-between rounded-xl border border-border bg-surface-card px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">
-                {ticket?.name || "General Admission"}
-              </p>
-              {ticket?.note ? (
-                <p className="text-xs text-text-secondary">{ticket.note}</p>
-              ) : null}
+          {/* A mixed order lists its tickets with their seats, just below. */}
+          {lines ? null : (
+            <div className="flex items-center justify-between rounded-xl border border-border bg-surface-card px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  {ticket?.name || "General Admission"}
+                </p>
+                {ticket?.note ? (
+                  <p className="text-xs text-text-secondary">{ticket.note}</p>
+                ) : null}
+              </div>
+              <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                {price > 0 ? money(price) : "Free"}
+              </span>
             </div>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-              {price > 0 ? money(price) : "Free"}
-            </span>
-          </div>
+          )}
 
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-muted-foreground">Quantity</span>
@@ -233,8 +238,9 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
           </div>
 
           <TicketQuestions
-            questions={ticketQuestions}
+            forms={ticketForms}
             qty={qty}
+            labelOf={lines ? placeLabel : null}
             ticketAnswers={ticketAnswers}
             setTicketAnswer={setTicketAnswer}
           />

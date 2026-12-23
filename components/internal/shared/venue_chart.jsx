@@ -19,6 +19,7 @@ import { useTheme } from "next-themes";
 
 import { aspectRatio } from "@/lib/seating/geometry";
 import {
+  CHAIRS_SPAN,
   clampView,
   fitView,
   frameSeats,
@@ -67,6 +68,8 @@ export const VenueChart = forwardRef(function VenueChart({
   aspect = "16/10",
   seatState,
   seatColors,
+  // Optional: a colour for one seat, such as its price level or hold; null falls back to its state's colour.
+  seatColorOf,
   seatInteractive = (state) => INTERACTIVE.has(state),
   onSeatClick,
   // Optional: return true to handle a click on a section yourself instead of zooming to it.
@@ -433,7 +436,7 @@ export const VenueChart = forwardRef(function VenueChart({
           const radius = Math.max(1.4, Math.abs(edge[0] - centre[0]) / 2);
           const state = seatState?.(seat) || "available";
           const isHovered = hover?.kind === "seat" && hover.id === seat.id;
-          const colour = palette[state] || palette.available;
+          const colour = seatColorOf?.(seat, state) || palette[state] || palette.available;
 
           if (state === "selected") {
             return {
@@ -505,6 +508,7 @@ export const VenueChart = forwardRef(function VenueChart({
     sectionMeta,
     disabledSectionIds,
     seatState,
+    seatColorOf,
     seatPitch,
     palette,
     light,
@@ -593,8 +597,21 @@ export const VenueChart = forwardRef(function VenueChart({
         const hit = hitTest(clientX, clientY);
         return hit?.kind === "seat" ? hit.seat : null;
       },
+      // Every chair inside a box drawn between two screen points, at any zoom.
+      seatsInBox(a, b) {
+        const from = toUnits(a.x, a.y);
+        const to = toUnits(b.x, b.y);
+        if (!from || !to) return [];
+        const [left, right] = [Math.min(from.x, to.x) / ar, Math.max(from.x, to.x) / ar];
+        const [top, bottom] = [Math.min(from.y, to.y), Math.max(from.y, to.y)];
+        return seats.filter((seat) => {
+          const x = Number(seat.x) || 0;
+          const y = Number(seat.y) || 0;
+          return x >= left && x <= right && y >= top && y <= bottom;
+        });
+      },
     }),
-    [aspect, viewAspect, seatPitch, window_, ar, animateTo, hitTest],
+    [aspect, viewAspect, seatPitch, window_, ar, animateTo, hitTest, toUnits, seats],
   );
 
   const onMove = useCallback(
@@ -630,7 +647,8 @@ export const VenueChart = forwardRef(function VenueChart({
       animateTo({
         cx: ((Number(section.x) || 0) + (Number(section.width) || 0) / 2) * ar,
         cy: (Number(section.y) || 0) + height / 2,
-        spanY: Math.max(6, height * 1.9),
+        // Close enough for the chairs to show, however big the section is; a standing zone has none.
+        spanY: Math.max(6, Math.min(height * 1.9, section.kind === "ga" ? Infinity : CHAIRS_SPAN)),
       });
     },
     [hitTest, seatState, seatInteractive, onSeatClick, onSectionClick, disabledSectionIds, ar, animateTo],

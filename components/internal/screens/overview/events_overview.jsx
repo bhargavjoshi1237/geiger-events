@@ -250,8 +250,7 @@ function periodDelta(current, previous) {
 function buildTicketMix(orders) {
   const totals = new Map();
   for (const o of orders) {
-    const label = o.ticket || "General Admission";
-    totals.set(label, (totals.get(label) || 0) + (o.quantity || 0));
+    for (const { name, qty } of o.lines) totals.set(name, (totals.get(name) || 0) + qty);
   }
   const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5).map(([label, value]) => ({ key: label, label, value }));

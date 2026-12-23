@@ -142,12 +142,13 @@ export function DietaryInquiry({
   );
 }
 
-export function TicketQuestions({ questions, qty, ticketAnswers, setTicketAnswer }) {
-  if (!questions.length) return null;
+// `forms` holds the places with questions, each with its own ticket's; `labelOf` names a place's ticket and seat when the order mixes tickets.
+export function TicketQuestions({ forms, qty, labelOf, ticketAnswers, setTicketAnswer }) {
+  if (!forms.length) return null;
 
   return (
     <div className="space-y-4">
-      {Array.from({ length: qty }).map((_, seat) => (
+      {forms.map(({ place: seat, questions, ticket }) => (
         <div
           key={seat}
           className="space-y-3 rounded-xl border border-border bg-surface-subtle p-3"
@@ -155,6 +156,9 @@ export function TicketQuestions({ questions, qty, ticketAnswers, setTicketAnswer
           {qty > 1 ? (
             <p className="text-sm font-semibold text-foreground">
               Attendee {seat + 1} of {qty}
+              {labelOf ? (
+                <span className="mt-0.5 block text-xs font-normal text-text-secondary">{labelOf(seat, ticket)}</span>
+              ) : null}
             </p>
           ) : null}
           {questions.map((q) => {

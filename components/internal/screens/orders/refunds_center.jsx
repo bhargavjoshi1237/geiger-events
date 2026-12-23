@@ -102,7 +102,7 @@ export function RefundsCenterScreen() {
   const ticketFilterOptions = useMemo(
     () => [
       { value: "all", label: "All tickets" },
-      ...[...new Set(orders.map((o) => o.ticket).filter(Boolean))]
+      ...[...new Set(orders.flatMap((o) => o.lines.map((line) => line.name)))]
         .sort((a, b) => a.localeCompare(b))
         .map((name) => ({ value: name, label: name })),
     ],
@@ -115,7 +115,7 @@ export function RefundsCenterScreen() {
       if (status !== "all" && r.status !== status) return false;
       const o = ordersById[r.orderId];
       if (eventId !== "all" && (r.eventId || o?.eventId) !== eventId) return false;
-      if (ticket !== "all" && o?.ticket !== ticket) return false;
+      if (ticket !== "all" && !o?.lines.some((line) => line.name === ticket)) return false;
       if (
         q &&
         !`${o?.name || ""} ${o?.email || ""} ${eventNames[r.eventId] || ""} ${orderRef(r.orderId)}`

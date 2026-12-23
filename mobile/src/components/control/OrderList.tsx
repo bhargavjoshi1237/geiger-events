@@ -16,6 +16,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { controlApi } from "@/lib/control_api";
 import { moneyIn, ORDER_STATUS_META } from "@/lib/control_meta";
+import { ticketSummary } from "@/lib/format";
 import { useControlQuery } from "@/lib/use_control_query";
 import { spacing } from "@/theme/tokens";
 import type { ControlOrder, ControlOrderPage } from "@/types/portal";
@@ -155,7 +156,7 @@ export function OrderList({ basePath, showEvent = false }: Props) {
                     key={o.id}
                     time={clock(o.createdAt)}
                     title={o.name || o.email || "Buyer"}
-                    meta={[showEvent ? o.eventName : "", `${o.ticket || "Admission"}${o.quantity > 1 ? ` × ${o.quantity}` : ""}`].filter(Boolean).join(" · ")}
+                    meta={[showEvent ? o.eventName : "", ticketSummary(o)].filter(Boolean).join(" · ")}
                     code={o.code}
                     seat={o.seatLabel}
                     amount={moneyIn(o.total, o.currency)}

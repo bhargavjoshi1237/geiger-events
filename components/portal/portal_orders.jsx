@@ -57,7 +57,7 @@ function OrderCard({ o, onOpen }) {
       onClick={() => onOpen(o)}
       image={o.coverUrl}
       name={o.eventName}
-      description={`${o.ticket || "Admission"} × ${o.quantity}`}
+      description={o.lines?.length > 1 ? o.ticket : `${o.ticket || "Admission"} × ${o.quantity}`}
       meta={meta}
       stubValue={money(o.total, o.currency)}
       stubLabel="total"
@@ -101,10 +101,20 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                   <StatusPill status={order.status} map={ORDER_STATUS} />
                 </div>
                 <div className="space-y-2.5 px-4 py-3.5">
-                  <Line
-                    label={`${order.ticket || "Admission"} × ${order.quantity}`}
-                    value={money(order.unitPrice * order.quantity, order.currency)}
-                  />
+                  {order.lines?.length > 1 ? (
+                    order.lines.map((line) => (
+                      <Line
+                        key={line.ticketId}
+                        label={`${line.name} × ${line.qty}`}
+                        value={money(line.unit * line.qty, order.currency)}
+                      />
+                    ))
+                  ) : (
+                    <Line
+                      label={`${order.ticket || "Admission"} × ${order.quantity}`}
+                      value={money(order.unitPrice * order.quantity, order.currency)}
+                    />
+                  )}
                 </div>
                 <div className="border-t border-dashed border-border" />
                 <div className="flex items-center justify-between px-4 py-3.5">

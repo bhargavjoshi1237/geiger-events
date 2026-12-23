@@ -1,6 +1,6 @@
 import { Share } from "react-native";
 
-import { fmtShortDay, money } from "@/lib/format";
+import { fmtShortDay, money, ticketSummary } from "@/lib/format";
 import type { Ticket } from "@/types/portal";
 
 // Public event pages live on the marketing host, not the API host.
@@ -45,7 +45,7 @@ export function sharePass(ticket: Ticket): Promise<boolean> {
 
 export function shareTicket(ticket: Ticket): Promise<boolean> {
   const lines = [
-    `${ticket.eventName} — ${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`,
+    `${ticket.eventName} — ${ticketSummary(ticket)}`,
     [whenLine(ticket), placeLine(ticket)].filter(Boolean).join(" · "),
     ticket.seatLabel,
     `Order ${ticket.orderCode}${ticket.paid ? ` · ${money(ticket.total)}` : ""}`,

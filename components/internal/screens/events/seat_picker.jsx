@@ -2,11 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, EyeOff, MousePointer2, Timer, X } from "lucide-react";
+import { ArrowLeft, MousePointer2 } from "lucide-react";
 
 import { Button, LogoLoading } from "@geiger/ui";
 import { currency } from "@/components/internal/screens/tickets/constants";
-import { buildPriceTiers } from "@/lib/seating/price_tiers";
+import { linesFromSeats } from "@/lib/orders/lines";
+import { inAnyLevel } from "@/lib/seating/levels";
+import { ticketForSeat } from "@/lib/seating/price_tiers";
 import {
   ACCESSIBLE_KINDS,
   buildSeatOffers,
@@ -16,10 +18,10 @@ import {
   suggestOffer,
 } from "@/lib/seating/offers";
 import { buildRowQuality } from "@/lib/seating/quality";
-import { MAX_HELD_SEATS, isOnSale, isRestricted, restrictedNote } from "@/lib/seating/seat_rules";
-import { isStanding, publicPlacesLeft, standingZones, ticketOnMap } from "@/lib/seating/zones";
+import { MAX_HELD_SEATS, isOnSale, isRestricted } from "@/lib/seating/seat_rules";
+import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
+import { isStanding, ticketOnMap } from "@/lib/seating/zones";
 import { maxOrderQty, orderLimitMessage } from "@/lib/events/group";
-import { ticketAvailable } from "@/lib/events/reserved";
 import {
   getEventSeating,
   holdSeats,
@@ -29,13 +31,14 @@ import {
 
 import { VenueChart } from "@/components/internal/shared/venue_chart";
 import { measureSeatPitch } from "@/lib/seating/viewport";
-import { cn } from "@/lib/utils";
 
-import { clockFace, useCountdown } from "./public_page/checkout/hold_countdown";
-import { QtyStepper } from "./public_page/checkout/qty_stepper";
+import { useCountdown } from "./public_page/checkout/hold_countdown";
+import { RESTRICTED_COLOR, SeatLegend, priceText } from "./seat_legend";
 import { SeatOffers } from "./seat_offers";
+import { SelectionBar } from "./seat_selection_bar";
+import { useSeatSales } from "./use_seat_sales";
 
-const SEAT_COLORS = { restricted: "#b08d57", unavailable: "#242424" };
+const SEAT_COLORS = { restricted: RESTRICTED_COLOR, unavailable: "#242424" };
 const CLICKABLE = new Set(["available", "selected", "accessible", "restricted"]);
 const isClickable = (state) => CLICKABLE.has(state);
 
@@ -48,6 +51,9 @@ const STATE_WORDS = {
 
 const accentColor = (accent) =>
   (typeof accent === "string" ? accent : accent?.color) || null;
+
+const NOTHING_TAKEN = new Set();
+const rowOf = (seat) => `${seat.sectionId}::${seat.rowLabel}`;
 
 export function SeatPicker({
   event,
@@ -69,9 +75,11 @@ export function SeatPicker({
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(() => initialSelection?.seatIds ?? []);
+  // The ticket the buyer chose for a seat, where its price level offers several.
+  const [seatTickets, setSeatTickets] = useState(() => initialSelection?.seatTickets ?? {});
   const [expiresAt, setExpiresAt] = useState(() => initialSelection?.expiresAt ?? null);
   const [accessibleOnly, setAccessibleOnly] = useState(false);
-  const [taken, setTaken] = useState(() => new Set());
+  const [taken, setTaken] = useState(NOTHING_TAKEN);
   const [busy, setBusy] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [sort, setSort] = useState(initialSort);
@@ -83,7 +91,6 @@ export function SeatPicker({
   const chartRef = useRef(null);
 
   const mode = modeOverride || seating?.mode || "map-first";
-  const sectionTiers = useMemo(() => seating?.sectionTiers || {}, [seating?.sectionTiers]);
   const holdMinutes = Number(seating?.holdMinutes) || 10;
   const [token] = useState(() => initialSelection?.token || seatToken());
   const tint = accentColor(accent);
@@ -92,11 +99,14 @@ export function SeatPicker({
 
   const onHoldExpire = useCallback(() => {
     setSelected([]);
+    setSeatTickets({});
     setSelectedOfferId(null);
     setExpiresAt(null);
     onChange?.({
       seats: [],
       seatIds: [],
+      seatTickets: {},
+      lines: [],
       ticketId: null,
       price: 0,
       token,
@@ -115,7 +125,7 @@ export function SeatPicker({
     getEventSeating(event.id, { ownHoldsOpen: true }).then((result) => {
       if (!alive) return;
       setData(result);
-      setTaken(result?.taken ?? new Set());
+      setTaken(result?.taken ?? NOTHING_TAKEN);
       setLoading(false);
     });
     return () => {
@@ -135,105 +145,99 @@ export function SeatPicker({
     for (const ticket of tickets) map.set(String(ticket.id), ticket);
     return map;
   }, [tickets]);
-  const ticketOf = (sectionId) => ticketById.get(String(sectionTiers[sectionId]));
   const limitFor = (id) => Math.min(maxOrderQty(event, id), MAX_HELD_SEATS);
 
-  // A standing zone can still carry the chairs it had when it was seated; buyers never see those.
-  const seats = useMemo(() => {
-    const zoneIds = new Set((data?.sections ?? []).filter(isStanding).map((s) => s.id));
-    return (data?.seats ?? []).filter((seat) => !zoneIds.has(seat.sectionId));
-  }, [data]);
+  const { sections, seats, seatsById, sectionTiers, offered, saleOf, closedSectionIds, tiers, openings, zones } = useSeatSales({
+    event,
+    seating,
+    data,
+    taken,
+    tickets,
+    onlyTicketId: mode === "type-first" && ticketId ? ticketId : null,
+  });
+  const leveled = Boolean(tiers.colorOf);
 
-  const seatsById = useMemo(() => new Map(seats.map((seat) => [seat.id, seat])), [seats]);
+  const ticketOfSeat = (seat, chosen = seatTickets) => ticketForSeat(saleOf(seat), chosen[seat.id]);
 
-  const seatsBySection = useMemo(() => {
-    const map = new Map();
-    for (const seat of seats) {
-      const list = map.get(seat.sectionId);
-      if (list) list.push(seat);
-      else map.set(seat.sectionId, [seat]);
-    }
-    return map;
-  }, [seats]);
-
-  const disabledSectionIds = useMemo(() => {
-    const blocked = new Set();
-    for (const section of data?.sections ?? []) {
-      const mapped = sectionTiers[section.id];
-      if (!mapped || !ticketById.has(String(mapped))) blocked.add(section.id);
-      else if (mode === "type-first" && ticketId && String(mapped) !== String(ticketId)) blocked.add(section.id);
-    }
-    return blocked;
-  }, [data, sectionTiers, ticketById, mode, ticketId]);
-
-  const priceTiers = useMemo(
-    () => buildPriceTiers(data?.sections ?? [], sectionTiers, tickets),
-    [data, sectionTiers, tickets],
-  );
-
-  const priceForSection = (sectionId) => Number(ticketOf(sectionId)?.price) || 0;
-
-  const zones = useMemo(
-    () =>
-      standingZones({
-        sections: data?.sections ?? [],
-        sectionTiers,
-        tickets,
-        leftOf: (id, places) =>
-          Math.min(
-            publicPlacesLeft({ places, ticketId: id, ticketSold: event?.ticketSold, seats: data?.seats, taken }),
-            ticketAvailable(event, tickets.find((t) => t.id === id), event?.ticketSold || {}),
-          ),
-      }).filter((zone) => !disabledSectionIds.has(zone.id)),
-    [data, sectionTiers, tickets, event, taken, disabledSectionIds],
-  );
+  // An order takes the smallest limit among its tickets.
+  const limitOf = (ids, chosen) => {
+    const picked = ids.map((id) => seatsById.get(id)).filter(Boolean);
+    const ticketIds = new Set(picked.map((seat) => ticketOfSeat(seat, chosen)?.id));
+    return Math.min(...[...ticketIds].map(limitFor));
+  };
 
   const sectionMeta = (section) => {
-    const price = priceForSection(section.id);
-    const shown = price ? currency(price) : null;
+    const mapped = Number(ticketById.get(String(sectionTiers[section.id]))?.price) || 0;
     if (isStanding(section)) {
       const left = zones.find((zone) => zone.id === section.id)?.left ?? 0;
-      return { available: left, unit: "standing place", price: shown };
+      return { available: left, unit: "standing place", price: mapped ? currency(mapped) : null };
     }
-    let open = 0;
-    for (const seat of seatsBySection.get(section.id) ?? []) if (isOnSale(seat) && !taken.has(seat.id)) open += 1;
-    return { available: open, price: shown };
+    const own = openings.get(section.id);
+    const price = own ? own.low : mapped;
+    return { available: own?.open ?? 0, price: price || own?.several ? priceText(currency, price, own?.several) : null };
   };
 
   const seatState = (seat) => {
     if (selected.includes(seat.id)) return "selected";
-    if (!isOnSale(seat) || disabledSectionIds.has(seat.sectionId)) return "unavailable";
+    if (!isOnSale(seat) || !saleOf(seat)) return "unavailable";
     if (taken.has(seat.id)) return "sold";
     if (accessibleOnly && !ACCESSIBLE_KINDS.has(seat.kind)) return "filtered";
     if (ACCESSIBLE_KINDS.has(seat.kind)) return "accessible";
     return isRestricted(seat) ? "restricted" : "available";
   };
 
+  // Accessible spaces and restricted views keep their own colours: those are things to know before choosing.
+  const seatColorOf = leveled ? (seat, state) => (state === "available" ? tiers.colorOf(seat) : null) : undefined;
+
   const seatLabel = (seat, state) => {
-    const price = state === "unavailable" ? 0 : priceForSection(seat.sectionId);
+    const sale = state === "unavailable" ? null : saleOf(seat);
+    const chosen = state === "selected" ? ticketOfSeat(seat) : null;
+    const price = chosen ? Number(chosen.price) || 0 : sale?.low;
+    const several = !chosen && sale?.several;
     return [
       `Row ${seat.rowLabel} seat ${seat.seatLabel}`,
       STATE_WORDS[state] ?? state,
       state === "selected" && isRestricted(seat) ? "restricted view" : "",
-      price ? currency(price) : "",
+      sale?.level?.name ?? "",
+      sale?.level && chosen ? chosen.name : "",
+      price || several ? priceText(currency, price, several) : "",
     ]
       .filter(Boolean)
       .join(", ");
   };
 
-  const report = (ids, expires = null) => {
-    const seats = ids.map((id) => seatsById.get(id)).filter(Boolean);
-    const sectionId = seats[0]?.sectionId;
-    const resolvedTicketId = mode === "map-first" ? ticketOf(sectionId)?.id : ticketId;
+  const report = (ids, expires = null, chosen = seatTickets) => {
+    const picked = ids.map((id) => seatsById.get(id)).filter(Boolean);
+    const sold = {};
+    for (const seat of picked) {
+      const ticket = ticketOfSeat(seat, chosen);
+      if (ticket) sold[seat.id] = String(ticket.id);
+    }
+    const lines = linesFromSeats(Object.keys(sold), sold, tickets);
+    const fallback = mode === "map-first" ? null : ticketById.get(String(ticketId));
     onChange?.({
-      seats,
+      seats: picked,
       seatIds: ids,
-      ticketId: resolvedTicketId ?? null,
-      price: Number(ticketById.get(String(resolvedTicketId))?.price) || 0,
+      seatTickets: sold,
+      lines,
+      ticketId: lines[0]?.ticketId ?? fallback?.id ?? null,
+      price: lines[0]?.price ?? (Number(fallback?.price) || 0),
       token,
       expiresAt: expires,
-      sections: data?.sections ?? [],
+      sections,
     });
+  };
+
+  // Only the order changes, not the seats, so the hold stays as it is.
+  const chooseTicket = (seatId, id) => {
+    const chosen = { ...seatTickets, [seatId]: id };
+    const limit = limitOf(selected, chosen);
+    if (selected.length > limit) {
+      toast.error(orderLimitMessage(limit));
+      return;
+    }
+    setSeatTickets(chosen);
+    report(selected, expiresAt, chosen);
   };
 
   // `together` is for a block from the list: half of it is no use to the buyer, so it's all or nothing.
@@ -253,6 +257,7 @@ export function SeatPicker({
         await releaseSeats(event.id, token);
         setStanding(null);
         setSelected([]);
+        setSeatTickets({});
         setSelectedOfferId(null);
         setExpiresAt(null);
         report([]);
@@ -266,10 +271,13 @@ export function SeatPicker({
       );
     }
 
+    // A seat that was let go starts from its level's first ticket again if it's picked later.
+    const chosen = Object.fromEntries(result.held.filter((id) => seatTickets[id]).map((id) => [id, seatTickets[id]]));
     setStanding(null);
     setSelected(result.held);
+    setSeatTickets(chosen);
     setExpiresAt(result.held.length ? result.expiresAt : null);
-    report(result.held, result.expiresAt);
+    report(result.held, result.expiresAt, chosen);
   };
 
   // A standing place has no seat to hold, so it's only reserved when the order is booked.
@@ -290,17 +298,20 @@ export function SeatPicker({
     const qty = fixedQty ? requiredQty : Math.min(max, Math.max(1, wanted));
     if (selected.length) releaseSeats(event.id, token);
     setSelected([]);
+    setSeatTickets({});
     setSelectedOfferId(null);
     setExpiresAt(null);
     setStanding({ id: zone.id, qty });
     onChange?.({
       seats: [],
       seatIds: [],
+      seatTickets: {},
+      lines: [],
       ticketId: zone.ticketId,
       price: zone.price,
       token: null,
       expiresAt: null,
-      sections: data?.sections ?? [],
+      sections,
       standing: { id: zone.id, name: zone.name, qty },
     });
   };
@@ -317,27 +328,18 @@ export function SeatPicker({
     let next = isSelected ? selected.filter((id) => id !== seat.id) : [...selected, seat.id];
     setSelectedOfferId(null);
 
-    if (!isSelected && mode === "map-first") {
-      const others = next
-        .map((id) => seatsById.get(id))
-        .filter((s) => s && s.sectionId !== seat.sectionId);
-      if (others.length) {
-        toast.error("Seats in one order have to come from the same section.");
-        return;
-      }
-    }
-
-    if (!isSelected && seat.companionOf) next = [...new Set([...next, seat.companionOf])];
-    if (!isSelected && seat.kind === "wheelchair") {
-      const companion = seats.find((s) => s.companionOf === seat.id);
-      if (companion) next = [...new Set([...next, companion.id])];
+    // A wheelchair space and its companion seat go together, when both can be bought here.
+    if (!isSelected) {
+      const partners = [seat.companionOf ? seatsById.get(seat.companionOf) : null];
+      if (seat.kind === "wheelchair") partners.push(seats.find((s) => s.companionOf === seat.id));
+      next = [...new Set([...next, ...partners.filter((s) => s && saleOf(s)).map((s) => s.id)])];
     }
 
     if (fixedQty && next.length > requiredQty) {
       toast.error(`You've chosen ${requiredQty} ticket${requiredQty > 1 ? "s" : ""}.`);
       return;
     }
-    const limit = limitFor(ticketOf(seat.sectionId)?.id);
+    const limit = limitOf(next, seatTickets);
     if (!isSelected && next.length > limit) {
       toast.error(orderLimitMessage(limit));
       return;
@@ -345,6 +347,7 @@ export function SeatPicker({
 
     if (next.length === 0) {
       setSelected([]);
+      setSeatTickets({});
       setExpiresAt(null);
       releaseSeats(event.id, token);
       report([]);
@@ -354,7 +357,8 @@ export function SeatPicker({
   };
 
   const partySize = fixedQty ? requiredQty : party;
-  const topLimit = Math.max(1, ...tickets.filter((t) => ticketOnMap(sectionTiers, t.id)).map((t) => limitFor(t.id)));
+  const onMap = (id) => ticketOnMap(sectionTiers, id) || inAnyLevel(seating, id);
+  const topLimit = Math.max(1, ...tickets.filter((t) => onMap(t.id)).map((t) => limitFor(t.id)));
 
   const rowQuality = useMemo(
     () =>
@@ -374,13 +378,16 @@ export function SeatPicker({
         seats,
         taken,
         sectionTiers,
-        tickets,
+        levels: seating?.levels,
+        paint: data?.paint,
+        tickets: offered,
         aspect: data?.aspect,
         quantity: partySize,
         accessibleOnly,
         quality: rowQuality,
-      }).filter((o) => !disabledSectionIds.has(o.sectionId)),
-    [data, seats, taken, sectionTiers, tickets, partySize, accessibleOnly, disabledSectionIds, rowQuality],
+        noSingles: Boolean(seating?.noSingles),
+      }),
+    [data, seats, taken, sectionTiers, seating?.levels, seating?.noSingles, offered, partySize, accessibleOnly, rowQuality],
   );
 
   const range = useMemo(() => offerPriceRange([...allOffers, ...zones]), [allOffers, zones]);
@@ -403,8 +410,11 @@ export function SeatPicker({
 
   const bestOffer = suggestOffer(visibleOffers.filter((o) => partySize <= limitFor(o.ticketId)));
 
-  const seatsOfOffer = (offer) =>
-    seats.filter((s) => s.sectionId === offer.sectionId && s.rowLabel === offer.rowLabel);
+  // What to zoom to: the seats being picked, or the whole row when the buyer has to choose there themselves.
+  const seatsOfOffer = (offer) => {
+    const picking = offer.fits && !offer.strands && offer.seatIds.length > 0;
+    return picking ? offer.seatIds.map((id) => seatsById.get(id)).filter(Boolean) : seats.filter((s) => rowOf(s) === rowOf(offer));
+  };
 
   const chooseOffer = (offer) => {
     if (!offer || busy) return;
@@ -414,10 +424,12 @@ export function SeatPicker({
       return;
     }
     chartRef.current?.focusSeats(seatsOfOffer(offer));
-    if (!offer.fits || !offer.seatIds.length) {
+    if (!offer.fits || offer.strands || !offer.seatIds.length) {
       setSelectedOfferId(null);
       toast.error(
-        `Row ${offer.rowLabel} hasn't got ${partySize} together. Pick from what's open.`,
+        offer.strands
+          ? `Choosing ${partySize} in row ${offer.rowLabel} would leave a seat on its own. Pick from what's open.`
+          : `Row ${offer.rowLabel} hasn't got ${partySize} together. Pick from what's open.`,
       );
       return;
     }
@@ -428,10 +440,44 @@ export function SeatPicker({
   const clearSelection = () => {
     if (selected.length) releaseSeats(event.id, token);
     setSelected([]);
+    setSeatTickets({});
     setStanding(null);
     setSelectedOfferId(null);
     setExpiresAt(null);
     report([]);
+  };
+
+  // The seat this choice would leave on its own, once it's a whole choice. Other people's seats aren't open; the buyer's own are.
+  const loneSeat = useMemo(() => {
+    if (!seating?.noSingles || !selected.length || (fixedQty && selected.length < requiredQty)) return "";
+    const rows = new Set(selected.map((id) => seatsById.get(id)).filter(Boolean).map(rowOf));
+    return strandedMessage(
+      strandedSeats({
+        seats: seats.filter((s) => s.active !== false && rows.has(rowOf(s))),
+        sections,
+        chosenIds: selected,
+        isOpen: (s) => isOnSale(s) && !taken.has(s.id),
+        aspect: data?.aspect,
+      }),
+    );
+  }, [seating?.noSingles, selected, fixedQty, requiredQty, seats, seatsById, sections, taken, data?.aspect]);
+
+  const picks = selected
+    .map((id) => seatsById.get(id))
+    .filter(Boolean)
+    .map((seat) => ({ seat, sale: saleOf(seat), ticket: ticketOfSeat(seat) }));
+
+  const confirm = () => {
+    const gone = picks.find((pick) => !pick.ticket);
+    if (gone) {
+      toast.error(`Row ${gone.seat.rowLabel} seat ${gone.seat.seatLabel} isn't on sale any more. Tap it to let it go.`);
+      return;
+    }
+    if (loneSeat) {
+      toast.error(loneSeat);
+      return;
+    }
+    onConfirm?.();
   };
 
   if (loading) {
@@ -450,16 +496,16 @@ export function SeatPicker({
     );
   }
 
-  const selectedSeats = selected.map((id) => seatsById.get(id)).filter(Boolean);
   const zone = standing ? zones.find((z) => z.id === standing.id) : null;
   const total = zone
     ? zone.price * standing.qty
-    : selectedSeats.reduce((sum, seat) => sum + priceForSection(seat.sectionId), 0);
+    : picks.reduce((sum, pick) => sum + (Number(pick.ticket?.price) || 0), 0);
+  const hasRestricted = seats.some((seat) => isRestricted(seat) && Boolean(saleOf(seat)));
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           {onBack ? (
             <Button
               type="button"
@@ -472,9 +518,11 @@ export function SeatPicker({
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
           ) : null}
+          {/* Seats are coloured by price level, so what the colours mean stays in view while the buyer picks. */}
+          {leveled ? <SeatLegend bands={tiers.legend} hasRestricted={hasRestricted} formatPrice={currency} /> : null}
         </div>
 
-        <span className="hidden items-center gap-1.5 text-[11px] text-text-tertiary sm:inline-flex">
+        <span className="hidden shrink-0 items-center gap-1.5 text-[11px] text-text-tertiary sm:inline-flex">
           <MousePointer2 className="h-3 w-3" />
           Drag to pan · scroll to zoom
         </span>
@@ -486,20 +534,21 @@ export function SeatPicker({
           ref={chartRef}
           ambient
           className="min-h-[17rem] lg:min-h-0"
-          sections={data.sections}
+          sections={sections}
           seats={seats}
           field={data.field}
           aspect={data.aspect}
           seatPitch={seatPitch}
           seatState={seatState}
           seatColors={SEAT_COLORS}
+          seatColorOf={seatColorOf}
           seatInteractive={isClickable}
           onSeatClick={toggleSeat}
           onSectionClick={onSectionClick}
           sectionMeta={sectionMeta}
-          disabledSectionIds={disabledSectionIds}
+          disabledSectionIds={closedSectionIds}
           seatLabel={seatLabel}
-          colorBySectionId={priceTiers.colorBySectionId}
+          colorBySectionId={tiers.colorBySectionId}
           formatPrice={currency}
         />
 
@@ -523,15 +572,16 @@ export function SeatPicker({
             selectedOfferId={selectedOfferId}
             onSelectOffer={chooseOffer}
             formatPrice={currency}
-            colorBySectionId={priceTiers.colorBySectionId}
+            colorBySectionId={tiers.colorBySectionId}
+            colorOf={tiers.colorOf}
             accent={tint}
           />
         </div>
       </div>
 
       <SelectionBar
-        seats={selectedSeats}
-        sections={data.sections}
+        picks={picks}
+        sections={sections}
         standing={
           zone
             ? {
@@ -543,213 +593,20 @@ export function SeatPicker({
             : null
         }
         total={total}
-        legend={priceTiers.legend}
-        hasRestricted={seats.some((seat) => isRestricted(seat) && !disabledSectionIds.has(seat.sectionId))}
+        legend={leveled ? null : tiers.legend}
+        hasRestricted={hasRestricted}
         formatPrice={currency}
+        onTicket={chooseTicket}
         onClear={clearSelection}
-        onConfirm={onConfirm}
+        onConfirm={confirm}
         confirmLabel={confirmLabel}
+        problem={loneSeat}
         busy={busy}
         accent={tint}
         secondsLeft={secondsLeft}
         holdSeconds={holdMinutes * 60}
         coverUrl={event?.coverUrl}
       />
-    </div>
-  );
-}
-
-function SelectionBar({
-  seats,
-  sections,
-  standing,
-  total,
-  legend,
-  hasRestricted,
-  formatPrice,
-  onClear,
-  onConfirm,
-  confirmLabel,
-  busy,
-  accent,
-  secondsLeft,
-  holdSeconds,
-  coverUrl,
-}) {
-  const first = seats[0];
-  const section = first ? sections.find((s) => s.id === first.sectionId) : null;
-  const held = seats.length > 0 || Boolean(standing);
-  const note = restrictedNote(seats);
-  const urgent = secondsLeft > 0 && secondsLeft <= 60;
-  const remaining = holdSeconds > 0 ? Math.min(1, secondsLeft / holdSeconds) : 0;
-
-  return (
-    <div
-      className={cn(
-        "relative shrink-0 overflow-hidden rounded-xl transition-colors",
-        held
-          ? "bg-surface-card shadow-lg shadow-black/20"
-          : "bg-surface-subtle",
-      )}
-    >
-      {held && coverUrl ? (
-        <>
-          <img
-            src={coverUrl}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[2px]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface-card via-surface-card/92 to-surface-card/75"
-          />
-        </>
-      ) : null}
-      <p aria-live="polite" className="sr-only">
-        {standing
-          ? `${standing.qty} standing place${standing.qty === 1 ? "" : "s"} in ${standing.name}, ${formatPrice(total)} total.`
-          : held
-            ? `${seats.length} seat${seats.length === 1 ? "" : "s"} held in section ${
-                section?.name ?? ""
-              }, row ${first?.rowLabel ?? ""}, ${formatPrice(total)} total.${note ? ` ${note}.` : ""}`
-            : "No seats selected."}
-      </p>
-
-      {held && secondsLeft > 0 ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 h-0.5">
-          <div
-            className={cn(
-              "h-full transition-[width] duration-1000 ease-linear",  
-              urgent ? "bg-amber-400" : "bg-primary",
-            )}
-            style={{
-              width: `${remaining * 100}%`,
-              backgroundColor: urgent ? undefined : accent || undefined,
-            }}
-          />
-        </div>
-      ) : null}
-
-      {!held ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
-          <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {(legend ?? []).map((band) => (
-              <li
-                key={band.key}
-                className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
-              >
-                <span className={cn("h-2 w-2 rounded-full", band.dot)} />
-                <span className="tabular-nums">{formatPrice(band.price)}</span>
-                {band.label ? <span className="text-text-tertiary">{band.label}</span> : null}
-              </li>
-            ))}
-            {hasRestricted ? (
-              <li className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: SEAT_COLORS.restricted }} />
-                Restricted view
-              </li>
-            ) : null}
-          </ul>
-          <p className="text-xs text-text-tertiary">
-            Tap a seat on the map, or pick from the list.
-          </p>
-        </div>
-      ) : (
-        <div className="relative flex flex-wrap items-stretch gap-y-4 px-4 py-3 sm:flex-nowrap">
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-8 gap-y-3 pr-3 sm:w-auto sm:flex-1">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-                <span className="truncate">{standing ? standing.name : `Sec ${section?.name || "—"}`}</span>
-                <span className="text-border-strong">/</span>
-                <span className="truncate">{standing ? "Standing" : `Row ${first?.rowLabel}`}</span>
-              </p>
-              <ul className="mt-1.5 flex flex-wrap items-center gap-1">
-                {standing ? (
-                  <li>
-                    {standing.onQty ? (
-                      <QtyStepper
-                        qty={standing.qty}
-                        setQty={(next) => standing.onQty(next(standing.qty))}
-                        max={standing.max}
-                        accent={{ color: accent || "var(--primary)" }}
-                      />
-                    ) : (
-                      <span className="text-sm font-medium tabular-nums text-foreground">
-                        {standing.qty} place{standing.qty === 1 ? "" : "s"}
-                      </span>
-                    )}
-                  </li>
-                ) : null}
-                {seats.map((seat) => (
-                  <li
-                    key={seat.id}
-                    className="rounded bg-surface-active px-1.5 py-0.5 text-xs font-medium tabular-nums text-foreground"
-                  >
-                    {seat.seatLabel}
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={onClear}
-                    className="ml-1 inline-flex items-center gap-0.5 text-[11px] text-text-tertiary transition-colors hover:text-foreground"
-                  >
-                    <X className="h-3 w-3" />
-                    Clear
-                  </button>
-                </li>
-              </ul>
-              {note ? (
-                <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
-                  <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
-                  {note}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="shrink-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-                Total
-              </p>
-              <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-foreground">
-                {formatPrice(total)}
-              </p>
-            </div>
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="relative -my-3 hidden w-px shrink-0 border-l border-dashed border-border-strong sm:block"
-          >
-            <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-surface-subtle" />
-            <span className="absolute -bottom-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-surface-subtle" />
-          </div>
-
-          <div className="flex w-full flex-col items-stretch justify-center gap-1.5 sm:w-auto sm:min-w-[11.5rem] sm:pl-5">
-            {secondsLeft > 0 ? (
-              <span
-                className={cn(
-                  "inline-flex items-center justify-center gap-1.5 text-xs tabular-nums",
-                  urgent ? "font-semibold text-amber-600 dark:text-amber-400" : "text-text-secondary",
-                )}
-              >
-                <Timer className="h-3.5 w-3.5" />
-                Held {clockFace(secondsLeft)}
-              </span>
-            ) : null}
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={onConfirm}
-              className="h-11 w-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
-              style={accent ? { backgroundColor: accent } : undefined}
-            >
-              {standing ? "Continue" : confirmLabel}
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

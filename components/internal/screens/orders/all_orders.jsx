@@ -206,7 +206,7 @@ export function AllOrdersScreen() {
       header: "Items",
       render: (o) => (
         <span className="text-sm text-text-secondary">
-          {o.ticket} ×{o.quantity}
+          {o.lines.length > 1 ? o.ticket : `${o.ticket} ×${o.quantity}`}
         </span>
       ),
     },

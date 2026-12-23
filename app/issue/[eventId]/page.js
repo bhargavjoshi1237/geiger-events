@@ -1,24 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useParams } from "next/navigation";
 
-import { getEvent } from "@/lib/supabase/events";
 import { AccessGate } from "@/components/checkin_routes/access_gate";
 import { IssueDesk } from "@/components/checkin_routes/issue_desk";
+import { StaffEvent } from "@/components/checkin_routes/staff_event";
 
 export default function IssuePage() {
   const params = useParams();
   const eventId = Array.isArray(params?.eventId) ? params.eventId[0] : params?.eventId;
-  const [event, setEvent] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    getEvent(eventId).then((row) => alive && setEvent(row));
-    return () => {
-      alive = false;
-    };
-  }, [eventId]);
 
   return (
     <AccessGate
@@ -29,7 +20,9 @@ export default function IssuePage() {
       codeType="issue"
     >
       {({ code, role, exit }) => (
-        <IssueDesk eventId={eventId} code={code} role={role} exit={exit} event={event} />
+        <StaffEvent eventId={eventId} code={code}>
+          {(event) => <IssueDesk eventId={eventId} code={code} role={role} exit={exit} event={event} />}
+        </StaffEvent>
       )}
     </AccessGate>
   );

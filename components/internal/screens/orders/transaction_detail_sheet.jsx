@@ -95,11 +95,17 @@ function TransactionSheetBody({ transaction, eventName }) {
         <Card title="Order">
           <DetailRow label="Reference" value={orderRef(transaction.orderId)} muted />
           <DetailRow label="Event" value={eventName || "—"} muted />
-          <DetailRow
-            label="Ticket"
-            value={`${order?.ticket || "—"} × ${order?.quantity ?? 1}`}
-            muted
-          />
+          {order?.lines.length > 1 ? (
+            order.lines.map((line) => (
+              <DetailRow key={line.ticketId} label="Ticket" value={`${line.name} × ${line.qty}`} muted />
+            ))
+          ) : (
+            <DetailRow
+              label="Ticket"
+              value={`${order?.ticket || "—"} × ${order?.quantity ?? 1}`}
+              muted
+            />
+          )}
           <DetailRow label="Buyer" value={order?.name || transaction.name || "—"} muted />
           <DetailRow label="Email" value={order?.email || "—"} muted />
           <DetailRow label="Order total" value={currency(order?.total || 0)} />

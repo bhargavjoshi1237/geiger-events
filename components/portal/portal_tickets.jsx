@@ -223,9 +223,17 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
             ) : null}
 
             <div className="space-y-2 rounded-xl border border-border bg-surface-card p-4 text-sm">
-              <Row icon={Ticket} label="Ticket">
-                {ticket.ticket || "Admission"} × {ticket.quantity}
-              </Row>
+              {ticket.lines?.length > 1 ? (
+                ticket.lines.map((line) => (
+                  <Row key={line.ticketId} icon={Ticket} label="Ticket">
+                    {line.name} × {line.qty}
+                  </Row>
+                ))
+              ) : (
+                <Row icon={Ticket} label="Ticket">
+                  {ticket.ticket || "Admission"} × {ticket.quantity}
+                </Row>
+              )}
               {ticket.seatLabel ? (
                 <Row icon={Armchair} label={ticket.seats?.length > 1 ? "Seats" : "Seat"}>
                   {ticket.seatLabel}
