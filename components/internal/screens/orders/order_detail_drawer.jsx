@@ -74,6 +74,14 @@ import { useOrderSettings } from "./use_order_settings";
 
 const PLAN_STATUS = { paid: "Paid", charging: "Being taken", failed: "Card refused", cancelled: "Stopped" };
 
+// Money taken at the door outside Stripe is only written down, so the order says how it was paid.
+const DOOR_PAID = { cash: "Cash", card: "Other card terminal", comp: "Free of charge", free: "Free ticket" };
+function paidHow(order) {
+  if (order.stripePaymentIntentId) return "Card · Stripe";
+  const door = DOOR_PAID[order.door?.method];
+  return door ? `${door} · ${order.door.kiosk ? "Kiosk" : "Door"}` : "No payment ref";
+}
+
 // `paid` is what has reached you so far, when that's less than the order's total (a payment plan).
 export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, askedAmount = 0, paid = null }) {
   const { ref, reasons, methods } = useOrderSettings();
@@ -450,7 +458,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   </p>
                   <p className="mt-1 text-foreground">{formatDateTime(order.createdAt)}</p>
                   <p className="text-xs text-text-secondary">
-                    {order.stripePaymentIntentId ? "Card · Stripe" : "No payment ref"}
+                    {paidHow(order)}
                   </p>
                 </div>
               </div>

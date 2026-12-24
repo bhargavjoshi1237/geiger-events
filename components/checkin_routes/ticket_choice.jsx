@@ -17,7 +17,8 @@ export function TicketChoice({ menu, money, value, onChange }) {
       {menu.tickets.map((t) => {
         const id = String(t.id);
         const slots = slotsFor(menu, t);
-        const one = menuTotal(t, slots[0], 1);
+        // The cheapest entry time, since the label says "From" when they differ.
+        const one = (slots.length ? slots : [null]).map((s) => menuTotal(t, s, 1)).filter(Boolean).sort((a, b) => a.total - b.total)[0];
         const off = Boolean(t.problem) || t.left === 0 || !one;
         const varies = new Set(slots.map((s) => s.delta)).size > 1;
         return (

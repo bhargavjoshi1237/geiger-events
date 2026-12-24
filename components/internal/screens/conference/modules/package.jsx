@@ -28,7 +28,7 @@ export const PACKAGE_MODULE = {
   singular: "Package",
   icon: Package,
   description:
-    "The sponsorship levels you offer: price, how many you sell and what each includes. Pick a package on a sponsor and it counts as sold here.",
+    "The sponsorship levels you offer: price, how many you sell and what each includes. Pick a package on a sponsor and it counts as sold here. Sponsors can pay online only at events that sell their spots online; you invoice the others yourself.",
   createLabel: "Add package",
   searchPlaceholder: "Search packages…",
   search: (r) => `${r.name} ${r.config.tier || ""}`,

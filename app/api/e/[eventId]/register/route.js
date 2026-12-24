@@ -43,6 +43,18 @@ export async function GET(request, { params }) {
   }
 }
 
+// True only for a live kiosk code at an event whose kiosk may register guests; any other code makes the caller an ordinary visitor. A check that fails throws, which refuses the request.
+async function fromKiosk(sb, eventId, { source, staffCode }) {
+  if (source !== "Kiosk" || typeof staffCode !== "string" || !staffCode) return false;
+  const [role, rules] = await Promise.all([
+    sb.rpc("checkin_validate_code", { p_event: eventId, p_code: staffCode, p_type: "kiosk" }),
+    sb.rpc("door_rules", { p_event: eventId }),
+  ]);
+  const failed = role.error || rules.error;
+  if (failed) throw new Error(`kiosk check: ${failed.message}`);
+  return Boolean(role.data) && rules.data?.kiosk?.on === true && rules.data.kiosk.register === true;
+}
+
 // Files a guest's answer, or changes it when `token` is the link from their email.
 // Body: { response, attending, name, email, phone, plusOnes, answers, listed, partySize, formCode, token, source, staffCode }.
 // Checkout's approval request sets `labelled` and sends { answers, dietary, accessibility } the way registrations store them.
@@ -56,7 +68,7 @@ export async function POST(request, { params }) {
   try {
     const who = callerKey(request);
     // A kiosk signs in many people from one address, so its staff code is checked before the limit counts.
-    const kiosk = body.source === "Kiosk" && typeof body.staffCode === "string" && Boolean((await sb.rpc("staff_event", { p_event_id: eventId, p_code: body.staffCode })).data);
+    const kiosk = await fromKiosk(sb, eventId, body);
     if (!kiosk && !(await underLimit(sb, `event-register:${eventId}:${who}`, 20, TEN_MINUTES))) return json({ ok: false, error: "Too many tries. Wait ten minutes and try again." }, 429);
 
     const registrationId = body.token ? readRsvpToken(body.token) : null;

@@ -16,12 +16,9 @@ import {
 import { RoomPlayer } from "@/components/conference_public/room_player";
 import { usePresenceHeartbeat } from "@/lib/hooks/use-presence-heartbeat";
 import { fmtDate } from "./portal_kit";
-
 import { LogoLoading } from "@geiger/ui";
-// The member's on-demand library — every recording their memberships unlock,
-// with the plan that granted it and when that access ends. Geiger never hosts
-// the video; the organiser's external link is embedded client-side, same as the
-// public /r/<id> replay page.
+
+// Everything the member can watch, with what opened it and when that access ends. The video stays at the organizer's own link.
 
 function Player({ item }) {
   // Watching a replay counts towards the organizer's viewer numbers, the same way an open live room does.
@@ -34,7 +31,7 @@ function accessLabel(item) {
 }
 
 function WatchCard({ item, onOpen }) {
-  const meta = [item.session, item.speaker && `with ${item.speaker}`, item.eventName]
+  const meta = [item.kind === "webinar" ? "Webinar replay" : "", item.session, item.speaker && `with ${item.speaker}`, item.eventName]
     .filter(Boolean)
     .join(" · ");
 
@@ -101,7 +98,7 @@ export function PortalWatch({ items = [], loading = false }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Watch"
-        description="Recordings and broadcasts from your events and memberships."
+        description="Recordings, webinar replays and broadcasts from your events and memberships."
       />
 
       {loading ? (

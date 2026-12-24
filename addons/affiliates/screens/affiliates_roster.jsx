@@ -141,7 +141,7 @@ export function AffiliatesRosterScreen() {
     setSaving(false);
 
     if (created) {
-      setRows((prev) => prev.map((r) => (r.id === created.id ? created : r)));
+      setRows((prev) => prev.map((r) => (r.id === optimistic.id ? created : r)));
       setDraft(EMPTY_DRAFT);
       setInviteOpen(false);
       if (await linkAction("affiliate", created.id, "send")) refreshLinks();

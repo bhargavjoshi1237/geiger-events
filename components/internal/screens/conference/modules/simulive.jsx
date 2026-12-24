@@ -2,11 +2,9 @@
 
 import {
   SquarePen,
-  Video,
   PlayCircle,
   CalendarDays,
   CirclePlay,
-  Captions,
   ClipboardCheck,
 } from "lucide-react";
 

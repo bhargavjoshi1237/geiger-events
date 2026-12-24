@@ -60,7 +60,8 @@ function blockDefinition(meta) {
 
 const DEFINITIONS = [
   ...HERO_COMPONENTS,
-  ...BLOCK_LIBRARY.map(blockDefinition),
+  // The builder has its own speaker grid under the same type, so it's listed once.
+  ...BLOCK_LIBRARY.filter((b) => b.type !== "speakers").map(blockDefinition),
   ...SIDEBAR_BLOCK_LIBRARY.map(slotDefinition),
   ...CONVERT_COMPONENTS,
   ...PROOF_COMPONENTS,

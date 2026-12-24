@@ -126,7 +126,7 @@ $$;
 create or replace function events.has_watch_page(p_event uuid, p_project uuid, p_meta jsonb)
 returns boolean language sql stable security definer set search_path = ''
 as $$
-  select (jsonb_typeof(p_meta -> 'videos') = 'array' and jsonb_array_length(p_meta -> 'videos') > 0)
+  select coalesce(case when jsonb_typeof(p_meta -> 'videos') = 'array' then jsonb_array_length(p_meta -> 'videos') > 0 end, false)
       or exists (select 1 from events.conference_records r
                   where r.project_id = p_project and r.deleted_at is null
                     and ((r.module = 'room' and r.config ->> 'eventId' = p_event::text and r.status <> 'Ended' and coalesce(r.config ->> 'kind', '') <> 'On-site' and (r.ends_at is null or r.ends_at > now() or r.config ->> 'manualState' = 'Live')

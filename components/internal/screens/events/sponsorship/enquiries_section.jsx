@@ -120,6 +120,8 @@ function EnquiryCard({ row, onStatus, onFill, onRemove }) {
 export function EventSponsorEnquiriesSection({ event, headerItem, onPatch, onNavigate }) {
   const { spots, saveSpots, records, addRecord, projectId, loadError, reload } = useSponsorship(event, onPatch);
   const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState("open");
   const [converting, setConverting] = useState(null);
 
@@ -127,12 +129,21 @@ export function EventSponsorEnquiriesSection({ event, headerItem, onPatch, onNav
     let alive = true;
     if (!event?.id) return undefined;
     listSponsorEnquiries(event.id).then((res) => {
-      if (alive) setRows(res || []);
+      if (!alive) return;
+      setFailed(!res);
+      setRows(res || []);
     });
     return () => {
       alive = false;
     };
-  }, [event?.id]);
+  }, [event?.id, attempt]);
+
+  const retry = () => {
+    setRows(null);
+    setFailed(false);
+    setAttempt((n) => n + 1);
+    if (loadError) reload();
+  };
 
   const replaceRow = (next) => setRows((list) => list.map((r) => (r.id === next.id ? next : r)));
 
@@ -182,7 +193,7 @@ export function EventSponsorEnquiriesSection({ event, headerItem, onPatch, onNav
         }
       />
 
-      {loadError ? <SponsorshipLoadError onRetry={reload} /> : rows === null || records === null ? (
+      {loadError || failed ? <SponsorshipLoadError onRetry={retry} /> : rows === null || records === null ? (
         <LoadingArea panel label="Loading enquiries" />
       ) : !rows.length ? (
         <EmptyState

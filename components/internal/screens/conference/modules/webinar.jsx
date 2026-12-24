@@ -77,7 +77,7 @@ export const WEBINAR_MODULE = {
     status: "Draft",
     config: {
       platform: "Zoom", presenter: "", eventId: "", scheduledFor: "", duration: "",
-      capacity: 0, requiresRegistration: true,
+      capacity: 0, requiresRegistration: true, reminder: "hour",
       registrationUrl: "", joinUrl: "", replayUrl: "", description: "",
       access: DEFAULT_ACCESS,
     },
@@ -120,7 +120,7 @@ export const WEBINAR_MODULE = {
         key: "registration",
         label: "Registration",
         icon: ClipboardCheck,
-        desc: "Whether people register first, and who has.",
+        desc: "Whether people register first, the emails they get, and who has registered.",
         render: ({ record, patch }) => <WebinarRegistration record={record} patch={patch} />,
       },
       {

@@ -1,4 +1,5 @@
 import { rows } from "@/lib/conference/db";
+import { isSecretsConfigured } from "@/lib/connections/secrets";
 import { addCaptionFile, connectAssembly, disconnectAssembly, startCaptions } from "@/lib/live/captions_server";
 import { readJson, requireUuid, withStaff } from "@/lib/messaging/guard";
 import { ApiError } from "@/lib/staff_access/errors";
@@ -15,6 +16,7 @@ export async function POST(request) {
   const { action } = body;
   if (action === "connect" || action === "disconnect") {
     return withStaff(request, body.projectId, "events.settings.manage", async ({ sb, projectId, userId }) => {
+      if (action === "connect" && !isSecretsConfigured()) throw new ApiError("unavailable", 503, "This server can't store credentials yet. GEIGER_SECRETS_KEY has to be set first.");
       if (action === "connect") return done(await connectAssembly(sb, { projectId, userId, key: body.key, region: body.region }));
       await disconnectAssembly(sb, projectId);
       return { ok: true };

@@ -30,6 +30,7 @@ import {
   themeForMode,
 } from "@/lib/events/theme";
 import { cn } from "@/lib/utils";
+import { PageVisit } from "@/lib/visits/page_visit";
 
 // However slow the client is, a spinner is a promise the page has to keep. Past
 // this, the fetch is treated as failed and the visitor gets something to act on.
@@ -258,6 +259,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
         themed && "ev-themed",
       )}
     >
+      <PageVisit eventId={event.id} />
       {/* Tab identity. The server sets the title; a page unlocked in the browser sets its own. */}
       {pageTitle && (!initialEvent || initialEvent.locked) ? <title>{pageTitle}</title> : null}
       {themeColor ? <meta name="theme-color" content={themeColor} /> : null}

@@ -17,6 +17,7 @@ import { portalFetch } from "@/lib/portal/portal_fetch";
 // metric problem can never interrupt playback.
 
 const ROUND_POLL_MS = 10000;
+const LIST_POLL_MS = 60000;
 
 const STATE_STYLES = {
   Live: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -216,12 +217,18 @@ export function PortalLive() {
 
   useEffect(() => {
     let alive = true;
-    portalFetch("/api/portal/live")
-      .then((r) => (r.ok ? r.json() : { rooms: [] }))
-      .then((d) => alive && setRooms(d.rooms ?? []))
-      .catch(() => alive && setRooms([]));
+    // Rooms open and close while someone waits here; a failed refresh keeps the list as it was.
+    const pull = () => {
+      portalFetch("/api/portal/live")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && setRooms((prev) => d?.rooms ?? prev ?? []))
+        .catch(() => alive && setRooms((prev) => prev ?? []));
+    };
+    pull();
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), LIST_POLL_MS);
     return () => {
       alive = false;
+      clearInterval(timer);
     };
   }, []);
 

@@ -3,6 +3,7 @@
 import { BookOpen, CalendarDays, ClipboardList, Contact, FileText, Gavel } from "lucide-react";
 
 import { EventLinkField } from "../detail_fields";
+import { ReviewPanel } from "../paper_reviews";
 import { DecisionPanel, LinksField } from "../paper_tabs";
 import { PersonalLinkPanel } from "../personal_link";
 import { RecordFiles } from "../record_files";
@@ -16,6 +17,7 @@ import {
   nameField,
   statusField,
   c,
+  numberSort,
   optionsFrom,
   pct,
 } from "@/components/internal/shared/records/builders";
@@ -28,7 +30,7 @@ export const PAPER_MODULE = {
   singular: "Submission",
   icon: FileText,
   description:
-    "Talks people sent in. Open the call for an event, score what arrives, then accept, wait-list or reject. Accepting puts the talk on the agenda as a draft.",
+    "Talks people sent in. Open the call for an event, ask reviewers for a score, then accept, wait-list or reject. Accepting puts the talk on the agenda as a draft.",
   createLabel: "Add submission",
   searchPlaceholder: "Search titles, authors, tracks…",
   search: (r) => `${r.name} ${r.config.authorName || ""} ${r.config.track || ""}`,
@@ -37,11 +39,15 @@ export const PAPER_MODULE = {
     statusFilter(PAPER_STATUS_MAP),
     configFilter("format", ["Talk", "Workshop", "Panel"], "All formats"),
   ],
+  sorts: [numberSort("score", (r) => r._reviews?.average ?? r.config.score, "Score")],
+  // Scores and statuses can change while a proposal is open, so the list is read again on the way back.
+  reloadOnBack: true,
   columns: [
     nameCol((r) => r.config.authorName),
     textCol("track", "Track", (r) => r.config.track),
     textCol("format", "Format", (r) => r.config.format),
-    textCol("score", "Score", (r) => (r.config.score ? `${r.config.score}/5` : "")),
+    textCol("score", "Score", (r) => (r._reviews?.scored ? `${r._reviews.average} of 5` : r.config.score ? `${r.config.score} of 5` : "")),
+    textCol("reviews", "Reviewed", (r) => (r._reviews?.asked ? `${r._reviews.scored} of ${r._reviews.asked}` : "")),
     statusCol(PAPER_STATUS_MAP),
   ],
   stats: (records) => [
@@ -52,7 +58,7 @@ export const PAPER_MODULE = {
   ],
   defaults: {
     status: "Submitted",
-    config: { authorName: "", email: "", track: "", format: "Talk", abstract: "", score: "", reviewerNotes: "", topics: [] },
+    config: { authorName: "", email: "", track: "", format: "Talk", abstract: "", topics: [] },
   },
   createFields: [
     nameField("Title", "e.g. Scaling Realtime Systems"),
@@ -98,11 +104,8 @@ export const PAPER_MODULE = {
         key: "review",
         label: "Review",
         icon: ClipboardList,
-        desc: "Your team's score and notes. The author never sees these.",
-        fields: [
-          c("score", "Score", "select", { options: optionsFrom(["1", "2", "3", "4", "5"]) }),
-          c("reviewerNotes", "Reviewer notes", "textarea", { placeholder: "Strengths, concerns, recommendation…" }),
-        ],
+        desc: "The people who read this talk, their scores and the average.",
+        render: ({ record, commit }) => <ReviewPanel key={record.id} record={record} commit={commit} />,
       },
       {
         key: "decision",
@@ -115,7 +118,7 @@ export const PAPER_MODULE = {
         key: "author",
         label: "Author's page",
         icon: Contact,
-        desc: "Where the author follows this proposal and sends files. They never see your score or notes.",
+        desc: "Where the author follows this proposal and sends files. They never see reviewers, scores or comments.",
         render: ({ record }) => (
           <div className="space-y-6">
             <PersonalLinkPanel kind="paper" record={record} email={record.config?.email} />

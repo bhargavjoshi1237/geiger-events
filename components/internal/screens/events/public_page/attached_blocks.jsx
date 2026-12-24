@@ -42,8 +42,13 @@ function useAttached(event, shown, ids, module) {
   return Array.isArray(shown) ? shown : pickAttached(records, ids, module);
 }
 
+// The speakers chosen for this event, in the order the organizer put them.
+export function useSpeakers(event) {
+  return useAttached(event || {}, event?.speakers, event?.speakerIds, "speaker").map(speakerCard).filter((s) => s.name);
+}
+
 export function SpeakersBlock({ event }) {
-  const speakers = useAttached(event, event.speakers, event.speakerIds, "speaker").map(speakerCard).filter((s) => s.name);
+  const speakers = useSpeakers(event);
   if (!speakers.length) return null;
   return (
     <section className="space-y-4">

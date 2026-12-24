@@ -4,11 +4,12 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ClipboardCheck, Download, Loader2, Users, X } from "lucide-react";
 
-import { Button, Input, LogoLoading } from "@geiger/ui";
+import { Button, Input, LogoLoading, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui";
 import { EmptyState, Field, LoadError, SearchInput, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import { callJson } from "@/lib/messaging/post_json";
+import { messageStats, sumStats } from "@/lib/supabase/messages";
 import { listRoomPeople } from "@/lib/supabase/rooms";
 
 const SHOWN = 100;
@@ -29,8 +30,61 @@ export function WebinarRegistration({ record, patch }) {
         </Field>
       ) : null}
       {!config.eventId ? <p className="text-sm text-text-secondary">Link this webinar to an event first. People register on that event&apos;s Watch page.</p> : null}
+      {needed && !config.registrationUrl ? <WebinarEmails record={record} set={set} /> : null}
       <RoomPeople record={record} />
     </div>
+  );
+}
+
+const STEPS = [
+  { key: "registered", title: "Confirmation", about: "Sent when someone registers, with a calendar file." },
+  { key: "reminder", title: "Reminder", about: "Sent before it starts, to everyone who registered before then." },
+  { key: "replay", title: "Replay ready", about: "Sent once the webinar has ended and has a replay link." },
+];
+
+// The three emails people get about a webinar, and how many went out.
+function WebinarEmails({ record, set }) {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    messageStats(record.projectId, "webinar", [record.id]).then((rows) => alive && setCounts(rows && sumStats(rows, (r) => r.step)));
+    return () => {
+      alive = false;
+    };
+  }, [record.projectId, record.id]);
+  const line = (step) => {
+    const c = counts?.get(step);
+    if (!c) return "";
+    return [`${c.sent} sent`, c.queued ? `${c.queued} waiting` : "", c.failed ? `${c.failed} failed` : "", c.skipped ? `${c.skipped} left out` : ""].filter(Boolean).join(" · ");
+  };
+  return (
+    <section className="space-y-3">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Emails</h3>
+        <p className="text-xs text-text-secondary">Each goes out once per person. People who unsubscribed or gave up their place are left out.</p>
+      </div>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-surface-card">
+        {STEPS.map((s) => (
+          <li key={s.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm font-medium text-foreground">{s.title}</p>
+              <p className="text-xs text-text-secondary">{s.about}</p>
+              {line(s.key) ? <p className="mt-1 text-xs tabular-nums text-text-tertiary">{line(s.key)}</p> : null}
+            </div>
+            {s.key === "reminder" ? (
+              <Select value={record.config?.reminder || "hour"} onValueChange={(reminder) => set({ reminder })}>
+                <SelectTrigger aria-label="When the reminder is sent" className="h-11 w-full sm:h-9 sm:w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">No reminder</SelectItem>
+                  <SelectItem value="hour">1 hour before</SelectItem>
+                  <SelectItem value="day">1 day before</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

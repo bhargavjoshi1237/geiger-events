@@ -74,8 +74,19 @@ export function AffiliatePage({ token, initial, organizer }) {
                     <p className="text-sm font-semibold text-foreground">{l.event}</p>
                     <p className="text-sm text-text-secondary">{[l.when, l.rate, l.tier ? `${l.tier} tier` : ""].filter(Boolean).join(" · ")}</p>
                   </div>
-                  {l.live ? null : <span className="text-xs text-text-tertiary">Not earning now</span>}
+                  {l.live ? null : <span className="text-xs text-text-tertiary">{l.soon ? `Starts earning ${l.soon}` : "Not earning now"}</span>}
                 </div>
+                {l.rates.length ? (
+                  <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+                    {l.rates.map((r, i) => (
+                      <div key={`${r.ticket}-${i}`} className="flex justify-between gap-3">
+                        <dt className="min-w-0 truncate text-text-secondary">{r.ticket}</dt>
+                        <dd className="shrink-0 tabular-nums text-foreground">{r.rate || "No commission"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                {l.until ? <p className="text-sm text-text-secondary">Orders count until {l.until}.</p> : null}
                 {l.live ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <code className="min-w-0 flex-1 basis-60 truncate rounded-md bg-surface-subtle px-3 py-2 text-xs text-text-secondary">{l.url}</code>

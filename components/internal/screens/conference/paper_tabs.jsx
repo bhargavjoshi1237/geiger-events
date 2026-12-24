@@ -12,6 +12,7 @@ import { DEFAULT_CALL, callOf } from "@/lib/conference/papers";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { callJson } from "@/lib/messaging/post_json";
 import { EventPageDialog, PageLinks } from "./event_page_dialog";
+import { scoreText } from "./paper_reviews";
 
 const outline = "border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground";
 const CHOICES = [["Accepted", "Accept"], ["Waitlisted", "Waiting list"], ["Rejected", "Reject"]];
@@ -40,6 +41,7 @@ export function DecisionPanel({ record, commit }) {
   if (record.status === "Withdrawn") return <p className="text-sm text-text-secondary">The author withdrew this proposal.</p>;
   return (
     <div className="space-y-4">
+      {record._reviews?.asked ? <p className="text-sm text-foreground">{record._reviews.scored ? `The reviewers gave it ${scoreText(record._reviews)}${record._reviews.scored < record._reviews.asked ? `, with ${record._reviews.asked - record._reviews.scored} still to come` : ""}.` : "No reviewer has scored it yet."} The decision is yours.</p> : null}
       <p className="text-sm text-text-secondary">{config.decision ? `Decided: ${config.decision}${config.decidedAt ? `, ${new Date(config.decidedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. You can change it; the author gets a new email.` : "The author hasn't been told anything yet."}</p>
       <Field label="Message to the author" hint="Optional. Added to the email and their page."><Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></Field>
       <div className="flex flex-wrap gap-2">

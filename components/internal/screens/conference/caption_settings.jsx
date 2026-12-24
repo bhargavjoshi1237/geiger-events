@@ -40,7 +40,7 @@ export function CaptionConnection({ projectId, connection, onChange }) {
     );
   }
   return (
-    <SectionCard title="Connect AssemblyAI" description="It turns speech into captions using your own account, and bills you directly. You can upload caption files without it.">
+    <SectionCard title="AssemblyAI" description="Not connected. It turns speech into captions using your own account, and bills you directly. You can upload caption files without it.">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); send({ action: "connect", key, region }, "Connected."); }}>
         <div className="min-w-0 flex-1 basis-64">
           <Field label="API key" hint="From the API keys page of your AssemblyAI dashboard." htmlFor="assembly-key">

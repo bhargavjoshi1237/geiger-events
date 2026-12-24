@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BadgeDollarSign, Copy, Plus, Trash2 } from "lucide-react";
+import { BadgeDollarSign, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
 
 import {
   MainScreenWrapper,
@@ -52,8 +52,10 @@ import { listEvents } from "@/lib/supabase/events";
 import { useAddons } from "@/context/addons-context";
 import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { Checkbox } from "@geiger/ui/checkbox";
+import { programPhase, ticketKey, typeRate, withTypeRate } from "@/lib/conference/affiliate_money";
 import { ticketDiscountIds } from "@/lib/events/discount_rules";
 import { publicEventUrl } from "@/lib/events/public_url";
+import { dateToWall, fmtDayOf, hmToMinutes, minutesToHm, safeZone, wallToDate } from "@/lib/meetings/time";
 import { moneyTotals } from "@/lib/orders/money";
 import { listRecords } from "@/lib/supabase/ticketing";
 import { listAffiliates, listLinkFigures } from "../lib/affiliates";
@@ -112,6 +114,56 @@ function NumberField({ value, onSave, empty = null, ...props }) {
         setDraft(null);
       }}
     />
+  );
+}
+
+const wallText = (iso, zone) => {
+  const wall = iso ? dateToWall(iso, zone) : null;
+  return wall ? `${wall.date}T${minutesToHm(wall.minutes)}` : "";
+};
+
+// A moment on the event's own clock. Saves when you leave the field; clearing it takes the date off.
+function MomentField({ value, zone, onSave, ...props }) {
+  const [draft, setDraft] = useState(null);
+  const saved = wallText(value, zone);
+  const save = () => {
+    if (draft !== null && draft !== saved) {
+      const [date, time] = draft.split("T");
+      const at = draft ? wallToDate(date, hmToMinutes(String(time || "").slice(0, 5)) ?? 0, zone) : null;
+      onSave(at ? at.toISOString() : null);
+    }
+    setDraft(null);
+  };
+  return <Input type="datetime-local" {...props} value={draft ?? saved} onChange={(e) => setDraft(e.target.value)} onBlur={save} />;
+}
+
+// The rates a tier pays for single tickets. Opens by itself when there are any, and stays as the person leaves it.
+function TicketRates({ tier, tickets, code, leftOut, onSave }) {
+  const rates = tier.ticketTypeRates;
+  const [open] = useState(() => tickets.some((t) => typeRate(rates, t) !== null));
+  const percent = tier.rateModel === "percent";
+  return (
+    <details className="group sm:col-span-full" open={open}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-text-secondary hover:text-foreground sm:min-h-9 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+        Different rate for a ticket
+      </summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tickets.map((t) => (
+          <Field key={ticketKey(t)} label={t.name || "Ticket"} hint={leftOut(t) ? "Left out under Rules, so it earns nothing." : undefined}>
+            <NumberField
+              value={typeRate(rates, t)}
+              max={percent ? 100 : undefined}
+              placeholder={formatRate(tier.rateModel, tier.rateValue, code)}
+              onSave={(v) => onSave(withTypeRate(rates, t, v !== null && percent ? Math.min(100, v) : v))}
+            />
+          </Field>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-text-tertiary">
+        Leave a ticket empty to use the tier&apos;s own rate. {tier.rateModel === "flat_per_order" ? "An order with several kinds of tickets pays the highest one, once." : "Each ticket in an order earns at its own rate."} Ticket packages use the tier&apos;s rate.
+      </p>
+    </details>
   );
 }
 
@@ -299,6 +351,21 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   const excluded = Array.isArray(rules.excludedTicketTypes) ? rules.excludedTicketTypes : [];
   const setRule = (key, value) =>
     patchProgram({ rules: { ...rules, [key]: value } });
+  const tickets = event?.tickets || [];
+  const leftOut = (t) => excluded.includes(ticketKey(t)) || excluded.includes(t.name);
+  const setEarns = (t, earns) => {
+    const others = excluded.filter((x) => x !== t.name && x !== ticketKey(t));
+    setRule("excludedTicketTypes", earns ? others : [...others, ticketKey(t)]);
+  };
+
+  const zone = safeZone(event?.timezone);
+  const setDates = (patch) => {
+    const next = { startsAt: program.startsAt, endsAt: program.endsAt, ...patch };
+    if (next.startsAt && next.endsAt && new Date(next.endsAt) <= new Date(next.startsAt)) return flagField("startsAt" in patch ? "Starts" : "Ends", "The end has to come after the start.");
+    return patchProgram(patch);
+  };
+  const [now] = useState(() => Date.now());
+  const phase = programPhase(program, now);
 
   return (
     <SecondaryScreenWrapper>
@@ -307,7 +374,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
         title={program.name}
         meta={
           event
-            ? `For ${event.name}.${program.status === "active" ? "" : " Links and codes don't earn until you set it to Active."}`
+            ? `For ${event.name}.${program.status !== "active" ? " Links and codes don't earn until you set it to Active." : phase === "over" ? " Its end date has passed, so links and codes don't earn any more." : phase === "waiting" ?" Links and codes start earning on its start date." : ""}`
             : "Affiliate program."
         }
         actions={
@@ -389,6 +456,20 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                 hint="Leave empty for no limit."
               >
                 <NumberField value={program.affiliateCap} onSave={(v) => patchProgram({ affiliateCap: v })} placeholder="No limit" />
+              </Field>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            title="When it runs"
+            description={`Orders booked outside these dates earn nothing. Times are on the event's clock (${zone.replace(/_/g, " ")}).`}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Starts" hint="Leave empty to start as soon as the program is active.">
+                <MomentField value={program.startsAt} zone={zone} onSave={(startsAt) => setDates({ startsAt })} />
+              </Field>
+              <Field label="Ends" hint="Leave empty to keep it running until you pause it.">
+                <MomentField value={program.endsAt} zone={zone} onSave={(endsAt) => setDates({ endsAt })} />
               </Field>
             </div>
           </SectionCard>
@@ -497,6 +578,9 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
+                    {tickets.length ? (
+                      <TicketRates tier={tier} tickets={tickets} code={code} leftOut={leftOut} onSave={(ticketTypeRates) => handleTierChange(tier, { ticketTypeRates })} />
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -620,14 +704,14 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                 }
               />
             </SettingsList>
-            {event?.tickets?.length > 1 ? (
+            {tickets.length > 1 ? (
               <div className="mt-4 space-y-2">
                 <p className="text-sm font-medium text-foreground">Tickets that earn commission</p>
                 <ul className="divide-y divide-border rounded-lg border border-border bg-surface-card">
-                  {event.tickets.map((t) => (
-                    <li key={t.id || t.name}>
-                      <label htmlFor={`earns-${t.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-foreground">
-                        <Checkbox id={`earns-${t.id}`} checked={!excluded.includes(t.name)} onCheckedChange={(v) => setRule("excludedTicketTypes", v === true ? excluded.filter((n) => n !== t.name) : [...excluded, t.name])} />
+                  {tickets.map((t) => (
+                    <li key={ticketKey(t)}>
+                      <label htmlFor={`earns-${ticketKey(t)}`} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-foreground">
+                        <Checkbox id={`earns-${ticketKey(t)}`} checked={!leftOut(t)} onCheckedChange={(v) => setEarns(t, v === true)} />
                         {t.name}
                       </label>
                     </li>
@@ -752,6 +836,7 @@ export function ProgramsScreen() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState({ eventId: "", templateId: "", name: "" });
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     if (!projectId) return undefined;
@@ -873,7 +958,16 @@ export function ProgramsScreen() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <StatusPill status={row.status} map={PROGRAM_STATUS_MAP} />,
+      render: (row) => {
+        const phase = row.status === "active" ? programPhase(row, now) : "";
+        const at = phase === "over" ? row.endsAt : row.startsAt;
+        return (
+          <div className="space-y-1">
+            <StatusPill status={row.status} map={PROGRAM_STATUS_MAP} />
+            {phase ? <p className="text-xs text-text-secondary">{phase === "over" ? "Ended" : "Starts"} {fmtDayOf(at, events.find((e) => e.id === row.eventId)?.timezone)}</p> : null}
+          </div>
+        );
+      },
     },
     {
       key: "base",

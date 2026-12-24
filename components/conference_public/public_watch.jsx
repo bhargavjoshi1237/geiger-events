@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, ExternalLink, Loader2, Play, Radio, Users } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, ExternalLink, Loader2, Play, Radio, Users } from "lucide-react";
 
 import { Button, LogoLoading, cn } from "@geiger/ui";
 import { EmailSignIn } from "@/components/internal/screens/events/public_page/access/email_sign_in";
@@ -12,7 +12,11 @@ import { callJson } from "@/lib/messaging/post_json";
 import { outline } from "./parts";
 import { RoomPlayer } from "./room_player";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+const never = () => () => {};
+// Times are in the visitor's own time zone, which only their browser knows, so the server leaves them out.
+const useInBrowser = () => useSyncExternalStore(never, () => true, () => false);
 const SPOKEN = { Live: "On now", "Opening soon": "Starting soon", Scheduled: "Not started", "On demand": "Watch any time", Replay: "Replay" };
 
 function Round({ round }) {
@@ -72,6 +76,7 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
   const [openId, setOpenId] = useState(startRoom);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState("");
+  const inBrowser = useInBrowser();
   const { items } = data;
   const open = items.find((i) => i.id === openId && !i.need && i.open);
 
@@ -94,6 +99,11 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
     if (res.error) return toast.error(res.error);
     setData(res);
     toast.success(action === "leave" ? "You're no longer registered." : "You're registered. Come back here when it starts.");
+  };
+  // The form sits at the top of the page.
+  const signIn = () => {
+    setAsking(true);
+    window.scrollTo({ top: 0 });
   };
   const done = async () => {
     const res = await refresh();
@@ -125,7 +135,7 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
                 ) : null}
                 <div className="min-w-0 flex-1 basis-56 space-y-1">
                   <p className="text-sm font-semibold text-foreground">{i.name}</p>
-                  <p className="text-xs text-text-secondary">{[i.label, i.by, when(i.startsAt), i.duration].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-text-secondary">{[i.label, i.by, inBrowser ? when(i.startsAt) : "", i.duration].filter(Boolean).join(" · ")}</p>
                   <p className={cn("flex items-center gap-1.5 text-xs", i.state === "Live" ? "font-medium text-foreground" : "text-text-tertiary")}>
                     {i.state === "Live" ? <span className="h-1.5 w-1.5 rounded-full bg-foreground motion-safe:animate-pulse" aria-hidden /> : null}
                     {SPOKEN[i.state] || i.state}
@@ -133,7 +143,7 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
                     {i.need === "register" && i.left !== null ? <span className="font-normal text-text-secondary">{i.left ? `${i.left} places left` : "Full"}</span> : null}
                   </p>
                 </div>
-                <Action item={i} busy={busy === i.id} onOpen={() => setOpenId(i.id)} onSignIn={() => setAsking(true)} onRegister={(action) => register(i, action)} />
+                <Action item={i} busy={busy === i.id} onOpen={() => setOpenId(i.id)} onSignIn={signIn} onRegister={(action) => register(i, action)} />
               </li>
             ))}
           </ul>
@@ -157,6 +167,7 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
 }
 
 function Action({ item, busy, onOpen, onSignIn, onRegister }) {
+  const opens = !item.startsAt ? "Not open yet" : item.kind === "simulive" ? "Starts at the time shown" : "Opens 15 minutes before";
   const spin = busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null;
   if (item.need === "sign_in") return <Button variant="outline" className={cn("h-11 sm:h-9", outline)} onClick={onSignIn}>Sign in to {item.kind === "webinar" ? "register" : "watch"}</Button>;
   if (item.need === "ticket") return <p className="text-xs text-text-secondary">For ticket holders</p>;
@@ -168,7 +179,8 @@ function Action({ item, busy, onOpen, onSignIn, onRegister }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {item.registered && !item.open ? <Button variant="ghost" className="h-11 text-text-secondary sm:h-9" disabled={busy} onClick={() => onRegister("leave")}>{spin} Cancel registration</Button> : null}
-      {item.open ? <Button className="h-11 sm:h-9" onClick={onOpen}><Play className="h-4 w-4" /> {["On demand", "Replay"].includes(item.state) ? "Watch" : "Join"}</Button> : <p className="text-xs text-text-secondary">{item.registered ? "You're registered. " : ""}Opens 15 minutes before</p>}
+      {item.calendar && !item.open ? <Button asChild variant="outline" className={cn("h-11 sm:h-9", outline)}><a href={`${BASE}${item.calendar}`}><CalendarPlus className="h-4 w-4" /> Add to calendar</a></Button> : null}
+      {item.open ? <Button className="h-11 sm:h-9" onClick={onOpen}><Play className="h-4 w-4" /> {["On demand", "Replay"].includes(item.state) ? "Watch" : "Join"}</Button> : <p className="text-xs text-text-secondary">{item.registered ? "You're registered. " : ""}{opens}</p>}
     </div>
   );
 }

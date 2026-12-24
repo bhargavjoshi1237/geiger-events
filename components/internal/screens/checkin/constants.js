@@ -84,11 +84,8 @@ export const defaultSession = () => ({ enabled: false });
 
 export const defaultRfid = () => ({
   enabled: false,
-  medium: "wristband", // wristband | card | badge
   range: "short", // short (NFC/HF tap) | long (UHF)
-  checksum: true,
-  // Default currency preselected when creating a paid entry point. Points
-  // snapshot their own currency, so changing this never rewrites history.
+  // Preselected for a new entry point; each point keeps its own.
   billingCurrency: "usd",
 });
 
@@ -140,12 +137,6 @@ export const REENTRY_OPTIONS = [
   { value: "once", label: "Single entry" },
   { value: "multi", label: "Multiple re-entry" },
   { value: "none", label: "No re-entry tracking" },
-];
-
-export const RFID_MEDIUM_OPTIONS = [
-  { value: "wristband", label: "Wristbands" },
-  { value: "card", label: "Cards" },
-  { value: "badge", label: "NFC badges" },
 ];
 
 export const RFID_RANGE_OPTIONS = [
@@ -205,8 +196,8 @@ export const NFC_CURRENCY_OPTIONS = [
 ];
 
 export const NFC_TAP_STATUS_MAP = {
-  pending: { label: "Pending", variant: "warning", dotClass: "bg-amber-400" },
-  settled: { label: "Settled", variant: "success", dotClass: "bg-emerald-400" },
+  pending: { label: "Owed", variant: "warning", dotClass: "bg-amber-400" },
+  settled: { label: "Paid", variant: "success", dotClass: "bg-emerald-400" },
   void: { label: "Void", variant: "neutral", dotClass: "bg-zinc-400" },
   free: { label: "Free", variant: "info", dotClass: "bg-sky-400" },
 };

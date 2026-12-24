@@ -89,9 +89,10 @@ export function DataRequestDialog({ request, canErase, onClose, onChanged }) {
             )}
             {erasure ? (
               <div className="space-y-2 text-xs text-text-secondary">
-                <p>Orders and registrations stay as rows without a name, so places, takings and tax records still add up. Their tickets keep working.</p>
-                {kept.length ? <p>Kept because you may need them by law or owe them money: {kept.map((s) => `${s.section.toLowerCase()} (${s.count})`).join(", ")}.</p> : null}
-                <p>Not covered: their own Geiger account, payment records at Stripe, records in an event workspace, and files you exported.</p>
+                <p>Orders, registrations and sponsorship payments stay as rows without a name, so places, takings and tax records still add up. Their tickets keep working.</p>
+                <p>Files and photos they uploaded are deleted within a few minutes.</p>
+                {kept.length ? <p>Not erased, so check these yourself. You may need them by law, or owe them money: {kept.map((s) => `${s.section.toLowerCase()} (${s.count})`).join(", ")}.</p> : null}
+                <p>Not covered: their own Geiger account, payment records at Stripe, venue contacts, records in an event workspace, and files you exported.</p>
               </div>
             ) : null}
             {erasure && summary.blocker ? <p role="alert" className="text-sm text-foreground">{ERASE_BLOCKERS[summary.blocker]}</p> : null}

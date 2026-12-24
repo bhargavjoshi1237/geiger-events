@@ -9,10 +9,7 @@ import { SectionCard, StatusPill } from "@/components/internal/shared/screen_kit
 import { resolveRoomState, OPENING_SOON_MS } from "@/lib/live/state";
 import { LIVE_STATE_MAP } from "./constants";
 
-// Organiser control for a live room: the state the schedule resolves to, the
-// override buttons that beat it, and a measured presence readout. The override
-// is a config key so it travels with the record; the readout polls the same
-// rollup the portal writes into, so no number here is typed by hand.
+// Opens and ends a live room by hand, and shows who is in it. The numbers are measured, never typed.
 
 const POLL_MS = 15000;
 const EMPTY = { liveNow: 0, uniqueViewers: 0, secondsWatched: 0 };

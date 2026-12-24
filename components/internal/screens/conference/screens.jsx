@@ -4,9 +4,11 @@ import React from "react";
 
 import { RecordsScreen } from "@/components/internal/shared/records/records_kit";
 import { conferenceApi } from "@/lib/supabase/conference";
+import { papersApi } from "@/lib/supabase/papers";
 import { partnersApi } from "@/lib/supabase/partners";
 import { roomsApi } from "@/lib/supabase/rooms";
 import { ExpoPageButton } from "./expo/expo_page_button";
+import { ReviewersButton } from "./paper_reviews";
 import { CallForPapersButton } from "./paper_tabs";
 import { MODULES } from "./modules";
 
@@ -39,7 +41,7 @@ const screen = (key, { api = conferenceApi, headerActions = null } = {}) => {
 export const SpeakersScreen = screen("speaker");
 export const SponsorsScreen = screen("sponsor", { api: partnersApi, headerActions: <ExpoPageButton /> });
 export const SponsorshipPackagesScreen = screen("package", { api: partnersApi });
-export const CallForPapersScreen = screen("paper", { headerActions: <CallForPapersButton /> });
+export const CallForPapersScreen = screen("paper", { api: papersApi, headerActions: ({ reload }) => <><ReviewersButton onChanged={reload} /><CallForPapersButton /></> });
 export const CertificatesScreen = screen("certificate");
 export const RecordingsScreen = screen("recording");
 export const SpeakerBackstageScreen = screen("backstage");

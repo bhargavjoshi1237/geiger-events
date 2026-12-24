@@ -40,6 +40,7 @@ import { eventMoney } from "@/lib/events/money";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
 import { accessProblem } from "@/lib/events/sale_checks";
 import { ticketMinimum } from "@/lib/events/ticket_rules";
+import { visitStep } from "@/lib/visits/client";
 
 import { makeDisclaimerSlot } from "../disclaimer";
 import { forgetKeptSeats, keepSeats, keptSeats } from "./kept_seats";
@@ -147,6 +148,7 @@ export function useCheckout({
         : null) || expressDefault
     : null;
   const ticket = seatTicket || boothTicket || expressTicket || baseTicket;
+  const [askedQty, setQty] = useState(1);
   // Seats and booths set the number themselves; otherwise an order starts at the ticket's minimum.
   const countPicked = Boolean(seatSel?.seatIds?.length || boothSel?.boothIds?.length);
   const ruledTicket = countPicked || ticket?.bundleId ? null : (event?.tickets || []).find((t) => String(t.id) === String(ticket?.id));
@@ -162,7 +164,6 @@ export function useCheckout({
         ? "seats"
         : defaultEntryStep;
   const [step, setStep] = useState(entryStep);
-  const [askedQty, setQty] = useState(1);
   const [payInParts, setPayInParts] = useState(false);
   const [payCurrency, setPayCurrency] = useState(null);
   const [slotId, setSlotId] = useState(null);
@@ -199,6 +200,12 @@ export function useCheckout({
       }
     };
   }, [open, event?.id]);
+
+  // Coming back from Stripe opens this too, and isn't a new step.
+  const resumed = Boolean(resumeResult);
+  useEffect(() => {
+    if (open && live && !resumed) visitStep("checkout");
+  }, [open, live, resumed]);
 
   // Booked seats are nobody's hold any more.
   useEffect(() => {
@@ -586,6 +593,9 @@ export function useCheckout({
       return;
     }
     setBusy(true);
+    const buyerEmail = express && !expressCfg.prefillSignedIn ? "" : email;
+    // Never waited for: counting a visit must not hold up an order.
+    visitStep("payment", buyerEmail);
     const clientRef = ticketForms.length ? crypto.randomUUID() : null;
     if (clientRef) await persistTicketAnswers({ clientRef });
     const seated = Boolean(seatSel?.seatIds?.length && seatSel.token);
@@ -626,7 +636,7 @@ export function useCheckout({
           payInParts: !express && partsOn,
           payCurrency: express ? null : otherCurrency?.code || null,
           name: express && !expressCfg.prefillSignedIn ? "" : name,
-          email: express && !expressCfg.prefillSignedIn ? "" : email,
+          email: buyerEmail,
           express,
           termsAcceptedAt: acceptedAtRef.current,
           selections: buildSelections(offerings, selections),
