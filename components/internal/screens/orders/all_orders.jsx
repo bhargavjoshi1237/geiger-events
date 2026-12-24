@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Ban, Eye, Pencil, RotateCcw, ShoppingBag } from "lucide-react";
+import { Armchair, Ban, Eye, List, Pencil, RotateCcw, ShoppingBag } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -9,6 +9,7 @@ import {
   EmptyState,
   ScreenHeader,
   SearchInput,
+  SegmentedTabs,
   StatsBar,
   StatusPill,
   Toolbar,
@@ -33,11 +34,13 @@ import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
-import { listProjectOrders, cancelOrder } from "@/lib/supabase/orders";
+import { listOrders, listProjectOrders, cancelOrder } from "@/lib/supabase/orders";
 import { settle } from "@/lib/settle";
 
 import { OrderDetailDrawer } from "./order_detail_drawer";
+import { OrderEditOverlay } from "./order_edit_overlay";
 import { OrderEditScreen } from "./order_edit_screen";
+import { SeatSalesMap } from "./seat_sales_map";
 import {
   ORDER_STATUS_MAP,
   ORDER_STATUS_FILTER_OPTIONS,
@@ -46,8 +49,18 @@ import {
   orderRef,
 } from "./constants";
 
-export function AllOrdersScreen() {
+const VIEWS = [
+  { value: "list", label: "List", icon: List },
+  { value: "map", label: "Seat map", icon: Armchair },
+];
+
+// Every order in the project, or with `event` just that event's, for its own editor. `onOrders` is told whenever they change.
+export function AllOrdersScreen({ event = null, onOrders }) {
   const { projectId } = useProject();
+  const onlyId = event?.id;
+  const onlyName = event?.name;
+  const [mapEvents, setMapEvents] = useState([]);
+  const [view, setView] = useState("list");
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
@@ -61,13 +74,14 @@ export function AllOrdersScreen() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([listProjectOrders(projectId), listEvents(projectId)]).then(
+    Promise.all(onlyId ? [listOrders(onlyId), [{ id: onlyId, name: onlyName }]] : [listProjectOrders(projectId), listEvents(projectId)]).then(
       ([rows, events]) => {
         if (!alive) return;
         setOrders(rows ?? []);
         const map = {};
         for (const e of events ?? []) map[e.id] = e.name;
         setEventNames(map);
+        setMapEvents(events ?? []);
         setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
@@ -75,7 +89,15 @@ export function AllOrdersScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId, attempt, setLoadFailed]);
+  }, [projectId, onlyId, onlyName, attempt, setLoadFailed]);
+
+  useEffect(() => {
+    if (!loading && !loadFailed) onOrders?.(orders);
+  }, [orders, loading, loadFailed, onOrders]);
+
+  // The seat map needs one event, and that event needs a map.
+  const mapEvent = event ?? mapEvents.find((e) => e.id === eventId);
+  const hasMap = Boolean(mapEvent?.seating?.seatMapId);
 
   const eventFilterOptions = useMemo(
     () => [
@@ -273,8 +295,9 @@ export function AllOrdersScreen() {
 
   // The editor takes the whole screen, the same way a record's edit page does.
   if (editOrder) {
+    const Editor = event ? OrderEditOverlay : OrderEditScreen;
     return (
-      <OrderEditScreen
+      <Editor
         key={editOrder.id}
         order={editOrder}
         eventName={eventNames[editOrder.eventId]}
@@ -288,34 +311,36 @@ export function AllOrdersScreen() {
     );
   }
 
+  const Wrapper = event ? "div" : MainScreenWrapper;
   return (
-    <MainScreenWrapper>
-      <ScreenHeader
+    <Wrapper className={event ? "space-y-5" : undefined}>
+      {event ? null : <ScreenHeader
         title="All Orders"
         description="Every ticket order across your events — search, filter, and manage refunds, cancellations and receipts from one place."
-      />
+      />}
 
-      <StatsBar stats={stats} />
+      {event ? null : <StatsBar stats={stats} />}
 
       <Toolbar>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:flex-wrap">
           <FilterDropdown
             value={status}
             onValueChange={setStatus}
             options={ORDER_STATUS_FILTER_OPTIONS}
             height="h-9"
           />
-          <FilterDropdown
+          {event ? null : <FilterDropdown
             value={eventId}
             onValueChange={setEventId}
             options={eventFilterOptions}
             height="h-9"
-          />
+          />}
+          {hasMap ? <SegmentedTabs tabs={VIEWS} value={view} onChange={setView} className="w-auto" /> : null}
         </div>
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search name, email, order, event…"
+          placeholder={event ? "Search name, email, order…" : "Search name, email, order, event…"}
         />
       </Toolbar>
 
@@ -323,10 +348,21 @@ export function AllOrdersScreen() {
         <LoadError what="your orders" onRetry={retryLoad} />
       ) : loading ? (
         <LoadingArea panel label="Loading orders" />
+      ) : hasMap && view === "map" ? (
+        <SeatSalesMap
+          key={mapEvent.id}
+          event={mapEvent}
+          orders={orders}
+          matching={search.trim() || status !== "all" ? filtered : null}
+          onOpen={(order) => {
+            setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev : [order, ...prev]));
+            setOpenId(order.id);
+          }}
+        />
       ) : (
         <div className="space-y-5">
           <DataTable
-            columns={columns}
+            columns={event ? columns.filter((c) => c.key !== "event") : columns}
             data={pager.pageItems}
             getRowKey={(o) => o.id}
             onRowClick={(o) => setOpenId(o.id)}
@@ -391,7 +427,7 @@ export function AllOrdersScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainScreenWrapper>
+    </Wrapper>
   );
 }
 

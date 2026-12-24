@@ -36,24 +36,20 @@ import { useCountdown } from "./public_page/checkout/hold_countdown";
 import { RESTRICTED_COLOR, SeatLegend, priceText } from "./seat_legend";
 import { SeatOffers } from "./seat_offers";
 import { SelectionBar } from "./seat_selection_bar";
+import { chairWords, offerNote } from "./seat_words";
 import { useSeatSales } from "./use_seat_sales";
 
 const SEAT_COLORS = { restricted: RESTRICTED_COLOR, unavailable: "#242424" };
 const CLICKABLE = new Set(["available", "selected", "accessible", "restricted"]);
 const isClickable = (state) => CLICKABLE.has(state);
 
-const STATE_WORDS = {
-  accessible: "accessible space",
-  filtered: "hidden by the accessible filter",
-  restricted: "restricted view",
-  unavailable: "not on sale",
-};
-
 const accentColor = (accent) =>
   (typeof accent === "string" ? accent : accent?.color) || null;
 
 const NOTHING_TAKEN = new Set();
 const rowOf = (seat) => `${seat.sectionId}::${seat.rowLabel}`;
+// Whether choosing this offer takes its seats, or only shows its row for the buyer to pick from.
+const picksSeats = (offer) => offer.fits && !offer.strands && offer.seatIds.length > 0;
 
 export function SeatPicker({
   event,
@@ -196,8 +192,7 @@ export function SeatPicker({
     const several = !chosen && sale?.several;
     return [
       `Row ${seat.rowLabel} seat ${seat.seatLabel}`,
-      STATE_WORDS[state] ?? state,
-      state === "selected" && isRestricted(seat) ? "restricted view" : "",
+      ...chairWords(seat, state),
       sale?.level?.name ?? "",
       sale?.level && chosen ? chosen.name : "",
       price || several ? priceText(currency, price, several) : "",
@@ -411,10 +406,8 @@ export function SeatPicker({
   const bestOffer = suggestOffer(visibleOffers.filter((o) => partySize <= limitFor(o.ticketId)));
 
   // What to zoom to: the seats being picked, or the whole row when the buyer has to choose there themselves.
-  const seatsOfOffer = (offer) => {
-    const picking = offer.fits && !offer.strands && offer.seatIds.length > 0;
-    return picking ? offer.seatIds.map((id) => seatsById.get(id)).filter(Boolean) : seats.filter((s) => rowOf(s) === rowOf(offer));
-  };
+  const pickedBy = (offer) => (picksSeats(offer) ? offer.seatIds.map((id) => seatsById.get(id)).filter(Boolean) : []);
+  const seatsOfOffer = (offer) => (picksSeats(offer) ? pickedBy(offer) : seats.filter((s) => rowOf(s) === rowOf(offer)));
 
   const chooseOffer = (offer) => {
     if (!offer || busy) return;
@@ -424,7 +417,7 @@ export function SeatPicker({
       return;
     }
     chartRef.current?.focusSeats(seatsOfOffer(offer));
-    if (!offer.fits || offer.strands || !offer.seatIds.length) {
+    if (!picksSeats(offer)) {
       setSelectedOfferId(null);
       toast.error(
         offer.strands
@@ -554,7 +547,9 @@ export function SeatPicker({
 
         <div className="min-h-[20rem] border-t border-border bg-surface-subtle lg:min-h-0 lg:overflow-hidden lg:border-l lg:border-t-0">
           <SeatOffers
+            sections={sections}
             offers={visibleOffers}
+            noteOf={(offer) => offerNote(pickedBy(offer))}
             zones={visibleZones}
             selectedZoneId={standing?.id ?? null}
             onSelectZone={(z) => pickStanding(z, party)}
@@ -585,6 +580,7 @@ export function SeatPicker({
         standing={
           zone
             ? {
+                id: zone.id,
                 name: zone.name,
                 qty: standing.qty,
                 max: Math.min(limitFor(zone.ticketId), zone.left),

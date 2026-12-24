@@ -10,6 +10,7 @@ import { orderRef } from "@/components/internal/screens/orders/constants";
 import { currency } from "@/components/internal/screens/tickets/constants";
 import { isRestricted } from "@/lib/seating/seat_rules";
 
+import { ownNote } from "../seat_words";
 import { emailOf, isFree, personOf } from "./seat_state";
 import { seatName } from "./selection";
 
@@ -33,7 +34,18 @@ function DetailRow({ label, value }) {
   );
 }
 
-function TakenBody({ assignment, given, ticketName, opening, sending, working, onOpenOrder, onMove, onEmail }) {
+// What the chair itself is like, whoever has it.
+function ChairRows({ seat }) {
+  const note = ownNote(seat);
+  return (
+    <>
+      {isRestricted(seat) ? <DetailRow label="View" value="Restricted" /> : null}
+      {note ? <DetailRow label="Seat note" value={note} /> : null}
+    </>
+  );
+}
+
+function TakenBody({ seat, assignment, given, ticketName, opening, sending, working, onOpenOrder, onMove, onEmail }) {
   const { order, orderId } = assignment;
   const email = emailOf(assignment);
   return (
@@ -45,6 +57,7 @@ function TakenBody({ assignment, given, ticketName, opening, sending, working, o
         <DetailRow label="Price" value={given || !assignment.price ? "Free" : currency(assignment.price)} />
         {orderId ? <DetailRow label="Order" value={`${orderRef(orderId)}${order?.quantity > 1 ? ` · ${order.quantity} tickets` : ""}`} /> : null}
         {assignment.note ? <DetailRow label="Note" value={assignment.note} /> : null}
+        <ChairRows seat={seat} />
       </dl>
       <div className="grid gap-2">
         {orderId ? (
@@ -72,7 +85,7 @@ function FreeBody({ seat, status, hold, sells, isChosen, othersChosen, working, 
         <DetailRow label="Sells" value={sells} />
         {status === "held" ? <DetailRow label="Hold" value={hold?.name || "Plain hold"} /> : null}
         {status === "house" ? <DetailRow label="House seat" value="Not sold to the public" /> : null}
-        {isRestricted(seat) ? <DetailRow label="View" value="Restricted" /> : null}
+        <ChairRows seat={seat} />
       </dl>
       <div className="grid gap-2">
         <Button variant="outline" className={outline} disabled={working} onClick={onGive}>
@@ -115,6 +128,7 @@ export function SeatSheet({ seat, index, facts, ticketNames, sellsText, chosen, 
             <div className="space-y-5 p-5">
               {taken ? (
                 <TakenBody
+                  seat={seat}
                   assignment={assignment}
                   given={status === "given"}
                   ticketName={ticketNames.get(String(assignment.ticketId))}
@@ -141,7 +155,12 @@ export function SeatSheet({ seat, index, facts, ticketNames, sellsText, chosen, 
                 />
               ) : null}
               {status === "checkout" ? (
-                <p className="text-sm text-text-secondary">A buyer is paying for this seat now. If they don&apos;t finish, it opens again when their hold runs out. Refresh to see.</p>
+                <>
+                  <p className="text-sm text-text-secondary">A buyer is paying for this seat now. If they don&apos;t finish, it opens again when their hold runs out. Refresh to see.</p>
+                  <dl className="divide-y divide-border empty:hidden">
+                    <ChairRows seat={seat} />
+                  </dl>
+                </>
               ) : null}
             </div>
           </>

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { OFFER_SORTS } from "@/lib/seating/offers";
 
 import { Swatch, priceText } from "./seat_legend";
+import { SectionView } from "./section_view";
 
 export function VenueThumb({ sections, field, aspect, highlightId, className }) {
   return (
@@ -93,6 +94,12 @@ function RestrictedBadge() {
   );
 }
 
+// What the organiser wrote about the seats an offer picks. The selection bar has the whole of a long one.
+function OfferNote({ note }) {
+  if (!note) return null;
+  return <span className="mt-0.5 line-clamp-3 break-words text-xs text-text-secondary">{note}</span>;
+}
+
 function availability(offer, quantity) {
   if (!offer.fits) return `${offer.available} open · not together`;
   if (offer.strands) return `${offer.available} open · leaves one alone`;
@@ -105,7 +112,7 @@ const offerKind = (offer) => offer.level?.name || offer.ticketName;
 const tinted = (accent) => (accent ? { color: accent } : undefined);
 
 // Price lives on the section header, so a row only says what's open. In a section with several price levels, each row names its own.
-function OfferRow({ offer, selected, onSelect, quantity, accent, showLevel, color, formatPrice }) {
+function OfferRow({ offer, note, selected, onSelect, quantity, accent, showLevel, color, formatPrice }) {
   const good = offer.fits && !offer.strands;
   const open = (
     <span
@@ -129,28 +136,27 @@ function OfferRow({ offer, selected, onSelect, quantity, accent, showLevel, colo
           selected ? "bg-surface-active" : "hover:bg-surface-hover",
         )}
       >
-        {showLevel ? (
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-              {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
+            {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
+            {showLevel ? (
               <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
                 {priceText(formatPrice, offer.price, offer.several)}
               </span>
-            </span>
+            ) : (
+              <span className="ml-auto flex min-w-0 pl-2">{open}</span>
+            )}
+          </span>
+          {showLevel ? (
             <span className="mt-0.5 flex items-center gap-1.5">
               <Swatch band={{ hex: color }} />
               <span className="min-w-0 truncate text-xs text-text-secondary">{offerKind(offer)}</span>
               <span className="ml-auto shrink-0 pl-2">{open}</span>
             </span>
-          </span>
-        ) : (
-          <>
-            <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-            {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
-            <span className="ml-auto flex min-w-0 pl-2">{open}</span>
-          </>
-        )}
+          ) : null}
+          <OfferNote note={note} />
+        </span>
         {selected ? (
           <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
         ) : (
@@ -162,10 +168,10 @@ function OfferRow({ offer, selected, onSelect, quantity, accent, showLevel, colo
 }
 
 // A standing zone sells by number: choosing one opens the quantity control in the selection bar.
-function ZoneRow({ zone, selected, onSelect, formatPrice, accent, band }) {
+function ZoneRow({ zone, section, selected, onSelect, formatPrice, accent, band }) {
   const soldOut = zone.left < 1;
   return (
-    <li>
+    <li className={selected ? "bg-surface-active" : undefined}>
       <button
         type="button"
         onClick={() => onSelect(zone)}
@@ -175,7 +181,7 @@ function ZoneRow({ zone, selected, onSelect, formatPrice, accent, band }) {
           "group flex w-full items-center gap-2 px-3 py-2 text-left transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
           "disabled:cursor-not-allowed disabled:opacity-60",
-          selected ? "bg-surface-active" : "enabled:hover:bg-surface-hover",
+          !selected && "enabled:hover:bg-surface-hover",
         )}
       >
         <Swatch band={band} />
@@ -194,62 +200,74 @@ function ZoneRow({ zone, selected, onSelect, formatPrice, accent, band }) {
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
         )}
       </button>
+      <SectionView section={section} className="mb-2 ml-7" />
     </li>
   );
 }
 
-function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent }) {
+// The photo's button sits under the card's own, so opening the photo doesn't choose the seats.
+function BestValue({ offer, note, section, selected, onSelect, formatPrice, quantity, accent }) {
   if (!offer) return null;
   return (
     <div className="border-b border-border p-3">
-      <button
-        type="button"
-        onClick={() => onSelect(offer)}
-        aria-current={selected ? "true" : undefined}
+      <div
         className={cn(
-          "group flex w-full items-center gap-3 rounded-lg border bg-surface-card p-2.5 text-left transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          selected
-            ? "border-border-strong"
-            : "border-border hover:border-border-strong hover:bg-surface-hover",
+          "rounded-lg border bg-surface-card transition-colors",
+          selected ? "border-border-strong" : "border-border has-[>.group:hover]:border-border-strong",
         )}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-active">
-          <Star className="h-4 w-4 text-primary" style={tinted(accent)} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-            Best available
-          </span>
-          <span className="mt-0.5 block truncate text-sm font-medium text-foreground">
-            Sec {offer.sectionName} · Row {offer.rowLabel}
-          </span>
-          <span className="block truncate text-xs tabular-nums text-text-tertiary">
-            {[offer.level?.name, availability(offer, quantity)].filter(Boolean).join(" · ")}
-          </span>
-          {offer.restricted ? (
-            <span className="mt-1 block">
-              <RestrictedBadge />
-            </span>
-          ) : null}
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          <span className="text-sm font-semibold tabular-nums text-foreground">
-            {priceText(formatPrice, offer.price, offer.several)}
-          </span>
-          {selected ? (
-            <Check className="h-4 w-4 text-primary" style={tinted(accent)} />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-text-tertiary transition-transform group-hover:translate-x-0.5" />
+        <button
+          type="button"
+          onClick={() => onSelect(offer)}
+          aria-current={selected ? "true" : undefined}
+          className={cn(
+            "group flex w-full items-center gap-3 rounded-[inherit] p-2.5 text-left transition-colors",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            !selected && "hover:bg-surface-hover",
           )}
-        </span>
-      </button>
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-active">
+            <Star className="h-4 w-4 text-primary" style={tinted(accent)} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
+              Best available
+            </span>
+            <span className="mt-0.5 block truncate text-sm font-medium text-foreground">
+              Sec {offer.sectionName} · Row {offer.rowLabel}
+            </span>
+            <span className="block truncate text-xs tabular-nums text-text-tertiary">
+              {[offer.level?.name, availability(offer, quantity)].filter(Boolean).join(" · ")}
+            </span>
+            {offer.restricted ? (
+              <span className="mt-1 block">
+                <RestrictedBadge />
+              </span>
+            ) : null}
+            <OfferNote note={note} />
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {priceText(formatPrice, offer.price, offer.several)}
+            </span>
+            {selected ? (
+              <Check className="h-4 w-4 text-primary" style={tinted(accent)} />
+            ) : (
+              <ChevronRight className="h-4 w-4 text-text-tertiary transition-transform group-hover:translate-x-0.5" />
+            )}
+          </span>
+        </button>
+        <SectionView section={section} className="mb-2.5 ml-[3.625rem]" />
+      </div>
     </div>
   );
 }
 
+// `noteOf` gives the notes on the seats an offer would pick, "" when there are none.
 export function SeatOffers({
+  sections,
   offers,
+  noteOf,
   zones = [],
   selectedZoneId = null,
   onSelectZone,
@@ -300,6 +318,7 @@ export function SeatOffers({
     }
     return [...bySection.values()];
   }, [offers]);
+  const sectionById = useMemo(() => new Map(sections.map((s) => [s.id, s])), [sections]);
   // A row that mixes price levels has an offer for each.
   const rowCount = new Set(offers.map((offer) => `${offer.sectionId}::${offer.rowLabel}`)).size;
 
@@ -414,6 +433,8 @@ export function SeatOffers({
           {offers.length > 1 ? (
             <BestValue
               offer={bestOffer}
+              note={bestOffer ? noteOf(bestOffer) : ""}
+              section={sectionById.get(bestOffer?.sectionId)}
               selected={bestOffer?.id === selectedOfferId}
               onSelect={onSelectOffer}
               formatPrice={formatPrice}
@@ -431,6 +452,7 @@ export function SeatOffers({
                     <ZoneRow
                       key={zone.id}
                       zone={zone}
+                      section={sectionById.get(zone.id)}
                       selected={zone.id === selectedZoneId}
                       onSelect={onSelectZone}
                       formatPrice={formatPrice}
@@ -443,25 +465,29 @@ export function SeatOffers({
             ) : null}
             {groups.map((group) => (
               <section key={group.id} className="border-b border-border/60 pb-1 last:border-b-0">
-                <h3 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-subtle/95 px-3 pb-1 pt-2.5 backdrop-blur">
-                  <Swatch band={colorBySectionId?.[group.id]} />
-                  <span className="shrink-0 text-xs font-semibold text-foreground">
-                    Sec {group.name}
-                  </span>
-                  {group.kind && !group.mixed ? (
-                    <span className="min-w-0 truncate text-xs text-text-tertiary">
-                      {group.kind}
+                <div className="sticky top-0 z-10 flex items-center gap-2 bg-surface-subtle/95 px-3 pb-1 pt-2.5 backdrop-blur">
+                  <h3 className="flex min-w-0 items-center gap-2">
+                    <Swatch band={colorBySectionId?.[group.id]} />
+                    <span className="min-w-0 break-words text-xs font-semibold text-foreground">
+                      Sec {group.name}
                     </span>
-                  ) : null}
+                    {group.kind && !group.mixed ? (
+                      <span className="min-w-0 shrink-[999] truncate text-xs text-text-tertiary">
+                        {group.kind}
+                      </span>
+                    ) : null}
+                  </h3>
+                  <SectionView section={sectionById.get(group.id)} />
                   <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
                     {priceText(formatPrice, group.low, group.several || group.low !== group.high)}
                   </span>
-                </h3>
+                </div>
                 <ul>
                   {group.offers.map((offer) => (
                     <OfferRow
                       key={offer.id}
                       offer={offer}
+                      note={noteOf(offer)}
                       quantity={quantity}
                       selected={offer.id === selectedOfferId}
                       onSelect={onSelectOffer}

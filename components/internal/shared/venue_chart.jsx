@@ -78,6 +78,8 @@ export const VenueChart = forwardRef(function VenueChart({
   sectionMeta,
   disabledSectionIds,
   seatLabel,
+  // Optional: what hovering a section says, in place of its name, price and open seats.
+  sectionLabel,
   colorBySectionId,
   formatPrice,
   seatPitch = 1.2,
@@ -661,10 +663,11 @@ export const VenueChart = forwardRef(function VenueChart({
       const state = seatState?.(seat) || "available";
       return seatLabel ? seatLabel(seat, state) : `Row ${seat.rowLabel} seat ${seat.seatLabel}`;
     }
+    if (sectionLabel) return sectionLabel(hover.section);
     const meta = sectionMeta?.(hover.section) || {};
     const price = meta.price ? ` · ${meta.price}` : "";
     return `${hover.section.name}${price} · ${meta.available ?? 0} open`;
-  }, [hover, seatState, seatLabel, sectionMeta]);
+  }, [hover, seatState, seatLabel, sectionLabel, sectionMeta]);
 
   return (
     <div
@@ -705,18 +708,7 @@ export const VenueChart = forwardRef(function VenueChart({
         onClick={onClick}
       />
 
-      {hoverLabel && hover?.point ? (
-        <div
-          className="pointer-events-none absolute z-20 w-max max-w-[15rem] -translate-x-1/2 -translate-y-[calc(100%+0.7rem)] rounded-lg border border-white/10 bg-black/85 px-2.5 py-1.5 text-xs font-medium tracking-tight text-white shadow-xl shadow-black/50 ring-1 ring-inset ring-white/5 backdrop-blur-md"
-          style={{
-            left: `${((hover.point.x - window_.xMin) / window_.spanX) * 100}%`,
-            top: `${((hover.point.y - window_.yMin) / window_.spanY) * 100}%`,
-          }}
-        >
-          {hoverLabel}
-          <span className="absolute left-1/2 top-full h-2 w-2 -translate-x-1/2 -translate-y-1 rotate-45 border-b border-r border-white/10 bg-black/85" />
-        </div>
-      ) : null}
+      {hoverLabel && hover?.point ? <HoverLabel point={hover.point} in={window_}>{hoverLabel}</HoverLabel> : null}
 
       <ZoomControls
         onZoom={(factor) =>
@@ -727,6 +719,28 @@ export const VenueChart = forwardRef(function VenueChart({
     </div>
   );
 });
+
+// Slides along with the pointer and drops below it near the top, so a long note is never cut off by the map's edge.
+function HoverLabel({ point, in: view, children }) {
+  const left = Math.min(100, Math.max(0, ((point.x - view.xMin) / view.spanX) * 100));
+  const top = ((point.y - view.yMin) / view.spanY) * 100;
+  const below = top < 38;
+  return (
+    <div
+      className="pointer-events-none absolute z-20 w-max max-w-[15rem] break-words rounded-lg border border-white/10 bg-black/85 px-2.5 py-1.5 text-xs font-medium tracking-tight text-white shadow-xl shadow-black/50 ring-1 ring-inset ring-white/5 backdrop-blur-md"
+      style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-${left}%, ${below ? "0.9rem" : "calc(-100% - 0.7rem)"})` }}
+    >
+      {children}
+      <span
+        className={cn(
+          "absolute h-2 w-2 -translate-x-1/2 rotate-45 border-white/10 bg-black/85",
+          below ? "bottom-full translate-y-1 border-l border-t" : "top-full -translate-y-1 border-b border-r",
+        )}
+        style={{ left: `clamp(0.75rem, ${left}%, calc(100% - 0.75rem))` }}
+      />
+    </div>
+  );
+}
 
 function ZoomControls({ onZoom, onReset }) {
   const button =

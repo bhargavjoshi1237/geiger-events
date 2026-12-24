@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 
 import { isStanding } from "@/lib/seating/zones";
 
+import { noteInLabel } from "../seat_words";
 import { CHOSEN, PARTLY_CHOSEN, fade, neutralsFor } from "./colors";
 import { STATUS_WORDS, isFree, mainLevel, personOf } from "./seat_state";
 import { seatName } from "./selection";
@@ -66,7 +67,7 @@ export function useMapLook({ mode, index, facts, lit, ticketNames }) {
       const parts = [seatName(index, seat)];
       if (mode === "levels") parts.push(sellsText(seat), isFree(status) ? "" : words);
       else parts.push(words, mode === "office" && (status === "sold" || status === "given") ? personOf(facts.assignmentOf(seat)) : "");
-      return parts.filter(Boolean).join(" · ");
+      return [...parts, noteInLabel(seat)].filter(Boolean).join(" · ");
     },
     [mode, facts, index, sellsText],
   );

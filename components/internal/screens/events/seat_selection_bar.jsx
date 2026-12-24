@@ -1,35 +1,71 @@
 "use client";
 
-import { CircleAlert, EyeOff, Timer, X } from "lucide-react";
+import { CircleAlert, EyeOff, Info, Timer, X } from "lucide-react";
 
 import { Button, Select, SelectContent, SelectItem, SelectTrigger } from "@geiger/ui";
-import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
+import { noteLines, seatLine } from "@/lib/seating/seat_rules";
 import { cn } from "@/lib/utils";
 
 import { clockFace } from "./public_page/checkout/hold_countdown";
 import { QtyStepper } from "./public_page/checkout/qty_stepper";
 import { SeatLegend, Swatch } from "./seat_legend";
+import { SectionView } from "./section_view";
 
-// Picks sharing a row, in the order the buyer chose them.
+// Picks sharing a row, in the order the buyer chose them. Only a section's first row has its `view`, so the photo is offered once.
 function groupByRow(picks, sections) {
-  const names = new Map(sections.map((s) => [s.id, s.name]));
+  const byId = new Map(sections.map((s) => [s.id, s]));
+  const seen = new Set();
   const rows = new Map();
   for (const pick of picks) {
     const { sectionId, rowLabel } = pick.seat;
     const key = `${sectionId}::${rowLabel}`;
-    if (!rows.has(key)) rows.set(key, { key, section: names.get(sectionId) || "—", row: rowLabel, picks: [] });
+    if (!rows.has(key)) {
+      const section = byId.get(sectionId);
+      rows.set(key, { key, section: section?.name || "—", view: seen.has(sectionId) ? null : section, row: rowLabel, picks: [] });
+      seen.add(sectionId);
+    }
     rows.get(key).picks.push(pick);
   }
   return [...rows.values()];
 }
 
-function Heading({ first, second }) {
+function Heading({ first, second, view }) {
   return (
-    <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-      <span className="truncate">{first}</span>
-      <span className="text-border-strong">/</span>
-      <span className="truncate">{second}</span>
-    </p>
+    <div className="flex items-center gap-2">
+      <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
+        <span className="truncate">{first}</span>
+        <span className="text-border-strong">/</span>
+        <span className="truncate">{second}</span>
+      </p>
+      <SectionView section={view} />
+    </div>
+  );
+}
+
+// A restricted view is a warning; any other note is just something to know. Several long ones scroll, so the confirm button stays in view.
+function SeatNotes({ notes }) {
+  return (
+    <ul
+      aria-label="About your seats"
+      tabIndex={notes.length > 1 ? 0 : undefined}
+      className="max-h-16 w-full space-y-1 overflow-y-auto rounded text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:max-h-28"
+    >
+      {notes.map(({ restricted, text }) => {
+        const Icon = restricted ? EyeOff : Info;
+        return (
+          <li
+            key={text}
+            className={cn(
+              "flex items-start gap-1.5",
+              restricted ? "font-medium text-amber-700 dark:text-amber-400" : "text-text-secondary",
+            )}
+          >
+            <Icon className="mt-0.5 h-3 w-3 shrink-0" />
+            <span className="min-w-0 break-words">{text}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -92,7 +128,7 @@ export function SelectionBar({
   const held = seats.length > 0 || Boolean(standing);
   // Seat numbers alone say enough until there's a ticket to choose, or more than one kind in the order.
   const byTicket = picks.some((p) => p.sale?.tickets.length > 1) || new Set(picks.map((p) => p.ticket?.id)).size > 1;
-  const note = restrictedNote(seats);
+  const notes = noteLines(seats, sections);
   const urgent = secondsLeft > 0 && secondsLeft <= 60;
   const remaining = holdSeconds > 0 ? Math.min(1, secondsLeft / holdSeconds) : 0;
 
@@ -136,9 +172,10 @@ export function SelectionBar({
         {standing
           ? `${standing.qty} standing place${standing.qty === 1 ? "" : "s"} in ${standing.name}, ${formatPrice(total)} total.`
           : held
-            ? `${seats.length} seat${seats.length === 1 ? "" : "s"} held: ${seatLine(seats, sections)}, ${formatPrice(total)} total.${
-                note ? ` ${note}.` : ""
-              }`
+            ? [
+                `${seats.length} seat${seats.length === 1 ? "" : "s"} held: ${seatLine(seats, sections)}, ${formatPrice(total)} total.`,
+                ...notes.map((note) => `${note.text}.`),
+              ].join(" ")
             : "No seats selected."}
       </p>
 
@@ -170,7 +207,7 @@ export function SelectionBar({
             <div className={cn("min-w-0", byTicket && "w-full sm:w-auto sm:flex-1")}>
               {standing ? (
                 <>
-                  <Heading first={standing.name} second="Standing" />
+                  <Heading first={standing.name} second="Standing" view={sections.find((s) => s.id === standing.id)} />
                   <ul className="mt-1.5 flex flex-wrap items-center gap-1">
                     <li>
                       {standing.onQty ? (
@@ -193,7 +230,7 @@ export function SelectionBar({
                 <div className={cn("flex flex-wrap gap-x-6 gap-y-2.5", byTicket && "-m-1 max-h-32 overflow-y-auto p-1")}>
                   {groups.map((group, i) => (
                     <div key={group.key} className={cn("min-w-0", byTicket && "w-full sm:w-auto")}>
-                      <Heading first={`Sec ${group.section}`} second={`Row ${group.row}`} />
+                      <Heading first={`Sec ${group.section}`} second={`Row ${group.row}`} view={group.view} />
                       <ul
                         className={cn(
                           "mt-1.5 gap-1",
@@ -220,12 +257,6 @@ export function SelectionBar({
                   ))}
                 </div>
               )}
-              {note ? (
-                <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
-                  <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
-                  {note}
-                </p>
-              ) : null}
             </div>
 
             <div className="shrink-0">
@@ -236,6 +267,8 @@ export function SelectionBar({
                 {formatPrice(total)}
               </p>
             </div>
+
+            {notes.length ? <SeatNotes notes={notes} /> : null}
           </div>
 
           <div

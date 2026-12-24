@@ -17,7 +17,7 @@ import { useEventConfig } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listRecords } from "@/lib/supabase/ticketing";
-import { listOrders } from "@/lib/supabase/orders";
+import { AllOrdersScreen } from "@/components/internal/screens/orders/all_orders";
 import { LoadingArea } from "@geiger/ui";
 import {
   currency,
@@ -196,18 +196,8 @@ function FactGrid({ children }) {
 
 export function EventOrdersSection({ event, headerItem }) {
   const mod = useModuleRecords(event, "order_policy", "Orders & Attendees");
+  // Handed up by the table below, so a refund or cancellation made there shows in the totals at once.
   const [orders, setOrders] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    listOrders(event?.id).then((rows) => {
-      if (!alive) return;
-      setOrders(rows ?? []);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [event?.id]);
 
   const placed = orders ?? [];
   const open = placed.filter((o) => !o.cancelledAt);
@@ -274,6 +264,14 @@ export function EventOrdersSection({ event, headerItem }) {
       />
 
       <StatGrid stats={stats} />
+
+      <SectionCard
+        bare
+        title="Orders"
+        description="Everyone who ordered for this event. Open an order to refund it, cancel it or send its receipt again."
+      >
+        <AllOrdersScreen key={event.id} event={event} onOrders={setOrders} />
+      </SectionCard>
 
       <AttachCard
         label="Order policies"
