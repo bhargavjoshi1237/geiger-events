@@ -1,9 +1,10 @@
 "use client";
 
-import { Armchair, EyeOff, Users } from "lucide-react";
+import { Armchair, EyeOff, Info, Users } from "lucide-react";
 
 import { Button, LogoLoading } from "@geiger/ui";
-import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
+import { noteLines, seatLine } from "@/lib/seating/seat_rules";
+import { cn } from "@/lib/utils";
 
 import { clockFace, useCountdown } from "./hold_countdown";
 
@@ -61,7 +62,7 @@ export function SeatSummary({ checkout }) {
       </Panel>
     ) : null;
   } else if (seatSel?.seatIds?.length && seatMode === "map-first") {
-    const note = restrictedNote(seatSel.seats);
+    const notes = noteLines(seatSel.seats, seatSel.sections);
     panel = (
       <Panel
         icon={Armchair}
@@ -87,12 +88,18 @@ export function SeatSummary({ checkout }) {
             ))}
           </ul>
         ) : null}
-        {note ? (
-          <p className="flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
-            <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />
-            {note}
-          </p>
-        ) : null}
+        {notes.map(({ restricted, text }) => {
+          const Icon = restricted ? EyeOff : Info;
+          return (
+            <p
+              key={text}
+              className={cn("flex items-start gap-1 text-xs", restricted ? "font-medium text-amber-700 dark:text-amber-400" : "text-text-secondary")}
+            >
+              <Icon className="mt-0.5 h-3 w-3 shrink-0" />
+              <span className="min-w-0 break-words">{text}</span>
+            </p>
+          );
+        })}
         <Note>
           {seatSel.auto ? "Our best available seats. " : ""}
           {secondsLeft > 0 ? <span className="tabular-nums">Held for {clockFace(secondsLeft)}</span> : null}
