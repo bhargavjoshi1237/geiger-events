@@ -69,7 +69,43 @@ function BuyerSection({ config, setConfig }) {
   );
 }
 
-function TicketsSection({ config, setConfig }) {
+// An order that mixes tickets: each line belongs to its own seats and stock, so only the total can be corrected.
+function MixedTickets({ lines, total, onTotal }) {
+  return (
+    <SectionCard bare>
+      <SettingsList>
+        {lines.map((line) => (
+          <SettingRow
+            key={line.ticketId}
+            title={line.name}
+            description={`${line.qty} × ${currency(line.unit)}`}
+            control={
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {currency(line.unit * line.qty)}
+              </span>
+            }
+          />
+        ))}
+      </SettingsList>
+      <p className="mt-3 text-xs text-text-secondary">
+        This order mixes tickets, and each one belongs to its own seats, so their names, prices and quantities can&apos;t be
+        changed here.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <NumField
+          label="Total"
+          hint="Changing this changes the event's reported revenue."
+          value={total}
+          fullWidth
+          unit="USD"
+          onChange={onTotal}
+        />
+      </div>
+    </SectionCard>
+  );
+}
+
+function TicketsSection({ record, config, setConfig }) {
   const set = (patch) => setConfig({ ...config, ...patch });
   const price = Number(config.price) || 0;
   const quantity = Math.max(1, Number(config.quantity) || 1);
@@ -88,6 +124,12 @@ function TicketsSection({ config, setConfig }) {
   };
   const setMode = (v) =>
     set(v === "auto" ? { totalMode: "auto", total: autoTotal } : { totalMode: "manual" });
+
+  if (record.lines.length > 1) {
+    return (
+      <MixedTickets lines={record.lines} total={Number(config.total) || 0} onTotal={(v) => set({ total: round2(v) })} />
+    );
+  }
 
   return (
     <SectionCard bare>
@@ -280,9 +322,13 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
     const patch = {
       name: (config.name || "").trim(),
       email,
-      ticket: (config.ticket || "").trim() || "General Admission",
-      price: Number(config.price) || 0,
-      quantity: Math.max(1, Math.round(Number(config.quantity) || 1)),
+      ...(order.lines.length > 1
+        ? {}
+        : {
+            ticket: (config.ticket || "").trim() || "General Admission",
+            price: Number(config.price) || 0,
+            quantity: Math.max(1, Math.round(Number(config.quantity) || 1)),
+          }),
       total: round2(config.total),
       stripeSessionId: (config.stripeSessionId || "").trim(),
       stripePaymentIntentId: (config.stripePaymentIntentId || "").trim(),

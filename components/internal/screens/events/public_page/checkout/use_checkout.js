@@ -5,8 +5,10 @@ import { toast } from "sonner";
 
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { forgetHeldSeats, holdSeats, releaseSeats } from "@/lib/supabase/seating";
+import { linesName } from "@/lib/orders/lines";
+import { eventLevels } from "@/lib/seating/levels";
 import { soldOnMap } from "@/lib/seating/zones";
-import { MAX_HELD_SEATS } from "@/lib/seating/seat_rules";
+import { MAX_HELD_SEATS, seatLine } from "@/lib/seating/seat_rules";
 import { holdBooths } from "@/lib/supabase/expo";
 import {
   registerForEvent,
@@ -36,15 +38,20 @@ import { gatedTicketIds } from "@/lib/events/access_codes";
 import { requiresApproval as eventRequiresApproval } from "@/lib/events/approval";
 import { donationProblem } from "@/lib/events/donation";
 import { eventMoney } from "@/lib/events/money";
+import { buildPurchasableSelections } from "@/lib/events/purchasables";
+import { accessProblem } from "@/lib/events/sale_checks";
 
 import { makeDisclaimerSlot } from "../disclaimer";
+import { forgetKeptSeats, keepSeats, keptSeats } from "./kept_seats";
 import { derivePricing } from "./pricing";
 import {
   seatKey,
   buildSelections,
-  buildPurchasables,
   buildAttendees,
   buildTicketAnswers,
+  placesByTicket,
+  questionForms,
+  refusedSeats,
 } from "./order_payload";
 import { useAutoSeats } from "./use_auto_seats";
 import { validateCheckoutDetails } from "./validate";
@@ -106,6 +113,8 @@ export function useCheckout({
   // An access-code ticket is unlocked on the page, so its code comes from there.
   const unlockCode = chosenOnMap && pageTickets?.find((t) => String(t.id) === String(chosenOnMap.id))?.accessCode;
   const seatTicket = unlockCode ? { ...chosenOnMap, accessCode: unlockCode } : chosenOnMap;
+  // Set only when the seats are sold under different tickets.
+  const mixedLines = chosenOnMap && seatSel.lines?.length > 1 ? seatSel.lines : null;
   const boothTicket =
     expoOn && boothSel?.ticketId
       ? (event?.tickets || []).find((t) => String(t.id) === String(boothSel.ticketId)) || null
@@ -175,6 +184,7 @@ export function useCheckout({
     if (!open) return undefined;
     keepHoldRef.current = false;
     acceptedAtRef.current = null;
+    forgetKeptSeats();
     return () => {
       if (!keepHoldRef.current && seatHoldRef.current && event?.id) {
         releaseSeats(event.id, seatHoldRef.current);
@@ -184,7 +194,9 @@ export function useCheckout({
 
   // Booked seats are nobody's hold any more.
   useEffect(() => {
-    if (order?.orderId) forgetHeldSeats();
+    if (!order?.orderId) return;
+    forgetHeldSeats();
+    forgetKeptSeats();
   }, [order]);
 
   const attributedRef = useRef(null);
@@ -203,7 +215,8 @@ export function useCheckout({
 
   const [selections, setSelections] = useState({});
   const [answers, setAnswers] = useState({});
-  const [ticketQuestions, setTicketQuestions] = useState([]);
+  // A ticket type's questions, by type id.
+  const [questionsByType, setQuestionsByType] = useState({});
   const [ticketAnswers, setTicketAnswers] = useState({});
   const [regStatus, setRegStatus] = useState(null);
   const [doneTicketName, setDoneTicketName] = useState("");
@@ -212,6 +225,19 @@ export function useCheckout({
   useEffect(() => {
     if (redirectUrl) window.location.href = redirectUrl;
   }, [redirectUrl]);
+
+  // The browser's Back button can bring this page back from Stripe exactly as it was left, mid-payment.
+  useEffect(() => {
+    const onShow = (e) => {
+      if (!e.persisted) return;
+      keepHoldRef.current = false;
+      forgetKeptSeats();
+      setRedirectUrl(null);
+      setBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -226,22 +252,33 @@ export function useCheckout({
     };
   }, [open]);
 
+  const orderPlaces = placesByTicket({
+    qty,
+    ticket,
+    lines: mixedLines,
+    seatIds: seatSel?.seatIds,
+    tickets: event?.tickets,
+  });
+  const typeIds = [...new Set(orderPlaces.map((p) => p.ticket.ticketTypeId).filter(Boolean))].join("|");
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !typeIds) return undefined;
     let alive = true;
-    getPublicTicketQuestions(ticket?.ticketTypeId).then((rows) => {
-      if (!alive) return;
-      setTicketQuestions(rows ?? []);
-      setTicketAnswers({});
+    const ids = typeIds.split("|");
+    Promise.all(ids.map(getPublicTicketQuestions)).then((lists) => {
+      if (alive) setQuestionsByType(Object.fromEntries(ids.map((id, i) => [id, lists[i] ?? []])));
     });
     return () => {
       alive = false;
     };
-  }, [open, ticket?.ticketTypeId]);
+  }, [open, typeIds]);
+  const ticketForms = questionForms(orderPlaces, questionsByType);
+  const placeLabel = (place, placeTicket) =>
+    [placeTicket.name, seatLine([seatSel?.seats?.[place]].filter(Boolean), seatSel?.sections)].filter(Boolean).join(" · ");
 
   const pricing = derivePricing({
     event,
     ticket,
+    lines: mixedLines,
     expoOn,
     boothSel,
     qty,
@@ -253,6 +290,7 @@ export function useCheckout({
     remaining,
   });
   const {
+    lines,
     price,
     ticketId,
     ebReduction,
@@ -277,6 +315,14 @@ export function useCheckout({
     isFree,
     orderLimit,
   } = pricing;
+
+  // What the order goes by, and the one access code that opens every ticket in it.
+  const orderName = lines ? linesName(lines) : ticket?.name || "";
+  const lineIds = lines?.map((line) => line.ticketId);
+  const accessCode = lines
+    ? pageTickets?.map((t) => t.accessCode).find((code) => code && !accessProblem(event, lineIds, code)) ?? null
+    : ticket?.accessCode ?? null;
+  const codeProblem = lines ? accessProblem(event, lineIds, accessCode) : "";
 
   const requiresApproval = eventRequiresApproval(event);
   // A guest still asking to be approved gets no seats yet; they choose once they're in.
@@ -340,6 +386,27 @@ export function useCheckout({
       return next;
     });
 
+  // Back from Stripe without paying: the seats are still held, so the order picks up from them where this checkout can use them.
+  const resumeSeats = () => {
+    const kept = keptSeats(event?.id);
+    if (!kept || expressOn || offMap || baseTicket?.bundleId || (requiresApproval && !approvedResume)) return;
+    const { auto, ...sel } = kept;
+    const sameTicket = String(sel.ticketId) === String(baseTicket?.id);
+    if (byPrice && auto) {
+      if (!sameTicket) return;
+      setSeatSel(kept);
+    } else if (byPrice) {
+      setSeatSel(sel);
+      setAutoOn(false);
+      setStep("seats");
+    } else if (seatMode === "map-first" ? entryStep === "seats" : sameTicket && !(sel.lines?.length > 1)) {
+      setSeatSel(sel);
+    } else {
+      return;
+    }
+    setQty(sel.seatIds.length);
+  };
+
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -376,6 +443,7 @@ export function useCheckout({
         setAttendees([]);
         setExpressTicketId(null);
         setGateChecked(false);
+        if (!resumeResult.ok && !resumeResult.paid && !resumeResult.retry) resumeSeats();
       } else {
         setStep(entryStep);
         setQty(1);
@@ -398,6 +466,7 @@ export function useCheckout({
         setAttendees([]);
         setExpressTicketId(null);
         setGateChecked(false);
+        resumeSeats();
       }
     }
   }
@@ -415,17 +484,20 @@ export function useCheckout({
     setTicketAnswers((a) => ({ ...a, [seatKey(seat, qid)]: value }));
 
   const persistTicketAnswers = async ({ registrationId = null, clientRef = null }) => {
-    if (!live || !ticketQuestions.length || !ticket?.ticketTypeId) return;
-    const rows = buildTicketAnswers(qty, ticketQuestions, ticketAnswers);
-    if (!rows.length) return;
-    await saveTicketAnswers({
-      eventId: event.id,
-      ticketTypeId: ticket.ticketTypeId,
-      ticketRef: ticket.id,
-      registrationId,
-      clientRef,
-      answers: rows,
-    });
+    if (!live) return;
+    // Saved a ticket type at a time; seatIndex is the place in the whole order, so two types never share one.
+    await Promise.all(
+      buildTicketAnswers(ticketForms, ticketAnswers).map((entry) =>
+        saveTicketAnswers({
+          eventId: event.id,
+          ticketTypeId: entry.ticket.ticketTypeId,
+          ticketRef: entry.ticket.id,
+          registrationId,
+          clientRef,
+          answers: entry.answers,
+        }),
+      ),
+    );
   };
 
   const inquiryQuestions =
@@ -485,7 +557,7 @@ export function useCheckout({
   };
 
   const finishPreview = async () => {
-    setDoneTicketName(ticket?.name || "");
+    setDoneTicketName(orderName);
     await doRegister();
     setOrder({ orderId: null, preview: true });
     setStep("done");
@@ -511,9 +583,10 @@ export function useCheckout({
       return;
     }
     setBusy(true);
-    const clientRef = ticketQuestions.length ? crypto.randomUUID() : null;
+    const clientRef = ticketForms.length ? crypto.randomUUID() : null;
     if (clientRef) await persistTicketAnswers({ clientRef });
     const seated = Boolean(seatSel?.seatIds?.length && seatSel.token);
+    let held = seatSel;
     if (seated) {
       const extended = await holdSeats(event.id, seatSel.seatIds, seatSel.token, 40);
       if (!extended?.ok) {
@@ -527,7 +600,8 @@ export function useCheckout({
         );
         return;
       }
-      setSeatSel({ ...seatSel, expiresAt: extended.expiresAt });
+      held = { ...seatSel, expiresAt: extended.expiresAt };
+      setSeatSel(held);
     }
     if (boothSel?.boothIds?.length && boothSel.token) {
       const extended = await holdBooths(event.id, boothSel.boothIds, boothSel.token, 40);
@@ -551,17 +625,18 @@ export function useCheckout({
           express,
           termsAcceptedAt: acceptedAtRef.current,
           selections: buildSelections(offerings, selections),
-          purchasables: buildPurchasables(visiblePurs, purSelections),
+          purchasables: buildPurchasableSelections(visiblePurs, purSelections),
           slotId: selectedSlot?.id ?? null,
           discountCode: discountAmount > 0 ? appliedDiscount.code : null,
           donation: donationAmount,
           attendees: buildAttendees(isGroup, qty, attendees),
           bundleId: ticket?.bundleId ?? null,
-          accessCode: ticket?.accessCode ?? null,
+          accessCode,
           answers,
           formId: event.formId || null,
           clientRef,
           seatToken: seated ? seatSel.token : null,
+          seatTickets: seated ? seatSel.seatTickets ?? null : null,
           boothToken: boothSel?.token ?? null,
           // No query or #anchor: Stripe appends ?session_id=, which after a '#' never reaches the page.
           // Only the main event page confirms a payment, so the packages page returns there.
@@ -571,20 +646,30 @@ export function useCheckout({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) {
         keepHoldRef.current = true;
+        if (seated) keepSeats(event.id, held);
         setRedirectUrl(data.url);
         return;
       }
       if (res.ok && data.free) {
         keepHoldRef.current = true;
         setBusy(false);
-        setDoneTicketName(ticket?.name || "");
+        setDoneTicketName(orderName);
         setRegStatus(data.status);
         setOrder({ orderId: data.orderId, free: true });
         setStep("done");
         onPurchased?.(data);
         return;
       }
-      fail(data.error || "Something went wrong starting checkout.", seatSel?.standing ? "seats" : undefined);
+      const refused = seated && refusedSeats(res.status, data.error, { countOnMap: seatMode === "map-first" });
+      // Seats picked for the buyer are picked again; a lost hold means choosing again too.
+      if (refused && (seatSel.auto || /\bhold\b/i.test(data.error))) {
+        await releaseSeats(event.id, seatSel.token);
+        setSeatSel(null);
+      }
+      fail(
+        data.error || "Something went wrong starting checkout.",
+        seatSel?.standing || (refused && !seatSel.auto) ? "seats" : undefined,
+      );
     } catch {
       fail("We couldn't reach the server. Check your connection and try again.");
     }
@@ -603,7 +688,7 @@ export function useCheckout({
     const needsMore =
       isFree ||
       isGroup ||
-      ticketQuestions.some((q) => q.required) ||
+      ticketForms.some((form) => form.questions.some((q) => q.required)) ||
       inquiryQuestions.some((q) => q.required);
     if (needsMore) {
       toast.message("This ticket needs a few details first.");
@@ -643,7 +728,7 @@ export function useCheckout({
       answers,
       inquiryQuestions,
       inquiryKey,
-      ticketQuestions,
+      ticketForms,
       ticketAnswers,
     });
 
@@ -744,6 +829,10 @@ export function useCheckout({
         toast.error("That section isn't on sale for this event.");
         return;
       }
+      if (codeProblem) {
+        toast.error(codeProblem);
+        return;
+      }
       setStep("details");
       return;
     }
@@ -784,8 +873,10 @@ export function useCheckout({
   const setPurchasableQty = (id, value) =>
     setPurSelections((s) => ({ ...s, [id]: Math.max(0, Number(value) || 0) }));
 
-  // A code is resolved against the ticket in the basket: scoping lives on the
-  // ticket, and quantity/time rules are evaluated server-side from qty + now.
+  // A string, so the applied code is only checked again when what's in the order really changed.
+  const linesKey = lines ? JSON.stringify(lines.map(({ ticketId: id, qty: count, unit }) => ({ ticketId: id, qty: count, unit }))) : "";
+
+  // A code is resolved against the tickets in the basket: scoping lives on the ticket, and quantity/time rules are evaluated server-side.
   const resolveDiscount = useCallback(
     (code) => {
       if (!live)
@@ -798,6 +889,7 @@ export function useCheckout({
           applyPer: "order",
           maxDiscount: null,
         });
+      if (linesKey) return validateEventDiscount(event.id, code, { lines: JSON.parse(linesKey), addonUnit });
       return validateEventDiscount(event.id, code, {
         ticketId,
         qty,
@@ -807,7 +899,7 @@ export function useCheckout({
         ),
       });
     },
-    [live, event.id, ticketId, qty, effPrice, addonUnit, discountAppliesTo],
+    [live, event.id, linesKey, ticketId, qty, effPrice, addonUnit, discountAppliesTo],
   );
 
   const applyDiscount = async () => {
@@ -897,11 +989,16 @@ export function useCheckout({
     },
   ];
 
+  // What a seat can't be sold under: tickets still waiting for their access code, and in a price level the ones that have sold out.
+  const closedTicketIds = [
+    ...[...gatedTicketIds(event)].filter((id) => !pageTickets?.some((t) => String(t.id) === id && t.accessCode)),
+    ...(eventLevels(seating).length ? (pageTickets || []).filter((t) => t.soldOut && t.id != null).map((t) => String(t.id)) : []),
+  ];
+
   return {
     seating,
     seatMode,
-    // Tickets still waiting for their access code; the map keeps their sections closed.
-    lockedTicketIds: [...gatedTicketIds(event)].filter((id) => !pageTickets?.some((t) => String(t.id) === id && t.accessCode)),
+    closedTicketIds,
     byPrice,
     autoSeats,
     retryAutoSeats: autoSeats.reset,
@@ -946,7 +1043,9 @@ export function useCheckout({
     selections,
     answers,
     setAnswer,
-    ticketQuestions,
+    lines,
+    ticketForms,
+    placeLabel,
     ticketAnswers,
     setTicketAnswer,
     regStatus,

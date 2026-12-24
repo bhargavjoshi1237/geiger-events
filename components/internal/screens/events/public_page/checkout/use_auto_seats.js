@@ -3,10 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { linesFromSeats } from "@/lib/orders/lines";
 import { pickBestBlock } from "@/lib/seating/auto_pick";
+import { inAnyLevel, seatPricing } from "@/lib/seating/levels";
 import { buildRowQuality } from "@/lib/seating/quality";
-import { publicPlacesLeft, ticketPlaces } from "@/lib/seating/zones";
+import { isStanding, publicPlacesLeft, ticketPlaces } from "@/lib/seating/zones";
 import { getEventSeating, holdSeats, releaseSeats, seatToken } from "@/lib/supabase/seating";
+
+// Whether any chair is sold under this ticket, by its section or its price level.
+function sellsChairs({ sections, seats, paint }, seating, ticket) {
+  const zoneIds = new Set(sections.filter(isStanding).map((s) => s.id));
+  const { ticketIdsOf } = seatPricing({ seating, paint, tickets: [ticket] });
+  return seats.some((seat) => !zoneIds.has(seat.sectionId) && ticketIdsOf(seat).length > 0);
+}
 
 const REPICK_MS = 350;
 const TRIES = 4;
@@ -51,7 +60,9 @@ export function useAutoSeats({ active, event, ticket, qty, seatSel, setSeatSel, 
         return;
       }
       const places = ticketPlaces(plan.sections, sectionTiers, ticketId);
-      if (!places.seated.length) {
+      // A ticket whose chairs are all painted over has none left, but it's still a seated ticket unless it opens a standing zone.
+      const seated = places.seated.length > 0 || inAnyLevel(now.seating, ticketId);
+      if (!seated || (places.standing.length && !sellsChairs(plan, now.seating, wanted))) {
         const left = publicPlacesLeft({ places, ticketId, ticketSold: now.ticketSold, seats: plan.seats, taken: plan.taken });
         setNoChairs({ ticketId, zones: places.standing.map((s) => s.name), left });
         return;
@@ -61,7 +72,14 @@ export function useAutoSeats({ active, event, ticket, qty, seatSel, setSeatSel, 
       // From here the server's holds change, so the last seats shown can't be relied on.
       setSeatSel(null);
       for (let attempt = 0; attempt < TRIES && plan; attempt += 1) {
-        const { offer, reason } = pickBestBlock({ ...plan, sectionTiers, ticket: wanted, quantity: qty });
+        const { offer, reason } = pickBestBlock({
+          ...plan,
+          sectionTiers,
+          levels: now.seating?.levels,
+          ticket: wanted,
+          quantity: qty,
+          noSingles: Boolean(now.seating?.noSingles),
+        });
         if (!offer) {
           await releaseSeats(eventId, token);
           if (current) latest.current.onGiveUp(reason);
@@ -75,10 +93,13 @@ export function useAutoSeats({ active, event, ticket, qty, seatSel, setSeatSel, 
         if (!result) break;
         if (result.ok) {
           const seatsById = new Map(plan.seats.map((seat) => [seat.id, seat]));
+          const seatTickets = Object.fromEntries(result.held.map((id) => [id, ticketId]));
           setSeatSel({
             auto: true,
             seats: result.held.map((id) => seatsById.get(id)).filter(Boolean),
             seatIds: result.held,
+            seatTickets,
+            lines: linesFromSeats(result.held, seatTickets, [wanted]),
             ticketId: wanted.id,
             price: Number(wanted.price) || 0,
             token,

@@ -267,11 +267,15 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
   const canCancel = !order.cancelledAt;
 
   const lineItems = useMemo(() => {
-    const rows = [];
-    rows.push({
-      label: `${order.ticket || "Ticket"} × ${order.quantity || 1}`,
-      value: currency((order.price || 0) * (order.quantity || 1)),
-    });
+    const rows =
+      order.lines.length > 1
+        ? order.lines.map((line) => ({ label: `${line.name} × ${line.qty}`, value: currency(line.unit * line.qty) }))
+        : [
+            {
+              label: `${order.ticket || "Ticket"} × ${order.quantity || 1}`,
+              value: currency((order.price || 0) * (order.quantity || 1)),
+            },
+          ];
     if (seats.length) {
       rows.push({
         label: `Seats: ${seats.map((a) => a.label || a.seatLabel).filter(Boolean).join(", ")}`,

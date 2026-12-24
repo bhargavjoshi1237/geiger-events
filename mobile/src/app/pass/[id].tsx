@@ -10,7 +10,7 @@ import { SeatBlock } from "@/components/SeatBlock";
 import { TicketQr } from "@/components/TicketQr";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Perforation } from "@/components/ui/Perforation";
-import { fmtShortDay, money, pluralize } from "@/lib/format";
+import { fmtShortDay, money, pluralize, ticketSummary } from "@/lib/format";
 import { tapFeedback } from "@/lib/haptics";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
 import { usePortalData } from "@/state/data";
@@ -123,9 +123,7 @@ function Pass() {
         (seated ? seatsHeight + spacing.lg : 0),
     ),
   );
-  const gate = [ticket.ticket || "Admission", ticket.quantity > 1 ? `× ${ticket.quantity}` : null]
-    .filter(Boolean)
-    .join(" ");
+  const gate = ticketSummary(ticket);
 
   return (
     <View style={styles.backdrop}>

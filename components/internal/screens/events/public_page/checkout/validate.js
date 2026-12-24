@@ -18,7 +18,7 @@ export function validateCheckoutDetails({
   answers,
   inquiryQuestions,
   inquiryKey,
-  ticketQuestions,
+  ticketForms,
   ticketAnswers,
 }) {
   if (!name.trim()) {
@@ -71,14 +71,14 @@ export function validateCheckoutDetails({
     toast.error(`Please answer "${missingInq.label}".`);
     return false;
   }
-  for (let seat = 0; seat < qty; seat++) {
-    const missingT = ticketQuestions.find(
-      (q) => q.required && isTicketAnswerBlank(ticketAnswers[seatKey(seat, q.id)]),
+  for (const { place, questions } of ticketForms) {
+    const missingT = questions.find(
+      (q) => q.required && isTicketAnswerBlank(ticketAnswers[seatKey(place, q.id)]),
     );
     if (missingT) {
       toast.error(
         qty > 1
-          ? `Please answer "${missingT.label}" for attendee ${seat + 1}.`
+          ? `Please answer "${missingT.label}" for attendee ${place + 1}.`
           : `Please answer "${missingT.label}".`,
       );
       return false;

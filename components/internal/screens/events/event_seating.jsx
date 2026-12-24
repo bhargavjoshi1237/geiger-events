@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import React, { useEffect, useState } from "react";
 import { Armchair } from "lucide-react";
 
 import {
   EditorSectionHeader,
   EmptyState,
   Field,
+  LoadError,
   SectionCard,
+  SettingRow,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
-  Button,
   Input,
   LogoLoading,
   Select,
@@ -22,14 +23,9 @@ import {
 } from "@geiger/ui";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { listSeatMaps } from "@/lib/supabase/seat_maps";
-import {
-  blockSeats,
-  getEventSeating,
-  listAssignments,
-  unblockSeats,
-} from "@/lib/supabase/seating";
 
-import { SeatMapView } from "./seat_map_view";
+import { SeatsCard } from "./seating/seats_card";
+import { useSeatingData } from "./seating/use_seating_data";
 
 const DEFAULT_SEATING = {
   seatMapId: "",
@@ -39,9 +35,10 @@ const DEFAULT_SEATING = {
 };
 
 const NONE = "__none__";
+const NO_TICKETS = [];
 
 export function EventSeatingSection({ event, headerItem }) {
-  const [seating, setSeating, saveSeating, saving] = useEventConfig(
+  const [seating, setSeating, saveSeating] = useEventConfig(
     event,
     "seating",
     DEFAULT_SEATING,
@@ -49,13 +46,15 @@ export function EventSeatingSection({ event, headerItem }) {
 
   const [maps, setMaps] = useState([]);
   const [loadingMaps, setLoadingMaps] = useState(true);
-  const [liveRaw, setLive] = useState(null);
-  const [assignments, setAssignments] = useState([]);
-  const [activeSectionId, setActiveSectionId] = useState(null);
-  const [reloadToken, setReloadToken] = useState(0);
-  const reload = () => setReloadToken((t) => t + 1);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoadingMaps);
 
-  const tickets = Array.isArray(event?.tickets) ? event.tickets : [];
+  const tickets = Array.isArray(event?.tickets) ? event.tickets : NO_TICKETS;
+
+  // The seats come from the server, so a newly picked map is read once it's saved.
+  const savedMapId = event?.seating?.seatMapId || "";
+  const mapSaved = savedMapId === (seating.seatMapId || "");
+  const seatData = useSeatingData(event?.id, mapSaved ? savedMapId : "");
+  const { live, assignments, loading, refreshing, reload } = seatData;
 
   useEffect(() => {
     if (!event?.venueId) return undefined;
@@ -63,41 +62,21 @@ export function EventSeatingSection({ event, headerItem }) {
     listSeatMaps(event.venueId).then((rows) => {
       if (!alive) return;
       setMaps(rows ?? []);
+      setLoadFailed(!rows);
       setLoadingMaps(false);
     });
     return () => {
       alive = false;
     };
-  }, [event?.venueId]);
+  }, [event?.venueId, attempt, setLoadFailed]);
 
-  useEffect(() => {
-    if (!event?.id || !seating.seatMapId) return undefined;
-    const mapId = seating.seatMapId;
-    let alive = true;
-    getEventSeating(event.id).then(
-      (data) => alive && setLive(data ? { ...data, forMapId: mapId } : null),
-    );
-    listAssignments(event.id).then((rows) => alive && setAssignments(rows ?? []));
-    return () => {
-      alive = false;
-    };
-  }, [event?.id, seating.seatMapId, reloadToken]);
-
-  const live = liveRaw?.forMapId === seating.seatMapId ? liveRaw : null;
-
-  const blockedIds = useMemo(
-    () => new Set(assignments.filter((a) => a.status === "blocked").map((a) => a.seatId)),
-    [assignments],
-  );
-  const soldIds = useMemo(
-    () => new Set(assignments.filter((a) => a.status !== "blocked").map((a) => a.seatId)),
-    [assignments],
-  );
-
-  const patch = (partial) => {
+  const patch = async (partial) => {
     const next = { ...seating, ...partial };
     setSeating(next);
-    saveSeating(next);
+    const ok = await saveSeating(next);
+    // What didn't save can't stay on screen: seats would be painted with a level nobody else can see.
+    if (!ok) setSeating(seating);
+    return ok;
   };
 
   const setSectionTier = (sectionId, ticketId) => {
@@ -105,45 +84,6 @@ export function EventSeatingSection({ event, headerItem }) {
     if (ticketId === NONE) delete nextTiers[sectionId];
     else nextTiers[sectionId] = ticketId;
     patch({ sectionTiers: nextTiers });
-  };
-
-  const toggleBlock = async (seat) => {
-    if (soldIds.has(seat.id)) return;
-    const isBlocked = blockedIds.has(seat.id);
-    const ok = isBlocked
-      ? await unblockSeats(event.id, [seat.id])
-      : await blockSeats(event.id, [seat.id], "Production hold");
-    if (!ok) {
-      toast.error(isBlocked ? "Couldn't release the seat." : "Couldn't block the seat.");
-      return;
-    }
-    toast.success(isBlocked ? "Seat released." : "Seat held off sale.");
-    reload();
-  };
-
-  const seatState = (seat) => {
-    if (soldIds.has(seat.id)) return "sold";
-    if (blockedIds.has(seat.id)) return "blocked";
-    return "available";
-  };
-
-  const seatsBySection = useMemo(() => {
-    const map = new Map();
-    for (const seat of live?.seats ?? []) {
-      const list = map.get(seat.sectionId);
-      if (list) list.push(seat);
-      else map.set(seat.sectionId, [seat]);
-    }
-    return map;
-  }, [live]);
-
-  const sectionMeta = (section) => {
-    const seats = seatsBySection.get(section.id) ?? [];
-    let taken = 0;
-    for (const seat of seats) if (soldIds.has(seat.id) || blockedIds.has(seat.id)) taken += 1;
-    return {
-      available: section.kind === "ga" ? section.capacity : seats.length - taken,
-    };
   };
 
   if (!event?.venueId) {
@@ -166,6 +106,17 @@ export function EventSeatingSection({ event, headerItem }) {
       <div className="flex h-40 items-center justify-center text-text-secondary">
         <LogoLoading size={40} />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <>
+        {headerItem ? (
+          <EditorSectionHeader title={headerItem.label} description={headerItem.desc} />
+        ) : null}
+        <LoadError what="the seat maps" onRetry={retryLoad} />
+      </>
     );
   }
 
@@ -250,6 +201,13 @@ export function EventSeatingSection({ event, headerItem }) {
                   className="tabular-nums"
                 />
               </Field>
+
+              <SettingRow
+                title="Don't leave single empty seats"
+                description="Buyers are asked to move along when their choice would leave one seat empty on its own, unless there is no other way."
+                checked={Boolean(seating.noSingles)}
+                onCheckedChange={(noSingles) => patch({ noSingles })}
+              />
             </>
           ) : null}
         </div>
@@ -258,7 +216,7 @@ export function EventSeatingSection({ event, headerItem }) {
       {seating.seatMapId && sections.length > 0 ? (
         <SectionCard
           title="Section pricing"
-          description="Map each section to one of this event's tickets. Unmapped sections aren't sellable."
+          description="Map each section to one of this event's tickets. Unmapped sections aren't sellable, except for seats in a price level."
         >
           {tickets.length === 0 ? (
             <p className="text-sm text-text-secondary">
@@ -301,48 +259,27 @@ export function EventSeatingSection({ event, headerItem }) {
         </SectionCard>
       ) : null}
 
-      {seating.seatMapId && seatedSections.length > 0 ? (
-        <SectionCard
-          title="Box office"
-          description="Live seat state. Click an open seat to hold it off sale, or a held seat to release it."
-          action={
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
-              onClick={reload}
-              disabled={saving}
-            >
-              Refresh
-            </Button>
-          }
-        >
-          {live ? (
-            <div className="space-y-4">
-              <SeatMapView
-                sections={sections}
-                seats={live.seats}
-                field={live.field}
-                background={live.background}
-                aspect={live.aspect}
-                activeSectionId={activeSectionId}
-                onSectionChange={setActiveSectionId}
-                seatState={seatState}
-                onSeatClick={toggleBlock}
-                sectionMeta={sectionMeta}
-              />
-              <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary tabular-nums">
-                <span>{soldIds.size} sold</span>
-                <span>{blockedIds.size} held off sale</span>
-                <span>{live.seats.length} seats total</span>
-              </p>
-            </div>
-          ) : (
-            <div className="flex h-32 items-center justify-center text-text-secondary">
+      {seating.seatMapId && (!live || !assignments) ? (
+        <SectionCard title="Seats">
+          {loading || refreshing || !mapSaved ? (
+            <div className="flex h-40 items-center justify-center text-text-secondary">
               <LogoLoading size={40} />
             </div>
+          ) : (
+            <LoadError what="the seats" onRetry={reload} />
           )}
         </SectionCard>
+      ) : null}
+
+      {seating.seatMapId && live && assignments && seatedSections.length > 0 ? (
+        <SeatsCard
+          key={`${event.id}:${seating.seatMapId}`}
+          event={event}
+          seating={seating}
+          patch={patch}
+          tickets={tickets}
+          data={seatData}
+        />
       ) : null}
     </div>
   );

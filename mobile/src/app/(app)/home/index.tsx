@@ -36,6 +36,7 @@ import {
   isUpcoming,
   money,
   pluralize,
+  ticketSummary,
 } from "@/lib/format";
 import { ORDER_STATUS, statusPill } from "@/lib/status";
 import { useAppConfig } from "@/state/app_config";
@@ -322,7 +323,7 @@ function EventDayPass({ ticket, onOpenPass }: { ticket: Ticket; onOpenPass: () =
   const colors = useColors();
   const loc = [ticket.venue, ticket.city].filter(Boolean).join(", ");
   const line = [
-    `${ticket.ticket || "Admission"}${ticket.quantity > 1 ? ` × ${ticket.quantity}` : ""}`,
+    ticketSummary(ticket),
     loc,
   ]
     .filter(Boolean)

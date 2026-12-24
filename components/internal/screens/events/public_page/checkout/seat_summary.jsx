@@ -34,7 +34,7 @@ const Note = ({ children }) => <p className="text-xs text-text-secondary">{child
 
 // The places this order is for, shown before the buyer pays, with a way back to the map.
 export function SeatSummary({ checkout }) {
-  const { seatSel, autoSeats, seatMode, retryAutoSeats, chooseOnMap, busy } = checkout;
+  const { seatSel, lines, money, autoSeats, seatMode, retryAutoSeats, chooseOnMap, busy } = checkout;
   const secondsLeft = useCountdown(seatSel?.seatIds?.length ? seatSel.expiresAt : null);
 
   let panel = null;
@@ -65,13 +65,28 @@ export function SeatSummary({ checkout }) {
     panel = (
       <Panel
         icon={Armchair}
-        title={seatLine(seatSel.seats, seatSel.sections)}
+        title={lines ? `${seatSel.seats.length} seats` : seatLine(seatSel.seats, seatSel.sections)}
         action={
           <PanelButton disabled={busy} onClick={chooseOnMap}>
             {seatSel.auto ? "Choose on the map" : "Change seats"}
           </PanelButton>
         }
       >
+        {lines ? (
+          <ul className="my-1 space-y-1 text-xs text-text-secondary">
+            {lines.map((line) => (
+              <li key={line.ticketId} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 break-words">
+                  <span className="font-medium text-foreground">
+                    {line.qty} × {line.name}
+                  </span>{" "}
+                  {seatLine(seatSel.seats.filter((seat) => line.seatIds.includes(seat.id)), seatSel.sections)}
+                </span>
+                <span className="shrink-0 tabular-nums">{line.price > 0 ? money(line.price * line.qty) : "Free"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {note ? (
           <p className="flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
             <EyeOff className="mt-0.5 h-3 w-3 shrink-0" />

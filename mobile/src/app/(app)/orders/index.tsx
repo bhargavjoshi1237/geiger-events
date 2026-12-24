@@ -12,7 +12,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Segmented } from "@/components/ui/Segmented";
 import { SkeletonList } from "@/components/ui/Skeleton";
-import { fmtMonthYear, money } from "@/lib/format";
+import { fmtMonthYear, money, ticketSummary } from "@/lib/format";
 import { ORDER_STATUS, REFUND_STATUS, statusPill } from "@/lib/status";
 import type { Tone } from "@/lib/status";
 import { usePortalData } from "@/state/data";
@@ -155,7 +155,7 @@ export default function OrdersScreen() {
                       <Animated.View key={o.id} entering={FadeInDown.delay(stagger(gi + idx)).springify()}>
                         <ListRow
                           title={o.eventName}
-                          subtitle={`${o.ticket || "Admission"}${o.quantity > 1 ? ` × ${o.quantity}` : ""} · ${o.orderCode}`}
+                          subtitle={`${ticketSummary(o)} · ${o.orderCode}`}
                           trailing={
                             <View style={styles.trailing}>
                               <Text style={styles.total}>{money(o.total)}</Text>

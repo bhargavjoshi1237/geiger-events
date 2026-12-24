@@ -55,6 +55,7 @@ All responses are JSON. Times are ISO 8601 in UTC; amounts are decimals in the e
   "buyer": { "name": "Ada Lovelace", "email": "ada@example.com" },
   "ticket_name": "Stalls",
   "quantity": 2,
+  "lines": [{ "ticket_id": "stalls", "ticket_name": "Stalls", "quantity": 2, "unit_price": 49 }],
   "seats": [{ "section": "A", "row": "F", "seat": "12" }, { "section": "A", "row": "F", "seat": "13" }],
   "seat_label": "Sec A · Row F · Seats 12, 13",
   "unit_price": 49,
@@ -67,6 +68,8 @@ All responses are JSON. Times are ISO 8601 in UTC; amounts are decimals in the e
   "updated_at": "2026-11-08T09:12:44+00:00"
 }
 ```
+
+`lines` has one entry per ticket type. Most orders have one. An order can mix types when an event sells reserved seats at several prices: `ticket_name` then reads `2 × Adult, 1 × Child`, `quantity` counts every ticket and `unit_price` is an average, so count and price tickets from `lines`. `ticket_id` can be `null` on older orders.
 
 `seats` and `seat_label` are the order's reserved seats as they are now, in webhooks too. They are `[]` and `""` when the order has none, for example general admission or a cancelled order. The `attendee` in a check-in result carries the same two fields.
 

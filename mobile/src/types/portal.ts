@@ -40,6 +40,9 @@ export type Seat = { section: string; row: string; seat: string };
 // Reserved seats on an order or ticket: seats is [] and seatLabel "" when there are none, and an older server sends neither.
 export type Seating = { seats?: Seat[]; seatLabel?: string };
 
+// One ticket type on an order, `unit` being its price after early bird. An older server sends no lines.
+export type OrderLine = { ticketId: string | null; name: string; qty: number; price: number; unit: number };
+
 export type Order = Seating & {
   id: string;
   orderCode: string;
@@ -58,6 +61,7 @@ export type Order = Seating & {
   ticket: string;
   quantity: number;
   unitPrice: number;
+  lines?: OrderLine[];
   total: number;
   offerings: Record<string, unknown>[];
   purchasables: Record<string, unknown>[];
@@ -442,6 +446,7 @@ export type ControlOrder = Seating & {
   ticket: string;
   unitPrice: number;
   quantity: number;
+  lines?: OrderLine[];
   total: number;
   refunded: number;
   refundable: number;

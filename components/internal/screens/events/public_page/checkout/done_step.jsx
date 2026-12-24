@@ -18,6 +18,7 @@ import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/cal
 import { formatDate } from "../../sample_data";
 
 import { seatLabelSummary } from "../tickets";
+import { countedName } from "./order_payload";
 import { PostPurchaseRequest } from "./post_purchase_request";
 import { TicketEmailStatus } from "./ticket_email_status";
 
@@ -91,8 +92,8 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
 
       <div className="w-full divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-card">
         {isConfirmed ? (
-          <SummaryRow icon={Ticket} label="Ticket">
-            {qty} × {doneTicketName || ticket?.name}
+          <SummaryRow icon={Ticket} label="Ticket" wrap>
+            {countedName(qty, doneTicketName || ticket?.name)}
           </SummaryRow>
         ) : (
           <SummaryRow icon={ClipboardList} label="Status">

@@ -17,7 +17,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { moneyIn, ORDER_STATUS_META } from "@/lib/control_meta";
-import { pluralize } from "@/lib/format";
+import { pluralize, ticketSummary } from "@/lib/format";
 import { useControl } from "@/state/control";
 import { createStyles } from "@/theme/theme";
 import { spacing, type } from "@/theme/tokens";
@@ -86,7 +86,7 @@ export default function ReceiptsScreen() {
                   key={o.id}
                   time={clock(o.createdAt)}
                   title={o.name || o.email || "Unnamed buyer"}
-                  meta={[o.eventName, `${o.ticket || "Admission"}${o.quantity > 1 ? ` × ${o.quantity}` : ""}`].filter(Boolean).join(" · ")}
+                  meta={[o.eventName, ticketSummary(o)].filter(Boolean).join(" · ")}
                   code={o.code}
                   seat={o.seatLabel}
                   amount={moneyIn(o.total, o.currency)}

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { toMinorUnits } from "@geiger/pay";
 
 import { getEvent } from "@/lib/supabase/events";
@@ -6,21 +6,22 @@ import { getDemoStripe, isDemoConfigured, isStripeConfigured } from "@/lib/strip
 import { checkoutBranding } from "@/lib/stripe/branding";
 import { channelParam, getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
-import { heldBooths, heldSeats, mapSections, soldSeatRows } from "@/lib/supabase/held_inventory";
+import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
 import { donationEnabled, donationProblem } from "@/lib/events/donation";
 import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
 import { eventBundles } from "@/lib/events/bundles";
-import { groupDiscountAmount, maxOrderQty, orderLimitMessage } from "@/lib/events/group";
-import { resolveTicketReleases } from "@/lib/events/ticket_releases";
+import { groupDiscountAmount, orderLimitMessage } from "@/lib/events/group";
 import { expressConfig } from "@/lib/events/express_checkout";
-import { isGatedTicket, unlockedTicketIds } from "@/lib/events/access_codes";
 import { requiresApproval } from "@/lib/events/approval";
 import { ownReturnUrl } from "@/lib/net/return_url";
-import { hasStock, orderTotal, salesClosed } from "@/lib/events/sale_checks";
+import { accessProblem, hasStock, orderLimit, orderTotal, releaseProblem, salesClosed } from "@/lib/events/sale_checks";
+import { eventLevels } from "@/lib/seating/levels";
+import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
 import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
-import { fileOrderRegistration } from "@/lib/stripe/fulfill-checkout";
+import { fileOrderRegistration, sendTicketConfirmation } from "@/lib/stripe/fulfill-checkout";
 import { emailPattern } from "@/lib/portal/email_pattern";
+import { packSeats } from "@/lib/stripe/line_metadata";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
 import { adminClient } from "@/lib/supabase/admin";
 import { buyTicket } from "@/lib/supabase/orders";
@@ -79,7 +80,7 @@ async function isApprovedGuest(eventId, email) {
 // An order without a seat hold can't be for chairs, and has to fit the standing zones its ticket opens. buy_ticket repeats the capacity check under a lock.
 async function checkSeatless(event, { ticketId, bundleId, qty }) {
   if (!soldOnMap(event, { id: ticketId, bundleId })) return null;
-  const { seatMapId, sectionTiers } = event.seating;
+  const { seatMapId, sectionTiers, levels } = event.seating;
   const unread = { error: "Couldn't check the seating plan. Please try again.", status: 503 };
 
   const sections = await mapSections(seatMapId);
@@ -99,6 +100,7 @@ async function checkSeatless(event, { ticketId, bundleId, qty }) {
   const error = seatlessProblem({
     sections,
     sectionTiers,
+    levels,
     lines,
     ticketSold: event.ticketSold,
     seatedByTicket,
@@ -107,13 +109,52 @@ async function checkSeatless(event, { ticketId, bundleId, qty }) {
   return error ? { error, status: 409 } : null;
 }
 
+// The shape of a seat map, which its percent coordinates need before distances mean anything; null when it can't be read.
+async function mapAspect(seatMapId) {
+  try {
+    const { data, error } = await adminClient().from("seat_maps").select("config").eq("id", seatMapId).maybeSingle();
+    if (!error && data) return data.config?.aspect || "16/10";
+    console.error("[checkout.map]", error?.message || "seat map not found");
+  } catch (e) {
+    console.error("[checkout.map]", e);
+  }
+  return null;
+}
+
+// On an event that allows no lone seats, a choice can't leave one empty chair by itself. The page says so too, but it can be skipped.
+async function checkLoneSeats(event, chosenIds, token) {
+  const { seatMapId } = event.seating;
+  const [seats, sections, aspect] = await Promise.all([
+    rowState(event.id, chosenIds, token),
+    mapSections(seatMapId),
+    mapAspect(seatMapId),
+  ]);
+  if (!seats || !sections || !aspect) return { error: "Couldn't check the seats next to yours. Please try again.", status: 503 };
+  const error = strandedMessage(strandedSeats({ seats, sections, chosenIds, isOpen: (seat) => seat.open, aspect }));
+  return error ? { error, status: 409 } : null;
+}
+
 // Nothing to pay: book the tickets here, so the browser never writes an order itself.
-async function bookFreeOrder({ event, order, registration }) {
+async function bookFreeOrder({ event, order, registration, eventUrl }) {
   const res = await buyTicket(order, { client: adminClient() });
   if (!res.ok) {
     return NextResponse.json(
       { error: res.soldOut ? "Sorry, these tickets just sold out." : "Something went wrong processing your order. Please try again." },
       { status: res.soldOut ? 409 : 502 },
+    );
+  }
+  if (res.created && res.orderId) {
+    after(() =>
+      sendTicketConfirmation({
+        orderId: res.orderId,
+        eventId: event.id,
+        to: order.email,
+        name: order.name,
+        ticketName: order.ticket,
+        quantity: order.quantity,
+        total: 0,
+        eventUrl,
+      }),
     );
   }
   const filed = registration ? await fileOrderRegistration({ event, ...registration }) : null;
@@ -190,7 +231,8 @@ export async function POST(request) {
   // Prices, add-on totals and ticket names the browser sends are ignored: priceCheckout reads them from the event.
   const {
     eventId,
-    ticketId = null,
+    ticketId: askedTicketId = null,
+    seatTickets = null,
     quantity,
     name = "",
     email = "",
@@ -231,14 +273,31 @@ export async function POST(request) {
     return NextResponse.json({ error: "Couldn't check your held seats or booths. Please try again." }, { status: 503 });
   }
 
-  const pricing = priceCheckout(event, { ticketId, bundleId, quantity, slotId, selections, purchasables, attendees }, { seats, booths });
+  // Which tickets a seat sells under depends on where the price levels are painted; events without levels have no paint.
+  const paint = seats && eventLevels(event.seating).length ? await sectionPaint(eventId, seats.map((seat) => seat.sectionId)) : [];
+  if (!paint) {
+    return NextResponse.json({ error: "Couldn't check the prices of your seats. Please try again." }, { status: 503 });
+  }
+
+  const pricing = priceCheckout(
+    event,
+    { ticketId: askedTicketId, seatTickets, bundleId, quantity, slotId, selections, purchasables, attendees },
+    { seats, booths, paint },
+  );
   if (!pricing.ok) {
     return NextResponse.json({ error: pricing.error }, { status: pricing.status });
   }
-  const { price, qty, addonUnit: addons, unitPrice: effUnit } = pricing;
+  // `lines` is set only when the order mixes ticket types, and then there is no single ticketId.
+  const { ticketId, lines, price, qty, addonUnit: addons, unitPrice: effUnit, ticketSubtotal } = pricing;
+  const ticketIds = lines ? lines.map((line) => line.ticketId) : [ticketId];
   const attendeeList = pricing.attendees;
-  if (!pricing.slot && !bundleId && slotBookingRequired(event) && eventSlots(event, { ticketId }).some((s) => s.enabled)) {
-    return NextResponse.json({ error: "Please choose a time slot." }, { status: 400 });
+  const bookable = eventSlots(event, lines ? { ticketIds } : { ticketId });
+  if (!pricing.slot && !bundleId && slotBookingRequired(event)) {
+    if (bookable.some((s) => s.enabled)) return NextResponse.json({ error: "Please choose a time slot." }, { status: 400 });
+    // Tickets that share no slot can't go in one order, or it would skip the slots' limits.
+    if (lines?.some((line) => eventSlots(event, { ticketId: line.ticketId }).some((s) => s.enabled))) {
+      return NextResponse.json({ error: "Those tickets have different time slots. Please book them in separate orders." }, { status: 409 });
+    }
   }
   const donationAmount = !bundleId && donationEnabled(event) ? Math.max(0, Number(donation) || 0) : 0;
   const donationError = !bundleId && donationEnabled(event) ? donationProblem(event, donationAmount) : "";
@@ -256,9 +315,9 @@ export async function POST(request) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
 
-  if (ticketId != null && isGatedTicket(event, ticketId) && !unlockedTicketIds(event, accessCode).has(String(ticketId))) {
-    return NextResponse.json({ error: "This ticket needs an access code." }, { status: 403 });
-  }
+  // buy_ticket compares one code, so a list of them would only fail after the buyer has paid.
+  const locked = accessProblem(event, ticketIds, typeof accessCode === "string" ? accessCode : "");
+  if (locked) return NextResponse.json({ error: locked }, { status: 403 });
 
   const needsApproval = requiresApproval(event);
   if (needsApproval) {
@@ -277,60 +336,33 @@ export async function POST(request) {
     }
   }
 
-  const limit = bundleId ? 10 : maxOrderQty(event, ticketId);
+  const limit = bundleId ? 10 : orderLimit(event, ticketIds);
   if (!booths && qty > limit) {
     return NextResponse.json({ error: orderLimitMessage(limit) }, { status: 400 });
   }
-  if (!hasStock(event, { ticketId, bundleId, qty })) {
+  if (!hasStock(event, { ticketId, bundleId, qty, lines })) {
     return NextResponse.json({ error: "There aren't enough tickets left for this order." }, { status: 409 });
+  }
+  if (seats && event.seating?.noSingles) {
+    const refused = await checkLoneSeats(event, seats.map((seat) => seat.seatId), seatToken);
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
   }
   if (!seats && !booths) {
     const refused = await checkSeatless(event, { ticketId, bundleId, qty });
     if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
   }
 
-  // Batched releases: refuse to start Stripe when the unlocked tranches can't
-  // cover the basket (buy_ticket re-checks this under lock — this is the early,
-  // buyer-friendly error before they pay).
-  if (ticketId != null && !bundleId) {
-    const entry = (Array.isArray(event.tickets) ? event.tickets : []).find(
-      (t) => String(t.id) === String(ticketId),
-    );
-    if (entry && Array.isArray(entry.releases) && entry.releases.length) {
-      const sold = Number(event.ticketSold?.[String(ticketId)]) || 0;
-      const st = resolveTicketReleases(entry, {
-        sold,
-        soldOutAtMap: event.releaseSoldOutAt || {},
-        now: new Date(),
-      });
-      if (!st.unlimitedUnlocked && sold + qty > st.unlockedQty) {
-        const next = st.nextRelease;
-        return NextResponse.json(
-          {
-            error: next?.unlocksAt
-              ? `This wave is sold out — the next wave opens ${next.unlocksAt}.`
-              : "This wave is sold out — the next wave isn't open yet.",
-          },
-          { status: 409 },
-        );
-      }
-    }
-  }
+  // The waves on sale have to cover the order before Stripe starts; buy_ticket checks again under a lock.
+  const waveClosed = bundleId ? "" : releaseProblem(event, lines || [{ ticketId, qty }]);
+  if (waveClosed) return NextResponse.json({ error: waveClosed }, { status: 409 });
 
   let discountAmount = 0;
   let appliedCode = null;
   if (discountCode && !bundleId) {
     const appliesTo = event.discountSettings?.appliesTo || "order";
     const base = discountBase({ price: effUnit, qty, addonUnit: addons }, appliesTo);
-    // Resolve against the ticket being bought, passing the base so the RPC
-    // returns the final amount with the coupon's cap already applied. Taking
-    // that number (rather than recomputing here) is what keeps the Stripe
-    // charge identical to what buy_ticket records.
-    const dres = await validateEventDiscount(eventId, discountCode, {
-      ticketId,
-      qty,
-      base,
-    });
+    // The database's own amount is charged, so Stripe takes exactly what buy_ticket records.
+    const dres = await validateEventDiscount(eventId, discountCode, lines ? { lines, addonUnit: addons } : { ticketId, qty, base });
     if (dres.ok) {
       discountAmount = dres.amount;
       if (discountAmount > 0) appliedCode = dres.code;
@@ -339,16 +371,18 @@ export async function POST(request) {
 
   const groupAmount = attendeeList ? groupDiscountAmount(event, effUnit * qty) : 0;
   const { off: totalOff, total } = orderTotal({
-    unitPrice: effUnit,
+    ticketSubtotal,
     addonUnit: addons,
     qty,
     discount: discountAmount,
     group: groupAmount,
     donation: donationAmount,
+    mixed: Boolean(lines),
   });
 
   // A code that ran out or an early-bird price that ended must never turn into a bigger charge than the buyer agreed to.
-  if (shownTotal != null && total - Number(shownTotal) > 0.01) {
+  // One cent is allowed for rounding, counted in whole cents because 20.02 - 20.01 is a little more than 0.01.
+  if (shownTotal != null && Math.round((total - Number(shownTotal)) * 100) > 1) {
     return NextResponse.json(
       { error: "The price of this order has changed since you opened the page. Please refresh it and check the new total." },
       { status: 409 },
@@ -368,6 +402,7 @@ export async function POST(request) {
         email,
         ticket: pricing.ticketName,
         ticketId,
+        lines,
         price,
         quantity: qty,
         addons,
@@ -385,6 +420,7 @@ export async function POST(request) {
         boothToken,
       },
       registration: needsApproval ? null : { formId, name, email, quantity: qty, answers, clientRef },
+      eventUrl: returnUrl.split(/[?#]/)[0],
     });
   }
 
@@ -408,11 +444,10 @@ export async function POST(request) {
   if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
   const { channel } = route;
 
-  const ticketAmount = toMinorUnits(effUnit, currency);
   const items = [
-    ...(ticketAmount > 0
-      ? [{ name: `${pricing.ticketName} — ${event.name}`, amount: ticketAmount, quantity: qty }]
-      : []),
+    ...(lines || [{ name: pricing.ticketName, unit: effUnit, qty }])
+      .map((line) => ({ name: `${line.name} — ${event.name}`, amount: toMinorUnits(line.unit, currency), quantity: line.qty }))
+      .filter((item) => item.amount > 0),
     ...addonLineItems({
       currency,
       qty,
@@ -444,16 +479,18 @@ export async function POST(request) {
   });
   const attendeesMeta = packMetadata("attendees", attendeeList);
   // Exactly the places this price covers: the buyer can hold others on the same token before the payment is booked.
-  const seatsMeta = packMetadata("seatIds", seats?.map((seat) => seat.seatId));
+  const seatsMeta = packSeats(seats?.map((seat) => seat.seatId), lines);
   const boothsMeta = packMetadata("boothIds", booths?.map((booth) => booth.boothId));
   if (!extraMeta || !attendeesMeta || !seatsMeta || !boothsMeta) {
     return NextResponse.json(TOO_LONG, { status: 400 });
   }
 
+  // Stripe has no negative items, so a time slot that lowers the price comes off with the discounts.
+  const amountOff = toMinorUnits(totalOff, currency) + (addons < 0 ? toMinorUnits(-addons, currency) * qty : 0);
   const discount =
-    totalOff > 0
+    amountOff > 0
       ? {
-          amountOff: toMinorUnits(totalOff, currency),
+          amountOff,
           name: appliedCode
             ? groupAmount > 0
               ? `Code ${appliedCode} + group`
@@ -472,7 +509,8 @@ export async function POST(request) {
       eventId,
       ...seatsMeta,
       ...boothsMeta,
-      ticketName: pricing.ticketName || "General Admission",
+      // Cut by whole characters to fit Stripe's 500; a mixed order's full name is rebuilt from its lines.
+      ticketName: [...(pricing.ticketName || "General Admission")].slice(0, 250).join(""),
       ticketId: ticketId != null ? String(ticketId) : "",
       slotId: pricing.slot ? String(pricing.slot.id) : "",
       discountCode: appliedCode || "",

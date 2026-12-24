@@ -1,5 +1,6 @@
 "use client";
 
+import { orderLines } from "@/lib/orders/lines";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/events";
 import { getUser } from "@/lib/supabase/user";
@@ -37,6 +38,7 @@ export function normalizeCommission(row) {
           buyerEmail: row.event_orders.buyer_email ?? "",
           ticketName: row.event_orders.ticket_name ?? "",
           quantity: Number(row.event_orders.quantity ?? 0),
+          lines: orderLines({ ...row.event_orders, metadata: { lines: row.event_orders.lines } }),
           total: Number(row.event_orders.total ?? 0),
         }
       : null,
@@ -50,7 +52,7 @@ export async function listCommissions(projectId, { state } = {}) {
     let query = sb
       .from(COMMISSIONS)
       .select(
-        "*, affiliates(id, name, email), event_orders(id, buyer_name, buyer_email, ticket_name, quantity, total)",
+        "*, affiliates(id, name, email), event_orders(id, buyer_name, buyer_email, ticket_name, quantity, total, lines:metadata->lines)",
       )
       .eq("project_id", projectId)
       .order("created_at", { ascending: false });

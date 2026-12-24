@@ -16,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 import { OFFER_SORTS } from "@/lib/seating/offers";
 
+import { Swatch, priceText } from "./seat_legend";
+
 export function VenueThumb({ sections, field, aspect, highlightId, className }) {
   return (
     <span
@@ -93,13 +95,28 @@ function RestrictedBadge() {
 
 function availability(offer, quantity) {
   if (!offer.fits) return `${offer.available} open · not together`;
+  if (offer.strands) return `${offer.available} open · leaves one alone`;
   return quantity > 1 ? `${quantity} together · ${offer.available} open` : `${offer.available} open`;
 }
 
+// What a row sells as: its price level, or the ticket of a section outside every level.
+const offerKind = (offer) => offer.level?.name || offer.ticketName;
+
 const tinted = (accent) => (accent ? { color: accent } : undefined);
 
-// Price lives on the section header (one ticket per section), so a row only says what's open.
-function OfferRow({ offer, selected, onSelect, quantity, accent }) {
+// Price lives on the section header, so a row only says what's open. In a section with several price levels, each row names its own.
+function OfferRow({ offer, selected, onSelect, quantity, accent, showLevel, color, formatPrice }) {
+  const good = offer.fits && !offer.strands;
+  const open = (
+    <span
+      className={cn(
+        "min-w-0 truncate text-xs tabular-nums",
+        good ? "text-text-tertiary" : "text-amber-600 dark:text-amber-400",
+      )}
+    >
+      {availability(offer, quantity)}
+    </span>
+  );
   return (
     <li>
       <button
@@ -112,16 +129,28 @@ function OfferRow({ offer, selected, onSelect, quantity, accent }) {
           selected ? "bg-surface-active" : "hover:bg-surface-hover",
         )}
       >
-        <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-        {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
-        <span
-          className={cn(
-            "ml-auto min-w-0 truncate pl-2 text-xs tabular-nums",
-            offer.fits ? "text-text-tertiary" : "text-amber-600 dark:text-amber-400",
-          )}
-        >
-          {availability(offer, quantity)}
-        </span>
+        {showLevel ? (
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
+              {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
+              <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
+                {priceText(formatPrice, offer.price, offer.several)}
+              </span>
+            </span>
+            <span className="mt-0.5 flex items-center gap-1.5">
+              <Swatch band={{ hex: color }} />
+              <span className="min-w-0 truncate text-xs text-text-secondary">{offerKind(offer)}</span>
+              <span className="ml-auto shrink-0 pl-2">{open}</span>
+            </span>
+          </span>
+        ) : (
+          <>
+            <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
+            {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
+            <span className="ml-auto flex min-w-0 pl-2">{open}</span>
+          </>
+        )}
         {selected ? (
           <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
         ) : (
@@ -133,7 +162,7 @@ function OfferRow({ offer, selected, onSelect, quantity, accent }) {
 }
 
 // A standing zone sells by number: choosing one opens the quantity control in the selection bar.
-function ZoneRow({ zone, selected, onSelect, formatPrice, accent, dot }) {
+function ZoneRow({ zone, selected, onSelect, formatPrice, accent, band }) {
   const soldOut = zone.left < 1;
   return (
     <li>
@@ -149,7 +178,7 @@ function ZoneRow({ zone, selected, onSelect, formatPrice, accent, dot }) {
           selected ? "bg-surface-active" : "enabled:hover:bg-surface-hover",
         )}
       >
-        <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", dot || "bg-border-strong")} />
+        <Swatch band={band} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-foreground">{zone.name}</span>
           <span className="block truncate text-xs tabular-nums text-text-tertiary">
@@ -196,7 +225,7 @@ function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent })
             Sec {offer.sectionName} · Row {offer.rowLabel}
           </span>
           <span className="block truncate text-xs tabular-nums text-text-tertiary">
-            {availability(offer, quantity)}
+            {[offer.level?.name, availability(offer, quantity)].filter(Boolean).join(" · ")}
           </span>
           {offer.restricted ? (
             <span className="mt-1 block">
@@ -206,7 +235,7 @@ function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent })
         </span>
         <span className="flex shrink-0 items-center gap-1">
           <span className="text-sm font-semibold tabular-nums text-foreground">
-            {formatPrice(offer.price)}
+            {priceText(formatPrice, offer.price, offer.several)}
           </span>
           {selected ? (
             <Check className="h-4 w-4 text-primary" style={tinted(accent)} />
@@ -239,6 +268,7 @@ export function SeatOffers({
   onSelectOffer,
   formatPrice,
   colorBySectionId,
+  colorOf,
   accent,
 }) {
   const hasRange = priceRange.max > priceRange.min;
@@ -254,18 +284,24 @@ export function SeatOffers({
         group.offers.push(offer);
         group.low = Math.min(group.low, offer.price);
         group.high = Math.max(group.high, offer.price);
+        group.several ||= offer.several;
+        group.mixed ||= offer.level?.id !== group.offers[0].level?.id;
       } else
         bySection.set(offer.sectionId, {
           id: offer.sectionId,
           name: offer.sectionName,
-          ticketName: offer.ticketName,
+          kind: offerKind(offer),
           low: offer.price,
           high: offer.price,
+          several: offer.several,
+          mixed: false,
           offers: [offer],
         });
     }
     return [...bySection.values()];
   }, [offers]);
+  // A row that mixes price levels has an offer for each.
+  const rowCount = new Set(offers.map((offer) => `${offer.sectionId}::${offer.rowLabel}`)).size;
 
   return (
     <div className="flex h-full flex-col">
@@ -399,7 +435,7 @@ export function SeatOffers({
                       onSelect={onSelectZone}
                       formatPrice={formatPrice}
                       accent={accent}
-                      dot={colorBySectionId?.[zone.id]?.dot}
+                      band={colorBySectionId?.[zone.id]}
                     />
                   ))}
                 </ul>
@@ -408,25 +444,17 @@ export function SeatOffers({
             {groups.map((group) => (
               <section key={group.id} className="border-b border-border/60 pb-1 last:border-b-0">
                 <h3 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-subtle/95 px-3 pb-1 pt-2.5 backdrop-blur">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "h-2 w-2 shrink-0 rounded-full",
-                      colorBySectionId?.[group.id]?.dot || "bg-border-strong",
-                    )}
-                  />
+                  <Swatch band={colorBySectionId?.[group.id]} />
                   <span className="shrink-0 text-xs font-semibold text-foreground">
                     Sec {group.name}
                   </span>
-                  {group.ticketName ? (
+                  {group.kind && !group.mixed ? (
                     <span className="min-w-0 truncate text-xs text-text-tertiary">
-                      {group.ticketName}
+                      {group.kind}
                     </span>
                   ) : null}
                   <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
-                    {group.low === group.high
-                      ? formatPrice(group.low)
-                      : `from ${formatPrice(group.low)}`}
+                    {priceText(formatPrice, group.low, group.several || group.low !== group.high)}
                   </span>
                 </h3>
                 <ul>
@@ -438,6 +466,9 @@ export function SeatOffers({
                       selected={offer.id === selectedOfferId}
                       onSelect={onSelectOffer}
                       accent={accent}
+                      showLevel={group.mixed}
+                      color={offer.level?.color ?? colorOf?.(offer)}
+                      formatPrice={formatPrice}
                     />
                   ))}
                 </ul>
@@ -449,7 +480,7 @@ export function SeatOffers({
             <p className="flex items-center gap-1.5 border-t border-border bg-surface-subtle px-3 py-2 text-[11px] text-text-tertiary">
               <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
               <span className="tabular-nums">
-                {offers.length} row{offers.length === 1 ? "" : "s"} across {groups.length} section
+                {rowCount} row{rowCount === 1 ? "" : "s"} across {groups.length} section
                 {groups.length === 1 ? "" : "s"}
               </span>
             </p>

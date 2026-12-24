@@ -8,7 +8,7 @@ export function SeatsStep({ event, checkout, accent }) {
   const {
     seating,
     seatMode,
-    lockedTicketIds,
+    closedTicketIds,
     byPrice,
     ticket,
     qty,
@@ -20,24 +20,21 @@ export function SeatsStep({ event, checkout, accent }) {
     confirmSeats,
   } = checkout;
 
-  const locked = lockedTicketIds.join("|");
-  const openSeating = useMemo(() => {
-    if (!locked) return seating;
-    const closed = new Set(locked.split("|"));
-    const sectionTiers = Object.fromEntries(
-      Object.entries(seating?.sectionTiers || {}).filter(([, ticketId]) => !closed.has(String(ticketId))),
-    );
-    return { ...seating, sectionTiers };
-  }, [seating, locked]);
+  // A seat is on sale while one of the tickets left here sells it.
+  const closed = closedTicketIds.join("|");
+  const tickets = useMemo(() => {
+    const ids = new Set(closed.split("|"));
+    return (event?.tickets || []).filter((t) => !ids.has(String(t.id)));
+  }, [event?.tickets, closed]);
 
   return (
     <SeatPicker
       event={event}
-      seating={openSeating}
+      seating={seating}
       mode={seatMode}
       initialParty={qty}
       initialSort={byPrice ? "price" : "best"}
-      tickets={event?.tickets || []}
+      tickets={tickets}
       ticketId={seatMode === "type-first" ? ticket?.id ?? null : null}
       requiredQty={seatMode === "type-first" ? qty : 0}
       accent={accent}

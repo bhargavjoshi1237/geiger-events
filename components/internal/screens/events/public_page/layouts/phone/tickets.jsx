@@ -12,6 +12,7 @@ import { eventCountdown } from "@/lib/events/schedule";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { aspectRatio } from "@/lib/seating/geometry";
+import { ticketsBySection } from "@/lib/seating/price_tiers";
 import { getEventSeatPlan } from "@/lib/supabase/seating";
 
 import { groupTickets } from "../../tickets";
@@ -99,12 +100,13 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
   const drawing = useMemo(() => {
     if (!plan?.sections.length) return null;
     const ar = aspectRatio(plan.aspect);
-    const tiers = event.seating?.sectionTiers || {};
-    const levels = (groupTickets(event, tickets)?.sections || []).map((g) => new Set(g.items.map((t) => t.id)));
+    const sold = ticketsBySection({ sections: plan.sections, seating: event.seating, paint: plan.paint || [] });
+    const listed = new Set(tickets.map((t) => String(t.id)));
+    const levels = (groupTickets(event, tickets)?.sections || []).map((g) => new Set(g.items.map((t) => String(t.id))));
     const blocks = plan.sections.map((s) => {
-      const ticketId = tiers[s.id] || null;
-      const level = levels.findIndex((ids) => ids.has(ticketId));
-      return { id: s.id, ticketId, rect: toRect(s, ar), shade: 34 - Math.min(2, level < 0 ? 1 : level) * 9 };
+      const ticketIds = (sold.get(s.id) || []).filter((id) => listed.has(id));
+      const level = levels.findIndex((ids) => ids.has(ticketIds[0]));
+      return { id: s.id, ticketIds, rect: toRect(s, ar), shade: 34 - Math.min(2, level < 0 ? 1 : level) * 9 };
     });
     const field = plan.field && plan.field.shape !== "none" ? toRect(plan.field, ar) : null;
     return { blocks, field, box: planBox([...blocks.map((b) => b.rect), ...(field ? [field] : [])]) };
@@ -121,7 +123,7 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
         className="block max-h-[320px] w-full"
       >
-        {blocks.map(({ id, ticketId, rect, shade }) => (
+        {blocks.map(({ id, ticketIds, rect, shade }) => (
           <rect
             key={id}
             x={rect.cx - rect.w / 2}
@@ -129,10 +131,10 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
             width={rect.w}
             height={rect.h}
             transform={`rotate(${rect.r} ${rect.cx} ${rect.cy})`}
-            onClick={ticketId ? () => onPick(ticketId) : undefined}
+            onClick={ticketIds.length ? () => onPick(ticketIds[0]) : undefined}
             style={{
               fill:
-                ticketId && ticketId === active
+                active && ticketIds.includes(String(active))
                   ? "var(--primary)"
                   : `color-mix(in srgb, var(--foreground) ${shade}%, var(--background))`,
               transition: "fill 150ms",
@@ -245,7 +247,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
         tickets={tickets}
         active={chosen?.id || null}
         onPick={(id) => {
-          const index = tickets.findIndex((t) => t.id === id);
+          const index = tickets.findIndex((t) => String(t.id) === id);
           if (index >= 0) onPick(index);
         }}
         caption={caption}

@@ -19,7 +19,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { EventDetailSkeleton } from "@/components/ui/Skeleton";
 import { buildEventICS, directionsUrl, openDirections, shareEventICS } from "@/lib/calendar";
-import { fmtShortDay, isUpcoming, money, pluralize } from "@/lib/format";
+import { fmtShortDay, isUpcoming, money, pluralize, ticketSummary } from "@/lib/format";
 import { goBack } from "@/lib/nav_history";
 import { seatLines } from "@/lib/seats";
 import { REFUND_STATUS, statusPill } from "@/lib/status";
@@ -172,7 +172,7 @@ export default function EventDetailScreen() {
           return (
             <ListRow
               key={t.id}
-              title={`${t.ticket || "Admission"}${t.quantity > 1 ? ` × ${t.quantity}` : ""}`}
+              title={ticketSummary(t)}
               subtitle={[t.seatLabel ? seatLines(t.seatLabel) : "", t.orderCode].filter(Boolean).join("\n")}
               subtitleLines={0}
               trailing={refund ? <Pill label={refund.label} tone={refund.tone} /> : null}
