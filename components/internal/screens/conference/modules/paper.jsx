@@ -1,7 +1,11 @@
 "use client";
 
-import { FileText, BookOpen, ClipboardList } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Contact, FileText, Gavel } from "lucide-react";
 
+import { EventLinkField } from "../detail_fields";
+import { DecisionPanel, LinksField } from "../paper_tabs";
+import { PersonalLinkPanel } from "../personal_link";
+import { RecordFiles } from "../record_files";
 import {
   nameCol,
   statusCol,
@@ -24,7 +28,7 @@ export const PAPER_MODULE = {
   singular: "Submission",
   icon: FileText,
   description:
-    "Session proposals submitted for review — score them, track status, and accept the best.",
+    "Talks people sent in. Open the call for an event, score what arrives, then accept, wait-list or reject. Accepting puts the talk on the agenda as a draft.",
   createLabel: "Add submission",
   searchPlaceholder: "Search titles, authors, tracks…",
   search: (r) => `${r.name} ${r.config.authorName || ""} ${r.config.track || ""}`,
@@ -79,18 +83,46 @@ export const PAPER_MODULE = {
         desc: "The proposed session's abstract and topics.",
         fields: [
           c("abstract", "Abstract", "textarea", { rows: 8, placeholder: "The full session abstract…" }),
+          c("bio", "About the author", "textarea", { rows: 4 }),
           c("topics", "Topics", "list", { placeholder: "Add a topic…" }),
         ],
+      },
+      {
+        key: "event",
+        label: "Event",
+        icon: CalendarDays,
+        desc: "The event this talk is proposed for.",
+        render: ({ record, commit }) => <EventLinkField record={record} commit={commit} />,
       },
       {
         key: "review",
         label: "Review",
         icon: ClipboardList,
-        desc: "Reviewer score and notes.",
+        desc: "Your team's score and notes. The author never sees these.",
         fields: [
           c("score", "Score", "select", { options: optionsFrom(["1", "2", "3", "4", "5"]) }),
           c("reviewerNotes", "Reviewer notes", "textarea", { placeholder: "Strengths, concerns, recommendation…" }),
         ],
+      },
+      {
+        key: "decision",
+        label: "Decision",
+        icon: Gavel,
+        desc: "Decide and tell the author in one step.",
+        render: ({ record, commit }) => <DecisionPanel record={record} commit={commit} />,
+      },
+      {
+        key: "author",
+        label: "Author's page",
+        icon: Contact,
+        desc: "Where the author follows this proposal and sends files. They never see your score or notes.",
+        render: ({ record }) => (
+          <div className="space-y-6">
+            <PersonalLinkPanel kind="paper" record={record} email={record.config?.email} />
+            <LinksField record={record} />
+            <RecordFiles record={record} who="The author" />
+          </div>
+        ),
       },
     ],
   },

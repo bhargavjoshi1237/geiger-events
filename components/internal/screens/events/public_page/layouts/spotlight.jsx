@@ -6,6 +6,7 @@ import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { pageText } from "@/lib/events/page_text";
 import { CoverImage } from "../hero";
 import {
   Shell,
@@ -94,10 +95,10 @@ export function SpotlightLayout({ ctx }) {
                   onClick={() => cta.onCheckout(null)}
                 >
                   <Ticket className="h-4 w-4" />
-                  {cta.soldOut ? cta.closedLabel : "Get tickets"}
+                  {pageText(event, cta.soldOut ? cta.closedLabel : "Get tickets")}
                 </Button>
                 <span className="text-sm font-medium text-text-secondary">
-                  {priceLabel(cta)}
+                  {priceLabel(cta, event)}
                 </span>
               </div>
             </div>

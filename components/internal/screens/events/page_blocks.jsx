@@ -19,6 +19,7 @@ import { ClipContent } from "@/components/internal/shared/web_clip/clip_content"
 import { isClipFilled } from "@/lib/clip/model";
 import { SponsorsBlock } from "./sponsorship/sponsors_block";
 import { HighlightsBlock } from "./public_page/highlights_block";
+import { OnDemandBlock, SpeakersBlock, StaysBlock } from "./public_page/attached_blocks";
 import { TileAccordion } from "./public_page/tile_accordion";
 import { ShowAllToggle } from "./public_page/show_all_toggle";
 import { resolveFaqDisplay, resolveLocationDisplay } from "@/lib/events/section_display";
@@ -1149,6 +1150,9 @@ export const BLOCK_RENDERERS = {
     location: LocationBlock,
     whosgoing: WhosGoingBlock,
     guests: GuestsBlock,
+    speakers: SpeakersBlock,
+    ondemand: OnDemandBlock,
+    stays: StaysBlock,
     sponsors: SponsorsBlock,
     faq: FaqBlock,
     heading: HeadingBlock,

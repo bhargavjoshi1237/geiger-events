@@ -57,6 +57,7 @@ export default async function RsvpPage({ params }) {
           status: registration.status,
           position: registration.waitlist_position,
           initial: {
+            attending: registration.metadata?.attending || "",
             response: registration.metadata?.response || (registration.status === "Cancelled" ? "no" : "yes"),
             name: registration.name,
             email: registration.email,

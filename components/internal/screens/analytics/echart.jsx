@@ -59,7 +59,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 
-export function EChart({ option, height = 320, className, onInit, replayKey }) {
+export function EChart({ option, height = 320, className, onInit, replayKey, label }) {
   const hostRef = useRef(null);
   const chartRef = useRef(null);
   const replayRef = useRef(replayKey);
@@ -123,6 +123,7 @@ export function EChart({ option, height = 320, className, onInit, replayKey }) {
       className={cn("w-full", className)}
       style={{ height, minHeight: height }}
       role="img"
+      aria-label={label}
     />
   );
 }

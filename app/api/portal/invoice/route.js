@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { ownBaseUrl } from "@/lib/net/return_url";
+import { payerOf } from "@/lib/orders/buyer_terms";
 import { invoiceUrl, issueInvoice } from "@/lib/orders/invoices";
 import { memberOrder } from "@/lib/orders/transfers";
 import { getSessionMember } from "@/lib/portal/session";
@@ -17,8 +18,7 @@ export async function POST(request) {
   try {
     const found = await memberOrder(member.email, orderId);
     if (!found) return refuse("Order not found.", 404);
-    const group = found.order.metadata?.group;
-    if (group?.id && String(group.organizer || "").toLowerCase() !== String(member.email).toLowerCase()) {
+    if (payerOf(found.order).toLowerCase() !== String(member.email).toLowerCase()) {
       return refuse("Someone else paid for this ticket, so the invoice is theirs.", 403);
     }
     const issued = await issueInvoice(orderId);

@@ -15,9 +15,13 @@ import { earlybirdTakesCodes } from "@/lib/events/earlybird";
 import { groupConfig, groupDiscountAmount, isGroupQty, orderLimitMessage } from "@/lib/events/group";
 import { planFor } from "@/lib/events/payment_plan";
 import { bookingQuote, buildQuote, major, orderRecord, storedQuote, stripeLines } from "@/lib/events/quote";
+import { bookingRefusal } from "@/lib/events/page_access/server";
 import { getSaleEvent } from "@/lib/events/sale_event";
+import { checkSaleForm } from "@/lib/events/sale_form";
 import { ticketRulesProblem } from "@/lib/events/ticket_rules";
 import { memberAtCheckout } from "@/lib/memberships/at_checkout";
+import { noteVisitor } from "@/lib/advertising/attribution";
+import { recordAffiliateSale } from "@/lib/orders/affiliate";
 import { buyerLimitProblem } from "@/lib/orders/buyer_limit";
 import { groupApproval, recordGroupOrder } from "@/lib/orders/group_requests";
 import { expressConfig } from "@/lib/events/express_checkout";
@@ -138,7 +142,7 @@ async function checkLoneSeats(event, chosenIds, token) {
 }
 
 // Nothing to pay: book the tickets here, so the browser never writes an order itself.
-async function bookFreeOrder({ event, order, group, registration, eventUrl }) {
+async function bookFreeOrder({ event, order, group, registration, eventUrl, affiliateRef }) {
   const res = await buyTicket(order, { client: adminClient() });
   if (!res.ok) {
     return NextResponse.json(
@@ -147,8 +151,9 @@ async function bookFreeOrder({ event, order, group, registration, eventUrl }) {
     );
   }
   if (res.created && res.orderId) {
-    after(() =>
-      sendNewOrderTickets({
+    after(async () => {
+      await recordAffiliateSale({ orderId: res.orderId, ref: affiliateRef, code: order.discountCode });
+      await sendNewOrderTickets({
         orderId: res.orderId,
         eventId: event.id,
         to: order.email,
@@ -157,8 +162,8 @@ async function bookFreeOrder({ event, order, group, registration, eventUrl }) {
         quantity: order.quantity,
         total: 0,
         eventUrl,
-      }),
-    );
+      });
+    });
   }
   if (res.created && res.orderId && group) after(() => recordGroupOrder(event, { ...group, orderId: res.orderId }));
   const filed = registration ? await fileOrderRegistration({ event, ...registration }) : null;
@@ -242,7 +247,7 @@ export async function POST(request) {
     bundleId = null,
     accessCode = null,
     answers = null,
-    formId = null,
+    formCode = "",
     clientRef = null,
     seatToken = null,
     boothToken = null,
@@ -253,6 +258,8 @@ export async function POST(request) {
     payCurrency = null,
   } = body || {};
   const returnUrl = ownReturnUrl(request, body?.returnUrl);
+  // Whose link brought the buyer. It is only looked up once the order is complete.
+  const affiliateRef = typeof body?.affiliateRef === "string" ? body.affiliateRef.trim().slice(0, 100) : "";
 
   if (!eventId || !returnUrl) {
     return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
@@ -268,6 +275,15 @@ export async function POST(request) {
   }
   if (!event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
+
+  // The page's lock, blocked contacts and the form's own rules. Without an answer nothing is sold.
+  try {
+    const refusal = await bookingRefusal(request, eventId, { email, kind: "checkout" });
+    if (refusal) return NextResponse.json({ error: refusal.error, code: refusal.code }, { status: refusal.status });
+  } catch (e) {
+    console.error("[checkout.refusal]", e);
+    return NextResponse.json({ error: "Couldn't check whether you can book this event. Please try again." }, { status: 503 });
   }
 
   const closed = salesClosed(event);
@@ -321,12 +337,27 @@ export async function POST(request) {
   if (email && !email.includes("@")) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
-
   // buy_ticket compares one code, so a list of them would only fail after the buyer has paid.
   const locked = accessProblem(event, ticketIds, typeof accessCode === "string" ? accessCode : "");
   if (locked) return NextResponse.json({ error: locked }, { status: 403 });
 
   const needsApproval = requiresApproval(event);
+  // An approved guest answered the form when they asked for a place.
+  let formAnswers = null;
+  if (!needsApproval) {
+    try {
+      const form = await checkSaleForm(request, event, { answers, formCode });
+      if (form.error) return NextResponse.json({ error: form.error }, { status: form.status });
+      formAnswers = form.answers;
+    } catch (e) {
+      console.error("[checkout.form]", e);
+      return NextResponse.json({ error: "Couldn't check your answers. Please try again." }, { status: 503 });
+    }
+  }
+  const formId = event.registrationForm?.id || null;
+  // Ties the order that follows to the tracked link this visit came from. It never throws.
+  await noteVisitor(request, { eventId, email });
+
   if (needsApproval) {
     let approved;
     try {
@@ -481,8 +512,9 @@ export async function POST(request) {
         quote: bookingQuote(storedQuote(quote, forBooking), attendeeList),
       },
       group: isGroupOrder ? { id: groupRequestId, name, email, qty, total } : null,
-      registration: needsApproval ? null : { formId, name, email, quantity: qty, answers, clientRef },
+      registration: needsApproval ? null : { formId, name, email, quantity: qty, answers: formAnswers, clientRef },
       eventUrl: returnUrl.split(/[?#]/)[0],
+      affiliateRef,
     });
   }
 
@@ -551,7 +583,7 @@ export async function POST(request) {
     selections: pricing.selections,
     purchasables: pricing.purchasables,
     slot: pricing.slot,
-    answers,
+    answers: formAnswers,
     formId,
   });
   const attendeesMeta = packMetadata("attendees", attendeeList);
@@ -598,6 +630,7 @@ export async function POST(request) {
       ...extraMeta,
       ...quoteMeta,
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
+      ...(affiliateRef ? { affiliateRef } : {}),
     };
     if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
     const checkout = {

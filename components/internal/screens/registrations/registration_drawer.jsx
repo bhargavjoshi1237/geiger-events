@@ -99,6 +99,7 @@ export function RegistrationDrawer({
             </DetailItem>
             <DetailItem label="Registered" value={formatDateTime(reg.createdAt)} />
             <DetailItem label="Party size" value={String(reg.partySize)} />
+            {reg.attending ? <DetailItem label="Joining" value={reg.attending === "online" ? "Online" : "In person"} /> : null}
             {reg.phone ? <DetailItem label="Phone" value={reg.phone} /> : null}
             {reg.waitlistPosition ? (
               <DetailItem label="Waitlist #" value={String(reg.waitlistPosition)} />

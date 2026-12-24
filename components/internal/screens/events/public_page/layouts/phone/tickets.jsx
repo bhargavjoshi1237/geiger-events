@@ -9,6 +9,7 @@ import { activeCtas, normalizeCtas } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
 import { splitDash } from "@/lib/events/phone_layout";
 import { eventCountdown } from "@/lib/events/schedule";
+import { pageText } from "@/lib/events/page_text";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { aspectRatio } from "@/lib/seating/geometry";
@@ -16,7 +17,7 @@ import { ticketsBySection } from "@/lib/seating/price_tiers";
 import { getEventSeatPlan } from "@/lib/supabase/seating";
 
 import { groupTickets } from "../../tickets";
-import { AccessCodeField } from "../../sidebar_cards";
+import { AccessCodeField, EventTerms } from "../../sidebar_cards";
 import { priceLabel } from "../shared";
 import { Heading, LinkRow } from "./kit";
 
@@ -306,9 +307,10 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
             </LinkRow>
           ))}
           {buildEventICS(calendarEntry) ? (
-            <LinkRow onClick={() => downloadICS(calendarEntry)}>Add to calendar</LinkRow>
+            <LinkRow onClick={() => downloadICS(calendarEntry)}>{pageText(event, "Add to calendar")}</LinkRow>
           ) : null}
         </div>
+        <EventTerms event={event} className="border-t-0 pt-0 text-sm" />
       </div>
     </>
   );
@@ -325,19 +327,19 @@ export function Dock({ ctx, picked }) {
   const gated = cta.accessCode.gatedIds.size > 0;
   const past = now && eventCountdown(event, now)?.tone === "past";
 
-  let top = priceLabel(cta);
+  let top = priceLabel(cta, event);
   let bottom = "";
   if (!tickets.length) top = gated ? "By access code" : "Not on sale yet";
   else if (chosen) {
     top = priceOf(chosen, money);
     bottom = shortName(chosen);
-  } else if (past) bottom = "Past event";
+  } else if (past) bottom = pageText(event, "Past event");
   else if (cta.showRemaining && Number.isFinite(cta.eventRemaining)) {
     bottom = `${cta.eventRemaining.toLocaleString("en-US")} ${noun} left`;
   }
 
   const label =
-    normalizeCtas(event.ctas).primaryLabel.trim() || (current?.price === 0 ? "Register" : "Get tickets");
+    normalizeCtas(event.ctas).primaryLabel.trim() || pageText(event, current?.price === 0 ? "Register" : "Get tickets");
   // One flat colour: the two-tone button fill reads as decoration at this size.
   const fill = primaryBtnStyle?.backgroundImage
     ? { ...primaryBtnStyle, backgroundImage: "none", backgroundColor: accent.color }
@@ -374,7 +376,7 @@ export function Dock({ ctx, picked }) {
               soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
           >
-            <span className="truncate">{soldOut ? cta.closedLabel : !tickets.length ? "Enter code" : label}</span>
+            <span className="truncate">{soldOut ? pageText(event, cta.closedLabel) : !tickets.length ? "Enter code" : label}</span>
           </Button>
         ) : null}
       </div>

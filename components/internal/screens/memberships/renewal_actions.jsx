@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@geiger/ui/button";
 import { portalFetch } from "@/lib/portal/portal_fetch";
 
-const PATH = "/api/portal/membership/cancel";
+const PATH = "/api/portal/membership/renewal";
 
 async function call(init) {
   try {
@@ -20,40 +20,50 @@ async function call(init) {
   }
 }
 
+const note = ({ autoRenew, renewalFailed }) => {
+  if (!autoRenew) return "Won't renew. You won't be charged again.";
+  return renewalFailed ? "Your last renewal payment failed. We'll try your card again." : "Renews by card when it ends.";
+};
+
 // A member's own switch for a membership that renews by card. Shows nothing for one that doesn't.
-export function MemberRenewal({ membershipId }) {
+export function MemberRenewal({ membershipId, onChanged }) {
   const [renewal, setRenewal] = useState(null);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    call().then((res) => alive && setRenewal(res.memberships?.[membershipId] || null));
+    call().then((res) => {
+      if (!alive) return;
+      setRenewal(res.memberships?.[membershipId] || null);
+      setError(res.ok ? "" : res.error || "We couldn't check whether this membership renews.");
+    });
     return () => {
       alive = false;
     };
   }, [membershipId]);
 
-  const stop = async () => {
+  const change = async (renew) => {
     setBusy(true);
-    const res = await call({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ membershipId }) });
+    const res = await call({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ membershipId, renew }) });
     setBusy(false);
     if (!res.ok) {
-      toast.error(res.error || "We couldn't stop the renewal. Please try again.");
+      toast.error(res.error || `We couldn't ${renew ? "restart" : "stop"} the renewal. Please try again.`);
       return;
     }
-    setRenewal({ autoRenew: false });
-    toast.success("Renewal stopped. You keep your membership until it ends.");
+    setRenewal({ autoRenew: renew, renewalFailed: renewal.renewalFailed, canRestart: !renew });
+    toast.success(renew ? "Renewal restarted. Your card is charged when this period ends." : "Renewal stopped. You keep your membership until it ends.");
+    onChanged?.();
   };
 
+  if (error) return <p role="alert" className="mt-3 border-t border-border pt-3 text-xs text-text-secondary">{error}</p>;
   if (!renewal) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-      <p className="text-xs text-text-secondary">
-        {!renewal.autoRenew ? "Won't renew. You won't be charged again." : renewal.renewalFailed ? "Your last renewal payment failed. We'll try your card again." : "Renews by card when it ends."}
-      </p>
-      {renewal.autoRenew ? (
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={stop} className="border-border bg-surface-card text-foreground hover:bg-surface-hover">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Stop renewal
+      <p className="text-xs text-text-secondary">{note(renewal)}</p>
+      {renewal.autoRenew || renewal.canRestart ? (
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => change(!renewal.autoRenew)} className="border-border bg-surface-card text-foreground hover:bg-surface-hover">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {renewal.autoRenew ? "Stop renewal" : "Restart renewal"}
         </Button>
       ) : null}
     </div>

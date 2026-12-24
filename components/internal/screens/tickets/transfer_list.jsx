@@ -15,10 +15,12 @@ import { currency, formatDate } from "./constants";
 
 const STATUS = {
   "Awaiting payment": { label: "Fee not paid yet", variant: "neutral", dotClass: "bg-zinc-400" },
+  Offered: { label: "Not accepted yet", variant: "neutral", dotClass: "bg-zinc-400" },
   Pending: { label: "Waiting for you", variant: "warning", dotClass: "bg-amber-400" },
   Completed: { label: "Completed", variant: "success", dotClass: "bg-emerald-400" },
   Declined: { label: "Declined", variant: "danger", dotClass: "bg-red-400" },
   Cancelled: { label: "Cancelled", variant: "neutral", dotClass: "bg-zinc-400" },
+  Expired: { label: "Expired", variant: "neutral", dotClass: "bg-zinc-400" },
 };
 
 // Every transfer buyers have started, with an answer for the ones that wait for the organiser.
@@ -79,6 +81,7 @@ export function TransferList() {
               <p className="mt-0.5 truncate text-xs text-text-secondary">
                 {[r.eventName, r.toEmail, r.fee > 0 ? `${currency(r.fee, r.currency)} fee` : "", formatDate(r.createdAt)].filter(Boolean).join(" · ")}
               </p>
+              {r.feeDue ? <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">The fee hasn&apos;t gone back to the buyer yet. We keep trying; check that your Stripe balance covers it.</p> : null}
             </div>
             {r.status === "Pending" ? (
               <div className="flex shrink-0 gap-2">

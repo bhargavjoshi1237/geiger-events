@@ -7,7 +7,7 @@ import { Button } from "@geiger/ui/button";
 import { Checkbox } from "@geiger/ui/checkbox";
 import { Input } from "@geiger/ui/input";
 import { DIETARY_ANSWER_PREFIX } from "@/lib/events/registration_answers";
-import { asksGuestNames, guestLimit, questionsToAsk, readAnswer, rsvpSettings } from "@/lib/events/rsvp/rules";
+import { ATTENDANCE, asksAttendance, asksGuestNames, attendanceLeft, guestLimit, questionsToAsk, readAnswer, rsvpSettings } from "@/lib/events/rsvp/rules";
 import { postRegistration } from "@/lib/supabase/registrations";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,27 @@ import { DietaryInquiry } from "../checkout/question_fields";
 import { QuestionList } from "./question_list";
 
 const CHOICES = [["yes", "Going"], ["maybe", "Maybe"], ["no", "Can't go"]];
+
+function ChoiceRow({ label, choices, value, onChange, accent }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cn("grid gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      {choices.map(([key, text, note]) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={value === key}
+          onClick={() => onChange(key)}
+          className={cn("rounded-xl border px-2 py-3 text-sm font-medium transition-colors", value === key ? "border-foreground bg-surface-card text-foreground" : "border-border text-text-secondary hover:bg-surface-hover")}
+          style={value === key && accent ? { borderColor: accent.color } : undefined}
+        >
+          {text}
+          {note ? <span className="block text-xs font-normal text-text-tertiary">{note}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function submitLabel({ response, event, claiming, editing }) {
   if (response === "no") return editing ? "Give up my place" : "Send answer";
@@ -29,6 +50,7 @@ function submitLabel({ response, event, claiming, editing }) {
 export function RsvpForm({ event, daConfig = null, initial = {}, token = "", claiming = false, live = true, accent, onDone }) {
   const settings = rsvpSettings(event);
   const [response, setResponse] = useState(initial.response || "yes");
+  const [attending, setAttending] = useState(initial.attending || "");
   const [name, setName] = useState(initial.name || "");
   const [email, setEmail] = useState(initial.email || "");
   const [guests, setGuests] = useState(initial.plusOnes || []);
@@ -51,7 +73,7 @@ export function RsvpForm({ event, daConfig = null, initial = {}, token = "", cla
 
   const submit = async (e) => {
     e.preventDefault();
-    const body = { response, name, email, plusOnes: coming ? guests : [], answers, listed, formCode, ...(token ? { token } : {}) };
+    const body = { response, attending, name, email, plusOnes: coming ? guests : [], answers, listed, formCode, ...(token ? { token } : {}) };
     const missing = inquiry.find((q) => q.required && !(Array.isArray(answers[inquiryKey(q)]) ? answers[inquiryKey(q)].length : answers[inquiryKey(q)]));
     const problem = readAnswer(event, body, { keepEmail: Boolean(token) }).problem || (missing ? `${missing.label} is required.` : "");
     if (problem) {
@@ -69,22 +91,24 @@ export function RsvpForm({ event, daConfig = null, initial = {}, token = "", cla
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
       {claiming ? null : (
-        <div role="radiogroup" aria-label="Are you coming?" className={cn("grid gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-          {choices.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={response === key}
-              onClick={() => setResponse(key)}
-              className={cn("rounded-xl border px-2 py-3 text-sm font-medium transition-colors", response === key ? "border-foreground bg-surface-card text-foreground" : "border-border text-text-secondary hover:bg-surface-hover")}
-              style={response === key && accent ? { borderColor: accent.color } : undefined}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <ChoiceRow label="Are you coming?" choices={choices} value={response} onChange={setResponse} accent={accent} />
       )}
+
+      {coming && asksAttendance(event) ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-foreground">How will you join?</p>
+          <ChoiceRow
+            label="How will you join?"
+            choices={ATTENDANCE.map(([mode, text]) => {
+              const left = attendanceLeft(event, mode);
+              return [mode, text, left === 0 && initial.attending !== mode ? "Full" : Number.isFinite(left) && left < 20 ? `${left} left` : ""];
+            })}
+            value={attending}
+            onChange={setAttending}
+            accent={accent}
+          />
+        </div>
+      ) : null}
 
       {token && !coming ? null : (
         <div className="grid gap-4 sm:grid-cols-2">

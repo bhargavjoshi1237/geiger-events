@@ -12,7 +12,9 @@ import {
 import { cn } from "@/lib/utils";
 
 import { typeIconFor } from "./constants";
+import { LanguageMenu } from "./language_menu";
 import { usePageData } from "./use_page_data";
+import { usePageLanguage } from "./use_page_language";
 import { usePageTheme } from "./use_page_theme";
 import { BrandBar } from "./brand_bar";
 import { BannerHero, HeroRegion, HostsBlock, galleryStripOf } from "./hero";
@@ -49,8 +51,8 @@ export function EventPublicPageContent({
   const data = usePageData({ event: loaded, live });
   const page = usePageTheme({ design, live, themeOverride });
 
+  const { event, languages, choose: chooseLanguage } = usePageLanguage(data.event, live);
   const {
-    event,
     gatedIds,
     codeInput,
     setCodeInput,
@@ -186,10 +188,7 @@ export function EventPublicPageContent({
         teamAvatars.get(name) ||
         "",
     }));
-  const language =
-    Array.isArray(event.languages) && event.languages.length
-      ? (event.languages.find((l) => l.isDefault) || event.languages[0]).name
-      : "English";
+  const language = languages.map((l) => l.native).join(", ");
 
   const sidebarCards = {
     register: (
@@ -256,8 +255,14 @@ export function EventPublicPageContent({
     />
   );
 
+  // Sections with content of their own show even when the design was saved before they existed.
+  const placed = new Set([...orderedBlocks, ...sidebarBlocks].map((b) => b.type));
+  const filled = { speakers: event.speakers ?? event.speakerIds, ondemand: event.videos, stays: event.stays ?? event.stayIds };
   const contentBlocks = [
     ...orderedBlocks,
+    ...Object.entries(filled)
+      .filter(([type, items]) => Array.isArray(items) && items.length > 0 && !placed.has(type))
+      .map(([type]) => ({ id: type, type })),
     ...(Array.isArray(event.infographics) && event.infographics.length
       ? [{ id: "infographics", type: "infographics" }]
       : []),
@@ -346,7 +351,9 @@ export function EventPublicPageContent({
         themed ? "ev-themed min-h-screen bg-background" : fontClass,
       )}
       style={wrapperStyle}
+      lang={event.locale}
     >
+      <LanguageMenu languages={languages} locale={event.locale} onChoose={chooseLanguage} />
       {webfonts.map((w) => (
         <link key={w.css} rel="stylesheet" href={w.css} precedence="default" />
       ))}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { readRef } from "@/addons/affiliates/lib/attribution";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { forgetHeldSeats, holdSeats, releaseSeats } from "@/lib/supabase/seating";
 import { linesName } from "@/lib/orders/lines";
@@ -10,10 +11,7 @@ import { eventLevels } from "@/lib/seating/levels";
 import { soldOnMap } from "@/lib/seating/zones";
 import { MAX_HELD_SEATS, seatLine } from "@/lib/seating/seat_rules";
 import { holdBooths } from "@/lib/supabase/expo";
-import {
-  registerForEvent,
-  hasWaitlistedRegistration,
-} from "@/lib/supabase/registrations";
+import { registerForEvent } from "@/lib/supabase/registrations";
 import { getUser } from "@/lib/supabase/user";
 import {
   splitRegistrationAnswers,
@@ -36,6 +34,7 @@ import {
 
 import { gatedTicketIds } from "@/lib/events/access_codes";
 import { requiresApproval as eventRequiresApproval } from "@/lib/events/approval";
+import { questionsToAsk } from "@/lib/events/rsvp/rules";
 import { donationProblem } from "@/lib/events/donation";
 import { eventMoney } from "@/lib/events/money";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
@@ -208,22 +207,9 @@ export function useCheckout({
     forgetKeptSeats();
   }, [order]);
 
-  const attributedRef = useRef(null);
-  useEffect(() => {
-    const orderId = order?.orderId;
-    if (!live || !orderId || attributedRef.current === orderId) return;
-    attributedRef.current = orderId;
-    import("@/addons/affiliates/lib/attribution")
-      .then((mod) =>
-        mod.attributeOrderFromStorage(event.id, orderId, {
-          code: appliedDiscount?.code ?? null,
-        }),
-      )
-      .catch(() => {});
-  }, [live, order, event.id, appliedDiscount]);
-
   const [selections, setSelections] = useState({});
   const [answers, setAnswers] = useState({});
+  const [formCode, setFormCode] = useState("");
   // A ticket type's questions, by type id.
   const [questionsByType, setQuestionsByType] = useState({});
   const [ticketAnswers, setTicketAnswers] = useState({});
@@ -451,6 +437,7 @@ export function useCheckout({
         setAppliedDiscount(null);
         setDiscountBusy(false);
         setAnswers({});
+        setFormCode("");
         setTicketAnswers({});
         setDonationAmount(0);
         setDonationCustom("");
@@ -473,6 +460,7 @@ export function useCheckout({
         setAppliedDiscount(null);
         setDiscountBusy(false);
         setAnswers({});
+        setFormCode("");
         setTicketAnswers({});
         setRegStatus(null);
         setDonationAmount(0);
@@ -487,10 +475,10 @@ export function useCheckout({
 
   const rsvpCfg = event.rsvp || {};
   const allowWaitlist = rsvpCfg.waitlist !== false;
-  const blockWaitlistedRebook = !!rsvpCfg.blockWaitlistedRebook;
-  const regQuestions = (Array.isArray(event.questions) ? event.questions : [])
-    .filter((q) => q && q.label)
-    .filter((q) => !/^(full\s*)?name$|^e-?mail$/i.test(q.label.trim()));
+  // An approved guest filled in the form when they asked for a place.
+  const formDone = requiresApproval && Boolean(approvedResume);
+  const regQuestions = formDone ? [] : questionsToAsk(event, answers);
+  const needsCode = !formDone && Boolean(event.registrationForm?.needsCode);
   const setAnswer = (id) => (value) =>
     setAnswers((a) => ({ ...a, [id]: value }));
 
@@ -545,6 +533,7 @@ export function useCheckout({
       dietary,
       accessibility,
       answers: bag,
+      formCode,
       requireApproval: requiresApproval,
       allowWaitlist,
       source: "Online",
@@ -581,7 +570,7 @@ export function useCheckout({
     setBusy(true);
     const regRes = await doRegister();
     if (live && !regRes?.ok) {
-      fail("We couldn't send your request. Nothing was saved, so please try again.");
+      fail(regRes?.error || "We couldn't send your request. Nothing was saved, so please try again.");
       return;
     }
     await persistTicketAnswers({ registrationId: regRes?.registration?.id || null });
@@ -644,12 +633,13 @@ export function useCheckout({
           purchasables: buildPurchasableSelections(visiblePurs, purSelections),
           slotId: selectedSlot?.id ?? null,
           discountCode: discountAmount > 0 ? appliedDiscount.code : null,
+          affiliateRef: readRef(event.id),
           donation: donationAmount,
           attendees: buildAttendees(isGroup, qty, attendees),
           bundleId: ticket?.bundleId ?? null,
           accessCode,
           answers,
-          formId: event.formId || null,
+          formCode,
           clientRef,
           seatToken: seated ? seatSel.token : null,
           seatTickets: seated ? seatSel.seatTickets ?? null : null,
@@ -707,7 +697,7 @@ export function useCheckout({
   const leaveExpress = () => setStep(defaultEntryStep);
 
   // Click two: straight to Stripe, unless this ticket turns out to need answers the sheet can't take.
-  const expressPay = async () => {
+  const expressPay = () => {
     const needsMore =
       isFree ||
       isGroup ||
@@ -719,17 +709,6 @@ export function useCheckout({
       return;
     }
     if (expressGate?.requireCheck && !gateChecked) return;
-    if (live && blockWaitlistedRebook && email) {
-      setBusy(true);
-      const already = await hasWaitlistedRegistration(event.id, email);
-      setBusy(false);
-      if (already) {
-        toast.error(
-          "You're already on the waitlist for this event — you can't book again.",
-        );
-        return;
-      }
-    }
     acceptedAtRef.current = expressGate ? new Date().toISOString() : null;
     placeOrder({ express: true });
   };
@@ -747,6 +726,8 @@ export function useCheckout({
       attendees,
       offerings,
       selections,
+      needsCode,
+      formCode,
       regQuestions,
       answers,
       inquiryQuestions,
@@ -765,18 +746,7 @@ export function useCheckout({
   const reviewOn = !!gateCfg || (!expressOn && !(requiresApproval && !approvedResume) && (Boolean(pricing.plan) || pricing.currencies.length > 0));
   const gateReady = !gateCfg || !gateCfg.requireCheck || gateChecked;
 
-  const proceed = async () => {
-    if (live && blockWaitlistedRebook) {
-      setBusy(true);
-      const already = await hasWaitlistedRegistration(event.id, email);
-      setBusy(false);
-      if (already) {
-        toast.error(
-          "You're already on the waitlist for this event — you can't book again.",
-        );
-        return;
-      }
-    }
+  const proceed = () => {
     if (!gateReady) {
       toast.error("Please accept the conditions to continue.");
       return;
@@ -1103,6 +1073,9 @@ export function useCheckout({
     orderLimit,
     requiresApproval,
     approvedResume,
+    needsCode,
+    formCode,
+    setFormCode,
     regQuestions,
     inquiryQuestions,
     inquiryKey,

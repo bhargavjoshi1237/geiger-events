@@ -162,7 +162,7 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
   );
 }
 
-function RegisterAction({ eventId, engine, role, onDone, onBack }) {
+function RegisterAction({ eventId, code, engine, role, onDone, onBack }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -172,7 +172,7 @@ function RegisterAction({ eventId, engine, role, onDone, onBack }) {
     if (!name.trim()) return setErr("Enter your name.");
     setBusy(true);
     setErr("");
-    const res = await registerForEvent({ eventId, name, email, source: "Kiosk" });
+    const res = await registerForEvent({ eventId, name, email, source: "Kiosk", staffCode: code });
     if (!res?.ok) {
       setBusy(false);
       return setErr(res?.full ? "This event is full." : "Couldn't register — see staff.");
@@ -354,7 +354,7 @@ function Kiosk({ eventId, code, role, exit, event }) {
   return (
     <div className="min-h-[100dvh] bg-background">
       {view === "checkin" ? <CheckinAction engine={engine} status={status} role={role} onDone={finish} onBack={back} /> : null}
-      {view === "register" ? <RegisterAction eventId={eventId} engine={engine} role={role} onDone={finish} onBack={back} /> : null}
+      {view === "register" ? <RegisterAction eventId={eventId} code={code} engine={engine} role={role} onDone={finish} onBack={back} /> : null}
       {view === "buy" ? <BuyAction eventId={eventId} code={code} engine={engine} role={role} event={event} onDone={finish} onBack={back} /> : null}
     </div>
   );

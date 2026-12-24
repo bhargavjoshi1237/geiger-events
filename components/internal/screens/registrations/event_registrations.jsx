@@ -141,6 +141,7 @@ export function EventRegistrationsDetail({
         { header: "Status", value: (r) => r.status },
         { header: "Source", value: (r) => r.source },
         { header: "Party", value: (r) => r.partySize },
+        { header: "Joining", value: (r) => (r.attending === "online" ? "Online" : r.attending ? "In person" : "") },
         { header: "Dietary", value: (r) => r.dietary },
         { header: "Accessibility", value: (r) => r.accessibility },
         { header: "Registered", value: (r) => formatDateTime(r.createdAt) },

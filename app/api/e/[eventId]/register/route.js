@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 
+import { noteVisitor } from "@/lib/advertising/attribution";
 import { isNotificationEnabled } from "@/lib/email/notifications";
 import { hashToken } from "@/lib/events/page_access/cookie";
 import { REFUSALS } from "@/lib/events/page_access/refusals";
@@ -43,7 +44,7 @@ export async function GET(request, { params }) {
 }
 
 // Files a guest's answer, or changes it when `token` is the link from their email.
-// Body: { response, name, email, phone, plusOnes, answers, listed, partySize, formCode, token, source, staffCode }.
+// Body: { response, attending, name, email, phone, plusOnes, answers, listed, partySize, formCode, token, source, staffCode }.
 // Checkout's approval request sets `labelled` and sends { answers, dietary, accessibility } the way registrations store them.
 export async function POST(request, { params }) {
   const { eventId } = await params;
@@ -87,10 +88,12 @@ export async function POST(request, { params }) {
 
     const split = splitRegistrationAnswers(event.questions, answer.answers);
     if (labelled) Object.assign(split, { dietary: String(body.dietary || "").slice(0, 2000), accessibility: String(body.accessibility || "").slice(0, 2000) });
+    // Ties the answer to the tracked link this visit came from. It never throws.
+    await noteVisitor(request, { eventId, email });
     const { data: saved, error } = await sb.rpc("save_rsvp", {
       p_event: eventId, p_response: answer.response, p_name: answer.name, p_email: email, p_registration: existing?.id || null, p_phone: answer.phone || null,
       p_plus_ones: answer.plusOnes, p_party: answer.partySize, p_answers: split.answers, p_dietary: split.dietary || null, p_accessibility: split.accessibility || null,
-      p_listed: answer.listed, p_source: kiosk ? "Kiosk" : "Online",
+      p_listed: answer.listed, p_source: kiosk ? "Kiosk" : "Online", p_attending: answer.attending,
     });
     if (error) {
       const known = rsvpError(error.message, error.details);

@@ -23,6 +23,7 @@ import { useEventConfig } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listRecords } from "@/lib/supabase/ticketing";
+import { useEventCurrency } from "@/components/internal/screens/orders/use_project_currency";
 import { DiscountStub } from "@/components/internal/screens/tickets/discount_stub";
 import { ticketDiscountIds } from "@/lib/events/discount_rules";
 
@@ -31,6 +32,7 @@ const DEFAULT_SETTINGS = { enabled: true, appliesTo: "order" };
 
 export function EventDiscountsSection({ event, headerItem }) {
   const { projectId } = useProject();
+  const currency = useEventCurrency(event);
   const { setTab } = useWorkspaceUrl();
   const [settings, , saveSettings] = useEventConfig(event, "discountSettings", DEFAULT_SETTINGS);
   const [attached, , saveAttached] = useEventConfig(event, "attached", {});
@@ -178,6 +180,7 @@ export function EventDiscountsSection({ event, headerItem }) {
                   code={r.config?.code}
                   discountType={r.config?.discountType}
                   value={r.config?.value}
+                  currency={currency}
                   usageLimit={r.config?.usageLimit}
                   rules={r.config?.rules}
                   active={r.active}

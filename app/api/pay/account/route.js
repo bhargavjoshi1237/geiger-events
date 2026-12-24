@@ -13,7 +13,8 @@ function isStale(account) {
   return !account.syncedAt || Date.now() - new Date(account.syncedAt).getTime() > RESYNC_AFTER_MS;
 }
 
-const withProject = (projectId, work) => withPayProject(projectId, "pay/account", work);
+const withProject = (projectId, work, options) => withPayProject(projectId, "pay/account", work, options);
+const WRITE = { write: true };
 
 function requireStripe() {
   if (!pay.configured) {
@@ -58,7 +59,7 @@ export async function GET(request) {
     }
     return {
       account,
-      canManage: await canManagePay(session, organizationId),
+      canManage: await canManagePay(session, organizationId, projectId),
       stripeConfigured: pay.configured,
       demoMode: await getDemoMode(projectId),
       demoAvailable: isDemoConfigured(),
@@ -89,7 +90,7 @@ export async function POST(request) {
       refreshUrl: returnTo("refresh"),
     });
     return { url };
-  });
+  }, WRITE);
 }
 
 export async function PATCH(request) {
@@ -97,7 +98,7 @@ export async function PATCH(request) {
   return withProject(body.projectId, async ({ organizationId }) => {
     requireStripe();
     return { account: await pay.accounts.refresh(organizationId) };
-  });
+  }, WRITE);
 }
 
 export async function DELETE(request) {
@@ -105,7 +106,7 @@ export async function DELETE(request) {
   return withProject(body.projectId, async ({ session, organizationId }) => {
     requireStripe();
     return { account: await pay.accounts.disconnect({ session, organizationId }) };
-  });
+  }, WRITE);
 }
 
 // Demo mode decides whether ticket sales take real money, so like connecting Stripe it's owner-only.
@@ -113,12 +114,12 @@ export async function PUT(request) {
   const body = await readJson(request);
   return withProject(body.projectId, async ({ session, user, organizationId }) => {
     if (typeof body.demoMode !== "boolean") throw new PayError("invalid_request", "`demoMode` must be true or false.");
-    if (!(await canManagePay(session, organizationId))) {
+    if (!(await canManagePay(session, organizationId, body.projectId))) {
       throw new PayError("forbidden", "Only organization owners can change demo mode.", { status: 403 });
     }
     if (body.demoMode && !isDemoConfigured()) {
       throw new PayError("demo_unavailable", "Geiger's demo sandbox isn't configured.", { status: 503 });
     }
     return { demoMode: await saveDemoMode(body.projectId, body.demoMode, user.id) };
-  });
+  }, WRITE);
 }

@@ -23,7 +23,8 @@ async function orderFor(sessionId) {
     console.error("[checkout.email]", error.message);
     return null;
   }
-  return data;
+  // Once transferred, the order and its emails are the new holder's.
+  return data?.metadata?.transferredFrom ? null : data;
 }
 
 function view(order) {

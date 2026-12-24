@@ -17,6 +17,7 @@ import {
   agendaTracks,
   findConflicts,
   minutesToLabel,
+  sessionDay,
   sessionDuration,
   sessionStart,
   toTimeValue,
@@ -86,7 +87,7 @@ function ConflictBanner({ pairs, onEdit }) {
   );
 }
 
-function SessionBlock({ session, top, height, style, conflicted, onEdit, onDelete, onDragStart }) {
+function SessionBlock({ session, speakerText, top, height, style, conflicted, onEdit, onDelete, onDragStart }) {
   const start = sessionStart(session);
   const end = start + sessionDuration(session);
   const compact = height < 64;
@@ -100,8 +101,11 @@ function SessionBlock({ session, top, height, style, conflicted, onEdit, onDelet
       role="button"
       tabIndex={0}
       aria-label={`${session.name}, ${timeRange}`}
-      onClick={() => onEdit(session)}
-      onKeyDown={(e) => e.key === "Enter" && onEdit(session)}
+      onClick={(e) => {
+        e.stopPropagation();
+        onEdit(session);
+      }}
+      onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onEdit(session)}
       style={{ top, height }}
       className={cn(
         "group absolute inset-x-1 cursor-grab overflow-hidden rounded-lg border pl-2 pr-1 py-1.5 text-left transition-colors active:cursor-grabbing",
@@ -149,9 +153,9 @@ function SessionBlock({ session, top, height, style, conflicted, onEdit, onDelet
                   <MapPin className="h-2.5 w-2.5" /> {session.config.room}
                 </span>
               ) : null}
-              {session.config?.speaker ? (
+              {speakerText ? (
                 <span className="inline-flex items-center gap-0.5 truncate">
-                  <Mic className="h-2.5 w-2.5" /> {session.config.speaker}
+                  <Mic className="h-2.5 w-2.5" /> {speakerText}
                 </span>
               ) : null}
             </div>
@@ -197,6 +201,8 @@ function UnscheduledTray({ sessions, onEdit, onDragStart }) {
 export function AgendaGrid({
   sessions,
   allSessions,
+  speakers,
+  speakerNames = (s) => s.config?.speaker,
   onEdit,
   onDelete,
   onReschedule,
@@ -211,22 +217,24 @@ export function AgendaGrid({
   const gridRef = useRef(null);
 
   const tracks = useMemo(() => agendaTracks(everySession), [everySession]);
-  const columns = tracks.length ? tracks : [UNTRACKED];
 
   const dayScheduled = useMemo(
     () =>
       sessions.filter(
-        (s) => (s.config?.day || "").trim() === activeDay && sessionStart(s) != null,
+        (s) => (s.config?.day || "").trim() === activeDay && sessionStart(s) != null && (activeDay || !days.length),
       ),
-    [sessions, activeDay],
+    [sessions, activeDay, days.length],
   );
+
+  // Sessions without a track get their own column as soon as others have one.
+  const columns = !tracks.length ? [UNTRACKED] : dayScheduled.some((s) => !(s.config?.track || "").trim()) ? [...tracks, UNTRACKED] : tracks;
 
   const unscheduled = useMemo(
-    () => sessions.filter((s) => sessionStart(s) == null),
-    [sessions],
+    () => sessions.filter((s) => sessionStart(s) == null || (days.length > 0 && !sessionDay(s))),
+    [sessions, days.length],
   );
 
-  const conflicts = useMemo(() => findConflicts(everySession), [everySession]);
+  const conflicts = useMemo(() => findConflicts(everySession, speakers), [everySession, speakers]);
   const dayConflicts = useMemo(
     () =>
       conflicts.pairs.filter(
@@ -234,6 +242,8 @@ export function AgendaGrid({
       ),
     [conflicts, activeDay],
   );
+
+  const activeDate = useMemo(() => everySession.find((s) => (s.config?.day || "").trim() === activeDay && s.config?.date)?.config.date || "", [everySession, activeDay]);
 
   const window = useMemo(() => {
     if (!dayScheduled.length) return DEFAULT_WINDOW;
@@ -275,7 +285,8 @@ export function AgendaGrid({
 
     onReschedule(session, {
       day: activeDay,
-      track: track === UNTRACKED ? session.config?.track || "" : track,
+      date: activeDate,
+      track: track === UNTRACKED ? (tracks.length ? "" : session.config?.track || "") : track,
       startTime: toTimeValue(start),
       endTime: toTimeValue(Math.min(24 * 60 - 1, start + duration)),
     });
@@ -287,6 +298,7 @@ export function AgendaGrid({
     const start = snap(window.from + (e.clientY - rect.top) / PX_PER_MIN);
     onAddAt({
       day: activeDay,
+      date: activeDate,
       track: track === UNTRACKED ? "" : track,
       startTime: toTimeValue(start),
       endTime: toTimeValue(start + 60),
@@ -319,7 +331,7 @@ export function AgendaGrid({
                 <div className="flex items-center gap-1.5">
                   <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", trackStyle(i).bar)} />
                   <p className="truncate text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                    {track === UNTRACKED ? "All sessions" : track}
+                    {track !== UNTRACKED ? track : tracks.length ? "No track" : "All sessions"}
                   </p>
                 </div>
               </div>
@@ -352,7 +364,7 @@ export function AgendaGrid({
                 const style = trackStyle(i);
                 const blocks = dayScheduled.filter((s) =>
                   track === UNTRACKED
-                    ? true
+                    ? !tracks.length || !(s.config?.track || "").trim()
                     : (s.config?.track || "").trim() === track,
                 );
                 return (
@@ -373,6 +385,7 @@ export function AgendaGrid({
                         <SessionBlock
                           key={session.id}
                           session={session}
+                          speakerText={speakerNames(session)}
                           top={(start - window.from) * PX_PER_MIN}
                           height={Math.max(28, duration * PX_PER_MIN - 4)}
                           style={style}
@@ -402,7 +415,7 @@ export function AgendaGrid({
               variant="outline"
               size="sm"
               onClick={() =>
-                onAddAt({ day: activeDay, track: "", startTime: "09:00", endTime: "10:00" })
+                onAddAt({ day: activeDay, date: activeDate, track: "", startTime: "09:00", endTime: "10:00" })
               }
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >

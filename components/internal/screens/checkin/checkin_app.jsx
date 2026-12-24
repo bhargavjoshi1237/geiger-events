@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ScanLine, Info } from "lucide-react";
+import { ScanLine } from "lucide-react";
 
 import {
   SectionCard,
@@ -9,21 +9,29 @@ import {
   SettingRow,
 } from "@/components/internal/shared/screen_kit";
 import { CheckinSettingsScreen, RowSelect } from "./checkin_kit";
+import { EventLinkCard } from "./event_link_card";
 import { REENTRY_OPTIONS } from "./constants";
 
 export function CheckinAppScreen() {
   return (
     <CheckinSettingsScreen
       title="Check-in App"
-      description="Operate and manage the staff check-in app — the surface your team uses to scan and admit attendees at the door."
+      description="The scanner your staff open on their own phones to let guests in."
       icon={ScanLine}
       feature="checkinApp"
       enableLabel="Check-in app"
-      enableHint="Allow staff to open the scanner for this project’s events."
+      enableHint="Off stops every staff code from checking guests in, at all of this project's events."
     >
       {({ slice, set }) => (
         <>
-          <SectionCard title="Allowed methods" description="How staff can admit an attendee.">
+          <EventLinkCard
+            title="Open the scanner"
+            description="Send this address to your staff. It asks for an access code from Staff Scanning Roles."
+            path={(event) => `/checkin/${event.id}`}
+            note="Open it once on every device while it has signal, so it keeps working if the connection drops."
+          />
+
+          <SectionCard title="Allowed methods" description="How staff can admit a guest. An event can switch either one off for itself.">
             <SettingsList>
               <SettingRow
                 title="QR scan"
@@ -60,22 +68,6 @@ export function CheckinAppScreen() {
                 onCheckedChange={(v) => set({ offlineCache: v })}
               />
             </SettingsList>
-          </SectionCard>
-
-          <SectionCard title="Staff access">
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-card px-4 py-3">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
-              <div className="space-y-1 text-sm text-text-secondary">
-                <p>
-                  Staff open the scanner from a per-event link secured by an access
-                  code. Generate codes and set who can scan which gates under{" "}
-                  <span className="font-medium text-foreground">Staff Scanning Roles</span>.
-                </p>
-                <p className="font-mono text-xs text-text-tertiary">
-                  /checkin/&lt;event&gt;?code=••••
-                </p>
-              </div>
-            </div>
           </SectionCard>
         </>
       )}

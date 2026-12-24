@@ -4,7 +4,15 @@ import { channelFromParam } from "@/lib/pay/server";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
 import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
 import { seatFields } from "@/lib/seating/seat_fields";
+import { adminClient } from "@/lib/supabase/admin";
 import { seatsForOrders } from "@/lib/supabase/order_seats";
+
+async function isTransferred(orderId) {
+  if (!orderId) return false;
+  const { data, error } = await adminClient().from("event_orders").select("from:metadata->transferredFrom").eq("id", orderId).maybeSingle();
+  if (error) throw new Error(`Load order: ${error.message}`);
+  return Boolean(data?.from);
+}
 
 export async function GET(request) {
   const sessionId = request.nextUrl.searchParams.get("session_id");
@@ -23,6 +31,10 @@ export async function GET(request) {
       channel,
     });
     if (!result.ok) return NextResponse.json(result);
+    // The page address outlives a transfer; the new holder's ticket must not show up in the old holder's browser.
+    if (await isTransferred(result.orderId)) {
+      return NextResponse.json({ ok: false, error: "You transferred this order to someone else, so its tickets are theirs now." });
+    }
     const bought = await seatsForOrders([result.orderId]);
     return NextResponse.json({ ...result, ...seatFields(bought?.get(result.orderId)?.seats) });
   } catch (error) {

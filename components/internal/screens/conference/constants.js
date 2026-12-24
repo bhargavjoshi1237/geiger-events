@@ -39,6 +39,7 @@ export const PAPER_STATUS_MAP = {
   Accepted: { label: "Accepted", variant: "success", dotClass: "bg-emerald-400" },
   Waitlisted: { label: "Waitlisted", variant: "warning", dotClass: "bg-amber-400" },
   Rejected: { label: "Rejected", variant: "danger", dotClass: "bg-red-400" },
+  Withdrawn: { label: "Withdrawn", variant: "neutral", dotClass: "bg-[#525252]" },
 };
 
 export const CERTIFICATE_STATUS_MAP = {
@@ -180,8 +181,6 @@ export const AGENDA_ASSIGN_STATUS_MAP = {
   Published: { label: "Published", variant: "success", dotClass: "bg-emerald-400" },
   Archived: { label: "Archived", variant: "outline", dotClass: "bg-[#525252]" },
 };
-
-export const AGENDA_DELIVERY_OPTIONS = ["In-app", "Email", "Push", "Calendar invite"];
 
 // Sponsor / package tier → StatusPill styling (rendered as a pill in tables).
 export const TIER_MAP = {

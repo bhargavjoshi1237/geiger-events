@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, Percent, Undo2 } from "lucide-react";
+import { Check, Download, Percent, RotateCcw, Undo2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -21,23 +21,20 @@ import { Button } from "@geiger/ui/button";
 import { Checkbox } from "@geiger/ui/checkbox";
 import { LoadingArea } from "@/components/internal/workspace/workspace_states";
 import { useProject } from "@/context/project-context";
-import {
-  approveCommissions,
-  listCommissions,
-  reverseCommissions,
-} from "../lib/commissions";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
+import { downloadCsv } from "@/components/internal/screens/registrations/csv";
+import { moneyTotals } from "@/lib/orders/money";
+import { listCommissions, reviewCommissions } from "../lib/commissions";
 import {
   COMMISSION_STATE_FILTER_OPTIONS,
   COMMISSION_STATE_MAP,
-  currency,
   formatDate,
   formatRate,
+  money,
+  REVERSAL_REASONS,
 } from "../lib/constants";
 
-// The commission ledger. Clearance is MANUAL by design: attribution files every
-// row as `pending` and nothing leaves that state without someone approving it
-// here. Refunds reverse rows through the clawback RPC, not this screen.
-
+// Every commission, per order. Someone approves them here; refunds take them back by themselves.
 export function CommissionsScreen() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
@@ -47,9 +44,8 @@ export function CommissionsScreen() {
   const [stateFilter, setStateFilter] = useState("all");
   const [selected, setSelected] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
-  // Reload the ledger. State is only touched in the promise continuation, so
-  // this is safe to call from an effect body as well as from a handler.
   const load = React.useCallback(
     () =>
       projectId
@@ -81,26 +77,22 @@ export function CommissionsScreen() {
   }, [rows, search, stateFilter]);
 
   const stats = useMemo(() => {
-    const sum = (state) =>
-      rows.filter((r) => r.state === state).reduce((s, r) => s + r.amount, 0);
+    const sum = (state) => moneyTotals(rows.filter((r) => r.state === state), (r) => r.amount);
     return [
-      { label: "Pending", value: currency(sum("pending")) },
-      { label: "Approved", value: currency(sum("approved")) },
-      { label: "Paid", value: currency(sum("paid")) },
-      { label: "Reversed", value: currency(sum("reversed")) },
+      { label: "To approve", value: sum("pending") },
+      { label: "Approved, not paid", value: sum("approved") },
+      { label: "Paid", value: sum("paid") },
+      { label: "To take back after refunds", value: moneyTotals(rows, (r) => r.owedBack) },
     ];
   }, [rows]);
 
-  // Only pending rows can be approved, and only pending/approved reversed — so
-  // the bulk bar reflects what the action will actually touch.
   const selectedRows = useMemo(
     () => filtered.filter((r) => selected.has(r.id)),
     [filtered, selected],
   );
   const approvable = selectedRows.filter((r) => r.state === "pending");
-  const reversible = selectedRows.filter((r) =>
-    ["pending", "approved"].includes(r.state),
-  );
+  const reversible = selectedRows.filter((r) => ["pending", "approved"].includes(r.state));
+  const restorable = selectedRows.filter((r) => r.state === "reversed" && !["refunded", "cancelled"].includes(r.reversalReason));
 
   const toggle = (id) =>
     setSelected((prev) => {
@@ -115,31 +107,21 @@ export function CommissionsScreen() {
       prev.size === filtered.length ? new Set() : new Set(filtered.map((r) => r.id)),
     );
 
-  const handleApprove = async () => {
-    if (!approvable.length) return;
+  const DONE = { approve: "approved", reverse: "turned down", restore: "put back" };
+  const review = async (list, action) => {
+    if (action === "reverse" && !(await confirm({ title: `Turn down ${list.length} ${list.length === 1 ? "commission" : "commissions"}?`, description: "The affiliate won't be paid for them. You can put them back later.", action: "Turn down", destructive: true }))) return;
     setBusy(true);
-    const ok = await approveCommissions(approvable.map((r) => r.id));
+    const res = await reviewCommissions(projectId, list.map((r) => r.id), action);
     setBusy(false);
-    if (ok) {
-      toast.success(`Approved ${approvable.length} commission${approvable.length === 1 ? "" : "s"}`);
-      load();
-    } else {
-      toast.error("Couldn't approve those commissions.");
-    }
+    if (res.error) toast.error(res.error);
+    else toast.success(`${res.changed} ${DONE[action]}.`);
+    load();
   };
-
-  const handleReverse = async () => {
-    if (!reversible.length) return;
-    setBusy(true);
-    const ok = await reverseCommissions(reversible.map((r) => r.id), "manual");
-    setBusy(false);
-    if (ok) {
-      toast.success(`Reversed ${reversible.length} commission${reversible.length === 1 ? "" : "s"}`);
-      load();
-    } else {
-      toast.error("Couldn't reverse those commissions.");
-    }
-  };
+  const exportCsv = () => downloadCsv([
+    { header: "Date", value: (r) => String(r.createdAt || "").slice(0, 10) }, { header: "Affiliate", value: (r) => r.affiliate?.name || "" }, { header: "Email", value: (r) => r.affiliate?.email || "" },
+    { header: "Event", value: (r) => r.eventName }, { header: "Order", value: (r) => r.orderId }, { header: "Buyer", value: (r) => r.order?.buyerEmail || "" }, { header: "Currency", value: (r) => r.currency.toUpperCase() },
+    { header: "Ticket money", value: (r) => r.baseAmount }, { header: "Commission", value: (r) => r.amount }, { header: "Take back", value: (r) => r.owedBack }, { header: "State", value: (r) => COMMISSION_STATE_MAP[r.state]?.label || r.state },
+  ], filtered, "affiliate-commissions.csv");
 
   const columns = [
     {
@@ -170,7 +152,7 @@ export function CommissionsScreen() {
             {row.affiliate?.name || "Unknown"}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            via {row.source === "code" ? "code" : "tracked link"}
+            via {row.source === "code" ? "discount code" : "link"}
           </p>
         </div>
       ),
@@ -184,7 +166,7 @@ export function CommissionsScreen() {
             {row.order?.lines.length > 1 ? row.order.ticketName : `${row.order?.ticketName || "Ticket"} × ${row.order?.quantity || 0}`}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            {row.order?.buyerEmail || ""}
+            {[row.eventName, row.order?.buyerEmail].filter(Boolean).join(" · ")}
           </p>
         </div>
       ),
@@ -195,7 +177,7 @@ export function CommissionsScreen() {
       align: "right",
       render: (row) => (
         <span className="tabular-nums text-text-secondary">
-          {currency(row.baseAmount)}
+          {money(row.baseAmount, row.currency)}
         </span>
       ),
     },
@@ -205,7 +187,7 @@ export function CommissionsScreen() {
       align: "right",
       render: (row) => (
         <span className="text-text-secondary">
-          {formatRate(row.rateModel, row.rateValue)}
+          {formatRate(row.rateModel, row.rateValue, row.currency)}
         </span>
       ),
     },
@@ -214,16 +196,21 @@ export function CommissionsScreen() {
       header: "Commission",
       align: "right",
       render: (row) => (
-        <span className="tabular-nums font-medium text-foreground">
-          {currency(row.amount)}
-        </span>
+        <div>
+          <span className="tabular-nums font-medium text-foreground">{money(row.amount, row.currency)}</span>
+          {row.state !== "reversed" && row.grossAmount > row.amount ? <p className="text-xs text-text-secondary">was {money(row.grossAmount, row.currency)}</p> : null}
+        </div>
       ),
     },
     {
       key: "state",
       header: "State",
       render: (row) => (
-        <StatusPill status={row.state} map={COMMISSION_STATE_MAP} />
+        <div className="space-y-0.5">
+          <StatusPill status={row.state} map={COMMISSION_STATE_MAP} />
+          {row.state === "reversed" ? <p className="text-xs text-text-secondary">{REVERSAL_REASONS[row.reversalReason] || "Turned down by hand"}</p> : null}
+          {row.owedBack > 0 ? <p className="text-xs text-text-secondary">{money(row.owedBack, row.currency)} refunded after it was paid</p> : null}
+        </div>
       ),
     },
     {
@@ -239,13 +226,14 @@ export function CommissionsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Commissions"
-        description="Every attributed sale. Nothing clears automatically — approve rows here when you're satisfied the order will stick, then settle them into a payout."
+        description="One line per order an affiliate brought. Approve them when you're happy the order will stand, then pay them out. A refund takes back the same share of the commission by itself."
+        actions={<Button variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground" disabled={!filtered.length} onClick={exportCsv}><Download className="mr-2 h-4 w-4" /> Export</Button>}
       />
 
       <StatsBar stats={stats} />
 
       <Toolbar>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
             value={stateFilter}
             onValueChange={setStateFilter}
@@ -253,25 +241,9 @@ export function CommissionsScreen() {
           />
           {selectedRows.length > 0 ? (
             <>
-              <Button
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                disabled={busy || approvable.length === 0}
-                onClick={handleApprove}
-              >
-                <Check className="mr-2 h-4 w-4" />
-                Approve {approvable.length || ""}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-red-600 dark:text-red-400 hover:bg-red-500/10"
-                disabled={busy || reversible.length === 0}
-                onClick={handleReverse}
-              >
-                <Undo2 className="mr-2 h-4 w-4" />
-                Reverse {reversible.length || ""}
-              </Button>
+              <Button size="sm" disabled={busy || !approvable.length} onClick={() => review(approvable, "approve")}><Check className="mr-2 h-4 w-4" /> Approve {approvable.length || ""}</Button>
+              <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-500/10 dark:text-red-400" disabled={busy || !reversible.length} onClick={() => review(reversible, "reverse")}><Undo2 className="mr-2 h-4 w-4" /> Turn down {reversible.length || ""}</Button>
+              {restorable.length ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => review(restorable, "restore")}><RotateCcw className="mr-2 h-4 w-4" /> Put back {restorable.length}</Button> : null}
             </>
           ) : null}
         </div>
@@ -319,6 +291,7 @@ export function CommissionsScreen() {
           }
         />
       )}
+      {dialog}
     </MainScreenWrapper>
   );
 }

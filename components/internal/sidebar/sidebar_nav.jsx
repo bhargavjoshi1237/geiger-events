@@ -374,10 +374,7 @@ export const workspaceNav = [
   },
 
   {
-    // Paid-ads wrapper — a layman-friendly control surface over the ad platforms
-    // (Google AdSense, Facebook Marketplace, Google Ads, Meta Ads). Connections
-    // links the platforms; Ad Campaigns / Budgets are reusable records; Insights
-    // aggregates their performance. Backed by events.advertising_records.
+    // The project's own Meta Ads and Google Ads accounts, tracked links with real orders, and budgets. See screens/advertising.
     title: "Advertising",
     icon: BadgeDollarSign,
     subItems: [

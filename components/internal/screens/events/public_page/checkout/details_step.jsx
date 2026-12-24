@@ -8,11 +8,11 @@ import { Input } from "@geiger/ui/input";
 import { orderLimitMessage } from "@/lib/events/group";
 
 import { SlotPicker } from "../../ticket_addons_step";
+import { QuestionList } from "../rsvp/question_list";
 import { QtyStepper } from "./qty_stepper";
 import { SeatSummary } from "./seat_summary";
 import { DetailsTotals } from "./order_totals";
 import {
-  RegistrationQuestions,
   DietaryInquiry,
   TicketQuestions,
 } from "./question_fields";
@@ -46,6 +46,9 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     setName,
     email,
     setEmail,
+    needsCode,
+    formCode,
+    setFormCode,
     regQuestions,
     answers,
     setAnswer,
@@ -221,11 +224,23 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
               />
             </div>
 
-            <RegistrationQuestions
-              questions={regQuestions}
-              answers={answers}
-              setAnswer={setAnswer}
-            />
+            {needsCode ? (
+              <div className="space-y-1.5">
+                <label htmlFor="checkout-code" className="text-sm font-medium text-muted-foreground">
+                  Registration code
+                </label>
+                <Input
+                  id="checkout-code"
+                  autoComplete="off"
+                  maxLength={80}
+                  value={formCode}
+                  onChange={(e) => setFormCode(e.target.value)}
+                />
+                <p className="text-xs text-text-secondary">The organizer gives this to people who can register.</p>
+              </div>
+            ) : null}
+
+            <QuestionList questions={regQuestions} answers={answers} setAnswer={setAnswer} />
 
             <DietaryInquiry
               questions={inquiryQuestions}

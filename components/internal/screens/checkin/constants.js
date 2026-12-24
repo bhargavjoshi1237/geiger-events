@@ -53,12 +53,7 @@ export const ATTENDANCE_STATUS_FILTER_OPTIONS = [
 // nested objects aren't shared across reads.
 
 export const defaultQrTickets = () => ({
-  // No `enabled` — QR is turned on per event ("include QR on ticket"); this is
-  // the shared appearance/encoding config those tickets use.
-  size: "medium", // small | medium | large
   errorCorrection: "M", // L | M | Q | H
-  encode: "ticketCode", // ticketCode | orderId | url
-  dynamic: false, // rotating vs static code
   showLogo: true,
   brandColor: "",
 });
@@ -72,7 +67,7 @@ export const defaultCheckinApp = () => ({
 
 export const defaultDoorSales = () => ({
   enabled: false,
-  methods: { cash: true, card: true, comp: true },
+  methods: { cash: true, online: true, card: true, comp: true },
   autoCheckin: true,
   requireEmail: false,
 });
@@ -133,23 +128,11 @@ export const FEATURE_DEFAULTS = {
 
 // --- Select option lists -----------------------------------------------------
 
-export const QR_SIZE_OPTIONS = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-];
-
 export const QR_EC_OPTIONS = [
   { value: "L", label: "Low (7%)" },
   { value: "M", label: "Medium (15%)" },
   { value: "Q", label: "Quartile (25%)" },
   { value: "H", label: "High (30%)" },
-];
-
-export const QR_ENCODE_OPTIONS = [
-  { value: "ticketCode", label: "Ticket code" },
-  { value: "orderId", label: "Order ID" },
-  { value: "url", label: "Check-in URL" },
 ];
 
 export const REENTRY_OPTIONS = [
@@ -391,18 +374,3 @@ export const newPassTemplate = (preset = "classic", overrides = {}) => {
     ...overrides,
   };
 };
-
-// --- Per-event check-in config default (events.metadata.checkin) --------------
-
-export const defaultEventCheckin = () => ({
-  qrOnTicket: true,
-  doorSales: false,
-  kiosk: false,
-  session: false,
-  selfCheckin: false,
-  multiGate: false,
-  rfid: false,
-  gates: [],
-  zones: [],
-  sessions: [], // [{ id, name, startsAt }]
-});

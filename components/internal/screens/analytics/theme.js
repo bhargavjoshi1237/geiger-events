@@ -2,17 +2,18 @@
 
 import * as echarts from "echarts/core";
 
-// Shared categorical palette across all twelve analytics screens.
-// Grayscale-first (matches Overview) with cool accents for secondary series.
+import { csvText } from "@/lib/analytics/csv";
+
+// Shared grey palette across all twelve analytics screens, the same idea as Overview's; neighbours differ enough to tell apart.
 export const PALETTE = [
   "#ffffff",
-  "#38bdf8",
-  "#34d399",
-  "#fbbf24",
-  "#a78bfa",
-  "#f472b6",
-  "#94a3b8",
+  "#a3a3a3",
+  "#525252",
+  "#d4d4d4",
   "#737373",
+  "#3f3f3f",
+  "#e7e7e7",
+  "#474747",
 ];
 
 export const INK = {
@@ -30,6 +31,7 @@ export const INK = {
 const LIGHT_SWAP = {
   "#ffffff": "#18181b",
   "#fff": "#18181b",
+  "#d4d4d4": "#52525b",
   "#e7e7e7": "#3f3f46",
   "#a3a3a3": "#71717a",
   "#525252": "#a1a1aa",
@@ -221,17 +223,7 @@ export const emphasisPie = { focus: "self", scale: true, scaleSize: 6 };
 
 export function downloadCsv(filename, rows) {
   if (!rows?.length) return;
-  const headers = Object.keys(rows[0]);
-  const escape = (v) => {
-    const s = String(v ?? "");
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = [
-    headers.join(","),
-    ...rows.map((r) => headers.map((h) => escape(r[h])).join(",")),
-  ].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(new Blob([csvText(rows)], { type: "text/csv;charset=utf-8;" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

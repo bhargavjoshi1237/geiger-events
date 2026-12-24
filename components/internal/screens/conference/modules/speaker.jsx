@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, User, SquarePen, Presentation, Link2 } from "lucide-react";
+import { Contact, FileText, Mic, User, SquarePen, Presentation, Link2 } from "lucide-react";
 
 import { SpeakerHero, SpeakerTitleBadges } from "../detail_fields";
 import {
@@ -15,6 +15,9 @@ import {
   c,
 } from "@/components/internal/shared/records/builders";
 import { SPEAKER_STATUS_MAP } from "../constants";
+import { RecordFiles } from "../record_files";
+import { SpeakerPageTab } from "../speaker_page_tab";
+import { SpeakerSessions } from "../speaker_sessions";
 import { mediaSection } from "./shared";
 
 // -------------------------------------------------------------- Speakers ---
@@ -45,12 +48,13 @@ export const SPEAKER_MODULE = {
   ],
   defaults: {
     status: "Invited",
-    config: { title: "", company: "", email: "", phone: "", bio: "", topics: [], featured: false, twitter: "", linkedin: "", website: "", sessions: [] },
+    config: { title: "", company: "", email: "", phone: "", bio: "", topics: [], featured: false, twitter: "", linkedin: "", website: "", deadline: "" },
   },
   createFields: [
     nameField("Full name", "e.g. Ada Lovelace"),
     c("title", "Title / role", "text", { placeholder: "e.g. Principal Engineer" }),
     c("company", "Company", "text", { placeholder: "e.g. Analytical Engines" }),
+    c("email", "Email", "email", { placeholder: "name@example.com" }),
     { ...statusField(SPEAKER_STATUS_MAP), type: "tabs" },
   ],
   detail: {
@@ -87,11 +91,25 @@ export const SPEAKER_MODULE = {
         ],
       },
       {
+        key: "portal",
+        label: "Their own page",
+        icon: Contact,
+        desc: "A private link where they say yes or no and send their details, photo and slides. What they save lands in this record.",
+        render: ({ record, patch }) => <SpeakerPageTab record={record} patch={patch} />,
+      },
+      {
+        key: "files",
+        label: "Files",
+        icon: FileText,
+        desc: "Slides and documents, private to your team and this speaker.",
+        render: ({ record }) => <RecordFiles record={record} who="The speaker" />,
+      },
+      {
         key: "sessions",
         label: "Sessions",
         icon: Presentation,
-        desc: "The sessions this speaker is presenting.",
-        fields: [c("sessions", "Sessions", "list", { placeholder: "Add a session title…" })],
+        desc: "The sessions this speaker is on, from Agenda Builder.",
+        render: ({ record }) => <SpeakerSessions record={record} />,
       },
       {
         key: "links",

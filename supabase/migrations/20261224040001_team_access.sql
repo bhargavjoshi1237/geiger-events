@@ -510,6 +510,9 @@ begin
       ('event_orders', 'events.orders.view', null),
       ('order_refunds', 'events.orders.view', null),
       ('refund_requests', 'events.orders.view', null),
+      ('order_installments', 'events.orders.view', null),
+      ('ticket_transfers', 'events.orders.view', null),
+      ('order_invoices', 'events.orders.view', null),
       ('checkin_attendance', 'events.registrations.view', null),
       ('sponsor_enquiries', 'events.event.edit', 'events.event.edit'),
       ('package_enquiries', 'events.event.edit', 'events.event.edit'),
@@ -528,7 +531,7 @@ begin
     end if;
   end loop;
   -- The same limit for a teammate who only works on certain events.
-  foreach v_tbl in array array['registrations', 'event_orders', 'dietary_requests', 'order_refunds', 'refund_requests', 'sponsor_enquiries', 'package_enquiries'] loop
+  foreach v_tbl in array array['registrations', 'event_orders', 'dietary_requests', 'order_refunds', 'refund_requests', 'sponsor_enquiries', 'package_enquiries', 'order_installments', 'ticket_transfers', 'order_invoices'] loop
     if to_regclass('events.' || v_tbl) is null then continue; end if;
     if not exists (select 1 from information_schema.columns c where c.table_schema = 'events' and c.table_name = v_tbl and c.column_name = 'project_id') then continue; end if;
     execute format('drop policy if exists %I on events.%I', v_tbl || '_event_scope', v_tbl);

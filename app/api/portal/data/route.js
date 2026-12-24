@@ -6,6 +6,7 @@ import {
   listMemberEntitlements,
   ticketsFromOrders,
 } from "@/lib/portal/reads";
+import { listOffers } from "@/lib/orders/transfers";
 import { listMemberRefunds } from "@/lib/portal/refunds";
 
 export async function GET() {
@@ -13,10 +14,14 @@ export async function GET() {
   if (!member) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
-  const [orders, memberships, refunds] = await Promise.all([
+  const [orders, memberships, refunds, offers] = await Promise.all([
     listMemberOrders(member.email),
     listMemberMemberships(member.email),
     listMemberRefunds(member.email),
+    listOffers(member.email).catch((e) => {
+      console.error("[portal.offers]", e);
+      return [];
+    }),
   ]);
 
   // A failed read must not look like an empty account.
@@ -31,6 +36,7 @@ export async function GET() {
   return NextResponse.json({
     orders: withRefund,
     memberships,
+    offers,
     entitlements,
     tickets: ticketsFromOrders(withRefund).map((t) => ({
       ...t,

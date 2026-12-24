@@ -4,8 +4,8 @@ import { CalendarDays, Gauge, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { formatDate } from "../../sample_data";
-import { CoverImage, venueLine } from "../hero";
+import { pageText } from "@/lib/events/page_text";
+import { CoverImage, dateLine, venueLine } from "../hero";
 import { blockAnchor, Shell, OVER_COVER, priceLabel } from "./shared";
 
 const WIDE = new Set([
@@ -14,6 +14,9 @@ const WIDE = new Set([
   "guests",
   "sponsors",
   "whosgoing",
+  "speakers",
+  "ondemand",
+  "stays",
   "infographics",
   "columns",
   "image",
@@ -118,14 +121,14 @@ export function BentoLayout({ ctx }) {
 
         <FactTile
           icon={CalendarDays}
-          label="Date"
-          value={`${formatDate(event.date)} · ${event.time}`}
+          label={pageText(event, "Date")}
+          value={dateLine(event)}
         />
-        <FactTile icon={MapPin} label="Venue" value={venueLine(event)} />
+        <FactTile icon={MapPin} label={pageText(event, "Venue")} value={venueLine(event)} />
         <FactTile
           icon={Gauge}
-          label="Tickets"
-          value={cta.soldOut ? cta.closedLabel : priceLabel(cta)}
+          label={pageText(event, "Tickets")}
+          value={cta.soldOut ? pageText(event, cta.closedLabel) : priceLabel(cta, event)}
         />
 
         {disclaimerSlot("hero", "sm:col-span-2 lg:col-span-6")}

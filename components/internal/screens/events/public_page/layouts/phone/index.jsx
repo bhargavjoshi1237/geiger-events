@@ -46,7 +46,7 @@ function titleFor(event, type, anchor, links) {
   return (
     customSectionTitle(event, type) ||
     (links || []).find((l) => l.url === `#${anchor}`)?.label ||
-    SHORT_TITLES[type] ||
+    (event.locale?.startsWith("en") === false ? "" : SHORT_TITLES[type]) ||
     sectionTitle(event, type)
   );
 }
@@ -236,12 +236,18 @@ const hasContent = (event, type) => {
       return filled(event.guests, (g) => g?.name || g?.image);
     case "faq":
       return filled(event.faq, (f) => f?.q);
+    case "speakers":
+      return filled(event.speakers ?? event.speakerIds, Boolean);
+    case "ondemand":
+      return filled(event.videos, (v) => v?.url);
+    case "stays":
+      return filled(event.stays ?? event.stayIds, Boolean);
     default:
       return true;
   }
 };
 
-const NAV_TYPES = new Set(["schedule", "guests", "location", "faq"]);
+const NAV_TYPES = new Set(["schedule", "speakers", "guests", "location", "faq"]);
 
 // How the sections below the opening are set apart from each other.
 const FRAMES = {

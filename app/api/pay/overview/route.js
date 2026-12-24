@@ -25,7 +25,7 @@ export async function GET(request) {
   const view = params.get("view") === "payouts" ? "payouts" : "methods";
   return withPayProject(projectId, "pay/overview", async ({ session, organizationId }) => {
     const account = pay.configured ? await pay.accounts.summary(organizationId) : { status: ACCOUNT_STATUS.NOT_CONNECTED };
-    const canManage = await canManagePay(session, organizationId);
+    const canManage = await canManagePay(session, organizationId, projectId);
     const base = { status: account.status, ready: ready(account), canManage, demoMode: await getDemoMode(projectId) };
     if (!base.ready || (view === "payouts" && !canManage)) return base;
     const connected = await pay.stripeFor(organizationId);

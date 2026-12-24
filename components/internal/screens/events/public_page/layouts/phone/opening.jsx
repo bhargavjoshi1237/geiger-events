@@ -5,12 +5,12 @@ import { ChevronDown, Menu, Moon, Share2, Sun, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { linkProps } from "@/lib/events/ctas";
-import { eventTimezoneLabel, eventWeekday } from "@/lib/events/schedule";
+import { pageText } from "@/lib/events/page_text";
+import { whenOf } from "@/lib/events/when";
 import { splitTitle, titleFontSize } from "@/lib/events/phone_layout";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
-import { formatDate } from "../../../sample_data";
-import { CoverImage } from "../../hero";
+import { CoverImage, WhenNotes } from "../../hero";
 import { priceLabel, useScrollSpy } from "../shared";
 import { STRIP } from "./kit";
 
@@ -145,10 +145,11 @@ export function Title({ ctx, cap, inset, className }) {
 
 export function factsOf(event) {
   const place = event.city === "Remote" ? "Online" : event.city || event.address || "";
-  const venue = event.venue || place || "Venue to be announced";
+  const when = whenOf(event);
+  const venue = [event.venue, event.location?.room].filter(Boolean).join(", ") || place || pageText(event, "Venue to be announced");
   return {
-    date: [eventWeekday(event), formatDate(event.date)].filter(Boolean).join(", ") || "Date to be announced",
-    time: event.time ? [event.time, eventTimezoneLabel(event)].filter(Boolean).join(" ") : "",
+    date: [when.weekday, when.date].filter(Boolean).join(", ") || pageText(event, "Date to be announced"),
+    time: when.range ? <>{when.range}<WhenNotes event={event} className="block text-sm font-normal" /></> : "",
     venue,
     place: place === venue ? "" : place,
   };
@@ -183,13 +184,13 @@ export function FactRows({ ctx, className }) {
     ["Time", f.time],
     ["Venue", f.venue],
     ["City", f.place],
-    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
+    ["Tickets", cta.soldOut ? pageText(event, cta.closedLabel) : priceLabel(cta, event)],
   ].filter(([, value]) => value);
   return (
     <dl className={cn("text-base leading-[22px]", className)}>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-6 border-t border-border py-3">
-          <dt className="shrink-0 text-text-secondary">{label}</dt>
+          <dt className="shrink-0 text-text-secondary">{pageText(event, label)}</dt>
           <dd className="min-w-0 text-right font-semibold tabular-nums text-foreground">{value}</dd>
         </div>
       ))}

@@ -44,11 +44,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
+import { useEventCurrency, useProjectCurrency } from "@/components/internal/screens/orders/use_project_currency";
 import { LoadingArea } from "@/components/internal/workspace/workspace_states";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listEvents } from "@/lib/supabase/events";
-import { listAffiliates } from "../lib/affiliates";
+import { useAddons } from "@/context/addons-context";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
+import { Checkbox } from "@geiger/ui/checkbox";
+import { ticketDiscountIds } from "@/lib/events/discount_rules";
+import { publicEventUrl } from "@/lib/events/public_url";
+import { moneyTotals } from "@/lib/orders/money";
+import { listRecords } from "@/lib/supabase/ticketing";
+import { listAffiliates, listLinkFigures } from "../lib/affiliates";
+import { refreshTiers } from "../lib/commissions";
 import {
   createEnrolment,
   createProgram,
@@ -67,21 +76,18 @@ import {
 } from "../lib/programs";
 import {
   COMMISSION_BASE_OPTIONS,
-  currency,
   DISCOUNT_HANDLING_OPTIONS,
   formatRate,
+  money,
   PROGRAM_STATUS_FILTER_OPTIONS,
   PROGRAM_STATUS_MAP,
   RATE_MODEL_OPTIONS,
   slugify,
 } from "../lib/constants";
 
-// Per-event affiliate programs. Each event runs ONE program, fully independent
-// of every other — its own tier ladder, rates, rules, budget and enrolment list.
-// A template only seeds a new program; it never syncs afterwards.
-//
-// The open program lives in the URL (?record=<id>) so a refresh or a shared link
-// stays on it.
+// One program per event, with its own rates, tiers, limits and people. The open one is in the address (?record=<id>).
+const NO_CODE = "none";
+const AUTO = "auto";
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
@@ -90,7 +96,28 @@ const STATUS_OPTIONS = [
   { value: "ended", label: "Ended" },
 ];
 
+// A number that saves when you leave the field, not on every key.
+function NumberField({ value, onSave, empty = null, ...props }) {
+  const [draft, setDraft] = useState(null);
+  return (
+    <Input
+      type="number"
+      inputMode="decimal"
+      min={0}
+      {...props}
+      value={draft ?? value ?? ""}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== String(value ?? "")) onSave(draft === "" ? empty : Math.max(Number(props.min) || 0, Number(draft) || 0));
+        setDraft(null);
+      }}
+    />
+  );
+}
+
 // --- Program editor ----------------------------------------------------------
+
+const linkSummary = (f) => (f ? `${f.clicks} ${f.clicks === 1 ? "visit" : "visits"}, ${f.orders} ${f.orders === 1 ? "order" : "orders"}${f.earned.length ? `, ${moneyTotals(f.earned, (e) => e.amount)} earned` : ""}` : "No visits yet");
 
 function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   const { projectId } = useProject();
@@ -100,11 +127,16 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   const [loading, setLoading] = useState(true);
   const [enrolOpen, setEnrolOpen] = useState(false);
   const [enrolDraft, setEnrolDraft] = useState({ affiliateId: "", tierId: "", code: "" });
+  const [figures, setFigures] = useState({});
+  const [coupons, setCoupons] = useState([]);
+  const { confirm, dialog } = useConfirm();
 
   const event = useMemo(
     () => events.find((e) => e.id === program.eventId) || null,
     [events, program.eventId],
   );
+
+  const code = useEventCurrency(event);
 
   useEffect(() => {
     let alive = true;
@@ -112,17 +144,31 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
       listTiers(program.id),
       listEnrolments(program.id),
       listAffiliates(projectId),
-    ]).then(([t, e, a]) => {
+      listLinkFigures(projectId, program.id),
+      listRecords(projectId, "discount"),
+    ]).then(([t, e, a, f, c]) => {
       if (!alive) return;
       setTiers(t ?? []);
       setEnrolments(e ?? []);
       setAffiliates(a ?? []);
+      setFigures(f ?? {});
+      setCoupons((c ?? []).filter((x) => x.kind === "coupon" && x.config?.code));
       setLoading(false);
     });
     return () => {
       alive = false;
     };
   }, [program.id, projectId]);
+
+  // Only codes that a ticket of this event accepts can bring a sale.
+  const accepted = useMemo(() => {
+    const ids = new Set((event?.tickets || []).flatMap((t) => ticketDiscountIds(t)).map(String));
+    return coupons.filter((c) => ids.has(String(c.id))).map((c) => c.config.code);
+  }, [event, coupons]);
+  const reloadTiers = async () => {
+    const res = await refreshTiers(projectId, program.id);
+    if (!res.error && res.moved) setEnrolments((await listEnrolments(program.id)) ?? []);
+  };
 
   // Persist one program field, optimistically, and lift it back to the list.
   const patchProgram = async (patch) => {
@@ -132,7 +178,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
     if (!saved) {
       onChange(previous);
       toast.error("Couldn't save that change.");
-    }
+    } else if (patch.autoTiers || patch.autoTierWindowDays) reloadTiers();
   };
 
   const handleAddTier = async () => {
@@ -165,10 +211,12 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
     if (!saved) {
       setTiers((prev) => prev.map((t) => (t.id === tier.id ? previous : t)));
       toast.error("Couldn't save that tier.");
-    }
+    } else if (program.autoTiers && "thresholdSales" in patch) reloadTiers();
   };
 
   const handleTierDelete = async (tier) => {
+    const on = enrolments.filter((e) => e.tierId === tier.id).length;
+    if (on && !(await confirm({ title: `Remove ${tier.name}?`, description: `${on} ${on === 1 ? "affiliate is" : "affiliates are"} on this tier. Without another tier they earn nothing.`, action: "Remove", destructive: true }))) return;
     const snapshot = tiers;
     setTiers((prev) => prev.filter((t) => t.id !== tier.id));
     const ok = await softDeleteTier(tier.id);
@@ -179,9 +227,9 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   };
 
   const handleEnrol = async () => {
-    if (!enrolDraft.affiliateId) return flagField("Affiliate", "Pick an affiliate to enrol.");
+    if (!enrolDraft.affiliateId) return flagField("Affiliate", "Choose who to add.");
     if (enrolments.some((e) => e.affiliateId === enrolDraft.affiliateId)) {
-      return toast.error("That affiliate is already in this program.");
+      return flagField("Affiliate", "They're already in this program.");
     }
     const affiliate = affiliates.find((a) => a.id === enrolDraft.affiliateId);
     const optimistic = {
@@ -190,7 +238,8 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
       affiliateId: enrolDraft.affiliateId,
       tierId: enrolDraft.tierId || tiers[0]?.id || null,
       refSlug: affiliate?.slug || slugify(affiliate?.name),
-      code: enrolDraft.code.trim() || null,
+      code: enrolDraft.code || null,
+      tierLocked: Boolean(program.autoTiers && enrolDraft.tierId),
       status: "active",
       affiliate: affiliate
         ? { id: affiliate.id, name: affiliate.name, email: affiliate.email }
@@ -204,10 +253,10 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
       );
       setEnrolDraft({ affiliateId: "", tierId: "", code: "" });
       setEnrolOpen(false);
-      toast.success("Affiliate enrolled");
+      toast.success("Added. Copy their link, or email them their page under Affiliates.");
     } else {
       setEnrolments((prev) => prev.filter((e) => e.id !== optimistic.id));
-      toast.error("Couldn't enrol that affiliate — the link token or code may already be taken.");
+      toast.error("Couldn't add that affiliate. Someone else in this program may already have that code or link name.");
     }
   };
 
@@ -226,6 +275,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
   };
 
   const handleEnrolmentRemove = async (enrolment) => {
+    if (!(await confirm({ title: `Take ${enrolment.affiliate?.name || "this affiliate"} out?`, description: "Their link for this event stops earning. What they earned already stays.", action: "Take out", destructive: true }))) return;
     const snapshot = enrolments;
     setEnrolments((prev) => prev.filter((e) => e.id !== enrolment.id));
     const ok = await softDeleteEnrolment(enrolment.id);
@@ -235,14 +285,18 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
     }
   };
 
-  const copyLink = (enrolment) => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const url = `${origin}/e/${program.eventId}?ref=${enrolment.refSlug}`;
-    navigator.clipboard?.writeText(url);
-    toast.success("Tracked link copied");
+  const copyLink = async (enrolment) => {
+    const url = `${publicEventUrl(program.eventId)}?ref=${encodeURIComponent(enrolment.refSlug)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(program.status === "active" ? "Link copied." : "Link copied. It counts once the program is active.");
+    } catch {
+      toast.message("Copy this link", { description: url, duration: 20000 });
+    }
   };
 
   const rules = program.rules || {};
+  const excluded = Array.isArray(rules.excludedTicketTypes) ? rules.excludedTicketTypes : [];
   const setRule = (key, value) =>
     patchProgram({ rules: { ...rules, [key]: value } });
 
@@ -253,7 +307,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
         title={program.name}
         meta={
           event
-            ? `Affiliate program for ${event.name}. Independent of every other event's program.`
+            ? `For ${event.name}.${program.status === "active" ? "" : " Links and codes don't earn until you set it to Active."}`
             : "Affiliate program."
         }
         actions={
@@ -281,7 +335,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
         <div className="space-y-6">
           <SectionCard
             title="Commission"
-            description="What the rate multiplies. The default never pays commission on money you discounted away, or on add-ons."
+            description="What the rate is worked out from, and how much you'll pay at most."
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Base">
@@ -319,48 +373,29 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                 </Select>
               </Field>
               <Field
-                label="Attribution window (days)"
-                hint="How long a tracked-link click keeps earning after the visit."
+                label="Remember a visit for (days)"
+                hint="A buyer who comes back within this time still counts. Safari forgets after 7 days."
               >
-                <Input
-                  type="number"
-                  min={1}
-                  value={program.attributionWindowDays}
-                  onChange={(e) =>
-                    patchProgram({ attributionWindowDays: Number(e.target.value) })
-                  }
-                />
+                <NumberField min={1} max={365} empty={30} value={program.attributionWindowDays} onSave={(v) => patchProgram({ attributionWindowDays: v })} />
               </Field>
               <Field
-                label="Program budget"
-                hint="Total commission this program may accrue. Blank = uncapped."
+                label={`Budget for the program (${code.toUpperCase()})`}
+                hint="Once commission reaches it, the program pauses itself. Leave empty for no limit."
               >
-                <Input
-                  type="number"
-                  min={0}
-                  value={program.budgetCap ?? ""}
-                  onChange={(e) => patchProgram({ budgetCap: e.target.value })}
-                  placeholder="Uncapped"
-                />
+                <NumberField value={program.budgetCap} onSave={(v) => patchProgram({ budgetCap: v })} placeholder="No limit" />
               </Field>
               <Field
-                label="Per-affiliate cap"
-                hint="Default ceiling per affiliate. An enrolment can override it."
+                label={`Most one affiliate can earn (${code.toUpperCase()})`}
+                hint="Leave empty for no limit."
               >
-                <Input
-                  type="number"
-                  min={0}
-                  value={program.affiliateCap ?? ""}
-                  onChange={(e) => patchProgram({ affiliateCap: e.target.value })}
-                  placeholder="Uncapped"
-                />
+                <NumberField value={program.affiliateCap} onSave={(v) => patchProgram({ affiliateCap: v })} placeholder="No limit" />
               </Field>
             </div>
           </SectionCard>
 
           <SectionCard
-            title="Tier ladder"
-            description="A tier is a named commission plan. With automatic tiers on, affiliates move up the ladder on their rolling sales; otherwise you assign tiers by hand."
+            title="Tiers"
+            description="A tier is a rate. Give each affiliate one, or let their recent orders decide."
             action={
               <Button variant="ghost" onClick={handleAddTier}>
                 <Plus className="mr-2 h-4 w-4" />
@@ -372,7 +407,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
               <EmptyState
                 icon={BadgeDollarSign}
                 title="No tiers yet"
-                description="Add at least one tier — an affiliate with no tier and no rate override earns nothing."
+                description="Add at least one. An affiliate without a tier earns nothing."
               />
             ) : (
               <div className="space-y-3">
@@ -431,7 +466,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                       />
                     </Field>
                     <Field
-                      label="Sales to reach"
+                      label="Orders to reach"
                       hint={program.autoTiers ? undefined : "Automatic tiers are off"}
                     >
                       <Input
@@ -469,20 +504,20 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
           </SectionCard>
 
           <SectionCard
-            title="Enrolled affiliates"
-            description="Each affiliate gets a tracked link for this event, and optionally a code that also discounts the buyer."
+            title="Affiliates on this event"
+            description="Each has their own link, and a discount code if you give them one."
             action={
               <Button variant="ghost" onClick={() => setEnrolOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                Enrol affiliate
+                Add affiliate
               </Button>
             }
           >
             {enrolments.length === 0 ? (
               <EmptyState
                 icon={BadgeDollarSign}
-                title="Nobody enrolled yet"
-                description="Enrol an affiliate to generate their tracked link for this event."
+                title="Nobody yet"
+                description="Add an affiliate to get their link for this event."
               />
             ) : (
               <div className="space-y-2">
@@ -494,25 +529,30 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
                         {enrolment.affiliate?.name || "Affiliate"}
+                        {enrolment.affiliate?.status === "suspended" ? <span className="font-normal text-text-tertiary"> (paused, not earning)</span> : null}
                       </p>
-                      <code className="text-xs text-text-secondary">
-                        ?ref={enrolment.refSlug}
-                        {enrolment.code ? ` · code ${enrolment.code}` : ""}
-                      </code>
+                      <p className="text-xs tabular-nums text-text-secondary">{linkSummary(figures[enrolment.id])}</p>
+                      {enrolment.code && !accepted.includes(enrolment.code) ? <p className="text-xs text-text-secondary">No ticket of this event accepts the code {enrolment.code}, so buyers can&apos;t use it.</p> : null}
                     </div>
+                    <Select value={enrolment.code || NO_CODE} onValueChange={(v) => handleEnrolmentChange(enrolment, { code: v === NO_CODE ? null : v })}>
+                      <SelectTrigger aria-label="Discount code" className="h-8 w-[140px] border-border bg-surface-subtle text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent className="border-border bg-surface-subtle">
+                        <SelectItem value={NO_CODE}>No code</SelectItem>
+                        {[...new Set([...accepted, ...(enrolment.code ? [enrolment.code] : [])])].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                     <Select
-                      value={enrolment.tierId || ""}
-                      onValueChange={(v) =>
-                        handleEnrolmentChange(enrolment, { tierId: v })
-                      }
+                      value={program.autoTiers && !enrolment.tierLocked ? AUTO : enrolment.tierId || ""}
+                      onValueChange={(v) => handleEnrolmentChange(enrolment, v === AUTO ? { tierLocked: false } : { tierId: v, tierLocked: Boolean(program.autoTiers) }).then(() => v === AUTO && reloadTiers())}
                     >
                       <SelectTrigger aria-label="Commission tier" className="h-8 w-[160px] border-border bg-surface-subtle text-xs">
                         <SelectValue placeholder="No tier" />
                       </SelectTrigger>
                       <SelectContent className="border-border bg-surface-subtle">
+                        {program.autoTiers ? <SelectItem value={AUTO}>Automatic{enrolment.tierLocked ? "" : `: ${tiers.find((t) => t.id === enrolment.tierId)?.name || "no tier yet"}`}</SelectItem> : null}
                         {tiers.map((t) => (
                           <SelectItem key={t.id} value={t.id}>
-                            {t.name} · {formatRate(t.rateModel, t.rateValue)}
+                            {t.name} · {formatRate(t.rateModel, t.rateValue, code)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -541,56 +581,68 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
           </SectionCard>
 
           <SectionCard
-            title="Rules & rails"
-            description="Checked server-side at attribution time — the cookie half of attribution is untrusted input."
+            title="Rules"
+            description="Checked on the server when an order is booked."
           >
             <SettingsList>
               <SettingRow
                 title="Automatic tiers"
-                description="Move affiliates up the ladder on their rolling sales instead of assigning tiers by hand."
+                description="Affiliates move to the highest tier their recent orders reach, up or down. Each guest in a group booking counts as one order."
                 checked={program.autoTiers}
                 onCheckedChange={(v) => patchProgram({ autoTiers: v })}
               />
+              {program.autoTiers ? (
+                <SettingRow title="Count orders from the last (days)" description="Older orders stop counting towards a tier." control={<NumberField aria-label="Days that count towards a tier" className="w-28" min={1} max={730} empty={90} value={program.autoTierWindowDays} onSave={(v) => patchProgram({ autoTierWindowDays: v })} />} />
+              ) : null}
               <SettingRow
-                title="Stop at event start"
-                description="Refuse attribution once the event's date arrives, whatever the end date says."
+                title="Stop on the day of the event"
+                description="Orders on the day of the event and after earn nothing."
                 checked={program.stopAtEventStart}
                 onCheckedChange={(v) => patchProgram({ stopAtEventStart: v })}
               />
               <SettingRow
-                title="Exclude free tickets"
-                description="Zero-price tickets earn no commission."
+                title="Leave out free tickets"
+                description="Free tickets earn nothing, even at a flat rate per ticket."
                 checked={Boolean(rules.excludeFreeTickets)}
                 onCheckedChange={(v) => setRule("excludeFreeTickets", v)}
               />
               <SettingRow
-                title="Exclude discounted orders"
-                description="Orders that already used any coupon earn no commission."
+                title="Leave out discounted orders"
+                description="Orders with any discount earn nothing. That includes orders made with an affiliate's own discount code."
                 checked={Boolean(rules.excludeDiscountedOrders)}
                 onCheckedChange={(v) => setRule("excludeDiscountedOrders", v)}
               />
               <SettingRow
                 title="Minimum order value"
-                description="Orders below this total are ineligible."
+                description="Orders below this total earn nothing. In a group booking each guest's own share is compared with it, not the whole booking."
                 control={
-                  <Input
-                    type="number"
-                    min={0}
-                    className="w-28"
-                    value={rules.minOrderValue ?? ""}
-                    onChange={(e) => setRule("minOrderValue", e.target.value)}
-                    placeholder="0"
-                  />
+                  <NumberField aria-label="Minimum order value" className="w-28" value={rules.minOrderValue} onSave={(v) => setRule("minOrderValue", v)} placeholder="0" />
                 }
               />
             </SettingsList>
+            {event?.tickets?.length > 1 ? (
+              <div className="mt-4 space-y-2">
+                <p className="text-sm font-medium text-foreground">Tickets that earn commission</p>
+                <ul className="divide-y divide-border rounded-lg border border-border bg-surface-card">
+                  {event.tickets.map((t) => (
+                    <li key={t.id || t.name}>
+                      <label htmlFor={`earns-${t.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-foreground">
+                        <Checkbox id={`earns-${t.id}`} checked={!excluded.includes(t.name)} onCheckedChange={(v) => setRule("excludedTicketTypes", v === true ? excluded.filter((n) => n !== t.name) : [...excluded, t.name])} />
+                        {t.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </SectionCard>
 
-          <SectionCard title="Danger zone">
+          <SectionCard title="Delete" description="Links and codes for this event stop earning. Commission already earned stays under Commissions.">
             <Button
               variant="ghost"
               className="text-red-600 dark:text-red-400 hover:bg-red-500/10"
               onClick={async () => {
+                if (!(await confirm({ title: `Delete ${program.name}?`, description: "Its links and codes stop earning. Commission already earned stays.", action: "Delete", destructive: true }))) return;
                 const ok = await softDeleteProgram(program.id);
                 if (ok) {
                   toast.success("Program deleted");
@@ -610,10 +662,10 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
       <Dialog open={enrolOpen} onOpenChange={setEnrolOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Enrol an affiliate</DialogTitle>
+            <DialogTitle>Add an affiliate</DialogTitle>
             <DialogDescription>
-              They get a tracked link for this event. A code is optional — when
-              set, it also discounts the buyer.
+              They get their own link for this event. Orders made with their
+              discount code count too.
             </DialogDescription>
           </DialogHeader>
 
@@ -629,7 +681,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                   <SelectValue placeholder="Choose an affiliate" />
                 </SelectTrigger>
                 <SelectContent className="border-border bg-surface-subtle">
-                  {affiliates.map((a) => (
+                  {affiliates.filter((a) => !enrolments.some((e) => e.affiliateId === a.id)).map((a) => (
                     <SelectItem key={a.id} value={a.id}>
                       {a.name} · {a.email}
                     </SelectItem>
@@ -643,28 +695,25 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
                 onValueChange={(v) => setEnrolDraft((d) => ({ ...d, tierId: v }))}
               >
                 <SelectTrigger className="border-border bg-surface-card">
-                  <SelectValue placeholder="Lowest tier" />
+                  <SelectValue placeholder={program.autoTiers ? "Automatic" : "First tier"} />
                 </SelectTrigger>
                 <SelectContent className="border-border bg-surface-subtle">
                   {tiers.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      {t.name} · {formatRate(t.rateModel, t.rateValue)}
+                      {t.name} · {formatRate(t.rateModel, t.rateValue, code)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <Field
-              label="Discount code"
-              hint="Optional. Buyers type it at checkout; it attributes the sale and discounts them."
-            >
-              <Input
-                value={enrolDraft.code}
-                onChange={(e) =>
-                  setEnrolDraft((d) => ({ ...d, code: e.target.value.toUpperCase() }))
-                }
-                placeholder="JAMIE10"
-              />
+            <Field label="Discount code" hint={accepted.length ? "Optional" : "None of this event's tickets accept a discount code yet. Add one under Tickets, then switch it on for a ticket."}>
+              <Select value={enrolDraft.code || NO_CODE} disabled={!accepted.length} onValueChange={(v) => setEnrolDraft((d) => ({ ...d, code: v === NO_CODE ? "" : v }))}>
+                <SelectTrigger className="border-border bg-surface-card"><SelectValue /></SelectTrigger>
+                <SelectContent className="border-border bg-surface-subtle">
+                  <SelectItem value={NO_CODE}>No code</SelectItem>
+                  {accepted.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </Field>
           </div>
 
@@ -676,11 +725,12 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleEnrol}
             >
-              Enrol
+              Add
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialog}
     </SecondaryScreenWrapper>
   );
 }
@@ -690,6 +740,9 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
 export function ProgramsScreen() {
   const { projectId } = useProject();
   const { recordId, openRecord, closeRecord } = useWorkspaceUrl();
+  const base = useProjectCurrency();
+  const { getConfig } = useAddons();
+  const { confirm, dialog } = useConfirm();
   const [programs, setPrograms] = useState([]);
   const [events, setEvents] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -720,6 +773,7 @@ export function ProgramsScreen() {
     };
   }, [projectId, attempt, setLoadFailed]);
 
+  const currencyOf = (id) => String(events.find((e) => e.id === id)?.payments?.currency || base).toLowerCase();
   const eventName = (id) => events.find((e) => e.id === id)?.name || "Unknown event";
 
   const filtered = useMemo(() => {
@@ -737,14 +791,14 @@ export function ProgramsScreen() {
 
   const stats = useMemo(() => {
     const active = programs.filter((p) => p.status === "active").length;
-    const budget = programs.reduce((s, p) => s + (p.budgetCap || 0), 0);
+    const budget = moneyTotals(programs.filter((p) => p.budgetCap).map((p) => ({ currency: String(events.find((e) => e.id === p.eventId)?.payments?.currency || base).toLowerCase(), amount: p.budgetCap })), (p) => p.amount);
     return [
       { label: "Programs", value: String(programs.length) },
       { label: "Active", value: String(active) },
       { label: "Events without one", value: String(Math.max(events.length - programs.length, 0)) },
-      { label: "Committed budget", value: currency(budget) },
+      { label: "Budgets", value: budget },
     ];
-  }, [programs, events]);
+  }, [programs, events, base]);
 
   const open = useMemo(
     () => programs.find((p) => p.id === recordId) || null,
@@ -759,9 +813,11 @@ export function ProgramsScreen() {
     const template = templates.find((t) => t.id === draft.templateId) || null;
     const name = draft.name.trim() || `${eventName(draft.eventId)} affiliates`;
 
+    const saved = getConfig("affiliates") || {};
+    const defaults = { attributionWindowDays: saved.attributionWindowDays || 30, commissionBase: saved.commissionBase || "tickets", discountHandling: saved.discountHandling || "post" };
     const created = template
-      ? await createProgramFromTemplate(projectId, draft.eventId, template, { name })
-      : await createProgram(projectId, { eventId: draft.eventId, name, status: "draft" });
+      ? await createProgramFromTemplate(projectId, draft.eventId, template, { ...defaults, name })
+      : await createProgram(projectId, { ...defaults, eventId: draft.eventId, name, status: "draft" });
 
     if (created) {
       setPrograms((prev) => [created, ...prev]);
@@ -825,17 +881,17 @@ export function ProgramsScreen() {
       render: (row) => (
         <span className="text-text-secondary">
           {row.commissionBase === "tickets_addons" ? "Tickets + add-ons" : "Tickets"} ·{" "}
-          {row.discountHandling === "post" ? "post-discount" : "pre-discount"}
+          {row.discountHandling === "post" ? "after discounts" : "before discounts"}
         </span>
       ),
     },
     {
       key: "window",
-      header: "Window",
+      header: "Remembers a visit",
       align: "right",
       render: (row) => (
         <span className="tabular-nums text-text-secondary">
-          {row.attributionWindowDays}d
+          {row.attributionWindowDays} days
         </span>
       ),
     },
@@ -845,7 +901,7 @@ export function ProgramsScreen() {
       align: "right",
       render: (row) => (
         <span className="tabular-nums text-foreground">
-          {row.budgetCap === null ? "Uncapped" : currency(row.budgetCap)}
+          {row.budgetCap === null ? "No limit" : money(row.budgetCap, currencyOf(row.eventId))}
         </span>
       ),
     },
@@ -864,6 +920,7 @@ export function ProgramsScreen() {
               label: "Delete",
               variant: "destructive",
               onSelect: async () => {
+                if (!(await confirm({ title: `Delete ${row.name}?`, description: "Its links and codes stop earning. Commission already earned stays.", action: "Delete", destructive: true }))) return;
                 const snapshot = programs;
                 setPrograms((prev) => prev.filter((p) => p.id !== row.id));
                 const ok = await softDeleteProgram(row.id);
@@ -884,7 +941,7 @@ export function ProgramsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Programs"
-        description="One affiliate program per event, each fully independent. Start from a template to avoid rebuilding the ladder every time."
+        description="What affiliates earn at each event, and who takes part."
         actions={createButton}
       />
 
@@ -918,7 +975,7 @@ export function ProgramsScreen() {
               <EmptyState
                 icon={BadgeDollarSign}
                 title="No programs yet"
-                description="Create a program for an event to start attributing ticket sales to affiliates."
+                description="Make one for an event to start paying affiliates for the tickets they sell."
                 action={createButton}
               />
             ) : (
@@ -948,8 +1005,8 @@ export function ProgramsScreen() {
           <DialogHeader>
             <DialogTitle>New affiliate program</DialogTitle>
             <DialogDescription>
-              A program belongs to exactly one event. Picking a template copies
-              its ladder and rules — the program evolves on its own afterwards.
+              Each event has one program. It starts as a draft, so nothing earns
+              until you set it to Active.
             </DialogDescription>
           </DialogHeader>
 
@@ -1014,6 +1071,7 @@ export function ProgramsScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialog}
     </MainScreenWrapper>
   );
 }

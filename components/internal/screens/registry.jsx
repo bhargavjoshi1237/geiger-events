@@ -1,6 +1,5 @@
 import { EventsOverviewScreen } from "./overview/events_overview";
 import { OrganiserInboxScreen } from "./messages/organiser_inbox";
-import { EventsHomeScreen } from "./events/events_home";
 import { AllEventsScreen } from "./events/all_events";
 import { TemplatesScreen } from "./events/templates";
 import { EventSeriesScreen } from "./events/event_series";
@@ -200,7 +199,7 @@ export const SCREEN_REGISTRY = {
   Messages: OrganiserInboxScreen,
 
   // Events area (workspace-level only)
-  Events: EventsHomeScreen,
+  Events: AllEventsScreen,
   "All Events": AllEventsScreen,
   Templates: TemplatesScreen,
   "Event Series": EventSeriesScreen,
@@ -449,7 +448,7 @@ export const SCREEN_REGISTRY = {
   "API & Webhooks": ApiWebhooksScreen,
 
   // Analytics area — Scheduled Reports is a record set
-  // (events.analytics_records); the rest are ECharts dashboards over demo data.
+  // (events.analytics_records); the rest are ECharts dashboards over its report functions.
   Sales: SalesDashboardScreen,
   Attendance: AttendanceDashboardScreen,
   "Cross-event Reporting": CrossEventDashboardScreen,

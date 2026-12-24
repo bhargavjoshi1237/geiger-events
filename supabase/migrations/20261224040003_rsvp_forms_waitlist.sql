@@ -102,6 +102,21 @@ $$;
 revoke all on function events.places_left(events.events) from public, anon, authenticated;
 grant execute on function events.places_left(events.events) to service_role;
 
+-- Places left in the room or online at a hybrid event; null when that side has no limit of its own.
+create or replace function events.attendance_left(p_event events.events, p_mode text, p_except uuid default null)
+returns integer
+language sql stable security definer set search_path = ''
+as $$
+  select case when c.cap > 0 then greatest(0, c.cap - coalesce((
+      select sum(r.party_size) from events.registrations r
+       where r.event_id = p_event.id and r.deleted_at is null and r.id is distinct from p_except and r.status in ('Confirmed', 'Checked-in')
+         and coalesce(r.metadata->>'attending', 'in-person') = p_mode), 0)::integer) end
+    from (select case when v.raw ~ '^\d{1,7}$' then v.raw::integer else 0 end as cap
+            from (select p_event.metadata#>>array['hybrid', case when p_mode = 'online' then 'online' else 'inPerson' end] as raw) v) c;
+$$;
+revoke all on function events.attendance_left(events.events, text, uuid) from public, anon, authenticated;
+grant execute on function events.attendance_left(events.events, text, uuid) to service_role;
+
 -- 4. Why someone can't book ----------------------------------------------------------------
 -- p_kind: 'rsvp' and 'register' take a place directly, 'checkout' buys one. Null when nothing stands in the way.
 create or replace function events.booking_refusal(p_event uuid, p_email text, p_kind text default 'register')
@@ -142,10 +157,11 @@ grant execute on function events.booking_refusal(uuid, text, text) to service_ro
 -- 5. A guest's answer --------------------------------------------------------------------
 -- Files or changes one guest's answer: 'yes', 'maybe' or 'no'. Every option on the RSVP screen is applied here, under the event's lock.
 -- p_registration is set when the guest opened the link in their email, or claims an offered place.
+drop function if exists events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text);
 create or replace function events.save_rsvp(
   p_event uuid, p_response text, p_name text, p_email text, p_registration uuid default null, p_phone text default null,
   p_plus_ones jsonb default '[]'::jsonb, p_party integer default 1, p_answers jsonb default '{}'::jsonb,
-  p_dietary text default null, p_accessibility text default null, p_listed boolean default false, p_source text default 'Online'
+  p_dietary text default null, p_accessibility text default null, p_listed boolean default false, p_source text default 'Online', p_attending text default null
 )
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -166,6 +182,8 @@ declare
   v_sells boolean;
   v_waitlist boolean;
   v_meta jsonb;
+  v_mode text;
+  v_left integer;
 begin
   if p_response is null or p_response not in ('yes', 'maybe', 'no') then raise exception 'BAD_RESPONSE' using errcode = '22023'; end if;
   select * into e from events.events x where x.id = p_event and x.deleted_at is null for update;
@@ -228,6 +246,13 @@ begin
     v_status := 'Confirmed';
   end if;
 
+  -- A hybrid event has its own number of places in the room and online.
+  if e.type = 'Hybrid' and not v_sells and v_status <> 'Cancelled' then
+    v_mode := case when p_attending in ('in-person', 'online') then p_attending else coalesce(prior.metadata->>'attending', 'in-person') end;
+    v_left := events.attendance_left(e, v_mode, prior.id);
+    if v_status = 'Confirmed' and v_left < v_party then raise exception 'MODE_FULL' using errcode = '23514', detail = v_mode; end if;
+  end if;
+
   if v_status = 'Waitlisted' then
     v_pos := case when prior.status = 'Waitlisted' then prior.waitlist_position end;
     if v_pos is null then
@@ -236,7 +261,8 @@ begin
     end if;
   end if;
 
-  v_meta := jsonb_build_object('response', p_response, 'respondedAt', now(), 'listed', coalesce(p_listed, false) and v_status <> 'Cancelled');
+  v_meta := jsonb_build_object('response', p_response, 'respondedAt', now(), 'listed', coalesce(p_listed, false) and v_status <> 'Cancelled')
+    || case when v_mode is null then '{}'::jsonb else jsonb_build_object('attending', v_mode) end;
   if prior.id is null then
     insert into events.registrations (event_id, project_id, form_id, name, email, phone, status, source, party_size, plus_ones, dietary, accessibility, answers, waitlist_position, metadata)
     values (p_event, e.project_id, f.id, btrim(coalesce(p_name, '')), btrim(coalesce(p_email, '')), nullif(btrim(coalesce(p_phone, '')), ''), v_status, coalesce(p_source, 'Online'), v_party,
@@ -258,8 +284,8 @@ begin
   return jsonb_build_object('id', r.id, 'status', r.status, 'previous', prior.status, 'position', r.waitlist_position, 'partySize', r.party_size);
 end;
 $$;
-revoke all on function events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text) from public, anon, authenticated;
-grant execute on function events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text) to service_role;
+revoke all on function events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text, text) from public, anon, authenticated;
+grant execute on function events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text, text) to service_role;
 
 -- 6. The registration behind an order -------------------------------------------------------
 -- Same function, two changes: only the server calls it, and a guest who was let in from the queue or the waitlist gets
@@ -423,7 +449,24 @@ begin
   end if;
   if not events.sells_tickets(p_event.metadata) then
     v_out := v_out || jsonb_build_object('placesLeft', events.places_left(p_event));
+    if p_event.type = 'Hybrid' then
+      v_out := v_out || jsonb_build_object('attendance', jsonb_build_object('inPerson', events.attendance_left(p_event, 'in-person'), 'online', events.attendance_left(p_event, 'online')));
+    end if;
   end if;
+  -- Co-hosts are named on the page; the rest of the team isn't.
+  v_out := v_out || jsonb_build_object('team', coalesce((select jsonb_agg(jsonb_build_object('name', t.name, 'role', 'Co-host', 'avatarUrl', t.avatar_url) order by t.created_at)
+      from events.event_team_members t where t.event_id = p_event.id and t.deleted_at is null and lower(t.status) = 'active' and t.role = 'Co-host' and btrim(coalesce(t.name, '')) <> ''), '[]'::jsonb));
+  -- Records the organizer attached, in the order they were attached; anything private on them stays behind.
+  v_out := v_out || jsonb_build_object('speakers', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'title', c.config->>'title', 'company', c.config->>'company',
+        'bio', c.config->>'bio', 'photo', c.cover_url, 'website', c.config->>'website', 'linkedin', c.config->>'linkedin', 'twitter', c.config->>'twitter') order by a.ord)
+      from jsonb_array_elements_text(case when jsonb_typeof(p_event.metadata->'speakerIds') = 'array' then p_event.metadata->'speakerIds' else '[]'::jsonb end) with ordinality a(id, ord)
+      join events.conference_records c on c.id::text = a.id and c.project_id = p_event.project_id and c.module = 'speaker' and c.deleted_at is null and c.status <> 'Declined'), '[]'::jsonb),
+    'stays', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'kind', c.config->>'kind', 'city', c.config->>'city', 'address', c.config->>'address', 'image', c.cover_url,
+        'rate', c.config->'ratePerNight', 'link', c.config->>'bookingLink', 'notes', c.config->>'notes', 'full', c.status = 'Full') order by a.ord)
+      from jsonb_array_elements_text(case when jsonb_typeof(p_event.metadata->'stayIds') = 'array' then p_event.metadata->'stayIds' else '[]'::jsonb end) with ordinality a(id, ord)
+      join events.conference_records c on c.id::text = a.id and c.project_id = p_event.project_id and c.module = 'housing' and c.deleted_at is null), '[]'::jsonb),
+    'translations', case when jsonb_typeof(p_event.metadata->'translations') = 'object' then p_event.metadata->'translations' else '{}'::jsonb end,
+    'embed', case when jsonb_typeof(p_event.metadata->'embed') = 'object' then p_event.metadata->'embed' else '{}'::jsonb end);
   if coalesce(p_event.metadata#>>'{rsvp,showGuestList}', 'false') = 'true' then
     v_out := v_out || (select jsonb_build_object('guestList', jsonb_build_object(
         'going', coalesce(sum(r.party_size) filter (where r.status in ('Confirmed', 'Checked-in')), 0),
@@ -499,7 +542,8 @@ drop function if exists events.event_page_extras(events.events);
 drop function if exists events.expire_waitlist_offers();
 drop function if exists events.offer_waitlist_place(uuid, timestamptz);
 drop function if exists events.waitlist_due(integer);
-drop function if exists events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text);
+drop function if exists events.save_rsvp(uuid, text, text, text, uuid, text, jsonb, integer, jsonb, text, text, boolean, text, text);
+drop function if exists events.attendance_left(events.events, text, uuid);
 drop function if exists events.booking_refusal(uuid, text, text);
 -- events.register keeps its merge step and needs events.places_taken; the added columns stay with their data.
 drop function if exists events.places_left(events.events);
@@ -508,5 +552,5 @@ drop function if exists events.event_questions(events.events, events.registratio
 drop function if exists events.event_form(events.events);
 drop function if exists events.sells_tickets(jsonb);
 drop function if exists events.day_edge(text, text, boolean);
-drop function if exists events.safe_zone(text);
+-- events.safe_zone stays: the reports of 20261224030001 use it too.
 notify pgrst, 'reload schema';

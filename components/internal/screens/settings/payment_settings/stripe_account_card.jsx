@@ -119,7 +119,7 @@ export function StripeAccountCard({ account, canManage, stripe }) {
                 </a>
               </Button>
             ) : null}
-            {connected ? (
+            {connected && canManage ? (
               <Button
                 size="icon-sm"
                 variant="ghost"

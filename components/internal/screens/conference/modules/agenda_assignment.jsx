@@ -20,12 +20,9 @@ import {
   nameField,
   statusField,
   c,
-  optionsFrom,
+  dateTimeField,
 } from "@/components/internal/shared/records/builders";
-import {
-  AGENDA_ASSIGN_STATUS_MAP,
-  AGENDA_DELIVERY_OPTIONS,
-} from "../constants";
+import { AGENDA_ASSIGN_STATUS_MAP } from "../constants";
 
 // ------------------------------------------------------------ Assign Agenda ---
 export const AGENDA_ASSIGNMENT_MODULE = {
@@ -58,8 +55,6 @@ export const AGENDA_ASSIGNMENT_MODULE = {
       sessionIds: [],
       audience: { eventId: "", emails: [] },
       description: "",
-      deliverVia: "In-app",
-      scheduledFor: "",
       notify: false,
     },
   },
@@ -101,13 +96,12 @@ export const AGENDA_ASSIGNMENT_MODULE = {
       },
       {
         key: "delivery",
-        label: "Delivery",
+        label: "Publishing",
         icon: Send,
-        desc: "How and when assigned guests receive this agenda.",
+        desc: "Published, the sessions appear on these people's own schedules on the agenda page within a few minutes, and on those of guests who match later. Set the status to Scheduled to publish it at a set time.",
         fields: [
-          c("deliverVia", "Deliver via", "select", { options: optionsFrom(AGENDA_DELIVERY_OPTIONS) }),
-          c("scheduledFor", "Send at", "text", { placeholder: "e.g. 2026-06-01 09:00 (leave blank to send now)" }),
-          c("notify", "Notify guests when published", "switch", { hint: "Push a notification when this agenda goes live." }),
+          dateTimeField("startsAt", "Publish at", { hint: "Used when the status is Scheduled." }),
+          c("notify", "Email them", "switch", { hint: "Tells each person which sessions were added." }),
         ],
       },
     ],

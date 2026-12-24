@@ -6,6 +6,7 @@ import { LogoLoading } from "@geiger/ui";
 
 import { EmptyState, LoadError, SectionCard, StatusPill, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { useProject } from "@/context/project-context";
+import { planProgress } from "@/lib/orders/plan_rules";
 import { listProjectInstallments } from "@/lib/supabase/order_installments";
 import { listProjectOrders } from "@/lib/supabase/orders";
 
@@ -21,15 +22,7 @@ const STATUS = {
 };
 
 function planOf(orderId, payments, order) {
-  const has = (status) => payments.some((p) => p.status === status);
-  const next = payments.find((p) => p.status === "scheduled");
-  const paid = payments.filter((p) => p.status === "paid").reduce((sum, p) => sum + p.amount, 0);
-  let status = "running";
-  if (has("failed")) status = "failed";
-  else if (has("cancelled")) status = "stopped";
-  else if (!next && !has("charging")) status = "done";
-  else if (next?.attempts > 0) status = "retrying";
-  return { id: orderId, name: order?.name || order?.email || "Unknown buyer", currency: payments[0].currency, total: payments.reduce((sum, p) => sum + p.amount, 0), paid, next, status };
+  return { id: orderId, name: order?.name || order?.email || "Unknown buyer", currency: payments[0].currency, ...planProgress(payments) };
 }
 
 // Orders being paid in parts, the ones that need attention first.

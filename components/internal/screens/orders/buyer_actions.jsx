@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { FileText, Loader2, PencilLine, Send } from "lucide-react";
+import { CreditCard, FileText, Loader2, PencilLine, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { moneyText } from "@/lib/orders/money";
-import { portalFetch } from "@/lib/portal/portal_fetch";
+import { portalFetch, portalUrl } from "@/lib/portal/portal_fetch";
 
 import { WalletButtons } from "./wallet_buttons";
 
@@ -24,11 +24,54 @@ async function call(path, body) {
   }
 }
 
-function RefundNote({ terms }) {
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+const PAYMENT_STATUS = { paid: "Paid", charging: "Being taken now", cancelled: "Cancelled", failed: "Card refused" };
+
+// The payments of an order that is paid in parts: what's paid, what's next, and a way to pay one the card refused.
+function PlanBox({ plan }) {
+  const { currency, payments, paid, total, next, refused, status } = plan;
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-surface-card p-3 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="font-medium text-foreground">Payment plan</p>
+        <p className="text-xs tabular-nums text-text-secondary">
+          {moneyText(paid, currency)} of {moneyText(total, currency)} paid
+        </p>
+      </div>
+      <p className="text-xs text-text-secondary">
+        {status === "done" ? "Everything is paid." : null}
+        {status === "stopped" ? "This plan was stopped, so no more payments will be taken." : null}
+        {next && !refused ? `Next payment: ${moneyText(next.owed, currency)} on ${day(next.date)}, taken from the card you used.` : null}
+        {refused ? `Your card was refused for ${moneyText(refused.owed, currency)}.${refused.status === "scheduled" ? ` We'll try again on ${day(refused.date)}, or you can pay it now.` : " Please pay it now to keep your tickets."}` : null}
+      </p>
+      {refused?.payPath ? (
+        <Button asChild size="sm" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+          <a href={portalUrl(refused.payPath)}>
+            <CreditCard className="h-4 w-4" /> Pay {moneyText(refused.owed, currency)}
+          </a>
+        </Button>
+      ) : null}
+      <ul className="divide-y divide-border border-t border-border">
+        {payments.map((p) => (
+          <li key={p.number} className="flex items-center justify-between gap-3 py-2 text-xs last:pb-0">
+            <span className="min-w-0 text-text-secondary">
+              {PAYMENT_STATUS[p.status] || (p.attempts > 0 ? "Card refused, trying again" : "Due")} · {day(p.date)}
+            </span>
+            <span className="shrink-0 tabular-nums text-foreground">{moneyText(p.owed, currency)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RefundNote({ terms, paidByMe }) {
   if (!terms) return null;
   const lines = [];
   if (!terms.allowed) lines.push(terms.reason);
   else lines.push(`You can ask for ${moneyText(terms.amount, terms.currency)} back${terms.keepsFee ? ", the price less the card fee" : ""}.${terms.auto ? " It's refunded straight away." : " The organiser answers your request."}`);
+  if (terms.allowed && !paidByMe) lines.push("The money goes back to the card of the person who paid.");
   if (terms.policyText) lines.push(terms.policyText);
   return (
     <div className="space-y-1 text-xs text-text-secondary">
@@ -71,21 +114,59 @@ function ActionForm({ fields, note, submitLabel, busy, onSubmit, onCancel }) {
 
 const transferNote = ({ fee, currency, approval }) =>
   [
-    "They get the whole order and a new ticket code. Yours stops working.",
-    fee > 0 ? `The transfer fee is ${moneyText(fee, currency)}, paid by card next.` : "",
-    approval ? "The organiser has to approve it first." : "",
+    "We email them a link to accept. Until they do, your ticket stays yours. Then they get the whole order with a new code, and yours stops working.",
+    fee > 0 ? `The transfer fee is ${moneyText(fee, currency)}, paid by card next. It comes back if the transfer doesn't happen.` : "",
+    approval ? "The organiser has to approve it too." : "",
   ]
     .filter(Boolean)
     .join(" ");
 
-// What a buyer can do with their own order: see the refund terms, transfer it, change the name on it and open the invoice.
-export function BuyerActions({ order, onChanged }) {
+const offerUntil = ({ expiresAt, timezone }) => {
+  try {
+    return new Date(expiresAt).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: timezone || undefined });
+  } catch {
+    return new Date(expiresAt).toLocaleString("en-US");
+  }
+};
+
+// A transfer that isn't finished, with what the holder can still do about it.
+function OpenTransfer({ open, busy, onResend, onCancel }) {
+  const who = open.toName || open.toEmail;
+  const text = {
+    Offered: `Waiting for them to accept, until ${offerUntil(open)}. Your ticket works until they do.`,
+    Pending: "They accepted. Your ticket works until the organiser approves the transfer.",
+    "Awaiting payment": "Not sent yet: we're waiting for the transfer fee. If you've just paid it, check again in a minute.",
+  }[open.status];
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-surface-card p-3 text-sm">
+      <div>
+        <p className="break-words font-medium text-foreground">Transfer to {who}</p>
+        <p className="mt-0.5 text-xs text-text-secondary">{text}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {open.status === "Offered" ? (
+          <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={onResend}>
+            {busy === "resend" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Email it again
+          </Button>
+        ) : null}
+        <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={onCancel}>
+          {busy === "cancel" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Cancel transfer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const NOT_EMAILED = "The offer is saved, but we couldn't email them. Please use \"Email it again\" in a minute.";
+
+// What a buyer can do with their own order: see its payment plan and refund terms, transfer it, change the name on it and open the invoice.
+// `refundPanel` is the portal's own refund form, shown while the organiser's rules allow a refund.
+export function BuyerActions({ order, onChanged, refundPanel = null }) {
   const [options, setOptions] = useState(null);
   const [refund, setRefund] = useState(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState("");
   const [busy, setBusy] = useState("");
-  const [movedTo, setMovedTo] = useState("");
   const id = order?.id;
 
   const load = useCallback(async () => {
@@ -134,13 +215,11 @@ export function BuyerActions({ order, onChanged }) {
       return;
     }
     setOpen("");
-    toast.success(done(res));
+    if (res.emailed === false) toast.warning(NOT_EMAILED);
+    else toast.success(done(res));
     onChanged?.();
-    if (res.status === "Completed") setMovedTo(body.toEmail);
-    else show(await load());
+    show(await load());
   };
-
-  if (movedTo) return <p className="text-sm text-text-secondary">This order now belongs to {movedTo}. Your old ticket code no longer works.</p>;
 
   if (!options && !refund && !error) {
     return (
@@ -153,20 +232,23 @@ export function BuyerActions({ order, onChanged }) {
   return (
     <div className="space-y-2">
       {order.status === "confirmed" ? <WalletButtons orderId={id} /> : null}
-      <Button type="button" variant="outline" disabled={busy === "invoice"} onClick={openInvoice} className={OUTLINE}>
-        {busy === "invoice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Open invoice
-      </Button>
-
-      {options?.open ? (
-        <div className="rounded-xl border border-border bg-surface-card p-3 text-sm">
-          <p className="font-medium text-foreground">Transfer to {options.open.toName || options.open.toEmail}</p>
-          <p className="mt-0.5 text-xs text-text-secondary">
-            {options.open.status === "Pending" ? "Waiting for the organiser. Your ticket works until they approve it." : "Not finished: the transfer fee hasn't been paid."}
-          </p>
-        </div>
+      {options?.plan ? <PlanBox plan={options.plan} /> : null}
+      {options?.paidByMe && Number(order.total) > 0 ? (
+        <Button type="button" variant="outline" disabled={busy === "invoice"} onClick={openInvoice} className={OUTLINE}>
+          {busy === "invoice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Open invoice
+        </Button>
       ) : null}
 
-      {options?.transfer.allowed && options.open?.status !== "Pending" ? (
+      {options?.open ? (
+        <OpenTransfer
+          open={options.open}
+          busy={busy}
+          onResend={() => act({ action: "resend" }, () => "Emailed again. The earlier link no longer works.")}
+          onCancel={() => act({ action: "cancel" }, (res) => (res.feeReturned ? "Transfer cancelled. The fee goes back to your card." : "Transfer cancelled. The ticket is still yours."))}
+        />
+      ) : null}
+
+      {options?.transfer.allowed && (!options.open || options.open.status === "Awaiting payment") ? (
         open === "transfer" ? (
           <ActionForm
             fields={[
@@ -174,16 +256,14 @@ export function BuyerActions({ order, onChanged }) {
               { key: "toEmail", label: "Their email", type: "email", value: options.open?.toEmail },
             ]}
             note={transferNote(options.transfer)}
-            submitLabel={options.transfer.fee > 0 ? "Continue to payment" : "Transfer"}
+            submitLabel={options.transfer.fee > 0 ? "Continue to payment" : "Send the offer"}
             busy={busy === "transfer"}
             onCancel={() => setOpen("")}
-            onSubmit={(values) =>
-              act({ action: "transfer", ...values, returnUrl: window.location.href }, (res) => (res.status === "Pending" ? "Sent to the organiser to approve." : `Transferred to ${values.toEmail}.`))
-            }
+            onSubmit={(values) => act({ action: "transfer", ...values, returnUrl: `${window.location.origin}${portalUrl(`/members?tab=orders&order=${id}`)}` }, () => `We emailed ${values.toEmail} a link to accept.`)}
           />
         ) : (
           <Button type="button" variant="outline" onClick={() => setOpen("transfer")} className={OUTLINE}>
-            <Send className="h-4 w-4" /> Transfer to someone else
+            <Send className="h-4 w-4" /> {options.open ? "Continue the transfer" : "Transfer to someone else"}
           </Button>
         )
       ) : null}
@@ -205,7 +285,8 @@ export function BuyerActions({ order, onChanged }) {
       ) : null}
 
       {options && !options.transfer.allowed && options.transfer.reason ? <p className="text-xs text-text-secondary">{options.transfer.reason}</p> : null}
-      {order.paid ? <RefundNote terms={refund} /> : null}
+      {order.refund || refund?.allowed ? refundPanel : null}
+      {order.paid ? <RefundNote terms={refund} paidByMe={options?.paidByMe !== false} /> : null}
       {error ? <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );

@@ -10,6 +10,8 @@ import {
   LayoutGrid,
   Linkedin,
   List,
+  Mail,
+  MapPin,
   Twitch,
   Twitter,
   Youtube,
@@ -308,11 +310,17 @@ function WallHero({ wall, profile, banner, headerBg, accent, theme, contentWidth
                 Events managed by {managedBy}
               </p>
             ) : null}
-            {wall?.tagline ? (
-              <p className="max-w-xl text-sm text-text-secondary">{wall.tagline}</p>
+            {wall?.tagline || profile?.tagline ? (
+              <p className="max-w-xl text-sm text-text-secondary">{wall?.tagline || profile.tagline}</p>
             ) : null}
             {profile?.bio ? (
               <p className="max-w-2xl text-sm text-text-secondary">{profile.bio}</p>
+            ) : null}
+            {profile?.location || profile?.contactEmail ? (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+                {profile.location ? <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" aria-hidden /> {profile.location}</span> : null}
+                {profile.contactEmail ? <a href={`mailto:${profile.contactEmail}`} className="inline-flex items-center gap-1.5 hover:text-foreground"><Mail className="h-3.5 w-3.5" aria-hidden /> {profile.contactEmail}</a> : null}
+              </p>
             ) : null}
             <div className="pt-1">
               <SocialLinks profile={profile} />
@@ -382,7 +390,11 @@ export function WallPublicPageContent({ wall, events, profile }) {
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
 
-  const scoped = useMemo(() => byStatus(events, status), [events, status]);
+  // The saved order is for the tab the wall opens on; the other one shows what is nearest first.
+  const own = status === (wall?.filters?.status === "past" ? "past" : "upcoming");
+  const saved = wall?.filters?.sortBy;
+  const sortBy = saved === "recent" || (own && saved) ? saved : status === "past" ? "date_desc" : "date_asc";
+  const scoped = useMemo(() => byStatus(events, status, sortBy), [events, status, sortBy]);
   const chips = useMemo(() => typeCounts(scoped), [scoped]);
   const visible = useMemo(
     () => applyFilters(scoped, { type, day, query }),
