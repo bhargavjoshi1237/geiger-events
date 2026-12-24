@@ -128,8 +128,9 @@ function RegistrationsTrendWidget({ pending, data: report }) {
   const events = report?.events || [];
   const choices = trendChoices(report);
   const selected = choices.find((o) => o.value === metric) || choices[0];
-  const currency = selected.value.split(":")[1];
-  const data = useMemo(() => trendSeries(report, selected.value, eventScope), [report, selected.value, eventScope]);
+  const series = String(selected.value);
+  const currency = series.split(":")[1];
+  const data = useMemo(() => trendSeries(report, series, eventScope), [report, series, eventScope]);
   const hasLiveData = choices.some((c) => trendSeries(report, c.value, eventScope).some((w) => w.value > 0));
   const formatValue = (value) => (currency ? moneyList([{ currency, value }], "value") : count(value));
   const subtitle = `${selected.label} each week, over the last 12 weeks.`;

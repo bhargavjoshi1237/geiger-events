@@ -877,7 +877,12 @@ export function useCheckout({
     setPurSelections((s) => ({ ...s, [id]: Math.max(0, Number(value) || 0) }));
 
   // A string, so the applied code is only checked again when what's in the order really changed.
-  const linesKey = lines ? JSON.stringify(lines.map(({ ticketId: id, qty: count, unit }) => ({ ticketId: id, qty: count, unit }))) : "";
+  // The basket as text, so a code is only looked up again when something that decides it has changed.
+  const basketKey = JSON.stringify(
+    lines
+      ? { lines: lines.map(({ ticketId: id, qty: count, unit }) => ({ ticketId: id, qty: count, unit })), addonUnit }
+      : { ticketId, qty, base: discountBase({ price: effPrice, qty, addonUnit }, discountAppliesTo) },
+  );
 
   // A code is resolved against the tickets in the basket: scoping lives on the ticket, and quantity/time rules are evaluated server-side.
   const resolveDiscount = useCallback(
@@ -892,17 +897,9 @@ export function useCheckout({
           applyPer: "order",
           maxDiscount: null,
         });
-      if (linesKey) return validateEventDiscount(event.id, code, { lines: JSON.parse(linesKey), addonUnit });
-      return validateEventDiscount(event.id, code, {
-        ticketId,
-        qty,
-        base: discountBase(
-          { price: effPrice, qty, addonUnit },
-          discountAppliesTo,
-        ),
-      });
+      return validateEventDiscount(event.id, code, JSON.parse(basketKey));
     },
-    [live, event.id, linesKey, ticketId, qty, effPrice, addonUnit, discountAppliesTo],
+    [live, event.id, basketKey],
   );
 
   const applyDiscount = async () => {
