@@ -12,21 +12,23 @@ import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listRecordsByModules } from "@/lib/supabase/ticketing";
 import { currency } from "../tickets/constants";
+import { useProjectCurrency } from "../orders/use_project_currency";
 
 import { LogoLoading } from "@geiger/ui";
-function priceLabel(config) {
+function priceLabel(config, code) {
   const price = Number(config.price) || 0;
   if (price === 0) return "Free";
   const period =
     config.billingPeriod && config.billingPeriod !== "one-time"
       ? `/${config.billingPeriod}`
       : "";
-  return `${currency(price)}${period}`;
+  return `${currency(price, code)}${period}`;
 }
 
 export function EventMembershipsSection({ event, headerItem }) {
   const { projectId } = useProject();
   const { setTab } = useWorkspaceUrl();
+  const code = useProjectCurrency();
   const [attached, , save] = useEventConfig(event, "attached", {});
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +138,7 @@ export function EventMembershipsSection({ event, headerItem }) {
                       </p>
                       <p className="mt-0.5 text-xs text-text-secondary">
                         <span className="tabular-nums">
-                          {priceLabel(p.config || {})}
+                          {priceLabel(p.config || {}, code)}
                         </span>
                         {" · "}
                         {disc ? `${disc}% member discount` : "no discount"}

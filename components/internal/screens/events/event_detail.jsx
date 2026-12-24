@@ -17,6 +17,7 @@ import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
 import { updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
+import { EVENT_ACCESS_HINT, useEventAccess } from "@/lib/events/use-event-access";
 import { useWorkspace } from "../workspace/state/use_workspace";
 import { isWorkspaceSection, withWorkspaceNav } from "../workspace/nav";
 import { WorkspaceShell } from "../workspace/shell/workspace_shell";
@@ -28,6 +29,7 @@ const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key
 export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) {
   const { section: active, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
+  const { canEdit } = useEventAccess(event?.id);
   const workspace = useWorkspace(event?.id);
   const nav = withWorkspaceNav(NAV_GROUPS, workspace);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -130,7 +132,8 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
+            disabled={saving || !canEdit}
+            title={canEdit ? undefined : EVENT_ACCESS_HINT.edit}
             onClick={save}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -166,8 +169,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
       }
     >
       {({ activeItem }) => {
+        const locked = canEdit ? null : <p className="mb-5 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">{EVENT_ACCESS_HINT.edit}</p>;
         if (active === "design") {
           return (
+            <>
+            {locked}
             <PageDesignSection
               design={design}
               event={form}
@@ -177,10 +183,13 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
               eventId={form?.id}
               onPatch={patch}
             />
+            </>
           );
         }
         const ActiveSection = SECTIONS[active] || SECTIONS.overview;
         return (
+          <>
+          {locked}
           <ActiveSection
             event={form}
             headerItem={activeItem}
@@ -190,6 +199,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
             onPreview={() => setPreviewOpen(true)}
             onViewLive={viewLive}
           />
+          </>
         );
       }}
     </EditorShell>

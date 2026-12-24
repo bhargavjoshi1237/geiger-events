@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { formatDate } from "../../sample_data";
 
+import { WalletButtons } from "../../../orders/wallet_buttons";
 import { seatLabelSummary } from "../tickets";
 import { countedName } from "./order_payload";
 import { PostPurchaseRequest } from "./post_purchase_request";
@@ -66,14 +67,18 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
 
       <div className="space-y-1.5">
         <p className="text-xl font-semibold text-foreground">
-          {regStatus === "Pending"
+          {order?.message
+            ? "Your group order needs approval"
+            : regStatus === "Pending"
             ? "Registration received"
             : regStatus === "Waitlisted"
               ? "You're on the waitlist"
               : "You're going!"}
         </p>
         <p className="mx-auto max-w-sm text-sm text-text-secondary">
-          {regStatus === "Pending"
+          {order?.message
+            ? order.message
+            : regStatus === "Pending"
             ? `Your registration for ${event.name} is pending approval.`
             : regStatus === "Waitlisted"
               ? `${event.name} is full — we've saved your place in line.`
@@ -141,6 +146,8 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
           live={live}
         />
       ) : null}
+
+      {live && isConfirmed && order?.orderId ? <WalletButtons orderId={order.orderId} /> : null}
 
       {isConfirmed ? (
         <div className="flex w-full gap-2">

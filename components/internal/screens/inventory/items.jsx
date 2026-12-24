@@ -64,6 +64,7 @@ import { uploadInventoryImage } from "@/lib/supabase/storage";
 import { buildItemTree, allocatedByItem } from "@/lib/inventory/demand";
 import { settle } from "@/lib/settle";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { ItemDetailDrawer } from "./item_detail_drawer";
 import { ItemImagePicker, ItemThumb } from "./item_image";
 import {
@@ -311,6 +312,7 @@ function AddVariantDialog({ open, onOpenChange, parent, onCreate, pending }) {
 }
 
 export function InventoryItemsScreen() {
+  const code = useProjectCurrency();
   const { projectId } = useProject();
   const [items, setItems] = useState([]);
   const [allocations, setAllocations] = useState([]);
@@ -408,7 +410,7 @@ export function InventoryItemsScreen() {
         value: String(tree.length),
         footer: `${leafCount} stocked SKU${leafCount === 1 ? "" : "s"}`,
       },
-      { label: "Stock value", value: currency(value), footer: "At unit cost" },
+      { label: "Stock value", value: currency(value, code), footer: "At unit cost" },
       {
         label: "Needs attention",
         value: String(low),
@@ -420,7 +422,7 @@ export function InventoryItemsScreen() {
         footer: "Committed to events",
       },
     ];
-  }, [items, tree, allocated]);
+  }, [items, tree, allocated, code]);
 
   const hasGroups = useMemo(
     () => filteredTree.some((g) => g.variants.length > 0),
@@ -456,7 +458,7 @@ export function InventoryItemsScreen() {
       imageUrl: "",
       unitCost: Number(draft.unitCost) || 0,
       unitPrice: Number(draft.unitPrice) || 0,
-      currency: "USD",
+      currency: code.toUpperCase(),
       reorderPoint: Number(draft.reorderPoint) || 0,
       onHand: 0,
       active: true,
@@ -653,6 +655,7 @@ export function InventoryItemsScreen() {
           row.rowType === "group" && row.variants.length
             ? row.stockValue
             : row.onHand * row.unitCost,
+          code,
         ),
     },
     {

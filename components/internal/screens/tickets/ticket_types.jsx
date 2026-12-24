@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  Armchair,
   CalendarClock,
   Infinity as InfinityIcon,
   KeyRound,
@@ -232,13 +231,6 @@ function AccessSection({ config, setConfig }) {
               </Field>
             </div>
           ) : null}
-          <SettingRow
-            icon={Armchair}
-            title="Reserved seating"
-            description="Buyers pick a seat from a map instead of general admission."
-            checked={!!config.reservedSeating}
-            onCheckedChange={(v) => set({ reservedSeating: v })}
-          />
         </SettingsList>
       </SectionCard>
     </div>

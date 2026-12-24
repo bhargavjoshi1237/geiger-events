@@ -15,6 +15,8 @@ const KINDS = [
     label: "Invoice profile",
     defaultConfig: {
       generation: "manual",
+      businessName: "",
+      address: "",
       businessId: "",
       prefix: "INV",
       receiptFooter: "",
@@ -38,7 +40,7 @@ function InvoicesSection({ config, setConfig }) {
       <div className="grid gap-4">
         <Field
           label="Generation"
-          hint="Issue automatically, or only on request."
+          hint="Automatic emails an invoice with every paid order. Manual waits until you send one, or the buyer opens it in their account."
         >
           <Segmented
             className="w-fit"
@@ -58,7 +60,23 @@ function InvoicesSection({ config, setConfig }) {
             className="w-full uppercase"
           />
         </Field>
-        <Field label="Business / VAT ID" hint="Printed on every invoice.">
+        <Field label="Business name" hint="Who the invoice is from. Your organisation's name when empty.">
+          <Input
+            value={config.businessName || ""}
+            onChange={(e) => set({ businessName: e.target.value })}
+            placeholder="e.g. Harbour Events Ltd"
+            className="w-full"
+          />
+        </Field>
+        <Field label="Business address" hint="Printed under the name.">
+          <Textarea
+            rows={3}
+            value={config.address || ""}
+            onChange={(e) => set({ address: e.target.value })}
+            placeholder="Street, city, postal code, country"
+          />
+        </Field>
+        <Field label="Business / VAT ID" hint="Printed on every invoice. The tax number from Taxes is used when this is empty.">
           <Input
             value={config.businessId || ""}
             onChange={(e) => set({ businessId: e.target.value })}
@@ -78,7 +96,7 @@ function ReceiptsSection({ config, setConfig }) {
     <SectionCard bare>
       <Field
         label="Receipt footer"
-        hint="Shown at the bottom of every receipt."
+        hint="Shown at the bottom of every invoice and receipt."
       >
         <Textarea
           rows={3}
@@ -113,12 +131,13 @@ export function InvoiceProfilesScreen() {
     <RecordsScreen
       module="invoice_profile"
       title="Invoices & Receipts"
-      description="Reusable invoice and receipt profiles. Attach one to an event to control its tax documents."
+      description="Reusable invoice and receipt profiles. Attach one to an event, or switch it on for every event."
       singular="invoice profile"
       icon={FileText}
       kinds={KINDS}
       summarize={summarize}
       sections={SECTIONS}
+      allEvents={{ single: true, hint: "Counts at every event that hasn't attached its own profile." }}
     />
   );
 }

@@ -24,7 +24,9 @@ import {
   GuidelinesCard,
 } from "./sidebar_cards";
 import { VenueDetailsDialog } from "./venue_dialog";
+import { CLOSED_LABELS, rsvpClosed, rsvpSettings, takesRsvp } from "@/lib/events/rsvp/rules";
 import { TicketCheckout } from "./checkout/ticket_checkout";
+import { RsvpDialog, useBookingGate } from "./rsvp/rsvp_dialog";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
 import { eventMoney } from "@/lib/events/money";
@@ -125,24 +127,36 @@ export function EventPublicPageContent({
         ? selectedTicket.releaseState.remaining
         : Infinity)
     : Infinity;
-  const remaining = Math.min(eventRemaining, tierRemaining, releaseRemaining);
+  // Nothing to buy: people answer an invitation, and places are counted from the answers.
+  const rsvp = takesRsvp(event);
+  const remaining = rsvp && Number.isFinite(event.placesLeft) ? event.placesLeft : Math.min(eventRemaining, tierRemaining, releaseRemaining);
   // The organiser's own preview of a draft keeps its working buttons.
-  const closed = (live || event.status !== "Draft") && Boolean(salesClosed(event));
-  const soldOut = closed || (Number.isFinite(remaining) && remaining <= 0);
+  const windowClosed = now ? rsvpClosed(event, now) : "";
+  const shut = ["early", "late"].includes(windowClosed) || (rsvp && Boolean(windowClosed));
+  const closed = (live || event.status !== "Draft") && (Boolean(salesClosed(event)) || shut);
+  const full = Number.isFinite(remaining) && remaining <= 0;
+  const soldOut = closed || (full && !(rsvp && rsvpSettings(event).waitlist !== false));
+  const closedText = shut ? CLOSED_LABELS[windowClosed] : rsvp && full ? "Fully booked" : closedLabel(event);
   const checkoutRemaining = Number.isFinite(remaining) ? remaining : 9999;
   const showRemaining = event.regSettings?.showRemaining !== false;
 
   // In "replace" placement a plain Get Tickets click on a paid ticket lands in Express Lane.
   const express = activeExpress(event, expressTickets(event, tickets));
   const [checkoutEntry, setCheckoutEntry] = useState(null);
-  const openCheckout = (entry) => {
+  const booking = useBookingGate({ event, live });
+  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const openCheckout = (entry) => booking.run(() => {
+    if (rsvp) {
+      setRsvpOpen(true);
+      return;
+    }
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
       expressTicketEligible(event, selectedTicket);
     setCheckoutEntry(viaExpress ? "express" : entry || null);
     setCheckoutOpen(true);
-  };
+  });
 
   const disclaimerSlot = makeDisclaimerSlot(event);
 
@@ -200,6 +214,8 @@ export function EventPublicPageContent({
         note={getSectionNote(event, "register")}
         onCheckout={openCheckout}
         express={express}
+        rsvp={rsvp}
+        closedText={closedText}
       />
     ),
     goodtoknow: (
@@ -307,7 +323,7 @@ export function EventPublicPageContent({
       setSelected,
       soldOut,
       closed,
-      closedLabel: closedLabel(event),
+      closedLabel: closedText,
       remaining,
       showRemaining,
       soldCount,
@@ -430,8 +446,11 @@ export function EventPublicPageContent({
         { maxWidth: contentWidth },
       )}
 
+      {booking.dialog}
+      <RsvpDialog open={rsvpOpen} onClose={() => setRsvpOpen(false)} event={event} live={live} accent={accent} daConfig={daConfig} known={booking.known} />
+
       <TicketCheckout
-        open={checkoutOpen}
+        open={checkoutOpen && !(rsvp && !resumeResult)}
         onClose={() => {
           setCheckoutOpen(false);
           setCheckoutEntry(null);

@@ -4,19 +4,15 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ImageIcon,
-  FileText,
   ClipboardList,
   GalleryVerticalEnd,
   LayoutGrid,
   UploadCloud,
   Plus,
   Trash2,
-  ArrowUp,
-  ArrowDown,
   Image as ImgIcon,
   Star,
   Loader2,
-  Crown,
   Lock,
   X,
   ChevronDown,
@@ -32,12 +28,10 @@ import {
   SettingsList,
   SettingRow,
 } from "@/components/internal/shared/screen_kit";
-import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
-import { Switch } from "@geiger/ui/switch";
 import { cn } from "@/lib/utils";
 import { getUser } from "@/lib/supabase/user";
 import {
@@ -55,13 +49,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -974,203 +961,6 @@ export function RichDescriptionsSection({ event, headerItem, onPatch }) {
           </Button>
         </div>
       </SectionCard>
-    </div>
-  );
-}
-
-const QUESTION_TYPES = [
-  { value: "short", label: "Short text" },
-  { value: "long", label: "Paragraph" },
-  { value: "select", label: "Dropdown" },
-  { value: "checkbox", label: "Checkboxes" },
-  { value: "number", label: "Number" },
-];
-
-const INITIAL_QUESTIONS = [
-  { id: 1, label: "Full name", type: "short", required: true },
-  { id: 2, label: "Dietary requirements", type: "select", required: false },
-  { id: 3, label: "T-shirt size", type: "select", required: false },
-  { id: 4, label: "How did you hear about us?", type: "long", required: false },
-];
-
-export function CustomQuestionsSection({ event, headerItem, onPatch }) {
-  const [questions, , saveQuestions] = useEventConfig(
-    event,
-    "questions",
-    INITIAL_QUESTIONS,
-  );
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState({ label: "", type: "short", required: false });
-
-  const typeLabel = (v) =>
-    QUESTION_TYPES.find((t) => t.value === v)?.label || v;
-
-  const addQuestion = () => {
-    if (!draft.label.trim()) {
-      flagField("Question label", "Add a question label.");
-      return;
-    }
-    saveQuestions([...questions, { ...draft, id: Date.now() }], {
-      successMsg: "Question added.",
-    });
-    setDraft({ label: "", type: "short", required: false });
-    setOpen(false);
-  };
-
-  const remove = (id) => saveQuestions(questions.filter((x) => x.id !== id));
-  const toggleRequired = (id) =>
-    saveQuestions(
-      questions.map((x) => (x.id === id ? { ...x, required: !x.required } : x)),
-    );
-
-  const moveQuestion = (index, dir) => {
-    const ni = index + dir;
-    if (ni < 0 || ni >= questions.length) return;
-    const copy = [...questions];
-    [copy[index], copy[ni]] = [copy[ni], copy[index]];
-    saveQuestions(copy);
-  };
-
-  return (
-    <div className="space-y-6">
-      <EditorSectionHeader
-        title={headerItem?.label || "Custom Questions"}
-        description={
-          <>
-            {headerItem?.desc ||
-              "Questions appear in this order on the registration page."}
-            <PageHeadingLine event={event} section="atregistration" onPatch={onPatch} />
-          </>
-        }
-        action={
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => setOpen(true)}
-          >
-            <Plus className="h-4 w-4" /> Add question
-          </Button>
-        }
-      />
-      <div className="space-y-2">
-        {questions.map((q, i) => (
-          <div
-            key={q.id}
-            className="flex items-center gap-3 rounded-lg border border-border bg-surface-card px-3 py-3"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {q.label}
-              </p>
-              <p className="text-xs text-text-secondary">{typeLabel(q.type)}</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={i === 0}
-              onClick={() => moveQuestion(i, -1)}
-              aria-label="Move up"
-              className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={i === questions.length - 1}
-              onClick={() => moveQuestion(i, 1)}
-              aria-label="Move down"
-              className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </Button>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Required
-              <Switch
-                checked={q.required}
-                onCheckedChange={() => toggleRequired(q.id)}
-              />
-            </label>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Remove question"
-              className="text-text-secondary hover:bg-red-500/10 hover:text-red-400"
-              onClick={() => remove(q.id)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ))}
-      </div>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add question</DialogTitle>
-            <DialogDescription>
-              Create a custom field for your registration form.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <Field label="Question label">
-              <Input
-                value={draft.label}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, label: e.target.value }))
-                }
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addQuestion();
-                  }
-                }}
-                placeholder="e.g. Dietary requirements"
-              />
-            </Field>
-            <Field label="Answer type">
-              <Select
-                value={draft.type}
-                onValueChange={(v) => setDraft((d) => ({ ...d, type: v }))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {QUESTION_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <label className="flex items-center justify-between rounded-lg border border-border bg-surface-card px-3 py-2.5 text-sm text-muted-foreground">
-              Required question
-              <Switch
-                checked={draft.required}
-                onCheckedChange={(v) =>
-                  setDraft((d) => ({ ...d, required: v }))
-                }
-              />
-            </label>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={addQuestion}
-            >
-              Add question
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   defaultMembershipPlanConfig,
   BILLING_PERIOD_OPTIONS,
 } from "../tickets/constants";
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { EntitlementEditor } from "./entitlement_editor";
 
 const KINDS = [
@@ -58,13 +59,13 @@ const KINDS = [
 ];
 
 // List-card summary: "$99/yearly · 10% member discount · VOD content, Special access".
-function summarize(r) {
+function summarize(r, code) {
   const c = r.config || {};
   const price = Number(c.price) || 0;
   const priceStr =
     price === 0
       ? "Free"
-      : `${currency(price)}${c.billingPeriod && c.billingPeriod !== "one-time" ? `/${c.billingPeriod}` : ""}`;
+      : `${currency(price, code)}${c.billingPeriod && c.billingPeriod !== "one-time" ? `/${c.billingPeriod}` : ""}`;
   const disc = Number(c.discountPercent) || 0;
   const parts = [priceStr, disc ? `${disc}% member discount` : "no discount"];
   if (c.applyToAllEvents) parts.push("All Events");
@@ -77,13 +78,14 @@ function summarize(r) {
 // --- Sections ----------------------------------------------------------------
 
 function PricingSection({ config, setConfig }) {
+  const code = useProjectCurrency();
   const set = (patch) => setConfig({ ...config, ...patch });
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Price">
+        <Field label="Price" hint="In your project's currency, before any tax you add.">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm text-text-secondary">$</span>
+            <span className="text-sm text-text-secondary">{code.toUpperCase()}</span>
             <Input
               type="number"
               min={0}
@@ -117,7 +119,7 @@ function PricingSection({ config, setConfig }) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
         <Num
           label="Member discount"
-          hint="Applied to ticket prices for members."
+          hint="Taken off ticket prices when a member checks out signed in."
           value={config.discountPercent ?? 0}
           onChange={(v) => set({ discountPercent: v })}
           unit="%"
@@ -126,7 +128,7 @@ function PricingSection({ config, setConfig }) {
           <div className="text-right">
             <p className="text-sm font-medium text-foreground">Apply to all events</p>
             <p className="text-xs text-text-secondary">
-              On applies it everywhere (rare); off is per-event.
+              On gives the discount at every event. Off, switch it on per event.
             </p>
           </div>
           <Switch
@@ -196,7 +198,7 @@ function BenefitsSection({ config, setConfig }) {
         <div>
           <p className="text-sm font-medium text-foreground">What&apos;s attached</p>
           <p className="mt-0.5 text-xs text-text-secondary">
-            What members can open once they join, and for how long.
+            What members get once they join, and for how long.
           </p>
         </div>
 
@@ -450,15 +452,16 @@ const SECTIONS = [
 ];
 
 export function MembershipPlansScreen() {
+  const code = useProjectCurrency();
   return (
     <RecordsScreen
       module="membership"
       title="Membership Plans"
-      description="Reusable membership tiers. Create a plan here, then attach it to events for special pricing and access."
+      description="What people can join, what it costs and what it gives them. Members get their discount at checkout while signed in to the members portal."
       singular="plan"
       icon={BadgeCheck}
       kinds={KINDS}
-      summarize={summarize}
+      summarize={(r) => summarize(r, code)}
       sections={SECTIONS}
     />
   );

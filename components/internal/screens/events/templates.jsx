@@ -55,6 +55,7 @@ import { createEvent } from "@/lib/supabase/events";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
+import { useEventAccess } from "@/lib/events/use-event-access";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
 
@@ -336,6 +337,7 @@ export function TemplatesScreen() {
   const { openEventInTab } = useWorkspaceUrl();
   const { projectId } = useProject();
   const defaultOrganizer = useDefaultOrganizer();
+  const { canEdit, canDelete } = useEventAccess();
 
   useEffect(() => {
     let alive = true;
@@ -484,6 +486,7 @@ export function TemplatesScreen() {
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={!canEdit}
             onClick={openCreate}
           >
             <Plus className="h-4 w-4" /> New template
@@ -526,6 +529,7 @@ export function TemplatesScreen() {
             action={
               <Button
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
+                disabled={!canEdit}
                 onClick={openCreate}
               >
                 <Plus className="h-4 w-4" /> New template
@@ -557,15 +561,9 @@ export function TemplatesScreen() {
                     <ActionMenu
                       label={`Actions for ${t.name}`}
                       items={[
-                        { icon: Pencil, label: "Edit", onSelect: () => openEdit(t) },
-                        { icon: Copy, label: "Duplicate", onSelect: () => handleDuplicate(t) },
-                        { separator: true },
-                        {
-                          icon: Trash2,
-                          label: "Delete",
-                          variant: "destructive",
-                          onSelect: () => setDeleteTarget(t),
-                        },
+                        { icon: Pencil, label: "Edit", disabled: !canEdit, onSelect: () => openEdit(t) },
+                        { icon: Copy, label: "Duplicate", disabled: !canEdit, onSelect: () => handleDuplicate(t) },
+                        ...(canDelete ? [{ separator: true }, { icon: Trash2, label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(t) }] : []),
                       ]}
                     />
                   </div>
@@ -584,6 +582,7 @@ export function TemplatesScreen() {
                     size="sm"
                     variant="ghost"
                     className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                    disabled={!canEdit}
                     onClick={() => handleUse(t)}
                   >
                     Use <ArrowUpRight className="h-3.5 w-3.5" />

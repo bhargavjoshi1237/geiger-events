@@ -6,10 +6,7 @@ import { RecordsScreen } from "@/components/internal/shared/records/records_kit"
 import { advertisingApi } from "@/lib/supabase/advertising";
 import { MODULES } from "./modules";
 
-// Thin per-module screen exports over the shared RecordsScreen, one per record-
-// backed Advertising sidebar title (mirrors conference/screens.jsx). Each is
-// wired into registry.jsx under the exact sidebar title. Connections and Insights
-// are bespoke and live in their own files.
+// Record screens of the Advertising area. Connections and Insights have their own files.
 
 const screen = (key) => {
   const mod = MODULES[key];

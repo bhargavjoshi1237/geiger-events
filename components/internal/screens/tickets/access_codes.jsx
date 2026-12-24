@@ -24,12 +24,6 @@ function AccessCodeSection({ config, set }) {
       <SettingsList>
         <SettingRow
           icon={KeyRound}
-          title="Enable access-code tickets"
-          description="Allow hidden tickets unlocked by a code on the event page."
-          checked={!!config.enabled}
-          onCheckedChange={(v) => set({ enabled: v })}
-        />
-        <SettingRow
           title="Case-sensitive codes"
           description="Require the exact letter case when a buyer enters a code."
           checked={!!config.caseSensitive}
@@ -43,7 +37,7 @@ function AccessCodeSection({ config, set }) {
 function PromptSection({ config, set }) {
   return (
     <SectionCard bare>
-      <Field label="Prompt text">
+      <Field label="Prompt text" hint="The words above the box where buyers type a code.">
         <Input
           value={config.promptText || ""}
           onChange={(e) => set({ promptText: e.target.value })}
@@ -60,7 +54,7 @@ const SECTIONS = [
     key: "codes",
     label: "Access codes",
     icon: KeyRound,
-    desc: "Hidden ticket types that unlock only when a buyer enters a code.",
+    desc: "How strictly a code is matched, on every event.",
     render: AccessCodeSection,
   },
   {
@@ -77,7 +71,7 @@ export function AccessCodeTicketsScreen() {
     <SettingsScreen
       module="access_code"
       title="Access-code Tickets"
-      description="Hidden ticket types unlocked with a special code. Enable the feature here, then add code-gated tickets to any event from its page."
+      description="How buyers unlock tickets that need a code. Set the codes themselves on a ticket type, or under Access Codes on an event's edit page."
       defaultConfig={defaultAccessCodeConfig}
       sections={SECTIONS}
     />

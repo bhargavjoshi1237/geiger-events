@@ -13,6 +13,8 @@ import { can as rbacCan, evaluate as rbacEvaluate, resolveGrants } from "@geiger
 import rbacConfig from "@/geiger-rbac.config";
 import { useOptionalProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { eventTeamGrants } from "@/lib/staff_access/event_team";
+import { loadProjectAccess } from "@/lib/supabase/project_access";
 import { getUser } from "@/lib/supabase/user";
 import {
   ensureMembership,
@@ -31,6 +33,13 @@ const UNLOADED = Symbol("rbac:unloaded");
 
 const CACHE = "rbac-grants";
 
+// On a project they already belong to, an event role only adds to what they can do with that event; it never opens project-wide screens.
+const withEventRoles = (projectId, { roleRows, grantRows, access }) => {
+  const team = eventTeamGrants(projectId, access?.events);
+  const extra = access?.member === false ? team.roles : team.roles.map((role) => ({ ...role, permissions: role.permissions.filter((key) => key.startsWith("events.event.")) }));
+  return { roleRows: [...(roleRows || []), ...extra], grantRows: [...(grantRows || []), ...team.grants] };
+};
+
 const RbacContext = createContext(null);
 
 const PERMISSIVE = Object.freeze({
@@ -41,6 +50,8 @@ const PERMISSIVE = Object.freeze({
   available: false,
   userId: null,
   isOwner: false,
+  blocked: false,
+  eventOnly: false,
   can: () => true,
   decide: () => ({
     allowed: true,
@@ -59,6 +70,7 @@ export function RbacProvider({ children }) {
   const [userId, setUserId] = useState(null);
   const [roles, setRoles] = useState([]);
   const [grants, setGrants] = useState([]);
+  const [access, setAccess] = useState(null);
   const [loadedFor, setLoadedFor] = useState(UNLOADED);
 
   usePaintFromShellCache(CACHE, projectId, (entry) => {
@@ -66,6 +78,7 @@ export function RbacProvider({ children }) {
     setUserId(entry.userId ?? null);
     setRoles(entry.value.roles || []);
     setGrants(entry.value.grants || []);
+    setAccess(entry.value.access || null);
     setLoadedFor(projectId);
   });
 
@@ -75,10 +88,12 @@ export function RbacProvider({ children }) {
     if (!projectId || !uid) {
       return { uid, roleRows: [], grantRows: [] };
     }
-    let [roleRows, grantRows] = await Promise.all([
+    let [roleRows, grantRows, access] = await Promise.all([
       listRoles(projectId),
       listUserGrants(projectId, uid),
+      loadProjectAccess(projectId),
     ]);
+    if (access && !access.member) return { uid, access, ...withEventRoles(projectId, { access }) };
 
     if (grantRows && grantRows.length === 0) {
       const seeded = await ensureSystemRoles(projectId, uid);
@@ -89,12 +104,14 @@ export function RbacProvider({ children }) {
       }
     }
 
-    return { uid, roleRows, grantRows };
+    if (roleRows && grantRows) ({ roleRows, grantRows } = withEventRoles(projectId, { roleRows, grantRows, access }));
+    return { uid, access, roleRows, grantRows };
   }, [projectId]);
 
   const apply = useCallback(
-    ({ uid, roleRows, grantRows }) => {
+    ({ uid, access: nextAccess, roleRows, grantRows }) => {
       setUserId(uid);
+      if (nextAccess) setAccess(nextAccess);
       setLoadedFor(projectId);
       if (!roleRows || !grantRows) return;
       setRoles(roleRows);
@@ -103,6 +120,7 @@ export function RbacProvider({ children }) {
         writeShellCache(CACHE, projectId, uid, {
           roles: roleRows,
           grants: grantRows,
+          access: nextAccess || null,
         });
       }
     },
@@ -155,6 +173,9 @@ export function RbacProvider({ children }) {
       loading,
       available,
       userId,
+      // Suspended or removed here; the database already refuses them, this only explains why the project looks empty.
+      blocked: access?.blocked === true,
+      eventOnly: access?.member === false && !access?.blocked,
       isOwner: roles.some(
         (r) =>
           grants.some((g) => g.roleId === r.id) &&
@@ -165,7 +186,7 @@ export function RbacProvider({ children }) {
       decide,
       refresh,
     };
-  }, [roles, grants, resolved, loading, available, userId, refresh]);
+  }, [roles, grants, resolved, loading, available, userId, access, refresh]);
 
   return <RbacContext.Provider value={value}>{children}</RbacContext.Provider>;
 }

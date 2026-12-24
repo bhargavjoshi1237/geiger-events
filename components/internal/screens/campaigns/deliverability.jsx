@@ -1,161 +1,94 @@
 "use client";
 
-import React from "react";
-import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
-import { Switch } from "@geiger/ui";
+import React, { useEffect, useState } from "react";
+import { LoadingArea } from "@geiger/ui";
 
-import {
-  Field,
-  SectionCard,
-  SettingsList,
-  SettingRow,
-} from "@/components/internal/shared/screen_kit";
+import { Field, LoadError, SectionCard, SettingRow, SettingsList, StatsBar } from "@/components/internal/shared/screen_kit";
 import { Input } from "@geiger/ui/input";
-import { Badge } from "@geiger/ui/badge";
+import { Textarea } from "@geiger/ui/textarea";
+import { useProject } from "@/context/project-context";
+import { messageTotals } from "@/lib/supabase/messages";
 import { CampaignSettingsScreen } from "./campaigns_kit";
+import { OptoutsPanel } from "./optouts_panel";
 
-function AuthPill({ ok }) {
+const DAYS = 30;
+const n = (v) => Number(v || 0).toLocaleString("en-US");
+const share = (part, of) => (of ? `${((part / of) * 100).toFixed(part && part / of < 0.01 ? 2 : 1).replace(/\.0$/, "")}% of sent` : "");
+
+// Real figures from the email this project sent.
+function Figures({ projectId }) {
+  const [rows, setRows] = useState(undefined);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    messageTotals(projectId, DAYS).then((r) => alive && setRows(r));
+    return () => {
+      alive = false;
+    };
+  }, [projectId, tick]);
+  if (rows === undefined) return <LoadingArea panel label="Loading figures" />;
+  if (rows === null) return <LoadError what="your sending figures" onRetry={() => setTick((t) => t + 1)} />;
+  const mail = rows.filter((r) => r.channel === "email");
+  const sum = (key) => mail.reduce((total, r) => total + (r[key] || 0), 0);
+  const sent = sum("sent");
+  const complaints = sum("complained");
+  const bounces = sum("bounced");
+  const warning = sent >= 100 && complaints / sent > 0.003
+    ? "More than 3 in 1,000 people marked your email as spam. Mail providers start blocking senders around here. Write only to people who asked for it."
+    : sent >= 100 && bounces / sent > 0.05 ? "More than 5% of your email bounced. Remove old addresses before your next send." : "";
   return (
-    <Badge variant={ok ? "success" : "neutral"}>
-      {ok ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-      {ok ? "Verified" : "Not set"}
-    </Badge>
+    <SectionCard title={`Your email in the last ${DAYS} days`} description="Campaigns, sequences, workflows and announcements. Tickets and receipts aren't counted here.">
+      <StatsBar stats={[
+        { label: "Sent", value: n(sent) },
+        { label: "Failed", value: n(sum("failed")) },
+        { label: "Opened", value: n(sum("opened")), footer: share(sum("opened"), sent) },
+        { label: "Clicked", value: n(sum("clicked")), footer: share(sum("clicked"), sent) },
+        { label: "Delivered", value: n(sum("delivered")), footer: share(sum("delivered"), sent) },
+        { label: "Bounced", value: n(bounces), footer: share(bounces, sent) },
+        { label: "Spam reports", value: n(complaints), footer: share(complaints, sent) },
+        { label: "Unsubscribed", value: n(sum("unsubscribed")), footer: share(sum("unsubscribed"), sent) },
+      ]} />
+      <p className="mt-3 text-sm text-text-secondary">{warning || "Delivered, bounced and spam reports come from the mail service and can take a few minutes. Opens are an estimate."}</p>
+    </SectionCard>
   );
 }
 
 export function DeliverabilityScreen() {
+  const { projectId } = useProject();
   return (
-    <CampaignSettingsScreen
-      title="Deliverability"
-      description="Sender identity and authentication so your messages land in the inbox, not spam."
-      feature="deliverability"
-    >
+    <CampaignSettingsScreen title="Deliverability" description="Who your messages come from, and whether they arrive." feature="deliverability">
       {({ slice, set }) => (
         <>
-          <SectionCard
-            title="Sender identity"
-            description="The name and address your recipients see."
-          >
+          <Figures key={projectId} projectId={projectId} />
+          <SectionCard title="Sender" description="Mail goes out from Geiger's own verified address with your name on it. Sending from your own domain isn't available yet.">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="From name">
-                <Input
-                  value={slice.fromName}
-                  onChange={(e) => set({ fromName: e.target.value })}
-                  placeholder="e.g. Acme Events"
-                  className="bg-surface-card"
-                />
+              <Field label="From name" hint="Leave empty to use your organizer name.">
+                <Input value={slice.fromName} onChange={(e) => set({ fromName: e.target.value })} placeholder="e.g. Acme Events" className="bg-surface-card" />
               </Field>
-              <Field label="From email">
-                <Input
-                  type="email"
-                  value={slice.fromEmail}
-                  onChange={(e) => set({ fromEmail: e.target.value })}
-                  placeholder="hello@yourdomain.com"
-                  className="bg-surface-card"
-                />
-              </Field>
-              <Field label="Reply-to">
-                <Input
-                  type="email"
-                  value={slice.replyTo}
-                  onChange={(e) => set({ replyTo: e.target.value })}
-                  placeholder="replies@yourdomain.com"
-                  className="bg-surface-card"
-                />
-              </Field>
-              <Field label="SMS sender ID" hint="Shown as the sender on text messages.">
-                <Input
-                  value={slice.smsSenderId}
-                  onChange={(e) => set({ smsSenderId: e.target.value })}
-                  placeholder="e.g. ACME"
-                  className="bg-surface-card uppercase"
-                />
+              <Field label="Replies go to">
+                <Input type="email" value={slice.replyTo} onChange={(e) => set({ replyTo: e.target.value })} placeholder="hello@yourcompany.com" className="bg-surface-card" />
               </Field>
             </div>
           </SectionCard>
-
-          <SectionCard
-            title="Sending domain & authentication"
-            description="Verify your domain and enable DKIM/SPF to maximise deliverability."
-          >
-            <Field label="Sending domain">
-              <Input
-                value={slice.sendingDomain}
-                onChange={(e) => set({ sendingDomain: e.target.value })}
-                placeholder="mail.yourdomain.com"
-                className="max-w-sm bg-surface-card"
-              />
-            </Field>
-            <div className="mt-4 border-t border-border pt-4">
-              <SettingsList>
-                <SettingRow
-                  icon={ShieldCheck}
-                  title="Domain verified"
-                  description="Confirm ownership of your sending domain."
-                  control={
-                    <div className="flex items-center gap-2">
-                      <AuthPill ok={slice.domainVerified} />
-                      <Switch
-                        checked={!!slice.domainVerified}
-                        onCheckedChange={(v) => set({ domainVerified: v })}
-                      />
-                    </div>
-                  }
-                />
-                <SettingRow
-                  title="DKIM signing"
-                  description="Cryptographically sign outgoing mail."
-                  checked={!!slice.dkim}
-                  onCheckedChange={(v) => set({ dkim: v })}
-                />
-                <SettingRow
-                  title="SPF alignment"
-                  description="Authorise this platform to send for your domain."
-                  checked={!!slice.spf}
-                  onCheckedChange={(v) => set({ spf: v })}
-                />
-              </SettingsList>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            title="Compliance"
-            description="Required footer details and unsubscribe handling."
-          >
-            <div className="space-y-4">
-              <Field
-                label="Physical mailing address"
-                hint="Anti-spam laws (CAN-SPAM, CASL) require a real postal address in every email."
-              >
-                <Input
-                  value={slice.footerAddress}
-                  onChange={(e) => set({ footerAddress: e.target.value })}
-                  placeholder="123 Main St, City, Country"
-                  className="bg-surface-card"
-                />
+          <SectionCard title="Footer" description="Added to every marketing email, along with the unsubscribe link.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Postal address" hint="Required by anti-spam laws. Marketing email can't be sent without it.">
+                <Textarea rows={2} value={slice.footerAddress} onChange={(e) => set({ footerAddress: e.target.value })} placeholder="123 Main St, City, Country" className="bg-surface-card" />
               </Field>
               <Field label="Unsubscribe link text">
-                <Input
-                  value={slice.unsubscribeText}
-                  onChange={(e) => set({ unsubscribeText: e.target.value })}
-                  placeholder="Unsubscribe from these emails"
-                  className="max-w-sm bg-surface-card"
-                />
-              </Field>
-              <Field
-                label="Daily send cap"
-                hint="Throttle to protect sender reputation. 0 = no cap."
-              >
-                <Input
-                  type="number"
-                  min={0}
-                  value={slice.dailyCap}
-                  onChange={(e) => set({ dailyCap: Number(e.target.value) || 0 })}
-                  className="max-w-[8rem] bg-surface-card tabular-nums"
-                />
+                <Input value={slice.unsubscribeText} onChange={(e) => set({ unsubscribeText: e.target.value })} placeholder="Unsubscribe from these emails" className="bg-surface-card" />
               </Field>
             </div>
           </SectionCard>
+          <SectionCard title="Limits and tracking">
+            <SettingsList>
+              <SettingRow title="Count opens and clicks" description="Adds a tiny image and sends links through Geiger first. Turn it off if your guests' privacy rules require it." checked={slice.track !== false} onCheckedChange={(track) => set({ track })} />
+            </SettingsList>
+            <Field label="Most emails per day" hint="0 means no limit. The rest wait for the next day (UTC)." className="mt-4 max-w-xs">
+              <Input type="number" min={0} value={slice.dailyCap} onChange={(e) => set({ dailyCap: Math.max(0, Math.round(Number(e.target.value) || 0)) })} className="bg-surface-card tabular-nums" />
+            </Field>
+          </SectionCard>
+          <OptoutsPanel key={`optouts-${projectId}`} projectId={projectId} />
         </>
       )}
     </CampaignSettingsScreen>

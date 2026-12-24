@@ -225,6 +225,7 @@ export function PortalShell({ member: initialMember }) {
           items={notifications.items}
           loading={false}
           onOpen={(n) => {
+            if (n.link?.href) window.open(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${n.link.href}`, "_blank", "noopener");
             if (n.link?.tab === "discussions") setOpenTopicId(n.link.topicId || null);
             if (n.link?.tab === "meetings") setMeetingEventId(n.link.eventId || null);
             if (n.link?.tab) setTab(n.link.tab);

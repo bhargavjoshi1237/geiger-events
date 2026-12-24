@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   LayoutList,
@@ -42,7 +42,11 @@ import {
 import { cn } from "@/lib/utils";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 
-import { WORKFLOW_STATUS_MAP, TRIGGER_CATALOG, catalogEntry } from "./constants";
+import { useMessagingSetup } from "@/components/internal/screens/campaigns/use_messaging_setup";
+import { listAssets } from "@/lib/supabase/campaigns";
+import { listSegments } from "@/lib/supabase/segments";
+import { workflowProblems } from "@/lib/workflows/check";
+import { WORKFLOW_STATUS_MAP, TRIGGER_CATALOG, catalogEntry, defaultConfig } from "./constants";
 import { WorkflowStepList } from "./step_list";
 import { WorkflowCanvas } from "./canvas/workflow_canvas";
 
@@ -111,7 +115,21 @@ export function WorkflowBuilderScreen({
     setActiveSetting("general");
   }
 
+  const messaging = useMessagingSetup();
+  const { projectId } = messaging;
+  const [lists, setLists] = useState({ templates: [], segments: [], ready: false });
+  useEffect(() => {
+    let alive = true;
+    Promise.all([listAssets(projectId, "template"), listSegments(projectId)]).then(([templates, segments]) => alive && setLists({ templates: templates || [], segments: segments || [], ready: Boolean(templates && segments) }));
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+
   if (!workflow) return null;
+
+  const setup = { ...messaging, ...lists };
+  const problems = workflowProblems(form, { texting: messaging.texting, ...(lists.ready ? lists : {}) });
 
   const patch = (partial) => setForm((f) => ({ ...f, ...partial }));
 
@@ -125,7 +143,7 @@ export function WorkflowBuilderScreen({
 
   const setTriggerType = (type) => {
     const steps = [...(form.steps || [])];
-    if (steps[0]) steps[0] = { ...steps[0], type };
+    if (steps[0]) steps[0] = { ...steps[0], type, config: defaultConfig(catalogEntry(type)) };
     patch({ steps, trigger: type });
   };
 
@@ -148,6 +166,10 @@ export function WorkflowBuilderScreen({
 
   const toggleStatus = async () => {
     const status = form.status === "Active" ? "Paused" : "Active";
+    if (status === "Active" && problems.length) {
+      toast.error(problems[0]);
+      return;
+    }
     const next = { ...form, status };
     setForm(next);
     if (await onUpdate?.(next)) {
@@ -212,14 +234,21 @@ export function WorkflowBuilderScreen({
         </div>
 
         <TabsContent value="builder" className="mt-2">
+          {problems.length ? (
+            <div className="mb-4 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">
+              <p className="font-medium text-foreground">{isActive ? "Runs fail until this is fixed" : "Before you can activate this"}</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+            </div>
+          ) : null}
           {view === "list" ? (
-            <WorkflowStepList steps={form.steps} onChange={handleStepsChange} />
+            <WorkflowStepList steps={form.steps} onChange={handleStepsChange} setup={setup} />
           ) : (
             <WorkflowCanvas
               steps={form.steps}
               graph={form.graph}
               active={isActive}
               onChange={handleCanvasChange}
+              setup={setup}
             />
           )}
         </TabsContent>

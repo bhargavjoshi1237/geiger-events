@@ -41,7 +41,8 @@ function summarize(r) {
   const parts = [];
   if (c.nameLockRequired) parts.push("Name-locked");
   parts.push(`${(policyLabel(c.transferPolicy) || "").toLowerCase()} transfers`);
-  if (c.maxResalePrice === "face") parts.push("resale capped at face");
+  if (Number(c.maxPerBuyer) > 0) parts.push(`up to ${c.maxPerBuyer} per buyer`);
+  if (c.identityCheck) parts.push("ID at the door");
   return parts.join(" · ");
 }
 
@@ -57,14 +58,14 @@ function OwnershipSection({ config, setConfig }) {
         <SettingRow
           icon={UserCheck}
           title="Require name lock"
-          description="Each ticket is tied to the buyer's name."
+          description="Tickets stay with the buyer: no transfers and no name changes."
           checked={!!config.nameLockRequired}
           onCheckedChange={(v) => set({ nameLockRequired: v })}
         />
         <SettingRow
           icon={IdCard}
           title="ID check at entry"
-          description="Staff verify a matching ID when admitting the holder."
+          description="Asks your staff to check that the holder's ID matches the ticket. They do the checking."
           checked={!!config.identityCheck}
           onCheckedChange={(v) => set({ identityCheck: v })}
         />
@@ -96,31 +97,17 @@ function ResaleSection({ config, setConfig }) {
             </SelectContent>
           </Select>
         </Field>
-        <Field
-          label="Resale price cap"
-          hint="Cap resale at the original face value to deter scalping."
-        >
-          <Select
-            value={config.maxResalePrice || "none"}
-            onValueChange={(v) => set({ maxResalePrice: v })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No cap</SelectItem>
-              <SelectItem value="face">Face value</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
         <Num
           label="Max per buyer"
-          hint="0 = no limit."
+          hint="Across all of one email address's orders. 0 = no limit."
           value={config.maxPerBuyer ?? 0}
           onChange={(v) => set({ maxPerBuyer: v })}
           unit="tickets"
         />
       </div>
+      <p className="mt-4 text-sm text-text-secondary">
+        Buyers can&apos;t resell tickets on Geiger Events, so there is no resale price to cap.
+      </p>
     </SectionCard>
   );
 }
@@ -135,9 +122,9 @@ const SECTIONS = [
   },
   {
     key: "resale",
-    label: "Transfers & resale",
+    label: "Transfers & limits",
     icon: Repeat,
-    desc: "How, and whether, buyers can hand tickets on.",
+    desc: "Whether buyers can hand tickets on, and how many one buyer can get.",
     render: ResaleSection,
   },
 ];
@@ -147,12 +134,13 @@ export function AntiScalpingScreen() {
     <RecordsScreen
       module="resale_rule"
       title="Anti-scalping & Resale"
-      description="Reusable rules that curb scalping and control resale. Create one here, then enable it on any event."
+      description="Reusable rules that curb scalping: name locks, transfers and limits per buyer. Attach one to an event, or switch it on for every event."
       singular="rule"
       icon={ShieldAlert}
       kinds={KINDS}
       summarize={summarize}
       sections={SECTIONS}
+      allEvents={{ single: true, hint: "Counts at every event that hasn't attached its own rule." }}
     />
   );
 }

@@ -152,6 +152,7 @@ import { EmailTemplateBuilderScreen } from "./campaigns/email_template_builder";
 import { DripSequencesScreen } from "./campaigns/drip_sequences";
 import { DeliverabilityScreen } from "./campaigns/deliverability";
 import { PersonalizationScreen } from "./campaigns/personalization";
+import { TextingSettingsScreen } from "./campaigns/texting_settings";
 import { TeamMembersScreen } from "./settings/team_members";
 import { RolesPermissionsScreen } from "./settings/roles_permissions";
 import { CustomDomainsScreen } from "./settings/custom_domains";
@@ -388,6 +389,7 @@ export const SCREEN_REGISTRY = {
   Deliverability: DeliverabilityScreen,
   Personalization: PersonalizationScreen,
   "Push Notifications": PushNotificationsScreen,
+  "SMS & WhatsApp": TextingSettingsScreen,
 
   // Conference domain — split in the sidebar into five areas (Program, Speakers,
   // Sponsors & Expo, Broadcast & On-demand, Logistics), but ONE screen family:
@@ -462,10 +464,7 @@ export const SCREEN_REGISTRY = {
   "Surveys & NPS": SurveysDashboardScreen,
   Demographics: DemographicsDashboardScreen,
 
-  // Advertising area — the layman-friendly wrapper over the ad platforms. Ad
-  // Campaigns and Budgets are record managers (events.advertising_records,
-  // module discriminator); Connections links the four platforms; Insights is a
-  // dashboard aggregated from the campaign records. See screens/advertising/.
+  // Advertising: records in events.advertising_records, tracked links, and figures read from the project's own Meta and Google accounts.
   Connections: ConnectionsScreen,
   "Ad Campaigns": AdCampaignsScreen,
   Budgets: BudgetsScreen,

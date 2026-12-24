@@ -2,7 +2,7 @@ import { arrangeEvents } from "@/lib/control/events";
 import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
 import { loadDoorCounts } from "@/lib/control/queries";
-import { must, projectScope } from "@/lib/control/scope";
+import { must, projectReadScope } from "@/lib/control/scope";
 
 const UPCOMING = 3;
 
@@ -10,9 +10,9 @@ const UPCOMING = 3;
 export async function GET(request, { params }) {
   const { projectId } = await params;
   return withControl(request, async (ctx) => {
-    const scope = await projectScope(ctx, projectId, CONTROL_CAPABILITIES.checkIn);
+    const scope = await projectReadScope(ctx, projectId, CONTROL_CAPABILITIES.checkIn);
     const now = new Date();
-    const arranged = arrangeEvents(await scope.boundary.listEvents(projectId, now), now);
+    const arranged = arrangeEvents(await scope.boundary.listEvents(projectId, now, scope.db), now);
     const today = arranged.filter((e) => e.when === "today");
     const next = arranged.filter((e) => e.when === "upcoming").slice(0, UPCOMING);
     const watched = [...today, ...next];

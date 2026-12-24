@@ -75,6 +75,7 @@ export const STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Statuses" },
   { value: "draft", label: "Draft" },
   { value: "scheduled", label: "Scheduled" },
+  { value: "sending", label: "Sending" },
   { value: "sent", label: "Sent" },
   { value: "paused", label: "Paused" },
 ];
@@ -82,7 +83,7 @@ export const STATUS_FILTER_OPTIONS = [
 export const defaultContent = (channel = "email") => {
   const base = { templateId: "", sequenceId: "" };
   if (channel === "email")
-    return { ...base, subject: "", previewText: "", body: "" };
+    return { ...base, subject: "", previewText: "", body: "", blocks: [], greeting: true };
   if (channel === "push") return { ...base, pushTitle: "", body: "" };
   return { ...base, body: "" };
 };
@@ -95,35 +96,19 @@ export const defaultAb = () => ({
   winner: "",
 });
 
-export const defaultMetrics = () => ({
-  recipients: 0,
-  delivered: 0,
-  opened: 0,
-  clicked: 0,
-  bounced: 0,
-  unsubscribed: 0,
-});
-
 export const defaultDeliverability = () => ({
   fromName: "",
-  fromEmail: "",
   replyTo: "",
-  sendingDomain: "",
-  domainVerified: false,
-  dkim: false,
-  spf: false,
   footerAddress: "",
   unsubscribeText: "Unsubscribe from these emails",
-  smsSenderId: "",
+  track: true,
   dailyCap: 0,
 });
 
 export const defaultPersonalization = () => ({
   greeting: "Hi {{first_name}},",
   fallbackName: "there",
-  tone: "friendly",
-  includeUnsubscribe: true,
-  timezoneAware: true,
+  signOff: "",
 });
 
 export const SETTINGS_DEFAULTS = {
@@ -136,41 +121,18 @@ export const withSettingsDefaults = (config, feature) => ({
   ...(config?.[feature] || {}),
 });
 
-export const TONE_OPTIONS = [
-  { value: "friendly", label: "Friendly" },
-  { value: "formal", label: "Formal" },
-  { value: "playful", label: "Playful" },
-];
-
 export const AB_METRIC_OPTIONS = [
   { value: "opens", label: "Open rate" },
   { value: "clicks", label: "Click rate" },
-];
-
-export const MERGE_TAGS = [
-  { tag: "{{first_name}}", label: "First name" },
-  { tag: "{{last_name}}", label: "Last name" },
-  { tag: "{{full_name}}", label: "Full name" },
-  { tag: "{{email}}", label: "Email" },
-  { tag: "{{event_name}}", label: "Event name" },
-  { tag: "{{event_date}}", label: "Event date" },
-  { tag: "{{venue}}", label: "Venue" },
-  { tag: "{{ticket_type}}", label: "Ticket type" },
-  { tag: "{{organizer}}", label: "Organizer" },
 ];
 
 export const defaultTemplateConfig = () => ({
   subject: "",
   previewText: "",
   body: "",
+  blocks: [],
+  greeting: true,
   category: "general",
-});
-
-export const defaultSequenceConfig = () => ({
-  trigger: "registration",
-  steps: [
-    { id: "s1", channel: "email", delayDays: 0, subject: "", body: "" },
-  ],
 });
 
 export const TEMPLATE_CATEGORY_OPTIONS = [
@@ -181,78 +143,77 @@ export const TEMPLATE_CATEGORY_OPTIONS = [
   { value: "announcement", label: "Announcement" },
 ];
 
-export const SEQUENCE_TRIGGER_OPTIONS = [
-  { value: "registration", label: "On registration" },
-  { value: "rsvp", label: "On RSVP" },
-  { value: "date", label: "Relative to event date" },
-  { value: "manual", label: "Manual enrolment" },
-];
-
 export const LENS = {
   Newsletters: {
     channel: "email",
     type: "newsletter",
     lockChannel: true,
     title: "Newsletters",
-    description:
-      "Broadcast email updates to your audience — announcements, recaps, and regular sends.",
+    noun: "newsletter",
+    description: "Write to your contacts, your guests or the people who follow you.",
   },
   "Email Invites": {
     channel: "email",
     type: "invite",
     lockChannel: true,
     title: "Email Invites",
-    description: "Invite contacts to an event by email with a personal RSVP link.",
+    noun: "invite",
+    description: "Invite people to an event. Each person answers yes, maybe or no with their own link.",
   },
   "SMS Invites": {
     channel: "sms",
     type: "invite",
     lockChannel: true,
+    texting: true,
     title: "SMS Invites",
-    description: "Short, high-open-rate text invites straight to your contacts' phones.",
+    noun: "invite",
+    description: "Text invites through your own Twilio account. Each person gets their own link to answer.",
   },
   "WhatsApp Invites": {
     channel: "whatsapp",
     type: "invite",
     lockChannel: true,
+    texting: true,
     title: "WhatsApp Invites",
-    description: "Rich WhatsApp invites with your event details and a one-tap RSVP.",
+    noun: "invite",
+    description: "WhatsApp invites through your own Twilio account, using a template WhatsApp approved.",
   },
   "Text Blasts": {
     channel: "sms",
     type: "blast",
     lockChannel: true,
+    texting: true,
     title: "Text Blasts",
-    description: "Send a single SMS to a whole segment at once — reminders, alerts, day-of updates.",
+    noun: "text blast",
+    description: "One text to many people, through your own Twilio account.",
   },
   "Automated Reminders": {
     type: "reminder",
     title: "Automated Reminders",
-    description:
-      "Scheduled reminders that go out before an event — pick the channel, audience, and timing.",
+    noun: "reminder",
+    description: "Reminders that go out by themselves before an event, and move with it if the date changes.",
     banner:
-      "Reminders are scheduled campaigns of type “Reminder”. Set the send time on each reminder’s Schedule; recurring, per-event automation lives in Workflows.",
+      "Guests with a ticket already get one reminder by email the day before. Its switch is in Settings → Notifications. Add reminders here for anything on top of that.",
   },
   "Push Notifications": {
     channel: "push",
     type: "announcement",
     lockChannel: true,
     title: "Push Notifications",
-    description: "Send app push notifications to attendees — session alerts, updates, and nudges.",
+    noun: "notification",
+    description: "Notifications for people who use the Geiger Events app.",
   },
   "A/B Testing": {
     abOnly: true,
     title: "A/B Testing",
-    description:
-      "Campaigns running an A/B test. Compare two variants and pick a winner by open or click rate.",
-    banner:
-      "A/B testing is configured per campaign — open any email or SMS campaign and turn on the A/B section to add a second variant and a split.",
+    noun: "campaign",
+    description: "Campaigns sent in two versions, and how each version did.",
+    banner: "To start a test, open an email or SMS campaign and turn on A/B Test.",
   },
   "Send Scheduling": {
     scheduledOnly: true,
     title: "Send Scheduling",
-    description: "Everything queued to go out — your upcoming scheduled sends, soonest first.",
-    banner:
-      "Scheduling is set on each campaign’s Schedule section. This view lists every campaign with a future send time.",
+    noun: "campaign",
+    description: "Everything waiting to go out, soonest first.",
   },
 };

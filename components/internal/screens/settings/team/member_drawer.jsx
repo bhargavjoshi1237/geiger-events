@@ -132,6 +132,7 @@ export default function MemberDrawer({
   events,
   canAssign,
   isLastOwner,
+  isSelf,
   onOpenChange,
   onChangeRole,
   onSetGroups,
@@ -264,11 +265,16 @@ export default function MemberDrawer({
 
           {canAssign && !isLastOwner ? (
             <div className="space-y-2 border-t border-border pt-4">
-              <p className="text-sm font-medium text-muted-foreground">Danger zone</p>
+              <p className="text-sm font-medium text-muted-foreground">Access</p>
+              <p className="text-xs text-text-secondary">
+                {member.status === "suspended" ? "They can't open this workspace. Reactivating gives back the same role." : "Suspending stops them opening this workspace, here and in the mobile app, until you reactivate them."}
+              </p>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => onToggleSuspend(member)}>
-                  {member.status === "suspended" ? "Reactivate" : "Suspend"}
-                </Button>
+                {isSelf ? null : (
+                  <Button variant="outline" size="sm" onClick={() => onToggleSuspend(member)}>
+                    {member.status === "suspended" ? "Reactivate" : "Suspend"}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"

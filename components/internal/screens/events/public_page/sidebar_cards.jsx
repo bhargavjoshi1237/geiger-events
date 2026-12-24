@@ -176,6 +176,23 @@ function TicketList({ tickets, ticketGroups, selected, setSelected, accent, mone
   );
 }
 
+// Who's going, when the organizer shows it. Only guests who agreed are named.
+export function GuestListLine({ event }) {
+  const list = event.guestList;
+  if (!list || (!list.going && !list.maybe)) return null;
+  const names = Array.isArray(list.names) ? list.names : [];
+  const shown = names.slice(0, 6);
+  const others = Math.max(0, list.going - shown.length);
+  return (
+    <div className="rounded-xl border border-border bg-surface-card px-3 py-2.5 text-sm">
+      <p className="font-medium text-foreground">
+        {list.going.toLocaleString("en-US")} going{list.maybe ? `, ${list.maybe.toLocaleString("en-US")} maybe` : ""}
+      </p>
+      {shown.length ? <p className="mt-0.5 text-xs text-text-secondary">{shown.join(", ")}{others ? ` and ${others.toLocaleString("en-US")} more` : ""}</p> : null}
+    </div>
+  );
+}
+
 export function RegisterCard({
   event,
   now,
@@ -197,6 +214,8 @@ export function RegisterCard({
   note,
   onCheckout,
   express = null,
+  rsvp = false,
+  closedText = closedLabel(event),
 }) {
   const [, m, d] = event.date.split("-").map(Number);
   const startLine = [
@@ -283,6 +302,7 @@ export function RegisterCard({
           codeBusy={codeBusy}
           applyAccessCode={applyAccessCode}
         />
+        {rsvp ? <GuestListLine event={event} /> : null}
         <TicketList
           tickets={tickets}
           ticketGroups={ticketGroups}
@@ -339,11 +359,12 @@ export function RegisterCard({
             {!current ? (
               gatedIds.size ? "Enter your access code" : "Tickets aren't on sale yet"
             ) : soldOut ? (
-              closedLabel(event)
+              closedText
             ) : (
               <>
-                {primaryLabel ||
-                  (current.price === 0 ? "Register" : "Get Tickets")}
+                {rsvp && remaining <= 0
+                  ? "Join the waitlist"
+                  : primaryLabel || (rsvp ? "RSVP" : current.price === 0 ? "Register" : "Get Tickets")}
                 <ChevronRight className="h-4 w-4" />
               </>
             )}
@@ -424,10 +445,12 @@ export function RegisterCard({
           <p className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
             <Ticket className="h-3.5 w-3.5" />
             {soldOut
-              ? event.status === "Ended" ? "Sales are closed" : closedLabel(event)
-              : Number.isFinite(remaining)
-                ? `${remaining.toLocaleString("en-US")} tickets remaining`
-                : "Tickets available"}
+              ? event.status === "Ended" ? "Sales are closed" : closedText
+              : rsvp
+                ? Number.isFinite(remaining) ? `${remaining.toLocaleString("en-US")} ${remaining === 1 ? "place" : "places"} left` : "Places available"
+                : Number.isFinite(remaining)
+                  ? `${remaining.toLocaleString("en-US")} tickets remaining`
+                  : "Tickets available"}
           </p>
         ) : null}
         <div className="flex gap-2">

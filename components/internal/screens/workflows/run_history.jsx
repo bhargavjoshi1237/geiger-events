@@ -27,7 +27,7 @@ import {
 import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 
-import { listWorkflowRuns } from "@/lib/supabase/workflow_runs";
+import { listWorkflowRuns, workflowRunCounts } from "@/lib/supabase/workflow_runs";
 import { listWorkflows } from "@/lib/supabase/workflows";
 import { useProject } from "@/context/project-context";
 
@@ -74,8 +74,8 @@ function RunDetailSheet({ run, workflowName, onClose }) {
               </Badge>
             </div>
 
-            {run.status === "Failed" && run.error ? (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">
+            {run.error ? (
+              <div className={cn("rounded-lg border p-3 text-sm", run.status === "Failed" ? "border-red-500/20 bg-red-500/5 text-red-700 dark:text-red-300" : "border-border bg-surface-subtle text-text-secondary")}>
                 {run.error}
               </div>
             ) : null}
@@ -86,8 +86,8 @@ function RunDetailSheet({ run, workflowName, onClose }) {
                 <p className="text-foreground">{formatDateTime(run.startedAt)}</p>
               </div>
               <div>
-                <p className="text-xs text-text-tertiary">Finished</p>
-                <p className="text-foreground">{formatDateTime(run.finishedAt)}</p>
+                <p className="text-xs text-text-tertiary">{run.status === "Running" ? "Goes on" : "Finished"}</p>
+                <p className="text-foreground">{formatDateTime(run.status === "Running" ? run.wakeAt : run.finishedAt)}</p>
               </div>
             </div>
 
@@ -138,9 +138,7 @@ function RunDetailSheet({ run, workflowName, onClose }) {
                           {s.error ? (
                             <p className="mt-0.5 text-xs text-red-700 dark:text-red-300">{s.error}</p>
                           ) : (
-                            <p className="mt-0.5 text-xs text-text-secondary">
-                              {formatDuration(s.durationMs)}
-                            </p>
+                            <p className="mt-0.5 text-xs text-text-secondary">{s.note || formatDuration(s.durationMs)}</p>
                           )}
                         </div>
                       </div>
@@ -148,9 +146,7 @@ function RunDetailSheet({ run, workflowName, onClose }) {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-text-secondary">
-                  No step-level detail was recorded for this run.
-                </p>
+                <p className="text-sm text-text-secondary">No step has run yet.</p>
               )}
             </div>
           </div>
@@ -162,6 +158,7 @@ function RunDetailSheet({ run, workflowName, onClose }) {
 
 export function RunHistoryScreen() {
   const [runs, setRuns] = useState([]);
+  const [counts, setCounts] = useState(null);
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
@@ -181,6 +178,7 @@ export function RunHistoryScreen() {
       setLoading(false);
     });
     listWorkflows(projectId).then((rows) => alive && setWorkflows(rows ?? []));
+    workflowRunCounts(projectId).then((c) => alive && setCounts(c));
     return () => {
       alive = false;
     };
@@ -206,7 +204,7 @@ export function RunHistoryScreen() {
       if (search) {
         const name = workflowName(r.workflowId);
         const trigger = catalogEntry(r.trigger)?.label || "";
-        if (!`${name} ${trigger}`.toLowerCase().includes(search.toLowerCase()))
+        if (!`${name} ${trigger} ${r.context.Guest || ""} ${r.context.Event || ""}`.toLowerCase().includes(search.toLowerCase()))
           return false;
       }
       return true;
@@ -214,21 +212,15 @@ export function RunHistoryScreen() {
   }, [runs, status, workflowFilter, search, workflowName]);
 
   const stats = useMemo(() => {
-    const total = runs.length;
-    const success = runs.filter((r) => r.status === "Success").length;
-    const failed = runs.filter((r) => r.status === "Failed").length;
-    const rate = total ? Math.round((success / total) * 100) : 0;
-    const durations = runs.filter((r) => r.durationMs > 0);
-    const avg = durations.length
-      ? durations.reduce((s, r) => s + r.durationMs, 0) / durations.length
-      : 0;
+    const n = (v) => (counts ? Number(v || 0).toLocaleString("en-US") : "–");
+    const ended = (counts?.Success || 0) + (counts?.Failed || 0);
     return [
-      { label: "Total runs", value: total.toLocaleString("en-US"), footer: "All time" },
-      { label: "Success rate", value: `${rate}%`, footer: `${success} succeeded` },
-      { label: "Failed", value: String(failed), footer: "Needs attention" },
-      { label: "Avg duration", value: formatDuration(avg), footer: "Per run" },
+      { label: "Runs", value: n(counts?.total), footer: "All time" },
+      { label: "Succeeded", value: n(counts?.Success), footer: ended ? `${Math.round((counts.Success / ended) * 100)}% of runs that did something` : "None yet" },
+      { label: "Failed", value: n(counts?.Failed), footer: "Open one to see why" },
+      { label: "In progress", value: n(counts?.Running), footer: "Working or waiting" },
     ];
-  }, [runs]);
+  }, [counts]);
 
   const columns = [
     {
@@ -242,7 +234,7 @@ export function RunHistoryScreen() {
               {workflowName(r.workflowId)}
             </span>
             <span className="text-xs text-text-secondary">
-              When {trigger?.label || r.trigger || "—"}
+              When {trigger?.label || r.trigger || "—"}{r.context.Guest ? ` · ${r.context.Guest}` : ""}
             </span>
           </div>
         );
@@ -279,7 +271,7 @@ export function RunHistoryScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Run History"
-        description="Every time a workflow fires, its outcome lands here — the trigger, timing, and a per-step log so you can see exactly what happened."
+        description="What each workflow did, for whom, and why it stopped. The newest 500 runs are listed."
       />
 
       <StatsBar stats={stats} />
@@ -324,7 +316,7 @@ export function RunHistoryScreen() {
                 description={
                   runs.length
                     ? "Try clearing the search or filters."
-                    : "Once your active workflows start firing, each execution will show up here with its full step-by-step outcome."
+                    : "Activate a workflow, and every time it runs shows up here."
                 }
               />
             </div>

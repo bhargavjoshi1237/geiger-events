@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Inbox, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
+import { Inbox, Loader2, SlidersHorizontal, Trash2, Users } from "lucide-react";
 
 import {
   SectionCard,
@@ -13,14 +14,16 @@ import {
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { Button } from "@geiger/ui/button";
 import { useProject } from "@/context/project-context";
 import {
   listGroupPurchases,
-  updateGroupPurchase,
   softDeleteGroupPurchase,
 } from "@/lib/supabase/group_purchases";
 import { putBack, settle } from "@/lib/settle";
+import { answerRequest } from "@/lib/supabase/order_answers";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { SettingsScreen } from "./settings_kit";
 import { NumField as Num } from "./controls";
 import { LogoLoading } from "@geiger/ui";
@@ -31,8 +34,6 @@ import {
   GROUP_STATUS_MAP,
 } from "./constants";
 
-const NEXT_STATUS = ["Pending", "Confirmed", "Cancelled"];
-
 // Group purchases logged across the project's events. Rendered as a section
 // body, so its hooks are its own.
 function GroupPurchasesList() {
@@ -40,6 +41,8 @@ function GroupPurchasesList() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
+  const [answering, setAnswering] = useState("");
+  const base = useProjectCurrency();
 
   useEffect(() => {
     let alive = true;
@@ -54,13 +57,18 @@ function GroupPurchasesList() {
     };
   }, [projectId, attempt, setLoadFailed]);
 
-  const setStatus = (row, status) => {
-    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status } : r)));
-    settle(updateGroupPurchase(row.id, { status }), {
-      success: `Marked ${status.toLowerCase()}.`,
-      error: `Couldn't mark the group purchase ${status.toLowerCase()}. Try again.`,
-      undo: () => setRows((prev) => prev.map((r) => (r.id === row.id ? row : r))),
-    });
+  const answer = async (row, approve) => {
+    setAnswering(row.id);
+    const res = await answerRequest("group", row.id, approve);
+    setAnswering("");
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't save your answer. Try again.");
+      return;
+    }
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status: res.answer } : r)));
+    const done = approve ? "Approved." : "Declined.";
+    if (res.emailed) toast.success(`${done} We've emailed ${row.organizerEmail}.`);
+    else toast.warning(`${done} The email to ${row.organizerEmail} couldn't be sent, so please tell them yourself.`);
   };
 
   const remove = (row) => {
@@ -88,7 +96,7 @@ function GroupPurchasesList() {
       <EmptyState
         icon={Users}
         title="No group purchases yet"
-        description="Bulk orders placed on your events will appear here."
+        description="Group orders, and requests waiting for your approval, appear here."
       />
     );
   }
@@ -109,19 +117,24 @@ function GroupPurchasesList() {
                 <StatusPill status={r.status} map={GROUP_STATUS_MAP} />
               </div>
               <p className="mt-0.5 truncate text-xs text-text-secondary">
-                {r.seats} seats · {currency(r.total)}
+                {r.seats} seats · {currency(r.total, r.currency || base)}
                 {r.code ? ` · ${r.code}` : ""} · {formatDate(r.createdAt)}
               </p>
             </div>
+            {r.status === "Pending" ? (
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="outline" disabled={Boolean(answering)} onClick={() => answer(r, false)}>
+                  Decline
+                </Button>
+                <Button size="sm" disabled={Boolean(answering)} onClick={() => answer(r, true)}>
+                  {answering === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Approve
+                </Button>
+              </div>
+            ) : null}
             <ActionMenu
               label="Group request actions"
               items={[
-                ...NEXT_STATUS.filter((s) => s !== r.status).map((s) => ({
-                  key: s,
-                  label: `Mark ${s.toLowerCase()}`,
-                  onSelect: () => setStatus(r, s),
-                })),
-                { separator: true },
                 {
                   icon: Trash2,
                   label: "Remove",
@@ -147,13 +160,13 @@ function GroupPurchasingSection({ config, set }) {
         <SettingRow
           icon={Users}
           title="Enable group purchasing"
-          description="Offer bulk/group orders across this project's events."
+          description="Offers group orders at every event that hasn't chosen for itself."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
         <SettingRow
           title="Require approval"
-          description="Review each group order before it's confirmed."
+          description="Buyers of a group order wait for your answer before they can pay. No tickets are held while they wait."
           checked={!!config.requireApproval}
           onCheckedChange={(v) => set({ requireApproval: v })}
         />
@@ -189,7 +202,7 @@ const SECTIONS = [
     key: "settings",
     label: "Group purchasing",
     icon: Users,
-    desc: "Let buyers book a block of tickets at a discount. Turn it on per event from its edit page.",
+    desc: "Let buyers book a block of tickets at a discount. An event can switch it on or off for itself.",
     render: GroupPurchasingSection,
   },
   {
@@ -203,7 +216,7 @@ const SECTIONS = [
     key: "requests",
     label: "Group purchases",
     icon: Inbox,
-    desc: "Bulk orders placed across your events.",
+    desc: "Group orders across your events, and the ones waiting for you.",
     render: GroupPurchasesList,
   },
 ];

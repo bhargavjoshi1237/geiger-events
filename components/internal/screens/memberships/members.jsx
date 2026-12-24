@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BadgeCheck, CircleUser, Gift, Users } from "lucide-react";
+import { BadgeCheck, CircleUser, Gift, Loader2, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { RecordsScreen } from "../tickets/records_kit";
 import { formatDate } from "../tickets/constants";
@@ -20,8 +21,10 @@ import {
   createMemberRecord,
   listMemberRecords,
   softDeleteMemberRecord,
+  stopMemberRenewal,
   updateMemberRecord,
 } from "@/lib/supabase/memberships";
+import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
   Select,
@@ -58,7 +61,7 @@ function summarize(record) {
   const plan = config.planName || "No plan";
   const contact = config.email || "No email";
   const timing = config.expiresAt
-    ? `expires ${formatDate(config.expiresAt)}`
+    ? `${config.renewalFailed ? "renewal payment failed, ends" : config.autoRenew ? "renews" : config.status === "Expired" ? "expired" : "expires"} ${formatDate(config.expiresAt)}`
     : config.startedAt
       ? `since ${formatDate(config.startedAt)}`
       : "not started";
@@ -87,7 +90,7 @@ function ProfileSection({ config, setConfig }) {
     <SectionCard bare>
       <Field
         label="Email"
-        hint="Used to identify the member and send membership communications."
+        hint="Has to match the email they sign in to the members portal with, so their discount and access apply."
         htmlFor="member-email"
       >
         <Input
@@ -102,7 +105,45 @@ function ProfileSection({ config, setConfig }) {
   );
 }
 
-function MembershipSection({ config, setConfig, active, setActive }) {
+// A membership bought online that Stripe charges again each period.
+function RenewalRow({ id, config }) {
+  const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
+
+  const stop = async () => {
+    setBusy(true);
+    const res = await stopMemberRenewal(id);
+    setBusy(false);
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't stop the renewal. Check your connection and try again.");
+      return;
+    }
+    setStopped(true);
+    toast.success("Renewal stopped. They keep the time they paid for.");
+  };
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-foreground">{stopped ? "Renewal stopped" : "Renews by card"}</p>
+        <p className="mt-0.5 text-xs text-text-secondary">
+          {stopped
+            ? "They won't be charged again. The membership ends on the date above."
+            : config.renewalFailed
+              ? "The last renewal payment failed. Stripe tries the card again, and the membership ends if it can't be paid."
+              : "Stripe charges the member's card again when this period ends, and moves the date above."}
+        </p>
+      </div>
+      {stopped ? null : (
+        <Button variant="outline" size="sm" disabled={busy} onClick={stop} className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Stop renewal
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function MembershipSection({ record, config, setConfig, active, setActive }) {
   const plans = useMembershipPlans();
   const currentStatus = active
     ? "Active"
@@ -151,7 +192,7 @@ function MembershipSection({ config, setConfig, active, setActive }) {
         </Field>
         <Field
           label="Status"
-          hint="Track whether this membership is current, expired, or cancelled."
+          hint={config.autoRenew ? "Ending the membership also stops its card payments." : "Set to Expired by itself once the end date passes."}
         >
           <Select value={currentStatus} onValueChange={setStatus}>
             <SelectTrigger>
@@ -187,6 +228,8 @@ function MembershipSection({ config, setConfig, active, setActive }) {
           />
         </Field>
       </div>
+
+      {config.autoRenew ? <RenewalRow id={record.id} config={config} /> : null}
     </SectionCard>
   );
 }
@@ -284,7 +327,7 @@ export function MembersScreen() {
     <RecordsScreen
       module="membership_member"
       title="Members"
-      description="Enrollment records for people on your membership plans. Add a member here, then manage their plan and access."
+      description="People on your membership plans. Those who buy online appear here by themselves; you can also add someone and give them a plan."
       singular="member"
       icon={Users}
       kinds={KINDS}

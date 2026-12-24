@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Gift, Heart } from "lucide-react";
 
 import {
@@ -12,6 +12,7 @@ import {
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { SettingsScreen } from "./settings_kit";
 import { NumField as Num } from "./controls";
 import { defaultDonationConfig } from "./constants";
@@ -33,7 +34,7 @@ function DonationsSection({ config, set }) {
         <SettingRow
           icon={Heart}
           title="Enable donations"
-          description="Show a donation prompt during checkout."
+          description="Ask for a donation at the checkout of every event that hasn't decided for itself."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
@@ -49,9 +50,12 @@ function DonationsSection({ config, set }) {
 }
 
 function CauseSection({ config, set }) {
+  const code = useProjectCurrency();
   const amounts = Array.isArray(config.suggestedAmounts)
     ? config.suggestedAmounts
     : [];
+  // What's being typed, so a comma isn't dropped before the next number.
+  const [typed, setTyped] = useState(null);
 
   return (
     <SectionCard bare>
@@ -69,10 +73,12 @@ function CauseSection({ config, set }) {
             hint="Comma-separated, e.g. 5, 10, 25."
           >
             <Input
-              value={amounts.join(", ")}
-              onChange={(e) =>
-                set({ suggestedAmounts: parseAmounts(e.target.value) })
-              }
+              value={typed ?? amounts.join(", ")}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                set({ suggestedAmounts: parseAmounts(e.target.value) });
+              }}
+              onBlur={() => setTyped(null)}
               placeholder="5, 10, 25"
               className="tabular-nums"
             />
@@ -82,7 +88,7 @@ function CauseSection({ config, set }) {
             hint="Smallest donation accepted."
             value={config.minAmount ?? 1}
             onChange={(v) => set({ minAmount: v })}
-            unit="$"
+            unit={code.toUpperCase()}
           />
         </div>
         <Field label="Description">
@@ -110,7 +116,7 @@ const SECTIONS = [
     key: "cause",
     label: "Cause & amounts",
     icon: Gift,
-    desc: "Defaults events inherit unless they override them.",
+    desc: "Used at checkout by every event that hasn't set its own.",
     render: CauseSection,
   },
 ];

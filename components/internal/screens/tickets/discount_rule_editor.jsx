@@ -51,7 +51,7 @@ import {
 // Reordering is native HTML5 drag-and-drop plus explicit up/down buttons —
 // the buttons keep it usable on touch and with a keyboard, where HTML5 dnd
 // does not reach.
-function RuleCard({ rule, index, total, onChange, onRemove, onMove, drag, setDrag }) {
+function RuleCard({ rule, currency, index, total, onChange, onRemove, onMove, drag, setDrag }) {
   const r = normalizeRule(rule);
   const patch = (p) => onChange({ ...r, ...p });
   const [dragOver, setDragOver] = useState(false);
@@ -215,13 +215,13 @@ function RuleCard({ rule, index, total, onChange, onRemove, onMove, drag, setDra
       </div>
 
       <p className="border-t border-border px-3 py-1.5 text-[11px] text-text-tertiary">
-        Applies when: {ruleConditionLabel(r)} → {ruleValueLabel(r)}
+        Applies when: {ruleConditionLabel(r)} → {ruleValueLabel(r, currency)}
       </p>
     </div>
   );
 }
 
-export function DiscountRuleEditor({ rules, onChange, baseLabel }) {
+export function DiscountRuleEditor({ rules, onChange, baseLabel, currency }) {
   const [drag, setDrag] = useState(null);
   const list = Array.isArray(rules) ? rules : [];
 
@@ -253,6 +253,7 @@ export function DiscountRuleEditor({ rules, onChange, baseLabel }) {
         <div className="space-y-2.5">
           {list.map((rule, i) => (
             <RuleCard
+              currency={currency}
               key={rule.id || i}
               rule={rule}
               index={i}

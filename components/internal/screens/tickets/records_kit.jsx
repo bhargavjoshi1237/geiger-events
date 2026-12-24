@@ -189,6 +189,7 @@ function RecordEditPage({
   onBack,
   onSave,
   hideHeaderActive = false,
+  allEvents = null,
 }) {
   const [name, setName] = useState(record.name);
   const [active, setActive] = useState(record.active);
@@ -239,6 +240,15 @@ function RecordEditPage({
       ) : null,
     actions: (
       <>
+        {allEvents ? (
+          <label
+            title={allEvents.hint}
+            className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-active hover:text-foreground"
+          >
+            Every event
+            <Switch checked={Boolean(config.isDefault)} onCheckedChange={(v) => setConfig({ ...config, isDefault: v })} />
+          </label>
+        ) : null}
         {hideHeaderActive ? null : (
           <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-active hover:text-foreground">
             {active ? "Active" : "Inactive"}
@@ -293,6 +303,8 @@ export function RecordsScreen({
   headerExtra,
   data,
   hideHeaderActive = false,
+  allEvents = null,
+  intro = null,
 }) {
   const api = data || TICKETING_DATA;
   const [records, setRecords] = useState([]);
@@ -374,6 +386,8 @@ export function RecordsScreen({
 
   const handleSave = async (id, patch) => {
     const before = records.find((r) => r.id === id);
+    // Only one can stand for every event, so the one that did until now steps down.
+    const former = allEvents?.single && patch.config?.isDefault ? records.filter((r) => r.id !== id && r.config?.isDefault) : [];
     setRecords((prev) =>
       prev.map((r) => (r.id === id ? { ...r, ...patch } : r)),
     );
@@ -382,6 +396,11 @@ export function RecordsScreen({
       error: "Couldn't save your changes. Check your connection and try again.",
       undo: () => setRecords((prev) => prev.map((r) => (r.id === id && before ? before : r))),
     });
+    for (const r of former) {
+      const config = { ...r.config, isDefault: false };
+      if (await api.update(r.id, { config })) setRecords((prev) => prev.map((x) => (x.id === r.id ? { ...x, config } : x)));
+      else toast.error(`"${r.name}" is still set for every event. Open it and turn that off.`);
+    }
   };
 
   const handleToggleActive = (record) => {
@@ -424,6 +443,7 @@ export function RecordsScreen({
             <Icon className="h-4 w-4" />
           </div>
           <span className="font-medium text-foreground">{r.name}</span>
+          {allEvents && r.config?.isDefault ? <Badge variant="info">Every event</Badge> : null}
         </div>
       ),
     },
@@ -489,6 +509,7 @@ export function RecordsScreen({
         onBack={() => setOpenId(null)}
         onSave={handleSave}
         hideHeaderActive={hideHeaderActive}
+        allEvents={allEvents}
       />
     );
   }
@@ -507,6 +528,8 @@ export function RecordsScreen({
           </Button>
         }
       />
+
+      {intro}
 
       <Toolbar>
         <div className="flex items-center gap-2">
@@ -576,7 +599,7 @@ export function RecordsScreen({
         open={createOpen}
         onOpenChange={setCreateOpen}
         singular={singular}
-        kinds={kinds}
+        kinds={kinds.filter((k) => !k.retired)}
         onCreate={handleCreate}
       />
 
@@ -592,7 +615,7 @@ export function RecordsScreen({
               <span className="font-medium text-foreground">
                 {deleteTarget?.name}
               </span>
-              ? Events it&apos;s attached to will stop using it. This can&apos;t
+              ? Events that use it will stop using it. This can&apos;t
               be undone.
             </DialogDescription>
           </DialogHeader>

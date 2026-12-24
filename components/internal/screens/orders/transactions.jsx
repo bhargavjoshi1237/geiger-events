@@ -27,18 +27,21 @@ import { listEvents } from "@/lib/supabase/events";
 import { listProjectOrders } from "@/lib/supabase/orders";
 import { listOrderRefunds } from "@/lib/supabase/order_refunds";
 
+import { stripeFee } from "@/lib/orders/money";
+
 import { TransactionDetailSheet } from "./transaction_detail_sheet";
 import {
   TRANSACTION_TYPE_MAP,
   TRANSACTION_TYPE_FILTER_OPTIONS,
   currency,
-  estFee,
   formatDate,
-  orderRef,
   methodLabel,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 export function TransactionsScreen() {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
   const [orders, setOrders] = useState([]);
   const [refunds, setRefunds] = useState([]);
@@ -111,6 +114,7 @@ export function TransactionsScreen() {
       lines: o.lines,
       method: o.stripePaymentIntentId ? "original" : "manual",
       amount: o.total,
+      currency: o.currency,
       date: o.createdAt,
     }));
     const refundLines = refunds.filter((r) => r.status === "Issued").map((r) => {
@@ -127,6 +131,7 @@ export function TransactionsScreen() {
         lines: o?.lines || [],
         method: r.method,
         amount: -r.amount,
+        currency: o?.currency,
         date: r.createdAt,
       };
     });
@@ -143,14 +148,14 @@ export function TransactionsScreen() {
       if (ticket !== "all" && !t.lines.some((line) => line.name === ticket)) return false;
       if (
         q &&
-        !`${t.name} ${t.ticket || ""} ${eventNames[t.eventId] || ""} ${orderRef(t.orderId)}`
+        !`${t.name} ${t.ticket || ""} ${eventNames[t.eventId] || ""} ${ref(t.orderId)}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [ledger, search, type, eventId, ticket, eventNames]);
+  }, [ledger, search, type, eventId, ticket, eventNames, ref]);
 
   const openTransaction = useMemo(
     () => (openId ? ledger.find((t) => t.id === openId) || null : null),
@@ -163,16 +168,14 @@ export function TransactionsScreen() {
   });
 
   const stats = useMemo(() => {
-    const gross = orders.reduce((s, o) => s + o.total, 0);
     const issued = refunds.filter((r) => r.status === "Issued");
-    const refunded = issued.reduce((s, r) => s + r.amount, 0);
-    const fees = orders.reduce((s, o) => s + estFee(o.total), 0);
-    const net = gross - refunded - fees;
+    const paid = orders.filter((o) => o.total > 0);
+    const known = paid.filter((o) => stripeFee(o) != null);
     return [
-      { label: "Gross charged", value: currency(gross), footer: `${orders.length} charges` },
-      { label: "Refunded", value: currency(refunded), footer: `${issued.length} refunds` },
-      { label: "Est. fees", value: currency(fees), footer: "2.9% + $0.30" },
-      { label: "Net", value: currency(net), footer: "After refunds & fees" },
+      { label: "Gross charged", value: totals(orders, (o) => o.total), footer: `${paid.length} charges` },
+      { label: "Refunded", value: totals(orders, (o) => o.refundedTotal), footer: `${issued.length} refunds` },
+      { label: "Stripe fees", value: totals(known, (o) => stripeFee(o)), footer: `Known for ${known.length} of ${paid.length} charges` },
+      { label: "Net", value: totals(orders, (o) => o.total - o.refundedTotal - (stripeFee(o) || 0)), footer: "After refunds & known fees" },
     ];
   }, [orders, refunds]);
 
@@ -188,7 +191,7 @@ export function TransactionsScreen() {
           <div className="flex flex-col gap-1">
             <span className="font-medium text-foreground">{t.name}</span>
             <span className="text-xs text-text-secondary">
-              {orderRef(t.orderId)} · {eventNames[t.eventId] || "—"}
+              {ref(t.orderId)} · {eventNames[t.eventId] || "—"}
             </span>
           </div>
         </div>
@@ -220,7 +223,7 @@ export function TransactionsScreen() {
       className: "text-right font-semibold tabular-nums",
       render: (t) => (
         <span className={t.amount < 0 ? "text-red-700 dark:text-red-300" : "text-emerald-600 dark:text-emerald-400"}>
-          {t.amount < 0 ? `-${currency(Math.abs(t.amount))}` : currency(t.amount)}
+          {currency(t.amount, t.currency)}
         </span>
       ),
     },
@@ -231,7 +234,7 @@ export function TransactionsScreen() {
       className: "text-right",
       render: (t) => (
         <ActionMenu
-          label={`Actions for transaction ${orderRef(t.orderId)}`}
+          label={`Actions for transaction ${ref(t.orderId)}`}
           items={[
             { icon: Eye, label: "View transaction", onSelect: () => setOpenId(t.id) },
           ]}
@@ -244,7 +247,7 @@ export function TransactionsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Transactions"
-        description="The money ledger — every charge and refund across your events, with estimated fees and net settlement."
+        description="The money ledger — every charge and refund across your events, with the fees Stripe reported."
       />
 
       <StatsBar stats={stats} />

@@ -64,15 +64,17 @@ import {
 
 const DEFAULT_CONFIRMATION = {
   title: "You're in!",
-  body: "Thanks for registering — we've emailed your confirmation.",
+  body: "Thanks for registering. See you there.",
   showCalendar: true,
   showShare: true,
 };
 
 const DEFAULT_SETTINGS = {
-  tokenGated: false,
+  codeRequired: false,
+  code: "",
   memberOnly: false,
   group: false,
+  groupMax: 10,
   autofill: true,
   opensAt: "",
   closesAt: "",
@@ -198,26 +200,42 @@ function AccessSection({ settings, setSetting }) {
       >
         <SettingsList>
           <SettingRow
-            title="Token-gated"
-            description="Require a connected wallet holding a specific token or NFT."
-            checked={settings.tokenGated}
-            onCheckedChange={setSetting("tokenGated")}
+            title="Registration code"
+            description="Guests type a code you give them before they can register."
+            checked={settings.codeRequired}
+            onCheckedChange={setSetting("codeRequired")}
           />
+          {settings.codeRequired ? (
+            <div className="py-3">
+              <Field label="Code" hint="Capital letters don't matter.">
+                <Input className="max-w-xs" value={settings.code || ""} maxLength={80} autoComplete="off" onChange={(e) => setSetting("code")(e.target.value)} />
+              </Field>
+            </div>
+          ) : null}
           <SettingRow
             title="Member-only"
-            description="Restrict to your members list, an email domain, or Geiger suite membership."
+            description="Only people with an active membership in this workspace can register. They sign in with the address on their membership."
             checked={settings.memberOnly}
             onCheckedChange={setSetting("memberOnly")}
           />
           <SettingRow
             title="Group registration"
-            description="Let one person register a team/table and collect details per seat."
+            description="Let one person register a group, with a name and email for each person."
             checked={settings.group}
             onCheckedChange={setSetting("group")}
           />
+          {settings.group ? (
+            <SettingRow
+              title="Largest group"
+              description="Counting the person who registers."
+              control={
+                <Input type="number" min={2} max={50} className="w-24 tabular-nums" aria-label="Largest group" value={settings.groupMax ?? 10} onChange={(e) => setSetting("groupMax")(Math.min(50, Math.max(0, Number(e.target.value) || 0)))} />
+              }
+            />
+          ) : null}
           <SettingRow
             title="Autofill returning guests"
-            description="Recognise returning contacts and pre-fill known fields."
+            description="Fill in answers from last time for guests who sign in with their email address."
             checked={settings.autofill}
             onCheckedChange={setSetting("autofill")}
           />
@@ -226,7 +244,7 @@ function AccessSection({ settings, setSetting }) {
 
       <SectionCard
         title="Registration window"
-        description="Open and close the form automatically."
+        description="Events using this form stop taking registrations outside these dates, in the event's time zone."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Opens" hint="Leave empty to open immediately.">
@@ -254,7 +272,7 @@ function ConfirmationSection({ settings, setConfirmation }) {
     <div className="space-y-4">
       <SectionCard
         title="Confirmation page"
-        description="What registrants see right after they sign up."
+        description="What guests with a confirmed place see right after they register. People on a waitlist or awaiting approval see that instead."
       >
         <div className="space-y-4">
           <Field label="Heading">
@@ -273,7 +291,7 @@ function ConfirmationSection({ settings, setConfirmation }) {
           <SettingsList>
             <SettingRow
               title="Show 'Add to calendar'"
-              description="Offer calendar links on the confirmation page."
+              description="Offer a calendar file on the confirmation page."
               checked={settings.confirmation.showCalendar}
               onCheckedChange={setConfirmation("showCalendar")}
             />

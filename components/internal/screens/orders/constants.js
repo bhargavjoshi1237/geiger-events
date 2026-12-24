@@ -1,16 +1,12 @@
 // Lookups, option lists, and formatters for the Orders area.
 // Config only — never row data.
 
+import { moneyText } from "@/lib/orders/money";
+
 // --- Formatters --------------------------------------------------------------
 
-export const currency = (n) => {
-  const v = Number(n || 0);
-  const sign = v < 0 ? "-" : "";
-  return `${sign}$${Math.abs(v).toLocaleString("en-US", {
-    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+// currency(amount, code), and totals(rows, pick) for rows that may be in several currencies.
+export { moneyText as currency, moneyTotals as totals } from "@/lib/orders/money";
 
 export const formatDate = (iso) => {
   if (!iso) return "—";
@@ -107,15 +103,12 @@ export const methodLabel = (value) =>
   REFUND_METHOD_OPTIONS.find((m) => m.value === value)?.label || "Original payment";
 
 // The toast after a refund; `stripe` is true when the money went back to the card.
-export const refundDone = (amount, { stripe }) =>
+export const refundDone = (amount, { stripe }, code) =>
   stripe
-    ? `${currency(amount)} refunded. Card refunds usually arrive in 5 to 10 business days.`
-    : `Refund of ${currency(amount)} recorded.`;
+    ? `${moneyText(amount, code)} refunded. Card refunds usually arrive in 5 to 10 business days.`
+    : `Refund of ${moneyText(amount, code)} recorded.`;
 
 // --- Transactions ------------------------------------------------------------
-
-// Rough gateway fee estimate (Stripe-style 2.9% + $0.30 per successful charge); free orders have none.
-export const estFee = (amount) => (amount > 0 ? amount * 0.029 + 0.3 : 0);
 
 export const TRANSACTION_TYPE_MAP = {
   Charge: { label: "Charge", variant: "success", dotClass: "bg-emerald-400" },
@@ -158,6 +151,9 @@ export const ORDER_EVENT_LABELS = {
   cancelled: "Order cancelled",
   receipt_sent: "Receipt sent",
   invoice_generated: "Invoice generated",
+  transferred: "Ticket transferred",
+  installment_paid: "Plan payment received",
+  installment_failed: "Plan payment refused",
   note: "Note",
   edited: "Order edited",
   status_change: "Status changed",
@@ -171,5 +167,4 @@ export const defaultOrderSettingsConfig = () => ({
   refundReasonCodes: REFUND_REASON_OPTIONS.map((r) => r.value),
   refundMethods: REFUND_METHOD_OPTIONS.map((m) => m.value),
   receiptFooter: "Thanks for your order! Reply to this email if you need a hand.",
-  defaultRefundPolicy: "partial",
 });

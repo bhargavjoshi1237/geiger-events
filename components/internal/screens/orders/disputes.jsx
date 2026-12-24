@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Hourglass, MessageSquareWarning, Plus, Scale, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Hourglass, MessageSquareWarning, Plus, Scale, Trash2, XCircle } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -57,8 +57,9 @@ import {
   DISPUTE_STATUS_FILTER_OPTIONS,
   currency,
   formatDate,
-  orderRef,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 const DISPUTE_STATUSES = ["Needs response", "Under review", "Won", "Lost"];
 
@@ -71,6 +72,7 @@ const DISPUTE_STATUS_ICONS = {
 };
 
 function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
+  const { ref } = useOrderSettings();
   const [orderId, setOrderId] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -108,7 +110,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
         <DialogHeader>
           <DialogTitle>Log a dispute</DialogTitle>
           <DialogDescription>
-            Track a chargeback or payment dispute against an order.
+            For payments taken outside Stripe. Disputes on card payments through your Stripe account are added here by themselves.
           </DialogDescription>
         </DialogHeader>
 
@@ -121,7 +123,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
               <SelectContent className="max-h-64">
                 {orders.map((o) => (
                   <SelectItem key={o.id} value={o.id}>
-                    {orderRef(o.id)} · {o.name || "Unnamed"} · {currency(o.total)}
+                    {ref(o.id)} · {o.name || "Unnamed"} · {currency(o.total, o.currency)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -176,6 +178,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
 }
 
 export function DisputesScreen() {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
   const [disputes, setDisputes] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -231,14 +234,14 @@ export function DisputesScreen() {
       if (eventId !== "all" && (d.eventId || o?.eventId) !== eventId) return false;
       if (
         q &&
-        !`${o?.name || ""} ${eventNames[d.eventId] || ""} ${orderRef(d.orderId)} ${d.reason}`
+        !`${o?.name || ""} ${eventNames[d.eventId] || ""} ${ref(d.orderId)} ${d.reason}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [disputes, search, status, eventId, ordersById, eventNames]);
+  }, [disputes, search, status, eventId, ordersById, eventNames, ref]);
 
   // Every active filter joins the reset key, so changing one drops back to page 1.
   const pager = usePagination(filtered, {
@@ -248,15 +251,15 @@ export function DisputesScreen() {
   const stats = useMemo(() => {
     const open = disputes.filter((d) => !["Won", "Lost"].includes(d.status));
     const needs = disputes.filter((d) => d.status === "Needs response").length;
-    const atStake = open.reduce((s, d) => s + d.amount, 0);
+    const atStake = open.map((d) => ({ amount: d.amount, currency: d.currency || ordersById[d.orderId]?.currency }));
     const won = disputes.filter((d) => d.status === "Won").length;
     return [
       { label: "Open", value: String(open.length), footer: `${needs} need response` },
-      { label: "At stake", value: currency(atStake), footer: "Open disputes" },
+      { label: "At stake", value: totals(atStake, (d) => d.amount), footer: "Open disputes" },
       { label: "Won", value: String(won), footer: "Resolved in your favour" },
       { label: "Total", value: String(disputes.length), footer: "All-time" },
     ];
-  }, [disputes]);
+  }, [disputes, ordersById]);
 
   const handleCreate = async (draft) => {
     const id = crypto.randomUUID();
@@ -308,7 +311,7 @@ export function DisputesScreen() {
                 {o?.name || "Unknown buyer"}
               </span>
               <span className="text-xs text-text-secondary">
-                {orderRef(d.orderId)} · {eventNames[d.eventId] || "—"}
+                {ref(d.orderId)} · {eventNames[d.eventId] || "—"}
               </span>
             </div>
           </div>
@@ -319,7 +322,10 @@ export function DisputesScreen() {
       key: "reason",
       header: "Reason",
       render: (d) => (
-        <span className="text-sm text-text-secondary">{d.reason || "—"}</span>
+        <span className="flex flex-col gap-1 text-sm text-text-secondary">
+          {d.reason || "—"}
+          <span className="text-xs text-text-tertiary">{d.stripeId ? "From Stripe" : "Logged by hand"}</span>
+        </span>
       ),
     },
     {
@@ -339,7 +345,7 @@ export function DisputesScreen() {
       header: "Amount",
       align: "right",
       className: "text-right font-semibold tabular-nums text-foreground dark:text-white",
-      render: (d) => currency(d.amount),
+      render: (d) => currency(d.amount, d.currency || ordersById[d.orderId]?.currency),
     },
     {
       key: "actions",
@@ -350,19 +356,19 @@ export function DisputesScreen() {
         <ActionMenu
           label="Dispute actions"
           items={[
-            ...DISPUTE_STATUSES.filter((s) => s !== d.status).map((s) => ({
-              key: s,
-              icon: DISPUTE_STATUS_ICONS[s],
-              label: `Mark ${s.toLowerCase()}`,
-              onSelect: () => setStatusFor(d, s),
-            })),
-            { separator: true },
-            {
-              icon: Trash2,
-              label: "Remove",
-              variant: "destructive",
-              onSelect: () => setRemoveTarget(d),
-            },
+            // Stripe decides these, so the answer is given there and the status follows by itself.
+            ...(d.stripeId
+              ? [{ icon: ExternalLink, label: "Respond in Stripe", href: `https://dashboard.stripe.com/${d.demo ? "test/" : ""}disputes/${encodeURIComponent(d.stripeId)}` }]
+              : [
+                  ...DISPUTE_STATUSES.filter((s) => s !== d.status).map((s) => ({
+                    key: s,
+                    icon: DISPUTE_STATUS_ICONS[s],
+                    label: `Mark ${s.toLowerCase()}`,
+                    onSelect: () => setStatusFor(d, s),
+                  })),
+                  { separator: true },
+                  { icon: Trash2, label: "Remove", variant: "destructive", onSelect: () => setRemoveTarget(d) },
+                ]),
           ]}
         />
       ),
@@ -373,7 +379,7 @@ export function DisputesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Disputes & Chargebacks"
-        description="Track payment disputes and chargebacks, what's at stake, and when evidence is due."
+        description="Card payments buyers have disputed with their bank. Disputes in your connected Stripe account arrive here by themselves; answer them in Stripe before the evidence is due."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -426,7 +432,7 @@ export function DisputesScreen() {
                   description={
                     disputes.length
                       ? "Try clearing the search or filters."
-                      : "Log a chargeback here to track evidence deadlines and outcomes."
+                      : "When a buyer disputes a card payment, it appears here with its deadline. You can also log one by hand for a payment taken elsewhere."
                   }
                   action={
                     disputes.length ? null : (
@@ -464,7 +470,7 @@ export function DisputesScreen() {
               Remove the dispute against{" "}
               <span className="font-medium text-foreground">
                 {ordersById[removeTarget?.orderId]?.name || "this order"} ·{" "}
-                {orderRef(removeTarget?.orderId)}
+                {ref(removeTarget?.orderId)}
               </span>
               ? This can&apos;t be undone.
             </DialogDescription>

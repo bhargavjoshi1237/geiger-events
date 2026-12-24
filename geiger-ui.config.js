@@ -5,7 +5,7 @@ export default defineNavConfig({
 
   locked: ["Overview", "Events", "All Events", "Settings", "Navigation"],
 
-  hiddenByDefault: [],
+  hiddenByDefault: ["Custom Domains"],
 
   dependencies: [
     {

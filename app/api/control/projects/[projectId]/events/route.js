@@ -1,18 +1,15 @@
-import { controlBoundary } from "@/lib/control/boundary";
 import { parseEventPatch } from "@/lib/control/event_fields";
 import { arrangeEvents, toControlEvent } from "@/lib/control/events";
-import { requireId, withControl } from "@/lib/control/http";
+import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
-import { must, projectScope, readJson } from "@/lib/control/scope";
-import { authorizeProjectAction } from "@/lib/staff_access/access";
+import { must, projectReadScope, projectScope, readJson } from "@/lib/control/scope";
 
 export async function GET(request, { params }) {
   const { projectId } = await params;
-  return withControl(request, async ({ principal }) => {
-    requireId(projectId);
-    const boundary = await controlBoundary();
-    await authorizeProjectAction(principal, projectId, CONTROL_CAPABILITIES.events, boundary);
-    return { events: arrangeEvents(await boundary.listEvents(projectId), new Date()) };
+  return withControl(request, async (ctx) => {
+    const { boundary, db } = await projectReadScope(ctx, projectId, CONTROL_CAPABILITIES.events);
+    const now = new Date();
+    return { events: arrangeEvents(await boundary.listEvents(projectId, now, db), now) };
   });
 }
 

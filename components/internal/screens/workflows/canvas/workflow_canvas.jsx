@@ -27,6 +27,7 @@ import {
   defaultConfig,
   groupByGroup,
 } from "../constants";
+import { StepFields } from "../step_fields";
 
 const DND_MIME = "application/geiger-workflow";
 
@@ -87,7 +88,7 @@ function Palette() {
   );
 }
 
-function CanvasInner({ steps, graph, active, onChange }) {
+function CanvasInner({ steps, graph, active, onChange, setup }) {
   const { resolvedTheme } = useTheme();
   const { screenToFlowPosition } = useReactFlow();
 
@@ -158,10 +159,17 @@ function CanvasInner({ steps, graph, active, onChange }) {
         data: { type: payload.type, config: defaultConfig(entry), kind: payload.kind },
         width: 300,
       };
-      setNodes((nds) => nds.concat(node));
+      // A new step joins the end of the chain, so what you drop is what runs.
+      const tail = graphToSteps({ nodes, edges }, stepsRef.current).filter((s) => !s.detached).at(-1);
+      setNodes((nds) => nds.map((n) => ({ ...n, selected: false })).concat({ ...node, selected: true }));
+      if (tail) setEdges((eds) => addEdge({ source: tail.id, target: node.id, type: "smoothstep" }, eds));
     },
-    [screenToFlowPosition, setNodes],
+    [screenToFlowPosition, setNodes, setEdges, nodes, edges],
   );
+
+  const chosen = nodes.filter((n) => n.selected);
+  const editing = chosen.length === 1 ? chosen[0] : null;
+  const entry = catalogEntry(editing?.data.type);
 
   return (
     <ReactFlow
@@ -204,6 +212,15 @@ function CanvasInner({ steps, graph, active, onChange }) {
         onLockedChange={setLocked}
       />
       <Palette />
+      {editing && entry?.fields?.length ? (
+        <Panel position="top-left">
+          <div className="nodrag nowheel max-h-[60vh] w-72 overflow-y-auto rounded-xl border border-border bg-surface-card p-3 shadow-xl">
+            <p className="text-sm font-medium text-foreground">{entry.label}</p>
+            <p className="mb-3 text-xs text-text-secondary">{entry.description}</p>
+            <StepFields key={editing.id} step={{ type: editing.data.type, config: editing.data.config }} setup={setup} onChange={(config) => setNodes((nds) => nds.map((n) => (n.id === editing.id ? { ...n, data: { ...n.data, config } } : n)))} />
+          </div>
+        </Panel>
+      ) : null}
     </ReactFlow>
   );
 }
@@ -211,11 +228,11 @@ function CanvasInner({ steps, graph, active, onChange }) {
 // Drag-drop node canvas view of a workflow. `steps` is canonical; this view
 // adds positions + connectors and reconciles edits back via onChange. `active`
 // animates the edges to show the workflow is live.
-export function WorkflowCanvas({ steps, graph, active, onChange }) {
+export function WorkflowCanvas({ steps, graph, active, onChange, setup }) {
   return (
     <div className="h-[70vh] w-full overflow-hidden rounded-xl border border-border bg-background">
       <ReactFlowProvider>
-        <CanvasInner steps={steps} graph={graph} active={active} onChange={onChange} />
+        <CanvasInner steps={steps} graph={graph} active={active} onChange={onChange} setup={setup} />
       </ReactFlowProvider>
     </div>
   );

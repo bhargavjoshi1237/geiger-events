@@ -40,6 +40,7 @@ import { donationProblem } from "@/lib/events/donation";
 import { eventMoney } from "@/lib/events/money";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
 import { accessProblem } from "@/lib/events/sale_checks";
+import { ticketMinimum } from "@/lib/events/ticket_rules";
 
 import { makeDisclaimerSlot } from "../disclaimer";
 import { forgetKeptSeats, keepSeats, keptSeats } from "./kept_seats";
@@ -54,6 +55,7 @@ import {
   refusedSeats,
 } from "./order_payload";
 import { useAutoSeats } from "./use_auto_seats";
+import { useMemberOffer } from "./use_member_offer";
 import { validateCheckoutDetails } from "./validate";
 
 // Buyer-facing text for each rejection reason the discount RPC can return.
@@ -131,7 +133,8 @@ export function useCheckout({
     event,
     pageTickets?.length ? pageTickets : baseTicket ? [baseTicket] : [],
   );
-  const expressOn = entry === "express" && !!activeExpress(event, expressOptions);
+  // A limit per person needs the buyer's email first, which this route skips.
+  const expressOn = entry === "express" && !(Number(event?.resaleRule?.maxPerBuyer) > 0) && !!activeExpress(event, expressOptions);
   const expressDefault =
     (expressCfg.defaultTicket === "selected"
       ? expressOptions.find((t) => t === baseTicket || String(t.id) === String(baseTicket?.id))
@@ -145,6 +148,10 @@ export function useCheckout({
         : null) || expressDefault
     : null;
   const ticket = seatTicket || boothTicket || expressTicket || baseTicket;
+  // Seats and booths set the number themselves; otherwise an order starts at the ticket's minimum.
+  const countPicked = Boolean(seatSel?.seatIds?.length || boothSel?.boothIds?.length);
+  const ruledTicket = countPicked || ticket?.bundleId ? null : (event?.tickets || []).find((t) => String(t.id) === String(ticket?.id));
+  const qty = Math.max(askedQty, ticketMinimum(ruledTicket));
 
   const entryStep = expressOn
     ? "express"
@@ -156,7 +163,9 @@ export function useCheckout({
         ? "seats"
         : defaultEntryStep;
   const [step, setStep] = useState(entryStep);
-  const [qty, setQty] = useState(1);
+  const [askedQty, setQty] = useState(1);
+  const [payInParts, setPayInParts] = useState(false);
+  const [payCurrency, setPayCurrency] = useState(null);
   const [slotId, setSlotId] = useState(null);
   const [purSelections, setPurSelections] = useState({});
   const [discountInput, setDiscountInput] = useState("");
@@ -275,6 +284,7 @@ export function useCheckout({
   const placeLabel = (place, placeTicket) =>
     [placeTicket.name, seatLine([seatSel?.seats?.[place]].filter(Boolean), seatSel?.sections)].filter(Boolean).join(" · ");
 
+  const member = useMemberOffer(event?.id, open && live);
   const pricing = derivePricing({
     event,
     ticket,
@@ -288,6 +298,7 @@ export function useCheckout({
     appliedDiscount,
     donationAmount,
     remaining,
+    member,
   });
   const {
     lines,
@@ -315,6 +326,9 @@ export function useCheckout({
     isFree,
     orderLimit,
   } = pricing;
+
+  const partsOn = payInParts && Boolean(pricing.plan);
+  const otherCurrency = partsOn ? null : pricing.currencies.find((c) => c.code === payCurrency) || null;
 
   // What the order goes by, and the one access code that opens every ticket in it.
   const orderName = lines ? linesName(lines) : ticket?.name || "";
@@ -620,6 +634,8 @@ export function useCheckout({
           ticketId: ticket?.id ?? null,
           quantity: qty,
           shownTotal: total,
+          payInParts: !express && partsOn,
+          payCurrency: express ? null : otherCurrency?.code || null,
           name: express && !expressCfg.prefillSignedIn ? "" : name,
           email: express && !expressCfg.prefillSignedIn ? "" : email,
           express,
@@ -648,6 +664,13 @@ export function useCheckout({
         keepHoldRef.current = true;
         if (seated) keepSeats(event.id, held);
         setRedirectUrl(data.url);
+        return;
+      }
+      if (res.ok && data.pending) {
+        setBusy(false);
+        setRegStatus("Pending");
+        setOrder({ orderId: null, pending: true, message: data.message });
+        setStep("done");
         return;
       }
       if (res.ok && data.free) {
@@ -739,7 +762,7 @@ export function useCheckout({
   const hasAddons = usePurchasables && visiblePurs.length > 0;
   const seatsAfterDetails = seatingOn && seatMode === "type-first" && soldOnMap(event, ticket);
   // The terms get a final Review step of their own, so no screen asks for extras, totals and terms at once.
-  const reviewOn = !!gateCfg;
+  const reviewOn = !!gateCfg || (!expressOn && !(requiresApproval && !approvedResume) && (Boolean(pricing.plan) || pricing.currencies.length > 0));
   const gateReady = !gateCfg || !gateCfg.requireCheck || gateChecked;
 
   const proceed = async () => {
@@ -953,7 +976,6 @@ export function useCheckout({
       clearTimeout(t);
     };
     // resolveDiscount captures ticketId/qty/base; re-running on those is the point.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedCode, live, couponCount, resolveDiscount, ticketId, qty]);
 
   const headerLabel =
@@ -1035,6 +1057,16 @@ export function useCheckout({
     setEmail,
     busy,
     money: eventMoney(event),
+    quote: pricing.quote,
+    member,
+    plan: pricing.plan,
+    payInParts: partsOn,
+    setPayInParts,
+    currencies: pricing.currencies,
+    payCurrency: otherCurrency?.code || null,
+    setPayCurrency,
+    charge: otherCurrency,
+    minQty: ticketMinimum(ruledTicket),
     order,
     errorMsg,
     retryStep,

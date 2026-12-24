@@ -66,8 +66,8 @@ import {
 import {
   CoverMediaSection,
   RichDescriptionsSection,
-  CustomQuestionsSection,
 } from "./content_media";
+import { CustomQuestionsSection } from "./custom_questions";
 import {
   LocationTimeSection,
   MapDirectionsSection,

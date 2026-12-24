@@ -166,7 +166,7 @@ export function TicketCheckout(props) {
                     ) : id === "addons" ? (
                       <AddonsStep checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     ) : (
-                      <ReviewStep event={event} checkout={checkout} accentStyle={accentStyle} />
+                      <ReviewStep event={event} checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     )}
                   </div>
                 ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FolderPlus, Plus } from "lucide-react";
+import { FolderPlus, LockKeyhole, Plus } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { EmptyState } from "@/components/internal/shared/screen_kit";
@@ -15,6 +15,29 @@ import { CreateProjectDialog } from "@/components/internal/topbar/create_project
 // call sites to import from @geiger/ui directly, because the local path is the
 // documented one for addon screens.
 export { LoadingArea } from "@geiger/ui";
+
+const Centred = ({ children }) => <div className="flex h-full min-h-[60dvh] w-full items-center justify-center p-6">{children}</div>;
+
+// Shown to a teammate who was suspended or removed; the database refuses their reads and writes as well.
+export function AccessPausedState({ projectName }) {
+  return (
+    <Centred>
+      <EmptyState
+        icon={LockKeyhole}
+        title="Your access is off"
+        description={`Someone on ${projectName || "this project"}'s team turned off your access. Ask an owner to turn it back on.`}
+      />
+    </Centred>
+  );
+}
+
+export function NotInYourRoleState({ title }) {
+  return (
+    <Centred>
+      <EmptyState icon={LockKeyhole} title={`${title} isn't part of your role`} description="Ask an owner or admin of this project if you need it." />
+    </Centred>
+  );
+}
 
 // Shown in place when the suite session has no projects; sign-in itself belongs to geiger-dash, never this app.
 export function NoProjectsState() {

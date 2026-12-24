@@ -11,30 +11,17 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
+import { DEFAULT_RSVP, takesRsvp } from "@/lib/events/rsvp/rules";
+import { useEventAccess } from "@/lib/events/use-event-access";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { EventDatePicker } from "./date_time_fields";
 
-const DEFAULT_RSVP = {
-  enabled: true,
-  allowMaybe: true,
-  requireApproval: false,
-  deadline: "",
-  waitlist: true,
-  blockWaitlistedRebook: false,
-  allowGuests: false,
-  maxGuests: 1,
-  collectGuestNames: true,
-  showGuestList: true,
-  allowChanges: true,
-  sendConfirmation: true,
-};
 
 export function RsvpOptionsSection({ event, headerItem, onCommit }) {
-  const [rsvp, setRsvp, saveRsvp, saving] = useEventConfig(
-    event,
-    "rsvp",
-    DEFAULT_RSVP,
-  );
+  const [stored, setRsvp, saveRsvp, saving] = useEventConfig(event, "rsvp", DEFAULT_RSVP);
+  const rsvp = { ...DEFAULT_RSVP, ...stored };
+  const { canEdit } = useEventAccess(event?.id);
+  const sells = !takesRsvp(event);
 
   const cap = Number(event?.capacity) || 0;
   const limitCapacity = cap > 0;
@@ -61,10 +48,17 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
         }
       />
 
+      {sells ? (
+        <p className="rounded-lg border border-border bg-surface-card px-4 py-3 text-sm text-text-secondary">
+          This event has tickets or bookings, so guests go through checkout instead of an RSVP. Approval, the waitlist and the rule about one
+          waitlist entry still apply.
+        </p>
+      ) : null}
+      <fieldset disabled={!canEdit} className="contents">
       <SettingsList>
         <SettingRow
-          title="Enable RSVPs"
-          description="Show an RSVP button on the event page so people can respond."
+          title="Take RSVPs"
+          description="Show an RSVP button on the event page. Turn it off to stop new answers."
           checked={rsvp.enabled}
           onCheckedChange={commit("enabled")}
         />
@@ -79,7 +73,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
             <SettingsList>
               <SettingRow
                 title='Allow "Maybe" responses'
-                description="Let guests mark themselves as undecided, not just going or not going."
+                description="Undecided guests don't take a place until they say yes."
                 checked={rsvp.allowMaybe}
                 onCheckedChange={commit("allowMaybe")}
               />
@@ -91,14 +85,14 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
               />
               <SettingRow
                 title="Allow changes & cancellations"
-                description="Attendees can update or withdraw their RSVP after responding."
+                description="Guests can change their answer from the link in their email, until the deadline."
                 checked={rsvp.allowChanges}
                 onCheckedChange={commit("allowChanges")}
               />
               <SettingRow
                 icon={CalendarClock}
                 title="RSVP deadline"
-                description="Close RSVPs automatically after this date. Leave empty for no deadline."
+                description="RSVPs close at the end of this day, in the event's time zone. Leave empty for no deadline."
                 control={
                   <EventDatePicker
                     value={rsvp.deadline}
@@ -141,7 +135,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
               {limitCapacity ? (
                 <SettingRow
                   title="Enable waitlist"
-                  description="Collect a waitlist once the event is full and promote as spots open."
+                  description="Guests can join a waitlist once the event is full. Set how places are passed on under Registrations → Waitlist."
                   checked={rsvp.waitlist}
                   onCheckedChange={commit("waitlist")}
                 />
@@ -149,7 +143,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
               {limitCapacity && rsvp.waitlist ? (
                 <SettingRow
                   title="One entry per guest on the waitlist"
-                  description="If someone's already on the waitlist, stop them registering or buying another ticket for this event."
+                  description="Someone who is already waiting can't register or buy a ticket again with the same email address."
                   checked={rsvp.blockWaitlistedRebook}
                   onCheckedChange={commit("blockWaitlistedRebook")}
                 />
@@ -178,9 +172,10 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
                       type="number"
                       inputMode="numeric"
                       min={1}
+                      max={20}
                       value={rsvp.maxGuests}
                       aria-label="Max guests per RSVP"
-                      onChange={(e) => draft("maxGuests")(Number(e.target.value))}
+                      onChange={(e) => draft("maxGuests")(Math.min(20, Number(e.target.value)))}
                       onBlur={() => saveRsvp()}
                       className="w-24 tabular-nums"
                     />
@@ -205,13 +200,13 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
             <SettingsList>
               <SettingRow
                 title="Show who's going"
-                description="Display the guest list and attendee count on the public page."
+                description="Show how many are going on the public page, and the first name and initial of guests who agree to be listed."
                 checked={rsvp.showGuestList}
                 onCheckedChange={commit("showGuestList")}
               />
               <SettingRow
                 title="Send confirmation email"
-                description="Email a confirmation to each attendee when they RSVP."
+                description="Email each guest their place, with a link to change it. Waitlist and approval emails are always sent."
                 checked={rsvp.sendConfirmation}
                 onCheckedChange={commit("sendConfirmation")}
               />
@@ -230,6 +225,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
           </div>
         </>
       ) : null}
+      </fieldset>
     </div>
   );
 }

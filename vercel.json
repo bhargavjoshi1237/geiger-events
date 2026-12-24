@@ -2,12 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     {
-      "path": "/events/api/webhooks/dispatch",
+      "path": "/events/api/internal/jobs",
       "schedule": "15 4 * * *"
-    },
-    {
-      "path": "/events/api/internal/workspace/maintenance",
-      "schedule": "30 4 * * *"
     }
   ]
 }

@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { useProject } from "@/context/project-context";
+import { useRbac } from "@/context/rbac-context";
 import { cn } from "@/lib/utils";
 import { getPaymentSettings, setDemoMode } from "@/lib/pay/client";
 import { StripeAccountCard } from "./payment_settings/stripe_account_card";
@@ -159,6 +160,8 @@ export function PaymentsSettingsScreen() {
   const { project, loading: projectLoading } = useProject();
   const projectId = project?.id || null;
   const hasOrganization = Boolean(project?.organization_id);
+  const { can } = useRbac();
+  const mayManage = can("events.billing.manage");
   const [state, setState] = useState({ loading: true, settings: null, error: null });
   const [stripeStep] = useState(readStripeStep);
   const [attempt, setAttempt] = useState(0);
@@ -242,7 +245,7 @@ export function PaymentsSettingsScreen() {
       />
     );
   } else {
-    const { settings } = state;
+    const settings = { ...state.settings, canManage: state.settings.canManage && mayManage };
     body = (
       <>
         <CheckoutRouting demoMode={settings.demoMode} account={settings.account} canManage={settings.canManage} />
@@ -263,7 +266,7 @@ export function PaymentsSettingsScreen() {
 
       <p className="text-xs text-text-secondary">
         The Stripe connection belongs to your organization, so every Geiger app uses the same account. Demo mode is set
-        per project. Only organization owners can change either.
+        per project. Only organization owners whose role here allows Manage billing can change either.
       </p>
     </MainScreenWrapper>
   );

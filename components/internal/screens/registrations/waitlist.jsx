@@ -37,14 +37,15 @@ import { LoadingArea } from "@geiger/ui";
 import { listEvents, updateEventMeta } from "@/lib/supabase/events";
 import { changeStatus, restoreRows } from "@/lib/registrations/decide";
 import { listRegistrations } from "@/lib/supabase/registrations";
+import { takesRsvp } from "@/lib/events/rsvp/rules";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
+import { DEFAULT_WAITLIST_RULES, offerState } from "@/lib/registrations/waitlist_rules";
 import { countRegs, PipelineBar } from "./pipeline";
 import { formatDate, formatDateTime, initials } from "./constants";
 
 const PAGE_EVENTS = 60;
 const PAGE_ROWS = 100;
-const DEFAULT_RULES = { autoPromote: false, claimWindowHours: 24, notify: true };
 
 const SORT_OPTIONS = [
   { value: "waiting-desc", label: "Most waiting" },
@@ -56,10 +57,11 @@ const SORT_OPTIONS = [
 
 function RulesDialog({ event, open, onOpenChange, onSaved }) {
   const [rules, setRules] = useState({
-    ...DEFAULT_RULES,
+    ...DEFAULT_WAITLIST_RULES,
     ...(event?.waitlistRules || {}),
   });
   const [saving, setSaving] = useState(false);
+  const sells = !takesRsvp(event);
   const set = (key) => (value) => setRules((r) => ({ ...r, [key]: value }));
 
   const save = async () => {
@@ -90,29 +92,32 @@ function RulesDialog({ event, open, onOpenChange, onSaved }) {
           <SettingsList>
             <SettingRow
               title="Auto-promote"
-              description="Automatically promote the next person when a confirmed spot frees up."
+              description="When a place frees up, offer it to the next person in line. Checked every minute."
               checked={rules.autoPromote}
               onCheckedChange={set("autoPromote")}
             />
             <SettingRow
               title="Notify on promotion"
-              description="Email the promoted guest so they can claim their spot."
+              description="Email the guest a link to claim the place. Without the email, they get the place straight away and aren't told."
               checked={rules.notify}
               onCheckedChange={set("notify")}
             />
           </SettingsList>
           <Field
             label="Claim window (hours)"
-            hint="How long a promoted guest has to confirm before the spot passes on."
+            hint={rules.notify ? "How long they have to claim it before it goes to the next person. 0 gives them the place without asking." : "Not used while the email is off."}
           >
             <Input
               type="number"
-              min={1}
+              min={0}
+              max={720}
+              disabled={!rules.notify}
               value={rules.claimWindowHours}
               onChange={(e) => set("claimWindowHours")(Number(e.target.value))}
               className="w-32"
             />
           </Field>
+          {sells ? <p className="text-sm text-text-secondary">This event sells tickets, so the email asks the guest to book one. Tickets aren&apos;t held for them.</p> : null}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -175,11 +180,13 @@ export function WaitlistScreen() {
         const counts = countRegs(list);
         const event = eventsById[eventId] || { id: eventId, name: "Unknown event" };
         const cap = event.capacity || 0;
+        const held = takesRsvp(event) ? list.filter((r) => offerState(r) === "held").reduce((sum, r) => sum + (Number(r.partySize) || 1), 0) : 0;
         return {
           event,
           counts,
           cap,
-          open: cap > 0 ? Math.max(0, cap - counts.seats) : 0,
+          held,
+          open: cap > 0 ? Math.max(0, cap - counts.seats - held) : 0,
           queue: list
             .filter((r) => r.status === "Waitlisted")
             .sort(
@@ -205,7 +212,7 @@ export function WaitlistScreen() {
     if (!toPromote.length) return;
     const promotedIds = new Set(toPromote.map((p) => p.id));
     setRegs((prev) =>
-      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null } : r)),
+      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null, claimExpiresAt: null } : r)),
     );
     await changeStatus(toPromote, "Confirmed", {
       notify: group.event.waitlistRules?.notify !== false,
@@ -266,6 +273,7 @@ export function WaitlistScreen() {
                 ) : (
                   <span className="text-red-600 dark:text-red-400">full</span>
                 )}
+                {openGroup.held ? ` · ${openGroup.held} held for offers` : ""}
                 {" · "}
                 {openGroup.queue.length} waiting
               </span>
@@ -322,7 +330,8 @@ export function WaitlistScreen() {
                     <p className="truncate text-sm font-medium text-foreground">
                       {r.name}
                     </p>
-                    <p className="truncate text-xs text-text-secondary">{r.email}</p>
+                    <p className="truncate text-xs text-text-secondary">{r.email}{r.partySize > 1 ? ` · party of ${r.partySize}` : ""}</p>
+                    {offerState(r) === "held" ? <p className="text-xs text-text-secondary">Offered a place until {new Date(r.claimExpiresAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p> : null}
                   </div>
                   <span className="hidden items-center gap-1 text-xs text-text-tertiary sm:flex">
                     <Clock className="h-3.5 w-3.5" />

@@ -12,6 +12,7 @@ import { currency } from "./constants";
 export function TicketStub({
   name,
   price,
+  currency: code = "usd",
   description,
   qty,
   typeName,
@@ -21,7 +22,7 @@ export function TicketStub({
   onEdit,
   menu,
 }) {
-  const priceLabel = Number(price) > 0 ? currency(price) : "Free";
+  const priceLabel = Number(price) > 0 ? currency(price, code) : "Free";
   const qtyLabel = Number(qty) > 0 ? `${qty} Available` : "Unlimited";
 
   // Meta shown as an elegant "22 available · Picture Perfect · Public" stat line

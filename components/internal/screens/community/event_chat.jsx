@@ -207,7 +207,7 @@ function ParticipantsDialog({ open, onOpenChange, channelId }) {
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-strong text-text-secondary">
                     <Users className="h-3.5 w-3.5" />
                   </span>
-                  <span className="truncate text-sm text-foreground">Attendee</span>
+                  <span className="truncate text-sm text-foreground">{p.name || "Attendee"}</span>
                   {p.muted ? (
                     <span className="shrink-0 rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
                       Muted

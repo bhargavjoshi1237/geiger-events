@@ -6,6 +6,7 @@ import {
   Building2,
   Loader2,
   PackageCheck,
+  Pencil,
   Plus,
   Receipt,
   Trash2,
@@ -51,6 +52,7 @@ import { listItems } from "@/lib/supabase/inventory";
 import {
   listSuppliers,
   createSupplier,
+  updateSupplier,
   softDeleteSupplier,
   listPurchaseOrders,
   createPurchaseOrder,
@@ -61,6 +63,7 @@ import {
 import { stockableItems } from "@/lib/inventory/demand";
 import { putBack, settle } from "@/lib/settle";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { ItemThumb } from "./item_image";
 import {
   EMPTY_SUPPLIER_DRAFT,
@@ -74,8 +77,9 @@ import {
   qty,
 } from "./constants";
 
-function SupplierDialog({ open, onOpenChange, onCreate, pending }) {
-  const [draft, setDraft] = useState(EMPTY_SUPPLIER_DRAFT);
+// `supplier` is the one being edited, or null for a new one.
+function SupplierDialog({ open, onOpenChange, supplier, onSave, pending }) {
+  const [draft, setDraft] = useState(() => (supplier ? { ...EMPTY_SUPPLIER_DRAFT, ...supplier } : EMPTY_SUPPLIER_DRAFT));
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
 
   const submit = () => {
@@ -83,14 +87,14 @@ function SupplierDialog({ open, onOpenChange, onCreate, pending }) {
       flagField("Name", "Give the supplier a name.");
       return;
     }
-    onCreate(draft);
+    onSave(draft);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New supplier</DialogTitle>
+          <DialogTitle>{supplier ? "Edit supplier" : "New supplier"}</DialogTitle>
           <DialogDescription>
             Who you buy stock from. Purchase orders are raised against a supplier.
           </DialogDescription>
@@ -172,7 +176,7 @@ function SupplierDialog({ open, onOpenChange, onCreate, pending }) {
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Add supplier
+            {supplier ? "Save" : "Add supplier"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -186,6 +190,7 @@ function PurchaseOrderDialog({
   suppliers,
   items,
   allItems,
+  currencyCode,
   onCreate,
   pending,
 }) {
@@ -392,7 +397,7 @@ function PurchaseOrderDialog({
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-card px-3 py-2">
             <span className="text-sm text-text-secondary">Order total</span>
             <span className="text-sm font-semibold text-foreground">
-              {currency(total)}
+              {currency(total, currencyCode)}
             </span>
           </div>
 
@@ -509,6 +514,7 @@ function ReceiveDialog({ open, onOpenChange, po, items, onConfirm, pending }) {
 }
 
 export function SuppliersPurchaseOrdersScreen() {
+  const code = useProjectCurrency();
   const { projectId } = useProject();
   const [suppliers, setSuppliers] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -593,9 +599,9 @@ export function SuppliersPurchaseOrdersScreen() {
         footer: `${orders.length} all-time`,
       },
       { label: "Units on order", value: qty(onOrder), footer: "Not yet received" },
-      { label: "Committed spend", value: currency(committed), footer: "Open orders" },
+      { label: "Committed spend", value: currency(committed, code), footer: "Open orders" },
     ];
-  }, [suppliers, orders]);
+  }, [suppliers, orders, code]);
 
   const handleCreateSupplier = async (draft) => {
     setPending(true);
@@ -628,6 +634,22 @@ export function SuppliersPurchaseOrdersScreen() {
     toast.success("Supplier added.");
   };
 
+  // `supplierOpen` is true for a new supplier, or the supplier being edited.
+  const editing = supplierOpen && supplierOpen !== true ? supplierOpen : null;
+
+  const handleEditSupplier = async (draft) => {
+    setPending(true);
+    const saved = await updateSupplier(editing.id, { ...draft, name: draft.name.trim(), leadTimeDays: Number(draft.leadTimeDays) || 0 });
+    setPending(false);
+    if (!saved) {
+      toast.error("Couldn't save the supplier. Try again.");
+      return;
+    }
+    setSuppliers((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
+    setSupplierOpen(false);
+    toast.success("Supplier saved.");
+  };
+
   const handleDeleteSupplier = (supplier) => {
     setConfirmTarget(null);
     const index = suppliers.findIndex((s) => s.id === supplier.id);
@@ -648,7 +670,7 @@ export function SuppliersPurchaseOrdersScreen() {
       projectId,
       ...draft,
       code: draft.code || "",
-      currency: "USD",
+      currency: code.toUpperCase(),
       orderedAt: draft.status === "Ordered" ? new Date().toISOString().slice(0, 10) : "",
       receivedAt: "",
       config: {},
@@ -813,7 +835,7 @@ export function SuppliersPurchaseOrdersScreen() {
       align: "right",
       className: "whitespace-nowrap text-right font-semibold tabular-nums text-foreground dark:text-white",
       headClassName: "whitespace-nowrap",
-      render: (po) => currency(po.total),
+      render: (po) => currency(po.total, code),
     },
     {
       key: "actions",
@@ -904,6 +926,8 @@ export function SuppliersPurchaseOrdersScreen() {
         <ActionMenu
           label="Supplier actions"
           items={[
+            { icon: Pencil, label: "Edit", onSelect: () => setSupplierOpen(s) },
+            { separator: true },
             {
               icon: Trash2,
               label: "Remove",
@@ -1051,11 +1075,12 @@ export function SuppliersPurchaseOrdersScreen() {
       </Tabs>
 
       <SupplierDialog
-        key={supplierOpen ? "supplier-open" : "supplier-closed"}
-        open={supplierOpen}
+        key={supplierOpen ? editing?.id || "supplier-open" : "supplier-closed"}
+        open={Boolean(supplierOpen)}
         onOpenChange={setSupplierOpen}
+        supplier={editing}
         pending={pending}
-        onCreate={handleCreateSupplier}
+        onSave={editing ? handleEditSupplier : handleCreateSupplier}
       />
 
       <PurchaseOrderDialog
@@ -1065,6 +1090,7 @@ export function SuppliersPurchaseOrdersScreen() {
         suppliers={suppliers}
         items={stocked}
         allItems={items}
+        currencyCode={code}
         pending={pending}
         onCreate={handleCreatePo}
       />

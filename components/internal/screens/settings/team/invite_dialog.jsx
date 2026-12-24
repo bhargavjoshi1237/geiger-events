@@ -39,7 +39,7 @@ export default function InviteDialog({ open, onOpenChange, roles, groups, onSubm
         <DialogHeader>
           <DialogTitle>Invite people</DialogTitle>
           <DialogDescription>
-            Add teammates by email. They will get access with the role you choose.
+            We email each person a link. They get access when they sign in with that address.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
@@ -51,7 +51,7 @@ export default function InviteDialog({ open, onOpenChange, roles, groups, onSubm
               rows={3}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Role">
               <Select value={roleId} onValueChange={setRoleId}>
                 <SelectTrigger>
@@ -87,6 +87,7 @@ export default function InviteDialog({ open, onOpenChange, roles, groups, onSubm
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Add a personal note"
+              maxLength={500}
             />
           </Field>
         </div>

@@ -31,6 +31,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     price,
     qty,
     setQty,
+    minQty,
     maxQty,
     orderLimit,
     bookableSlots,
@@ -129,7 +130,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
             {spotsPicked ? (
               <span className="text-sm font-semibold tabular-nums text-foreground">{qty}</span>
             ) : (
-              <QtyStepper qty={qty} setQty={setQty} max={maxQty} accent={accent} />
+              <QtyStepper qty={qty} setQty={setQty} min={minQty} max={maxQty} accent={accent} />
             )}
           </div>
           {!spotsPicked && qty >= orderLimit ? (
