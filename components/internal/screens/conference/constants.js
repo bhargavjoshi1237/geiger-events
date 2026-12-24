@@ -158,22 +158,6 @@ export const SIMULIVE_MODE_MAP = {
   Encore: { label: "Encore", variant: "warning", dotClass: "bg-amber-400" },
 };
 
-// Captions & Transcription — the state of a per-session captioning job.
-export const CAPTION_STATUS_MAP = {
-  Requested: { label: "Requested", variant: "neutral", dotClass: "bg-[#737373]" },
-  Scheduled: { label: "Scheduled", variant: "info", dotClass: "bg-sky-400" },
-  Live: { label: "Live", variant: "success", dotClass: "bg-emerald-400" },
-  Processing: { label: "Processing", variant: "warning", dotClass: "bg-amber-400" },
-  Ready: { label: "Ready", variant: "purple", dotClass: "bg-violet-400" },
-  Failed: { label: "Failed", variant: "danger", dotClass: "bg-red-400" },
-};
-
-export const CAPTION_MODE_MAP = {
-  "Live CART": { label: "Live CART", variant: "success", dotClass: "bg-emerald-400" },
-  "AI auto": { label: "AI auto", variant: "info", dotClass: "bg-sky-400" },
-  "Post-edited": { label: "Post-edited", variant: "purple", dotClass: "bg-violet-400" },
-};
-
 // Assign Agenda — a curated set of sessions assigned to a targeted guest group.
 export const AGENDA_ASSIGN_STATUS_MAP = {
   Draft: { label: "Draft", variant: "neutral", dotClass: "bg-[#737373]" },

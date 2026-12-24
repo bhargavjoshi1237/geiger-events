@@ -5,6 +5,7 @@ import { Image as ImageIcon, ClipboardCheck } from "lucide-react";
 import { CoverImageCard } from "@/components/internal/shared/records/record_fields";
 import { uploadConferenceImage } from "@/lib/supabase/storage";
 import { c } from "@/components/internal/shared/records/builders";
+import { resolveRoomState } from "@/lib/live/state";
 import { TIER_MAP } from "../constants";
 
 // Pieces every Conference module draws on. The generic column/stat/filter/field
@@ -56,6 +57,12 @@ export const scheduleLabel = (r) => {
   });
 };
 
+// What guests see right now: the schedule and the Go live buttons, not the status typed by hand.
+export const liveNow = (r) => {
+  const { state } = resolveRoomState(r);
+  return state === "Live" || (state === "Manual" && r.status === "Live");
+};
+
 // Sum one measured presence metric across the loaded rows.
 export const presenceSum = (records, presence, key) =>
   records.reduce((s, r) => s + (presence[r.id]?.[key] || 0), 0);
@@ -66,5 +73,5 @@ export const accessSection = (desc) => ({
   label: "Access",
   icon: ClipboardCheck,
   desc,
-  fields: [c("access", "Access model", "access")],
+  fields: [c("access", "Who gets in", "access")],
 });

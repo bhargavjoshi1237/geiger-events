@@ -14,7 +14,7 @@ import { EventPicker } from "./offline/event_picker";
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // The next event first, then the ones after it, then past ones from the latest back.
-function soonestFirst(events) {
+export function soonestFirst(events) {
   const today = new Date().toISOString().slice(0, 10);
   const rank = (e) => (!e.date ? 1 : e.date >= today ? 0 : 2);
   return [...events].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.date.localeCompare(a.date) : (a.date || "").localeCompare(b.date || "")));

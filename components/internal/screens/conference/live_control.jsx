@@ -28,7 +28,7 @@ function duration(seconds) {
 
 // The schedule in plain words, so the organiser sees what drives the state.
 function scheduleWords(startsAt, endsAt) {
-  if (!startsAt) return "No schedule set — this room only opens when you do.";
+  if (!startsAt) return "No start time set. This room opens when you press Go live.";
   const fmt = (ms) =>
     new Date(ms).toLocaleString("en-US", {
       weekday: "short",
@@ -75,10 +75,12 @@ export function LiveControl({ record, commit }) {
     const config = { ...(record.config || {}) };
     if (manualState) config.manualState = manualState;
     else delete config.manualState;
+    // Keep the status in the list in step, so a draft that goes live is really visible.
+    const status = manualState || (record.startsAt ? "Scheduled" : record.module === "webinar" ? "Draft" : "Offline");
     // commit patches and persists; the records screen toasts if the write fails.
-    if (!(await commit({ config }))) return;
+    if (!(await commit({ config, status }))) return;
     toast.success(
-      manualState ? `Room forced to ${manualState}.` : "Override cleared — back on schedule.",
+      manualState === "Live" ? "The room is open." : manualState ? "The room is closed." : "Back on schedule.",
     );
   };
 
@@ -93,7 +95,7 @@ export function LiveControl({ record, commit }) {
       <SectionCard
         bare
         title="Room state"
-        description="Attendees see this state in their Live tab."
+        description="What people see on the event's Watch page and in their account."
         action={<StatusPill status={resolved.state} map={LIVE_STATE_MAP} />}
       >
         <div className="space-y-4">
@@ -102,8 +104,7 @@ export function LiveControl({ record, commit }) {
           </p>
           {forced ? (
             <p className="text-sm text-amber-600 dark:text-amber-400">
-              Overridden to <span className="font-medium">{forced}</span> — the schedule is ignored
-              until you clear it.
+              You set this to <span className="font-medium">{forced}</span> by hand. The schedule is ignored until you clear it.
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +138,7 @@ export function LiveControl({ record, commit }) {
       <SectionCard
         bare
         title="Who's in the room"
-        description="Measured from attendee heartbeats — refreshes every 15 seconds."
+        description="Counted while people have the room open. Updates every 15 seconds. People who joined through Zoom, Meet or Teams count as long as they keep the Watch page open."
       >
         <div className="grid gap-4 sm:grid-cols-3">
           {readout.map(({ icon: Icon, label, value }) => (

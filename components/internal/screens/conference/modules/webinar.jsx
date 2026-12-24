@@ -10,6 +10,7 @@ import {
 
 import { EventLinkField } from "../detail_fields";
 import LiveControl from "../live_control";
+import { WebinarRegistration } from "../room_people";
 import {
   accessSummary,
   DEFAULT_ACCESS,
@@ -43,7 +44,7 @@ export const WEBINAR_MODULE = {
   singular: "Webinar",
   icon: MonitorPlay,
   description:
-    "Scheduled virtual sessions with registration, a live stream, and an on-demand replay — the online counterpart to a stage.",
+    "Online sessions people register for on the event's Watch page, join when it starts, and watch again afterwards.",
   createLabel: "Add webinar",
   searchPlaceholder: "Search webinars, presenters, platforms…",
   search: (r) => `${r.name} ${r.config.presenter || ""} ${r.config.platform || ""}`,
@@ -56,13 +57,13 @@ export const WEBINAR_MODULE = {
     nameCol((r) => [r.config.platform, r.config.presenter].filter(Boolean).join(" · ")),
     textCol("access", "Access", (r) => accessSummary(r.config.access)),
     textCol("scheduledFor", "Scheduled", scheduleLabel),
-    textCol("registration", "Registered", (r) => `${Number(r.config.registered) || 0} / ${Number(r.config.capacity) || 0}`),
+    textCol("registration", "Registered", (r) => (Number(r.config.capacity) ? `${r._places || 0} / ${Number(r.config.capacity)}` : String(r._places || 0))),
     textCol("attended", "Attended", (r) => String(r._presence?.uniqueViewers || 0)),
     statusCol(WEBINAR_STATUS_MAP),
   ],
   usesPresence: true,
   stats: (records, { presence = {} } = {}) => {
-    const registered = sum(records, (r) => r.config.registered);
+    const registered = sum(records, (r) => r._places);
     // Attendance is measured from presence, never typed in.
     const attended = presenceSum(records, presence, "uniqueViewers");
     return [
@@ -76,7 +77,7 @@ export const WEBINAR_MODULE = {
     status: "Draft",
     config: {
       platform: "Zoom", presenter: "", eventId: "", scheduledFor: "", duration: "",
-      capacity: 0, registered: 0, requiresRegistration: true,
+      capacity: 0, requiresRegistration: true,
       registrationUrl: "", joinUrl: "", replayUrl: "", description: "",
       access: DEFAULT_ACCESS,
     },
@@ -85,7 +86,7 @@ export const WEBINAR_MODULE = {
     nameField("Webinar title", "e.g. Product Deep-Dive"),
     c("platform", "Platform", "select", { options: optionsFrom(["Zoom", "YouTube Live", "Google Meet", "Teams", "Custom"]) }),
     c("presenter", "Presenter", "text", { placeholder: "e.g. Ada Lovelace" }),
-    c("access", "Access", "access", { hint: "Choose how attendees unlock this webinar." }),
+    c("access", "Who can join", "access"),
   ],
   detail: {
     depth: "rich",
@@ -103,7 +104,7 @@ export const WEBINAR_MODULE = {
           dateTimeField("startsAt", "Starts at", { hint: "Attendees can join 15 minutes before this." }),
           dateTimeField("endsAt", "Ends at", { hint: "Leave empty to keep the room open until you end it." }),
           c("duration", "Duration", "text", { placeholder: "e.g. 60 min" }),
-          c("capacity", "Capacity", "number", { placeholder: "e.g. 500" }),
+          c("capacity", "Places", "number", { placeholder: "e.g. 500", hint: "Registration closes when they're taken. Leave empty for no limit." }),
           c("description", "Description", "textarea", { placeholder: "What attendees will learn…" }),
         ],
       },
@@ -114,20 +115,13 @@ export const WEBINAR_MODULE = {
         desc: "Go live, end the webinar, and watch who's in it.",
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
-      accessSection("How attendees unlock this webinar — free, membership, purchase, or rental."),
+      accessSection("Who can register for and join this webinar."),
       {
         key: "registration",
         label: "Registration",
         icon: ClipboardCheck,
-        desc: "Whether attendees register up front and how many have.",
-        fields: [
-          c("requiresRegistration", "Requires registration", "switch", { hint: "Attendees sign up before they can join." }),
-          c("registrationUrl", "Registration link", "text", { placeholder: "https://…" }),
-          c("registered", "Registered (manual)", "number", {
-            placeholder: "e.g. 320",
-            hint: "Entered by hand until registration ships. Attendance is measured from presence.",
-          }),
-        ],
+        desc: "Whether people register first, and who has.",
+        render: ({ record, patch }) => <WebinarRegistration record={record} patch={patch} />,
       },
       {
         key: "stream",
@@ -135,15 +129,15 @@ export const WEBINAR_MODULE = {
         icon: Wifi,
         desc: "The live join link and the on-demand replay.",
         fields: [
-          c("joinUrl", "Join link", "text", { placeholder: "https://… (live room)" }),
-          c("replayUrl", "Replay link", "text", { placeholder: "https://… (on-demand)" }),
+          c("joinUrl", "Join link", "text", { placeholder: "https://…", hint: "Given out when the webinar opens, only to people who may join." }),
+          c("replayUrl", "Replay link", "text", { placeholder: "https://…", hint: "Shown on the Watch page once the webinar has ended." }),
         ],
       },
       {
         key: "event",
         label: "Event",
         icon: CalendarDays,
-        desc: "Link this webinar to its event.",
+        desc: "The webinar shows up on this event's Watch page.",
         render: ({ record, commit }) => (
           <EventLinkField record={record} commit={commit} />
         ),

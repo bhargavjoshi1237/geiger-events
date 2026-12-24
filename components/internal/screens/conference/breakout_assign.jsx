@@ -6,19 +6,18 @@ import { Loader2, Send, Shuffle, Square, Timer, Users } from "lucide-react";
 
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, LoadingArea } from "@geiger/ui";
 import { SectionCard, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { useProject } from "@/context/project-context";
 import { conferenceApi } from "@/lib/supabase/conference";
-import { assignAttendees } from "@/lib/live/assign";
 import { breakoutTimer, formatCountdown } from "@/lib/live/timer";
+import { callJson } from "@/lib/messaging/post_json";
+import { roomsApi } from "@/lib/supabase/rooms";
 
-// Breakout orchestration for one round: place entitled attendees across the
-// rooms that share a parent session, run one clock everybody agrees on, and
-// broadcast a message to every room at once. The roster comes from entitlements
-// (/api/live/roster), never from who happens to be watching.
+// One breakout round: who sits in which room, one clock for all of them, and messages to every room. Guests see it on the event's Watch page.
 
 const MODES = [
-  { value: "balanced", label: "Balanced — spread evenly" },
-  { value: "sequential", label: "Sequential — fill each room in turn" },
+  { value: "balanced", label: "Spread people evenly" },
+  { value: "sequential", label: "Fill each room in turn" },
 ];
 const DURATIONS = [5, 10, 15, 25];
 
@@ -34,7 +33,8 @@ export function BreakoutAssign({ record }) {
   const [minutes, setMinutes] = useState("10");
   const [broadcast, setBroadcast] = useState("");
   const [busy, setBusy] = useState("");
-  const [unassigned, setUnassigned] = useState([]);
+  const [result, setResult] = useState(null);
+  const { confirm, dialog } = useConfirm();
   const [now, setNow] = useState(() => Date.now());
 
   // Every breakout room hanging off the same parent session, this one included.
@@ -42,7 +42,7 @@ export function BreakoutAssign({ record }) {
     if (!parentId) return undefined;
     let alive = true;
     Promise.all([
-      conferenceApi.list(projectId, "breakout"),
+      roomsApi.list(projectId, "breakout"),
       conferenceApi.get(parentId),
     ]).then(([rows, parentRow]) => {
       if (!alive) return;
@@ -68,101 +68,59 @@ export function BreakoutAssign({ record }) {
     [siblings],
   );
   const placed = useMemo(
-    () => siblings.reduce((s, r) => s + (r.config?.assigned?.length || 0), 0),
+    () => siblings.reduce((s, r) => s + (r._places || 0), 0),
     [siblings],
   );
 
-  // Persist a config patch on one record, keeping local state in step.
-  const patchRecord = async (row, config) => {
-    const saved = await conferenceApi.update(row.id, { config });
-    return Boolean(saved);
+  const call = async (name, body) => {
+    setBusy(name);
+    const res = await callJson("/api/conference/rooms", { body: { id: parentId, ...body } });
+    setBusy("");
+    if (res.error) {
+      toast.error(res.error);
+      return null;
+    }
+    return res;
+  };
+  const reload = async () => {
+    const rows = await roomsApi.list(projectId, "breakout");
+    if (rows) setSiblings(rows.filter((r) => r.config?.parentSessionId === parentId));
   };
 
   const runAssign = async () => {
-    setBusy("assign");
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/live/roster?sessionId=${parentId}`);
-      const data = res.ok ? await res.json() : { members: [] };
-      const members = data.members ?? [];
-      if (!members.length) {
-        toast.error("No entitled attendees to place — check the session's access rules.");
-        return;
-      }
-      const byId = Object.fromEntries(members.map((m) => [m.id, m]));
-      const result = assignAttendees(
-        members.map((m) => m.id),
-        siblings.map((r) => ({ id: r.id, capacity: r.config?.capacity })),
-        { mode },
-      );
-
-      const writes = await Promise.all(
-        siblings.map((r) =>
-          patchRecord(r, { ...(r.config || {}), assigned: result[r.id] || [] }),
-        ),
-      );
-      if (writes.some((ok) => !ok)) {
-        toast.error("Some rooms couldn't be saved — reload and try again.");
-        return;
-      }
-      setSiblings((prev) =>
-        prev.map((r) => ({
-          ...r,
-          config: { ...(r.config || {}), assigned: result[r.id] || [] },
-        })),
-      );
-      setUnassigned((result.__unassigned || []).map((id) => byId[id]).filter(Boolean));
-      const total = members.length - (result.__unassigned?.length || 0);
-      toast.success(`Placed ${total} of ${members.length} attendees.`);
-    } finally {
-      setBusy("");
-    }
+    if (placed && !(await confirm({ title: "Place everyone again?", description: "People already in a room may be moved to another one.", action: "Place again" }))) return;
+    const res = await call("assign", { action: "assign", mode });
+    if (!res) return;
+    setResult(res);
+    await reload();
+    toast.success(`Placed ${res.placed} of ${res.total} people.`);
+  };
+  const clearRooms = async () => {
+    if (!(await confirm({ title: "Empty the rooms?", description: "Everyone loses their room and can choose one, until you place people again.", action: "Empty rooms", destructive: true }))) return;
+    if (!(await call("clear", { action: "clear" }))) return;
+    setResult(null);
+    await reload();
   };
 
-  // The clock lives on the parent session so every child room reads one value.
-  const setTimer = async (endsAt) => {
-    if (!parent) return;
-    setBusy("timer");
-    const config = { ...(parent.config || {}) };
-    if (endsAt) config.timerEndsAt = endsAt;
-    else delete config.timerEndsAt;
-    const ok = await patchRecord(parent, config);
-    setBusy("");
-    if (!ok) {
-      toast.error("Couldn't update the round clock.");
-      return;
-    }
-    setParent((p) => ({ ...p, config }));
-    toast.success(endsAt ? `Round started — ${minutes} minutes.` : "Round stopped.");
+  // The clock and messages live on the session, so every room shows the same.
+  const setTimer = async (length) => {
+    const res = await call("timer", { action: "clock", minutes: length });
+    if (!res) return;
+    setParent((p) => ({ ...p, config: { ...(p?.config || {}), ...res.config } }));
+    toast.success(length ? `Started: ${length} minutes.` : "Stopped.");
   };
-
-  // Broadcasts are appended to the parent session so every room shows the same
-  // feed; the portal reads them alongside the countdown.
   const sendBroadcast = async () => {
-    const body = broadcast.trim();
-    if (!body || !parent) return;
-    setBusy("broadcast");
-    const list = Array.isArray(parent.config?.broadcasts) ? parent.config.broadcasts : [];
-    const config = {
-      ...(parent.config || {}),
-      broadcasts: [...list, { id: crypto.randomUUID(), body, at: new Date().toISOString() }].slice(-50),
-    };
-    const ok = await patchRecord(parent, config);
-    setBusy("");
-    if (!ok) {
-      toast.error("Couldn't send the broadcast.");
-      return;
-    }
-    setParent((p) => ({ ...p, config }));
+    const text = broadcast.trim();
+    if (!text || !(await call("broadcast", { action: "say", text }))) return;
     setBroadcast("");
-    toast.success(`Broadcast sent to ${siblings.length} room${siblings.length === 1 ? "" : "s"}.`);
+    toast.success("Every open room shows it within a few seconds.");
   };
 
   if (!parentId) {
     return (
       // No header — the section heading above already says "Rounds & roster".
       <p className="text-sm text-text-secondary">
-        Pick a parent session under <span className="text-foreground">Facilitator &amp; session</span>.
-        Rooms sharing that session are assigned, timed and broadcast to together.
+        Choose a parent session under <span className="text-foreground">Facilitator &amp; session</span> and save. Rooms of the same session are filled and timed together.
       </p>
     );
   }
@@ -179,8 +137,8 @@ export function BreakoutAssign({ record }) {
     <div className="space-y-6">
       <SectionCard
         bare
-        title="Assignment"
-        description={`${siblings.length} room${siblings.length === 1 ? "" : "s"} in this round · ${placed} of ${seats} seats filled.`}
+        title="Who sits where"
+        description={`${siblings.length} ${siblings.length === 1 ? "room" : "rooms"} in this round, ${placed} ${placed === 1 ? "person" : "people"} placed${seats ? ` in ${seats} seats` : ""}. Places people signed up for the session, or everyone with a ticket when nobody signed up.`}
       >
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -206,13 +164,14 @@ export function BreakoutAssign({ record }) {
               ) : (
                 <Shuffle className="h-4 w-4" />
               )}
-              Assign attendees
+              {placed ? "Place again" : "Place people"}
             </Button>
+            {placed ? <Button variant="ghost" className="text-text-secondary" onClick={clearRooms} disabled={Boolean(busy)}>Empty rooms</Button> : null}
           </div>
 
           <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {siblings.map((r) => {
-              const count = r.config?.assigned?.length || 0;
+              const count = r._places || 0;
               const cap = Number(r.config?.capacity) || 0;
               return (
                 <div
@@ -232,21 +191,19 @@ export function BreakoutAssign({ record }) {
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 text-sm text-text-secondary">
                     <Users className="h-3.5 w-3.5" />
-                    {count} / {cap}
+                    {cap ? `${count} / ${cap}` : count}
                   </div>
                 </div>
               );
             })}
           </div>
 
-          {unassigned.length ? (
-            <p className="text-xs text-amber-600 dark:text-amber-400">
-              {unassigned.length} attendee{unassigned.length === 1 ? "" : "s"} didn&apos;t fit:{" "}
-              {unassigned.slice(0, 6).map((m) => m.name).join(", ")}
-              {unassigned.length > 6 ? ` and ${unassigned.length - 6} more` : ""}. Add capacity or
-              another room.
+          {result?.leftCount ? (
+            <p className="text-sm text-text-secondary">
+              {result.leftCount} {result.leftCount === 1 ? "person" : "people"} didn&apos;t fit: {result.left.slice(0, 6).join(", ")}{result.leftCount > 6 ? ` and ${result.leftCount - 6} more` : ""}. Add seats or another room.
             </p>
           ) : null}
+          <p className="text-xs text-text-secondary">Only rooms set to Open, In progress or Full are filled. Someone without a room sees none, unless a room places people by itself.</p>
         </div>
       </SectionCard>
 
@@ -256,7 +213,7 @@ export function BreakoutAssign({ record }) {
         description="One countdown shared by every room in this round."
         action={
           timer.running ? (
-            <span className="font-mono text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
               {formatCountdown(timer.secondsRemaining)}
             </span>
           ) : (
@@ -279,9 +236,7 @@ export function BreakoutAssign({ record }) {
           </Select>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() =>
-              setTimer(new Date(Date.now() + Number(minutes) * 60000).toISOString())
-            }
+            onClick={() => setTimer(Number(minutes))}
             disabled={busy === "timer"}
           >
             <Timer className="h-4 w-4" /> Start round
@@ -289,7 +244,7 @@ export function BreakoutAssign({ record }) {
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => setTimer("")}
+            onClick={() => setTimer(0)}
             disabled={busy === "timer" || !timer.running}
           >
             <Square className="h-4 w-4" /> Stop
@@ -299,14 +254,14 @@ export function BreakoutAssign({ record }) {
 
       <SectionCard
         bare
-        title="Broadcast"
-        description="One message every room in this round sees straight away."
+        title="Message every room"
+        description="People see it next to their room within a few seconds."
       >
         <div className="flex flex-wrap items-center gap-2">
           <Input
             value={broadcast}
             onChange={(e) => setBroadcast(e.target.value)}
-            placeholder="e.g. Five minutes left — start wrapping up."
+            placeholder="e.g. Five minutes left. Start wrapping up."
             className="flex-1 sm:min-w-64"
             onKeyDown={(e) => {
               if (e.key === "Enter") sendBroadcast();
@@ -326,6 +281,7 @@ export function BreakoutAssign({ record }) {
           </Button>
         </div>
       </SectionCard>
+      {dialog}
     </div>
   );
 }

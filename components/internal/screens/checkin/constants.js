@@ -40,6 +40,7 @@ export const METHOD_MAP = {
 export const ATTENDANCE_STATUS_MAP = {
   live: { label: "Live", variant: "success", dotClass: "bg-emerald-400" },
   idle: { label: "No arrivals", variant: "neutral", dotClass: "bg-zinc-400" },
+  over: { label: "Everyone left", variant: "neutral", dotClass: "bg-zinc-400" },
 };
 
 export const ATTENDANCE_STATUS_FILTER_OPTIONS = [
@@ -171,8 +172,8 @@ export const RFID_RANGE_SPECS = {
 };
 
 export const KIOSK_MODE_OPTIONS = [
-  { value: "kiosk", label: "Kiosk (scanner)" },
-  { value: "tablet", label: "Tablet (self-service)" },
+  { value: "kiosk", label: "Handheld scanner" },
+  { value: "tablet", label: "Camera" },
 ];
 
 // --- NFC paid entry (entry points + pass-based billing) --------------------
