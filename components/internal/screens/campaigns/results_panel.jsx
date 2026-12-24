@@ -9,7 +9,7 @@ import FilterDropdown from "@/components/internal/screens/overview/filter_dropdo
 import { Button } from "@geiger/ui/button";
 import { reasonLabel } from "@/lib/messaging/people";
 import { abWinner } from "@/lib/messaging/rules";
-import { listRecipients, messageReasons, messageStats, PAGE_SIZE, sumStats } from "@/lib/supabase/messages";
+import { listRecipients, messageReasons, messageStats, PAGE_SIZE, sumStats } from "@/lib/supabase/message_sends";
 import { formatDateTime } from "./constants";
 
 const STATUS = {

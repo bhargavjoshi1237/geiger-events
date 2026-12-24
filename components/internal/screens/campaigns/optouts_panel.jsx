@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@geiger/ui/textarea";
 import { reasonLabel } from "@/lib/messaging/people";
 import { callJson } from "@/lib/messaging/post_json";
-import { listOptouts, PAGE_SIZE } from "@/lib/supabase/messages";
+import { listOptouts, PAGE_SIZE } from "@/lib/supabase/message_sends";
 import { CHANNEL_MAP, formatDateTime } from "./constants";
 
 function AddDialog({ open, onOpenChange, projectId, onAdded }) {

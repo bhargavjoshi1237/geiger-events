@@ -11,7 +11,7 @@ import FilterDropdown from "@/components/internal/screens/overview/filter_dropdo
 import { Button } from "@geiger/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@geiger/ui/dialog";
 import { callJson } from "@/lib/messaging/post_json";
-import { listEnrolments, PAGE_SIZE } from "@/lib/supabase/messages";
+import { listEnrolments, PAGE_SIZE } from "@/lib/supabase/message_sends";
 import { AudienceFields, AudiencePreview } from "./audience_fields";
 import { formatDateTime } from "./constants";
 

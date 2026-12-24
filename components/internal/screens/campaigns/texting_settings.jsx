@@ -13,7 +13,7 @@ import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { callJson } from "@/lib/messaging/post_json";
 import { getCampaignSettings, updateCampaignSettings } from "@/lib/supabase/campaigns";
-import { getConnections } from "@/lib/supabase/messages";
+import { getConnections } from "@/lib/supabase/message_sends";
 import { formatDateTime } from "./constants";
 
 const API = "/api/connections/twilio";

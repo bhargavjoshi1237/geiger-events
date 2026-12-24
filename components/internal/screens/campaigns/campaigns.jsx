@@ -48,7 +48,7 @@ import {
   listAssets,
 } from "@/lib/supabase/campaigns";
 import { listSegments } from "@/lib/supabase/segments";
-import { messageStats, sumStats } from "@/lib/supabase/messages";
+import { messageStats, sumStats } from "@/lib/supabase/message_sends";
 import { GUEST_GROUP_OPTIONS } from "@/lib/messaging/people";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { putBack, settle } from "@/lib/settle";

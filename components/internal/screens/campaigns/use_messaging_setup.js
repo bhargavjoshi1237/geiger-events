@@ -7,7 +7,7 @@ import { eventWhen, eventWhere } from "@/lib/guest_emails/copy";
 import { getCampaignSettings } from "@/lib/supabase/campaigns";
 import { getPublicProfile } from "@/lib/supabase/discovery";
 import { listEvents } from "@/lib/supabase/events";
-import { getConnections } from "@/lib/supabase/messages";
+import { getConnections } from "@/lib/supabase/message_sends";
 import { listTags } from "@/lib/supabase/tags";
 import { withSettingsDefaults } from "./constants";
 

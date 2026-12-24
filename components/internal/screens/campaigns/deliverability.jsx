@@ -7,7 +7,7 @@ import { Field, LoadError, SectionCard, SettingRow, SettingsList, StatsBar } fro
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { useProject } from "@/context/project-context";
-import { messageTotals } from "@/lib/supabase/messages";
+import { messageTotals } from "@/lib/supabase/message_sends";
 import { CampaignSettingsScreen } from "./campaigns_kit";
 import { OptoutsPanel } from "./optouts_panel";
 

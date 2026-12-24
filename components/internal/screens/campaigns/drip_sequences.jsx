@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toBlocks } from "@/lib/messaging/render";
 import { defaultSequenceConfig, SEQUENCE_TRIGGERS, sequenceProblems } from "@/lib/sequences/check";
 import { createAsset, listAssets, softDeleteAsset, updateAsset } from "@/lib/supabase/campaigns";
-import { messageStats, sequenceStats, sumStats } from "@/lib/supabase/messages";
+import { messageStats, sequenceStats, sumStats } from "@/lib/supabase/message_sends";
 import { listSegments } from "@/lib/supabase/segments";
 import { putBack, settle } from "@/lib/settle";
 import { EventSelect } from "./audience_fields";

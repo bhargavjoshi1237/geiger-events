@@ -15,7 +15,7 @@ import { useProject } from "@/context/project-context";
 import { CAPTION_LANGUAGES, MAX_CAPTION_CHARS, languageName, mediaFile } from "@/lib/live/captions";
 import { callJson } from "@/lib/messaging/post_json";
 import { conferenceApi } from "@/lib/supabase/conference";
-import { getConnections } from "@/lib/supabase/messages";
+import { getConnections } from "@/lib/supabase/message_sends";
 import { getCaptionText, listCaptions } from "@/lib/supabase/rooms";
 import { CaptionConnection } from "./caption_settings";
 

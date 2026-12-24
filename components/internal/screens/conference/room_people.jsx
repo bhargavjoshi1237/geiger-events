@@ -9,7 +9,7 @@ import { EmptyState, Field, LoadError, SearchInput, SettingRow, SettingsList } f
 import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import { callJson } from "@/lib/messaging/post_json";
-import { messageStats, sumStats } from "@/lib/supabase/messages";
+import { messageStats, sumStats } from "@/lib/supabase/message_sends";
 import { listRoomPeople } from "@/lib/supabase/rooms";
 
 const SHOWN = 100;
