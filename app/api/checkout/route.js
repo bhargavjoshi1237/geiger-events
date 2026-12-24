@@ -365,7 +365,8 @@ export async function POST(request) {
   if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
   const { channel } = route;
 
-  const ticketAmount = toMinorUnits(effUnit, currency);
+  // Stripe takes no negative lines, so a time slot that costs less comes off the ticket line.
+  const ticketAmount = toMinorUnits(Math.max(0, effUnit + Math.min(0, addons)), currency);
   const items = [
     ...(ticketAmount > 0
       ? [{ name: `${pricing.ticketName} — ${event.name}`, amount: ticketAmount, quantity: qty }]
