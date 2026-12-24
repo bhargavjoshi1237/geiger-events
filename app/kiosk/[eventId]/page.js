@@ -87,7 +87,7 @@ function Done({ title, message, seat, onDone }) {
 
 // The kiosk is public, so a repeat visit shows the seat only to someone holding the ticket, not to a name search.
 const alreadyIn = (row, hasTicket) =>
-  `${row.name || "You"} are already checked in.${hasTicket && row.seatLabel ? ` Where to sit: ${row.seatLabel}` : ""}`;
+  `${row.name ? `${row.name} is` : "You are"} already checked in.${hasTicket && row.seatLabel ? ` Where to sit: ${row.seatLabel}` : ""}`;
 
 function CheckinAction({ engine, status, role, onDone, onBack }) {
   const [query, setQuery] = useState("");

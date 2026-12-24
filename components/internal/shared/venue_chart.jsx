@@ -81,6 +81,8 @@ export const VenueChart = forwardRef(function VenueChart({
   // Optional: what hovering a section says, in place of its name, price and open seats.
   sectionLabel,
   colorBySectionId,
+  // Off where the screen puts its own names over the sections.
+  showNames = true,
   formatPrice,
   seatPitch = 1.2,
   className,
@@ -394,7 +396,7 @@ export const VenueChart = forwardRef(function VenueChart({
           },
         ];
 
-        if (opacity < 0.6 && Math.abs(width) > 34 && Math.abs(height) > 16) {
+        if (showNames && opacity < 0.6 && Math.abs(width) > 34 && Math.abs(height) > 16) {
           children.push({
             type: "text",
             style: {
@@ -514,6 +516,7 @@ export const VenueChart = forwardRef(function VenueChart({
     seatPitch,
     palette,
     light,
+    showNames,
   ]);
 
   useEffect(() => {

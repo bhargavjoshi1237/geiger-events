@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArmchairIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -87,6 +87,7 @@ export function SeatMapEditor({ mapId, onBack }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const canvasRef = useRef(null);
   const floorRef = useRef(null);
+  const panelRef = useRef(null);
 
   const sections = shown?.sections ?? NONE;
   const seats = shown?.seats ?? NONE;
@@ -102,6 +103,12 @@ export function SeatMapEditor({ mapId, onBack }) {
     const ids = new Set(chairIds);
     return ids.size && seated ? chairs.filter((s) => ids.has(s.id)) : NONE;
   }, [chairs, chairIds, seated]);
+
+  // The options for chosen chairs open at the top of the panel, which may be scrolled away; beside the map there is room to bring them back.
+  const hasChosen = chosen.length > 0;
+  useEffect(() => {
+    if (hasChosen && window.matchMedia("(min-width: 80rem)").matches) panelRef.current?.scrollIntoView({ block: "nearest" });
+  }, [hasChosen]);
   const chosenIds = useMemo(() => new Set(chosen.map((s) => s.id)), [chosen]);
   const seatState = useCallback((seat) => (chosenIds.has(seat.id) ? "selected" : seat.active ? seat.kind || "standard" : REMOVED.value), [chosenIds]);
   const chairsShown = seated && chairs.length > 0 && Boolean(chartWindow) && seatOpacity(chartWindow.spanY) > 0.4;
@@ -229,6 +236,12 @@ export function SeatMapEditor({ mapId, onBack }) {
     clear: () => (chosen.length ? setChairIds(NONE) : pickSections(NONE)),
   });
 
+  // On a small screen the map sits above the panel, so it is brought back into view first.
+  const zoomToSeats = () => {
+    floorRef.current?.scrollIntoView({ block: "nearest" });
+    canvasRef.current?.focusSeats(chosen.length ? chosen : chairs);
+  };
+
   // Puts chairs that drifted from their blocks back where the layout says.
   const runRebuild = async () => {
     setRebuilding(true);
@@ -313,12 +326,12 @@ export function SeatMapEditor({ mapId, onBack }) {
 
       <StatsBar stats={stats} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* The canvas draws the venue; the section boxes over it are real elements, so they can be focused and dragged. */}
         <div
           ref={floorRef}
           className={cn(
-            "relative overflow-hidden rounded-xl border border-border bg-surface-subtle",
+            "relative overflow-hidden rounded-xl border border-border bg-surface-subtle xl:sticky xl:top-0 xl:self-start",
             selecting && "[&_[role=presentation][aria-hidden]]:cursor-crosshair!",
           )}
           style={{ aspectRatio: shown.aspect }}
@@ -342,6 +355,7 @@ export function SeatMapEditor({ mapId, onBack }) {
             onSectionClick={() => true}
             seatLabel={seatLabel}
             sectionMeta={sectionMeta}
+            showNames={false}
           />
 
           {sections.length === 0 ? (
@@ -362,6 +376,7 @@ export function SeatMapEditor({ mapId, onBack }) {
                   tabIndex={0}
                   data-section={section.id}
                   aria-pressed={isPicked}
+                  title={section.name}
                   aria-label={`${section.name}, ${placesIn(section)} seats`}
                   onKeyDown={(e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
@@ -369,7 +384,7 @@ export function SeatMapEditor({ mapId, onBack }) {
                     pickSections(e.shiftKey ? toggle(picked.map((s) => s.id), section.id) : [section.id]);
                   }}
                   className={cn(
-                    "pointer-events-auto absolute touch-none select-none rounded-lg border transition-colors",
+                    "@container pointer-events-auto absolute touch-none select-none rounded-lg border transition-colors",
                     selecting ? "cursor-crosshair" : "cursor-move",
                     section.kind === "ga" ? "border-amber-400/30 bg-amber-400/10" : "border-sky-400/30 bg-sky-400/10",
                     isPicked && "ring-2 ring-primary",
@@ -382,10 +397,10 @@ export function SeatMapEditor({ mapId, onBack }) {
                     transform: section.rotation ? `rotate(${section.rotation}deg)` : undefined,
                   }}
                 >
-                  <span className="pointer-events-none absolute left-2 top-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground">
+                  <span className="pointer-events-none absolute inset-x-1.5 top-1.5 truncate text-[11px] @[5rem]:left-2 @[5rem]:right-9 font-medium uppercase tracking-wide text-foreground">
                     {section.name}
                   </span>
-                  <span className="pointer-events-none absolute right-2 top-1.5 text-[11px] tabular-nums text-text-secondary">{placesIn(section)}</span>
+                  <span className="pointer-events-none absolute right-2 top-1.5 hidden text-[11px] tabular-nums @[5rem]:block text-text-secondary">{placesIn(section)}</span>
                   {section.id === oneId ? (
                     <span
                       role="presentation"
@@ -413,7 +428,11 @@ export function SeatMapEditor({ mapId, onBack }) {
         </div>
 
         <div className="space-y-4">
-          {chosen.length ? <SeatsCard seats={chosen} edits={edits} onRemove={removeSeats} onClear={() => setChairIds(NONE)} /> : null}
+          {hasChosen ? (
+            <div ref={panelRef}>
+              <SeatsCard seats={chosen} edits={edits} onRemove={removeSeats} onClear={() => setChairIds(NONE)} />
+            </div>
+          ) : null}
           {picked.length > 1 ? (
             <GroupPanel
               sections={picked}
@@ -437,7 +456,7 @@ export function SeatMapEditor({ mapId, onBack }) {
               onDelete={removePicked}
             />
           ) : null}
-          {seated ? <SeatLegend onZoom={() => canvasRef.current?.focusSeats(chosen.length ? chosen : chairs)} /> : null}
+          {seated ? <SeatLegend onZoom={zoomToSeats} /> : null}
           {picked.length === 0 ? (
             <MapFloorPanel
               config={shown.config}
