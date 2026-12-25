@@ -88,7 +88,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
   const { ref, reasons, methods } = useOrderSettings();
   const remaining = Math.max(0, Math.round(((paid ?? order?.total ?? 0) - (order?.refundedTotal || 0)) * 1000) / 1000);
   const money = (n) => currency(n, order?.currency);
-  const paidOnline = Boolean(order?.stripeSessionId);
+  const paidOnline = Boolean(order?.stripeSessionId || (order?.season && order.stripePaymentIntentId));
   const [amount, setAmount] = useState(Math.min(askedAmount || remaining, remaining));
   const [pickedReason, setReasonCode] = useState("requested_by_customer");
   const [pickedMethod, setMethod] = useState(paidOnline ? "original" : "manual");
@@ -485,6 +485,11 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled, onReissued
                 <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-text-secondary">
                   Items
                 </p>
+                {order.season ? (
+                  <p className="mb-1 text-xs text-text-secondary">
+                    Part of the season ticket {order.season.name}, one payment for {order.season.events} events.
+                  </p>
+                ) : null}
                 <div className="divide-y divide-border">
                   {lineItems.map((li, i) => (
                     <LineRow key={i} {...li} />

@@ -43,6 +43,9 @@ const SEAT_COLORS = { restricted: RESTRICTED_COLOR, unavailable: "#242424" };
 const CLICKABLE = new Set(["available", "selected", "accessible", "restricted"]);
 const isClickable = (state) => CLICKABLE.has(state);
 
+// Where the map is read and seats are held; a season ticket holds them at every event at once.
+const ONE_EVENT = { load: getEventSeating, hold: holdSeats, release: releaseSeats };
+
 const accentColor = (accent) =>
   (typeof accent === "string" ? accent : accent?.color) || null;
 
@@ -68,6 +71,7 @@ export function SeatPicker({
   onBack,
   releaseOnUnmount = false,
   initialSelection = null,
+  source = ONE_EVENT,
 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +123,7 @@ export function SeatPicker({
   useEffect(() => {
     if (!event?.id) return undefined;
     let alive = true;
-    getEventSeating(event.id, { ownHoldsOpen: true }).then((result) => {
+    source.load(event.id, { ownHoldsOpen: true, token }).then((result) => {
       if (!alive) return;
       setData(result);
       setTaken(result?.taken ?? NOTHING_TAKEN);
@@ -128,14 +132,14 @@ export function SeatPicker({
     return () => {
       alive = false;
     };
-  }, [event?.id, reloadToken]);
+  }, [event?.id, reloadToken, source, token]);
 
   useEffect(() => {
     if (!releaseOnUnmount) return undefined;
     return () => {
-      if (event?.id && token) releaseSeats(event.id, token);
+      if (event?.id && token) source.release(event.id, token);
     };
-  }, [event?.id, token, releaseOnUnmount]);
+  }, [event?.id, token, releaseOnUnmount, source]);
 
   const ticketById = useMemo(() => {
     const map = new Map();
@@ -246,7 +250,7 @@ export function SeatPicker({
   // `together` is for a block from the list: half of it is no use to the buyer, so it's all or nothing.
   const applySelection = async (ids, { together = false } = {}) => {
     setBusy(true);
-    const result = await holdSeats(event.id, ids, token, holdMinutes);
+    const result = await source.hold(event.id, ids, token, holdMinutes);
     setBusy(false);
 
     if (!result) {
@@ -257,7 +261,7 @@ export function SeatPicker({
     if (result.rejected.length) {
       setTaken((prev) => new Set([...prev, ...result.rejected]));
       if (together && ids.length > 1) {
-        await releaseSeats(event.id, token);
+        await source.release(event.id, token);
         setStanding(null);
         setSelected([]);
         setSeatTickets({});
@@ -299,7 +303,7 @@ export function SeatPicker({
       return;
     }
     const qty = fixedQty ? requiredQty : Math.min(max, Math.max(1, wanted));
-    if (selected.length) releaseSeats(event.id, token);
+    if (selected.length) source.release(event.id, token);
     setSelected([]);
     setSeatTickets({});
     setSelectedOfferId(null);
@@ -352,7 +356,7 @@ export function SeatPicker({
       setSelected([]);
       setSeatTickets({});
       setExpiresAt(null);
-      releaseSeats(event.id, token);
+      source.release(event.id, token);
       report([]);
       return;
     }
@@ -439,7 +443,7 @@ export function SeatPicker({
   };
 
   const clearSelection = () => {
-    if (selected.length) releaseSeats(event.id, token);
+    if (selected.length) source.release(event.id, token);
     setSelected([]);
     setSeatTickets({});
     setStanding(null);

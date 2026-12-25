@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   Repeat,
   Send,
+  Ticket,
   Plus,
   ArrowUp,
   ArrowDown,
@@ -59,6 +60,7 @@ import {
 } from "./sample_data";
 import { EventDatePicker } from "./date_time_fields";
 import { RepeatEnds, RepeatOptions } from "./recurring_clone";
+import { SeriesSeasonTickets } from "./series_season_tickets";
 
 const FORMAT_OPTIONS = [
   { value: "In-person", label: "In-person" },
@@ -90,6 +92,12 @@ const TABS = [
     label: "Cadence",
     icon: Repeat,
     desc: "How often the series repeats. Coming dates are created as real events.",
+  },
+  {
+    key: "seasontickets",
+    label: "Season Tickets",
+    icon: Ticket,
+    desc: "One purchase that holds the same seat at every event.",
   },
   {
     key: "publishing",
@@ -196,6 +204,9 @@ export function SeriesDetailScreen({
           )}
           {active === "cadence" && (
             <CadenceTab series={series} members={members} onSaved={onScheduleSaved} />
+          )}
+          {active === "seasontickets" && (
+            <SeriesSeasonTickets series={series} members={members} />
           )}
           {active === "publishing" && (
             <PublishingTab series={series} onPatchSeries={onPatchSeries} />
