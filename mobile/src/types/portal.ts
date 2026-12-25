@@ -55,6 +55,8 @@ export type Order = Seating & {
   city: string;
   timezone: string;
   organizer: string;
+  // The ticket's code refreshes by itself. An older server doesn't send it.
+  liveCode?: boolean;
   coverUrl: string;
   buyerName: string;
   buyerEmail: string;

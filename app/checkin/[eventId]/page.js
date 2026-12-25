@@ -16,6 +16,7 @@ import {
 } from "@geiger/ui/select";
 import { checkinStats } from "@/lib/supabase/checkin";
 import { places, refusal } from "@/lib/checkin/door_rules";
+import { liveCodeStaffText } from "@/lib/checkin/live_code";
 import { blockedMessage, rowKey } from "@/lib/checkin/scan";
 import { capFor } from "@/lib/checkin/offline/lookup";
 import { describeOutcome } from "@/lib/checkin/offline/feedback";
@@ -190,12 +191,13 @@ function Scanner({ eventId, code, role, exit, event }) {
   const onScan = async (text) => {
     setPaused(true);
     try {
-      const res = await engine.resolveScan(text, { sessionId, zone });
+      const res = await engine.resolveScan(text, { sessionId, zone, exit: mode === "exit" });
       setQuery(res.query || "");
       setResults(res.rows || []);
       setLastQuery(res.query || "");
       setSearchNote("");
       if (res.row) await start(res.row, "qr");
+      else if (res.codeProblem) show({ kind: "error", message: liveCodeStaffText(res.codeProblem) });
       else if (res.unavailable) show({ kind: "error", message: "No connection, and this device has no offline guest list" });
       else if (res.offline && (!res.rows?.length || res.byId)) {
         show({ kind: "error", message: "Not in this device's offline guest list — it may be newer than the last refresh" });

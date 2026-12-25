@@ -1,4 +1,5 @@
 import { getOrderPublic } from "@/lib/portal/reads";
+import { liveTicketImage } from "@/lib/passes/live_ticket_image";
 import { ticketQrPng } from "@/lib/passes/ticket_qr_png";
 import { getQrTicketsConfig } from "@/lib/passes/ticket_qr_settings";
 
@@ -7,6 +8,7 @@ export async function GET(_request, { params }) {
   const { orderId } = await params;
   const order = await getOrderPublic(orderId);
   if (!order) return new Response("Not found.", { status: 404 });
+  if (order.liveCode) return liveTicketImage();
 
   let png;
   try {

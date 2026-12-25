@@ -148,7 +148,7 @@ export default function SelfCheckinPage() {
 
   const onCode = (text) => {
     const code = guestCode(text);
-    if (code?.ticket) return checkIn({ ticket: code.ticket });
+    if (code?.ticket) return checkIn({ ticket: code.ticket, code: String(text).slice(0, 400) });
     setMessage("That isn't the QR code on your ticket.");
   };
 
@@ -193,7 +193,7 @@ export default function SelfCheckinPage() {
         </p>
       ) : null}
 
-      {linked ? (
+      {linked && !page.live ? (
         <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={() => checkIn({ ticket: linked })}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Check in now
         </Button>
@@ -211,7 +211,7 @@ export default function SelfCheckinPage() {
         </Button>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPicture} aria-label="Picture of your ticket" />
       </div>
-      <p className="text-center text-xs text-text-tertiary">Ticket on this phone? Take a screenshot of its QR code and pick that picture.</p>
+      <p className="text-center text-xs text-text-tertiary">{page.live ? "Ticket on this phone? Open it in your account, take a new screenshot and pick it straight away. It stops working after a minute." : "Ticket on this phone? Take a screenshot of its QR code and pick that picture."}</p>
 
       {page.requireQr ? null : (
         <form

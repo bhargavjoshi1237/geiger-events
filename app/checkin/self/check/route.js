@@ -1,3 +1,4 @@
+import { liveCodeKey, scanProblem } from "@/lib/checkin/live_code_server";
 import { POSTER_PURPOSE, TICKET_NUMBER, cleanNumber, selfAnswer } from "@/lib/checkin/self_checkin";
 import { readSignedId } from "@/lib/events/page_access/signed_id";
 import { allowHit } from "@/lib/messaging/public";
@@ -29,13 +30,14 @@ export async function GET(request) {
   return json({
     ok: true,
     closed,
-    requireQr: self?.requireQr !== false,
+    requireQr: self?.requireQr !== false || rules.data.live === true,
+    live: rules.data.live === true,
     details: self?.confirmScreen !== false,
     event: { name: e.name || "", venue: e.venue || "", address: [e.address, e.city].filter(Boolean).join(", "), time: e.event_time || "" },
   });
 }
 
-// POST { k, ticket } or { k, number, email }: a guest checks in with their own ticket. `client` makes a second tap safe.
+// POST { k, ticket, code } or { k, number, email }: a guest checks in with their own ticket; `code` is the whole text of its QR code. `client` makes a second tap safe.
 export async function POST(request) {
   const body = await request.json().catch(() => null);
   const eventId = readSignedId(POSTER_PURPOSE, body?.k);
@@ -53,6 +55,20 @@ export async function POST(request) {
     ? await allowHit(sb, limitKey("self-code", caller), 600, 600)
     : (await underLimit(sb, `self-number:${eventId}:${number}`, 8, 900)) && (await underLimit(sb, limitKey("self-number", caller), 60, 900));
   if (!allowed) return refuse("busy", 429);
+
+  try {
+    // With refreshing codes, a number or a copied code isn't enough. An RSVP's code never refreshes, so it stays good.
+    if (!ticket) {
+      if (await liveCodeKey(sb, eventId)) return refuse("live_code");
+    } else {
+      const { data: order, error: failed } = await sb.from("event_orders").select("id").eq("id", ticket).eq("event_id", eventId).maybeSingle();
+      if (failed) throw new Error(failed.message);
+      if (await scanProblem(sb, { eventId, orderId: order?.id, text: String(body.code || ticket).slice(0, 400) })) return refuse("live_code");
+    }
+  } catch (e) {
+    console.error("[checkin.self.code]", e);
+    return refuse("failed", 503);
+  }
 
   const { data, error } = await sb.rpc("self_checkin", {
     p_event: eventId,

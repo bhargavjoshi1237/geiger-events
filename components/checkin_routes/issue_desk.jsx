@@ -30,6 +30,7 @@ import {
   redeemEntitlement,
   undoRedemption,
 } from "@/lib/supabase/issuing";
+import { scanQuery } from "@/lib/checkin/scan";
 import { blockLabel, redeemLabel } from "@/lib/inventory/entitlements";
 
 import { LogoLoading } from "@geiger/ui";
@@ -108,8 +109,9 @@ function FindView({ onPick, onWalkup, canWalkup, lookup, recent, onUndo, canRetu
 
   const onScan = (text) => {
     setPaused(true);
-    setQuery(text);
-    run(text).finally(() => setTimeout(() => setPaused(false), 1500));
+    const { query: found } = scanQuery(text);
+    setQuery(found);
+    run(found).finally(() => setTimeout(() => setPaused(false), 1500));
   };
 
   return (

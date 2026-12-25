@@ -1,4 +1,6 @@
 import { seatsForGuests } from "@/lib/checkin/door_seats";
+import { liveCodeStaffText } from "@/lib/checkin/live_code";
+import { scanProblem } from "@/lib/checkin/live_code_server";
 import { scanQuery } from "@/lib/checkin/scan";
 import { requireId, withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
@@ -93,6 +95,9 @@ export async function POST(request, { params }) {
     const body = await readJson(request);
     const ticket = await resolveTicket(scope.db, eventId, body);
     const overrideReason = typeof body.overrideReason === "string" ? body.overrideReason.trim().slice(0, 300) || null : null;
+    // Staff who override have already looked at the ticket, and its code may have refreshed while they typed the reason.
+    const problem = body.method === "qr" && !overrideReason ? await scanProblem(scope.db, { eventId, orderId: ticket.orderId, text: String(body.code || "").slice(0, 400) }) : null;
+    if (problem) return { status: "blocked", name: ticket.name || "", party: 1, message: liveCodeStaffText(problem), code: ticket.code };
     const clientId = typeof body.clientId === "string" && /^[0-9a-f-]{36}$/i.test(body.clientId) ? body.clientId : null;
     const [admit, [seating]] = await Promise.all([
       scope.db.rpc("checkin_admit_member", {

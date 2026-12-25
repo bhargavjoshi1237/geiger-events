@@ -214,7 +214,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund, onChanged }
               <DialogTitle>{ticket.eventName}</DialogTitle>
             </DialogHeader>
 
-            <TicketQr orderId={ticket.id} />
+            <TicketQr orderId={ticket.id} live={ticket.liveCode} />
             <p className="-mt-2 text-center text-xs text-text-tertiary">
               Please Present At Entrance · {ticket.orderCode}
             </p>

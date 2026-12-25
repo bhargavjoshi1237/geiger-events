@@ -4,6 +4,7 @@ import path from "node:path";
 import { getSessionMember } from "@/lib/portal/session";
 import { getMemberOrder } from "@/lib/portal/reads";
 import { getQrTicketsConfig } from "@/lib/passes/ticket_qr_settings";
+import { liveTicketImage } from "@/lib/passes/live_ticket_image";
 import { qrTicketSvg } from "@/lib/passes/qr_core";
 
 // Inlined as a data: URI — this SVG is served standalone via <img src>, so a
@@ -28,6 +29,7 @@ export async function GET(_request, { params }) {
   const { id } = await params;
   const order = await getMemberOrder(member.email, id);
   if (!order) return new Response("Not found.", { status: 404 });
+  if (order.liveCode) return liveTicketImage();
 
   const [config, logoHref] = await Promise.all([
     getQrTicketsConfig(order.projectId),

@@ -104,6 +104,8 @@ function CheckinAction({ engine, status, role, camera, onDone, onBack }) {
   const [paused, setPaused] = useState(false);
   const [msg, setMsg] = useState("");
   const [useCamera, setUseCamera] = useState(camera);
+  // A ticket number or a name can be read off a copy, so neither opens the door when codes refresh.
+  const codeOnly = Boolean(status.eventMeta?.rules?.liveKey);
 
   const admit = async (row, method) => {
     const res = await engine.admit(row, { method, staff: role?.name || null });
@@ -124,10 +126,15 @@ function CheckinAction({ engine, status, role, camera, onDone, onBack }) {
     const raw = (text ?? query).trim();
     if (!raw) return;
     const { id } = scanQuery(raw);
+    if (!id && codeOnly) return setMsg("Scan the QR code on your ticket, or see staff.");
     if (!id && raw.length < MIN_SEARCH) return setMsg(`Type at least ${MIN_SEARCH} letters of your name.`);
     setSearching(true);
     const res = await engine.resolveScan(raw);
     setSearching(false);
+    if (res.codeProblem) {
+      setResults([]);
+      return setMsg("That code is out of date. Open the ticket in your account and scan the code there, or see staff.");
+    }
     setResults(res.rows || []);
     const exact = res.row;
     // Only a ticket checks someone in by itself; a name has to be picked from the list.
@@ -155,7 +162,7 @@ function CheckinAction({ engine, status, role, camera, onDone, onBack }) {
         <QrScanner onDecode={onScan} paused={paused} />
       ) : (
         <div className="space-y-3">
-          <p className="text-text-secondary">Hold your ticket&apos;s QR code under the scanner, or type your name.</p>
+          <p className="text-text-secondary">Hold your ticket&apos;s QR code under the scanner{codeOnly ? "." : ", or type your name."}</p>
           <Button type="button" variant="outline" className="h-11 border-border bg-transparent" onClick={() => setUseCamera(true)}>
             <Camera className="h-4 w-4" /> Use the camera instead
           </Button>
@@ -164,7 +171,7 @@ function CheckinAction({ engine, status, role, camera, onDone, onBack }) {
       {msg ? <p role="status" className={AMBER_ALERT}>{msg}</p> : null}
       <form onSubmit={(e) => { e.preventDefault(); run(); }} className="flex gap-2">
         {/* A handheld scanner types the code and presses Enter, so the field has to be ready for it. */}
-        <IconInput icon={Search} wrapperClassName="flex-1" value={query} autoFocus={!useCamera} onFocus={(e) => e.target.select()} onChange={(e) => setQuery(e.target.value)} placeholder="Name or ticket number" aria-label="Name or ticket number" className="h-11 bg-surface-card" />
+        <IconInput icon={Search} wrapperClassName="flex-1" value={query} autoFocus={!useCamera} onFocus={(e) => e.target.select()} onChange={(e) => setQuery(e.target.value)} placeholder={codeOnly ? "Ticket code" : "Name or ticket number"} aria-label={codeOnly ? "Ticket code" : "Name or ticket number"} className="h-11 bg-surface-card" />
         <Button type="submit" disabled={searching} className="h-11 bg-primary text-primary-foreground hover:bg-primary/90">
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Find"}
         </Button>

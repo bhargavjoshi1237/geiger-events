@@ -64,6 +64,7 @@ export function CheckinOptionsSection({ event, headerItem }) {
   const globals = useCheckinGlobals();
   const [cfg, , save] = useEventConfig(event, "checkin", {
     selfCheckin: false,
+    liveCodes: false,
     methods: { qr: true, manual: true },
   });
 
@@ -105,6 +106,12 @@ export function CheckinOptionsSection({ event, headerItem }) {
                 ? (v) => save({ ...cfg, selfCheckin: v }, { successMsg: "Saved." })
                 : undefined
             }
+          />
+          <SettingRow
+            title="Codes that refresh"
+            description="Ticket codes change every 30 seconds and only show in the buyer's account, so a screenshot or a forwarded email doesn't get anyone in. Checked at the entrance; rooms and zones take any code, so badges still work there. Wallet passes are off for this event."
+            checked={!!cfg.liveCodes}
+            onCheckedChange={(v) => save({ ...cfg, liveCodes: v }, { successMsg: "Saved." })}
           />
           {methodRow("qr", "QR scan (staff)", "Staff scan tickets with their phone's camera.")}
           {methodRow("manual", "Manual entry (staff)", "Staff can also let someone in from a search by name, email or ticket number.")}

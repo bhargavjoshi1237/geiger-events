@@ -354,7 +354,7 @@ function EventDayPass({ ticket, onOpenPass }: { ticket: Ticket; onOpenPass: () =
       </View>
 
       <View style={styles.passRow}>
-        <TicketQr orderId={ticket.id} size={104} padded={false} />
+        <TicketQr orderId={ticket.id} live={ticket.liveCode} size={104} padded={false} />
         <View style={styles.passMeta}>
           <Text style={styles.passMetaLabel}>Order</Text>
           <Text style={styles.passCode}>{ticket.orderCode}</Text>

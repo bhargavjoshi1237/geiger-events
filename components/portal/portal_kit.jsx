@@ -7,6 +7,7 @@ import { CalendarPlus, LucideGamepadDirectional, LucideMousePointer2, MapPin, Ti
 import { Button } from "@geiger/ui/button";
 import { eventMoney } from "@/lib/events/money";
 import { buildEventICS, directionsUrl, downloadICS } from "@/lib/portal/calendar";
+import { LiveTicketQr } from "./live_ticket_qr";
 
 // ---- formatters -----------------------------------------------------------
 export const money = (n, currency = "usd") => eventMoney({ payments: { currency } })(n);
@@ -285,9 +286,9 @@ export function Cover({ url, name, className = "" }) {
 }
 
 // ---- ticket actions -------------------------------------------------------
-export function TicketQr({ orderId }) {
+export function TicketQr({ orderId, live = false }) {
   const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
-  return (
+  const picture = (
     <div className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-3">
       <img
         src={`${base}/api/portal/ticket/${orderId}/qr`}
@@ -298,6 +299,7 @@ export function TicketQr({ orderId }) {
       />
     </div>
   );
+  return live ? <LiveTicketQr orderId={orderId} fallback={picture} /> : picture;
 }
 
 export function CalendarButton({ order, className = "" }) {

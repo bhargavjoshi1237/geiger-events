@@ -13,7 +13,12 @@ const plain = (text, status) => new NextResponse(text, { status, headers: { "Con
 export async function GET(request, { params }) {
   const { orderId } = await params;
   const wallet = new URL(request.url).searchParams.get("for");
-  if (!wallet) return NextResponse.json(walletsConnected());
+  if (!wallet) {
+    const connected = walletsConnected();
+    // A saved pass can't refresh its code, so events with refreshing codes offer none.
+    const order = (connected.apple || connected.google) && UUID_RE.test(orderId || "") ? await getOrderPublic(orderId) : null;
+    return NextResponse.json(order?.liveCode ? { apple: false, google: false } : connected);
+  }
   if (!UUID_RE.test(orderId || "") || !["apple", "google"].includes(wallet)) return plain("This ticket link isn't valid.", 404);
   if (!walletsConnected()[wallet]) return plain("This wallet isn't connected yet. Your emailed ticket works at the door.", 404);
   try {
@@ -21,6 +26,7 @@ export async function GET(request, { params }) {
     const order = await getOrderPublic(orderId);
     if (!order) return plain("This ticket link isn't valid.", 404);
     if (order.status !== "confirmed") return plain("This order was cancelled or refunded, so it has no ticket.", 409);
+    if (order.liveCode) return plain("This event's ticket codes refresh, so they only show in your account.", 409);
     if (wallet === "google") return NextResponse.redirect(googleWalletUrl(order), { status: 302, headers: { "Cache-Control": "no-store" } });
     return new NextResponse(await appleWalletFile(order), {
       headers: { "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": `attachment; filename="ticket-${order.orderCode}.pkpass"`, "Cache-Control": "private, no-store" },

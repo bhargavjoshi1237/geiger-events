@@ -87,7 +87,7 @@ export function QrTicketsScreen() {
             <SectionCard title="How the code works">
               <p className="text-sm text-text-secondary">
                 Every ticket has one code that stays the same until the ticket is passed on. If someone copies it, the first person to scan it gets in and the
-                second is refused, unless you allow re-entry under Check-in App.
+                second is refused, unless you allow re-entry under Check-in App. To make copies useless, turn on Codes that refresh under an event&apos;s Check-in options.
               </p>
             </SectionCard>
           </div>
