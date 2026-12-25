@@ -16,13 +16,13 @@ import {
 } from "@geiger/ui/dialog";
 import { Field, SectionCard } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
-import { getEvent } from "@/lib/supabase/events";
 import { sellAtDoor } from "@/lib/checkin/door_sale";
 import { checkinStats } from "@/lib/supabase/checkin";
 import { describeOutcome } from "@/lib/checkin/offline/feedback";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
 import { useCheckinServiceWorker } from "@/lib/checkin/offline/sw_client";
 import { AccessGate } from "@/components/checkin_routes/access_gate";
+import { StaffEvent } from "@/components/checkin_routes/staff_event";
 import { RouteShell } from "@/components/checkin_routes/route_shell";
 import { OfflineBanner } from "@/components/checkin_routes/offline_banner";
 
@@ -300,20 +300,15 @@ function DoorPos({ eventId, code, role, exit, event }) {
 export default function DoorSalesPage() {
   const params = useParams();
   const eventId = Array.isArray(params?.eventId) ? params.eventId[0] : params?.eventId;
-  const [event, setEvent] = useState(null);
   useCheckinServiceWorker("door");
-
-  useEffect(() => {
-    let alive = true;
-    getEvent(eventId).then((row) => alive && setEvent(row));
-    return () => {
-      alive = false;
-    };
-  }, [eventId]);
 
   return (
     <AccessGate eventId={eventId} title="Door sales" subtitle="Enter the staff access code to sell at the door." require="canSell" codeType="staff">
-      {({ code, role, exit }) => <DoorPos eventId={eventId} code={code} role={role} exit={exit} event={event} />}
+      {({ code, role, exit }) => (
+        <StaffEvent eventId={eventId} code={code}>
+          {(event) => <DoorPos eventId={eventId} code={code} role={role} exit={exit} event={event} />}
+        </StaffEvent>
+      )}
     </AccessGate>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { validateEventAccessCode } from "@/lib/supabase/access_codes";
@@ -17,11 +17,14 @@ import { getPublicDietaryConfig } from "@/lib/supabase/dietary";
 
 import { buildTickets, groupTickets } from "./tickets";
 
-export function usePageData({ event, live }) {
+export function usePageData({ event: loaded, live }) {
   const [resolvedTickets, setResolvedTickets] = useState(null);
 
-  const gatedIds = gatedTicketIds(event);
-  const [unlockedCodes, setUnlockedCodes] = useState({});
+  // Each code the visitor has entered, with the tickets it opens; the rest of the page reads them off the event.
+  const [unlocks, setUnlocks] = useState([]);
+  const event = useMemo(() => (unlocks.length ? { ...loaded, accessCodes: unlocks } : loaded), [loaded, unlocks]);
+  const unlockedCodes = Object.fromEntries(unlocks.flatMap((u) => u.ticketIds.map((id) => [String(id), u.code])));
+  const gatedIds = gatedTicketIds(loaded);
   const [codeInput, setCodeInput] = useState("");
   const [codeBusy, setCodeBusy] = useState(false);
 
@@ -110,11 +113,8 @@ export function usePageData({ event, live }) {
     const res = await validateEventAccessCode(event.id, code);
     setCodeBusy(false);
     if (res.ok && res.ticketIds.length) {
-      setUnlockedCodes((prev) => {
-        const next = { ...prev };
-        for (const id of res.ticketIds) next[String(id)] = res.code || code;
-        return next;
-      });
+      const opened = { code: res.code || code, ticketIds: res.ticketIds.map(String) };
+      setUnlocks((prev) => [...prev.filter((u) => u.code !== opened.code), opened]);
       setCodeInput("");
       toast.success("Tickets unlocked.");
     } else {
@@ -222,6 +222,7 @@ export function usePageData({ event, live }) {
   }, []);
 
   return {
+    event,
     gatedIds,
     codeInput,
     setCodeInput,

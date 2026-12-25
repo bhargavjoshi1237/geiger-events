@@ -51,7 +51,7 @@ export function buildTickets(event, resolved) {
       }));
   }
   // No tickets set up: take free sign-ups, unless the event has sold tickets before. Never guess a price.
-  if (event.revenue > 0) return [];
+  if (event.revenue > 0 || event.hasSales) return [];
   const note = event.type === "Online" ? "Online access link sent on registration" : "Reserve your place";
   return [{ name: "Free registration", price: 0, note }];
 }

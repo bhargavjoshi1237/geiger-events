@@ -36,6 +36,7 @@ export const MEMBER_STATUS_FILTER_OPTIONS = [
 // --- Domain status ---------------------------------------------------------
 
 export const DOMAIN_STATUS_MAP = {
+  active: { label: "Active", variant: "success", dotClass: "bg-emerald-400" },
   connected: { label: "Connected", variant: "success", dotClass: "bg-emerald-400" },
   pending_dns: { label: "Pending DNS", variant: "warning", dotClass: "bg-amber-400" },
   pending_ssl: { label: "Pending SSL", variant: "info", dotClass: "bg-sky-400" },
