@@ -8,6 +8,7 @@ import { Button } from "@geiger/ui/button";
 import { Checkbox } from "@geiger/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@geiger/ui/dialog";
 import { SeatPicker } from "@/components/internal/screens/events/seat_picker";
+import { setLineToken } from "@/lib/events/line_token";
 import { moneyText } from "@/lib/orders/money";
 import { portalFetch, portalPostJson, portalUrl } from "@/lib/portal/portal_fetch";
 import { cn } from "@/lib/utils";
@@ -224,6 +225,7 @@ function useSettling(orderId, onSettled) {
 export function SeatChange({ orderId, className, onChanged }) {
   const [options, setOptions] = useState(null);
   const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [version, setVersion] = useState(0);
   const { settling, late } = useSettling(orderId, (status) => {
     if (status === "done") toast.success("Your seats are changed. We've emailed you the new ones.");
@@ -243,6 +245,21 @@ export function SeatChange({ orderId, className, onChanged }) {
     };
   }, [orderId, version]);
 
+  // While the sale has a waiting room, the browser needs a pass before it may hold seats.
+  const start = async () => {
+    if (options.needsPass) {
+      setOpening(true);
+      const { ok, data } = await portalPostJson("/api/portal/seats", { orderId, action: "open" });
+      setOpening(false);
+      if (!ok) {
+        toast.error(data?.error || "We couldn't open the seat map. Please try again.");
+        return;
+      }
+      setLineToken(data.pass);
+    }
+    setOpen(true);
+  };
+
   if (settling) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
@@ -255,8 +272,8 @@ export function SeatChange({ orderId, className, onChanged }) {
   if (!options.allowed) return options.reason ? <p className="text-xs text-text-secondary">{options.reason}</p> : null;
   return (
     <>
-      <Button type="button" variant="outline" className={className} onClick={() => setOpen(true)}>
-        <Armchair className="h-4 w-4" /> Change seats
+      <Button type="button" variant="outline" className={className} disabled={opening} onClick={start}>
+        {opening ? <Loader2 className="h-4 w-4 animate-spin" /> : <Armchair className="h-4 w-4" />} Change seats
       </Button>
       {open ? (
         <SeatChangeDialog

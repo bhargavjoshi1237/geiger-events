@@ -19,6 +19,7 @@ import { bookingRefusal } from "@/lib/events/page_access/server";
 import { getSaleEvent } from "@/lib/events/sale_event";
 import { checkSaleForm } from "@/lib/events/sale_form";
 import { ticketRulesProblem } from "@/lib/events/ticket_rules";
+import { finishTurn, lineHash, mayBuyNow } from "@/lib/events/waiting_room_server";
 import { memberAtCheckout } from "@/lib/memberships/at_checkout";
 import { noteVisitor } from "@/lib/advertising/attribution";
 import { recordAffiliateSale } from "@/lib/orders/affiliate";
@@ -117,7 +118,7 @@ async function checkSeatless(event, { ticketId, bundleId, qty }) {
 }
 
 // Nothing to pay: book the tickets here, so the browser never writes an order itself.
-async function bookFreeOrder({ event, order, group, registration, eventUrl, affiliateRef }) {
+async function bookFreeOrder({ event, order, group, registration, eventUrl, affiliateRef, turn }) {
   const res = await buyTicket(order, { client: adminClient() });
   if (!res.ok) {
     return NextResponse.json(
@@ -125,6 +126,7 @@ async function bookFreeOrder({ event, order, group, registration, eventUrl, affi
       { status: res.soldOut ? 409 : 502 },
     );
   }
+  await finishTurn(event.id, turn);
   if (res.created && res.orderId) {
     after(async () => {
       await recordAffiliateSale({ orderId: res.orderId, ref: affiliateRef, code: order.discountCode });
@@ -216,6 +218,7 @@ export async function POST(request) {
     selections = null,
     purchasables = null,
     slotId = null,
+    lineToken = "",
     discountCode = null,
     donation = 0,
     attendees = null,
@@ -263,6 +266,19 @@ export async function POST(request) {
 
   const closed = salesClosed(event);
   if (closed) return NextResponse.json({ error: closed }, { status: 409 });
+
+  // With a waiting room, only a buyer whose turn it is can order. Someone already on Stripe's page is never turned away.
+  const turn = event.waitingRoom?.enabled ? lineHash(lineToken) : "";
+  if (event.waitingRoom?.enabled) {
+    try {
+      if (!(await mayBuyNow(eventId, lineToken))) {
+        return NextResponse.json({ error: "It isn't your turn to buy, or your time ran out. Close this window and choose your tickets again to join the line.", code: "waiting_line" }, { status: 409 });
+      }
+    } catch (e) {
+      console.error("[checkout.line]", e);
+      return NextResponse.json({ error: "Couldn't check your place in line. Please try again." }, { status: 503 });
+    }
+  }
 
   // Seated and booth orders book every live hold on their token, so the charge counts those holds, not the quantity sent.
   const seats = seatToken ? await heldSeats(eventId, seatToken) : null;
@@ -490,6 +506,7 @@ export async function POST(request) {
       registration: needsApproval ? null : { formId, name, email, quantity: qty, answers: formAnswers, clientRef },
       eventUrl: returnUrl.split(/[?#]/)[0],
       affiliateRef,
+      turn,
     });
   }
 
@@ -606,6 +623,7 @@ export async function POST(request) {
       ...quoteMeta,
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
       ...(affiliateRef ? { affiliateRef } : {}),
+      ...(turn ? { turn } : {}),
     };
     if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
     const checkout = {

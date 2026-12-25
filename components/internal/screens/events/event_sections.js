@@ -53,6 +53,7 @@ import {
   Gem,
   MessageSquareWarning,
   Layers,
+  Hourglass,
   Inbox,
   LayoutTemplate,
   Zap,
@@ -100,6 +101,7 @@ import { EventExpoSection } from "./event_expo";
 import { EventGroupSection } from "./event_group";
 import { EventBundlesSection } from "./event_bundles";
 import { EventReleasesSection } from "./event_releases";
+import { EventWaitingRoomSection } from "./event_waiting_room";
 import { PaymentsSection } from "./payments";
 import { RsvpOptionsSection } from "./rsvp";
 import { CoHostsAdminsSection } from "./people";
@@ -443,6 +445,13 @@ export const NAV_GROUPS = [
         ownHeader: true,
       },
       {
+        key: "waitingroom",
+        label: "Waiting Room",
+        icon: Hourglass,
+        desc: "Line buyers up when a popular event goes on sale, and let them in a few at a time.",
+        ownHeader: true,
+      },
+      {
         key: "memberships",
         label: "Memberships",
         icon: BadgeCheck,
@@ -751,6 +760,7 @@ export const SECTIONS = {
   group: EventGroupSection,
   bundles: EventBundlesSection,
   releases: EventReleasesSection,
+  waitingroom: EventWaitingRoomSection,
   payments: PaymentsSection,
   orders: EventOrdersSection,
   invoices: EventInvoicesSection,

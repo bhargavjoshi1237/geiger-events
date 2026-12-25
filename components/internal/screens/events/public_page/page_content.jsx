@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 
 import { PageBlock } from "../page_blocks";
 import { PageTree } from "../page_render";
@@ -29,8 +29,11 @@ import { VenueDetailsDialog } from "./venue_dialog";
 import { CLOSED_LABELS, rsvpClosed, rsvpSettings, takesRsvp } from "@/lib/events/rsvp/rules";
 import { TicketCheckout } from "./checkout/ticket_checkout";
 import { RsvpDialog, useBookingGate } from "./rsvp/rsvp_dialog";
+import { useWaitingRoom } from "./waiting/use_waiting_room";
+import { WaitingRoomDialog } from "./waiting/waiting_room_dialog";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
+import { requiresApproval } from "@/lib/events/approval";
 import { eventMoney } from "@/lib/events/money";
 import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
@@ -147,18 +150,38 @@ export function EventPublicPageContent({
   const [checkoutEntry, setCheckoutEntry] = useState(null);
   const booking = useBookingGate({ event, live });
   const [rsvpOpen, setRsvpOpen] = useState(false);
+  const line = useWaitingRoom({ event, live, start: () => showCheckout() });
   const openCheckout = (entry) => booking.run(() => {
     if (rsvp) {
       setRsvpOpen(true);
       return;
     }
+    // Asking to be approved isn't buying; an approved guest waits for their turn when they come back to pay.
+    if (requiresApproval(event)) showCheckout(entry);
+    else line.run(() => showCheckout(entry));
+  });
+  const approvedTurn = useEffectEvent((guest) => line.run(() => {
+    setApprovedResume(guest);
+    setCheckoutOpen(true);
+  }));
+  useEffect(() => {
+    if (approvedResume) approvedTurn(approvedResume);
+  }, [approvedResume]);
+  function showCheckout(entry) {
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
       expressTicketEligible(event, selectedTicket);
     setCheckoutEntry(viaExpress ? "express" : entry || null);
     setCheckoutOpen(true);
-  });
+  }
+
+  const closeCheckout = () => {
+    setCheckoutOpen(false);
+    setCheckoutEntry(null);
+    setResumeResult(null);
+    setApprovedResume(null);
+  };
 
   const disclaimerSlot = makeDisclaimerSlot(event);
 
@@ -456,13 +479,14 @@ export function EventPublicPageContent({
       {booking.dialog}
       <RsvpDialog open={rsvpOpen} onClose={() => setRsvpOpen(false)} event={event} live={live} accent={accent} daConfig={daConfig} known={booking.known} />
 
+      <WaitingRoomDialog event={event} line={line} accent={accent} />
       <TicketCheckout
-        open={checkoutOpen && !(rsvp && !resumeResult)}
-        onClose={() => {
-          setCheckoutOpen(false);
-          setCheckoutEntry(null);
-          setResumeResult(null);
-          setApprovedResume(null);
+        open={checkoutOpen && !(rsvp && !resumeResult) && (!approvedResume || line.clear)}
+        onClose={closeCheckout}
+        turn={line.turn}
+        onTurnEnd={() => {
+          closeCheckout();
+          line.ranOut();
         }}
         entry={checkoutEntry}
         event={event}
@@ -477,6 +501,7 @@ export function EventPublicPageContent({
         daConfig={daConfig}
         onPurchased={(res) => {
           if (typeof res.sold === "number") setSoldOverride(res.sold);
+          line.finish();
         }}
       />
 

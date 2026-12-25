@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { readRef } from "@/addons/affiliates/lib/attribution";
+import { lineToken } from "@/lib/events/line_token";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { forgetHeldSeats, holdSeats, releaseSeats } from "@/lib/supabase/seating";
 import { linesName } from "@/lib/orders/lines";
@@ -642,6 +643,7 @@ export function useCheckout({
           selections: buildSelections(offerings, selections),
           purchasables: buildPurchasableSelections(visiblePurs, purSelections),
           slotId: selectedSlot?.id ?? null,
+          lineToken: lineToken(),
           discountCode: discountAmount > 0 ? appliedDiscount.code : null,
           affiliateRef: readRef(event.id),
           donation: donationAmount,

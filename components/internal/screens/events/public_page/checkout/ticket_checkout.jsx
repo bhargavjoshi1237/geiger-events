@@ -23,6 +23,7 @@ import { ReviewStep } from "./review_step";
 import { DoneStep } from "./done_step";
 import { ErrorStep } from "./error_step";
 import { ExpressStep } from "./express_step";
+import { TurnClock } from "../waiting/waiting_room_dialog";
 
 // The form steps slide sideways; a hidden pane collapses once the slide ends so the dialog takes the visible step's height.
 const SLIDES = ["details", "addons", "review"];
@@ -33,7 +34,8 @@ const slidePane = (active) =>
   );
 
 export function TicketCheckout(props) {
-  const { open, onClose, event, live, accent, daConfig, onRecheckPayment } = props;
+  // `turn` is set while the event has a waiting room: this buyer may buy until it ends.
+  const { open, onClose, event, live, accent, daConfig, onRecheckPayment, turn, onTurnEnd } = props;
   const checkout = useCheckout(props);
   const { step, headerLabel, disclaimerSlot } = checkout;
   const accentStyle = { backgroundColor: accent.color, color: accent.text };
@@ -119,6 +121,8 @@ export function TicketCheckout(props) {
             ) : null}
           </div>
         </DialogHeader>
+
+        {turn && !["done", "error"].includes(step) ? <TurnClock endsOn={turn.endsOn} busy={checkout.busy} onEnd={onTurnEnd} /> : null}
 
         <div
           className={`flex-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${

@@ -8,6 +8,8 @@ import { Button } from "@geiger/ui/button";
 import { PackagesPublicPage } from "@/components/internal/screens/events/packages_page/packages_public_page";
 import { EventGate } from "@/components/internal/screens/events/public_page/access/event_gate";
 import { TicketCheckout } from "@/components/internal/screens/events/public_page/checkout/ticket_checkout";
+import { useWaitingRoom } from "@/components/internal/screens/events/public_page/waiting/use_waiting_room";
+import { WaitingRoomDialog } from "@/components/internal/screens/events/public_page/waiting/waiting_room_dialog";
 import { usePageTheme } from "@/components/internal/screens/events/public_page/use_page_theme";
 import {
   normalizePackagesPage,
@@ -22,6 +24,8 @@ export default function PackagesClient({ id, initialEvent }) {
     design: event?.packagesDesign,
     live: true,
   });
+
+  const line = useWaitingRoom({ event, live: true });
 
   const page = normalizePackagesPage(event?.packagesPage);
 
@@ -58,9 +62,9 @@ export default function PackagesClient({ id, initialEvent }) {
 
   return (
     <>
-      <PackagesPublicPage event={event} live onBuy={setBuying} />
+      <PackagesPublicPage event={event} live onBuy={(pack) => line.run(() => setBuying(pack))} />
+      <WaitingRoomDialog event={event} line={line} accent={accent} />
 
-      
       {buying ? (
         <TicketCheckout
           open
@@ -70,6 +74,12 @@ export default function PackagesClient({ id, initialEvent }) {
           remaining={buying.stock}
           live
           accent={accent}
+          turn={line.turn}
+          onTurnEnd={() => {
+            setBuying(null);
+            line.ranOut();
+          }}
+          onPurchased={line.finish}
         />
       ) : null}
     </>

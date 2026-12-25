@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { ownReturnUrl } from "@/lib/net/return_url";
-import { quoteSeatChange, seatChangeOptions, seatChangeStatus, startSeatChange } from "@/lib/orders/seat_changes";
+import { openSeatChange, quoteSeatChange, seatChangeOptions, seatChangeStatus, startSeatChange } from "@/lib/orders/seat_changes";
 import { getSessionMember } from "@/lib/portal/session";
 import { UUID_RE } from "@/lib/sourcing/server";
 
@@ -24,18 +24,19 @@ export async function GET(request) {
   }
 }
 
-// { orderId, assignmentIds, seatToken, seatTickets } with action "quote", or "change" with shownAmount and returnUrl.
+// { orderId } with action "open", then { orderId, assignmentIds, seatToken, seatTickets } with action "quote", or "change" with shownAmount and returnUrl.
 export async function POST(request) {
   const member = await getSessionMember();
   if (!member) return refuse("Not signed in.", 401);
   const body = (await request.json().catch(() => null)) || {};
   const { orderId, assignmentIds, seatToken, seatTickets, shownAmount } = body;
   if (!UUID_RE.test(String(orderId || ""))) return refuse("Missing order.", 400);
-  if (typeof seatToken !== "string" || !seatToken) return refuse("Pick your new seats first.", 400);
+  if (body.action !== "open" && (typeof seatToken !== "string" || !seatToken)) return refuse("Pick your new seats first.", 400);
   const input = { member, orderId, assignmentIds, seatToken, seatTickets };
   try {
     let res;
-    if (body.action === "quote") res = await quoteSeatChange(input);
+    if (body.action === "open") res = await openSeatChange({ member, orderId });
+    else if (body.action === "quote") res = await quoteSeatChange(input);
     else if (body.action === "change") {
       const returnUrl = ownReturnUrl(request, body.returnUrl)?.split("#")[0];
       if (!returnUrl) return refuse("Missing return URL.", 400);
