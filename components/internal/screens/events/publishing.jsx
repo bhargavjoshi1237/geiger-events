@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2, Globe, Link2, Lock, EyeOff, Check, LayoutGrid } from "lucide-react";
+import { toast } from "sonner";
+import { Loader2, Globe, Link2, Lock, EyeOff, Check, Copy, LayoutGrid } from "lucide-react";
 
 import {
   DataTable,
@@ -23,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { EVENT_STATUS_MAP, eventSlug } from "./sample_data";
+import { publicEventUrl } from "@/lib/events/public_url";
 import { useEventConfig } from "@/lib/events/use-event-config";
 
 const VISIBILITY_TO_LABEL = {
@@ -185,106 +186,30 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
   );
 }
 
-const REDIRECTS = [
-  { id: "r1", from: "/summer-launch", to: "/summer-product-launch", status: "On Sale" },
-  { id: "r2", from: "/ama", to: "/founder-ama-live", status: "On Sale" },
-];
-
 export function CustomUrlSection({ event, headerItem }) {
-  const [url, setUrl, saveUrl, saving] = useEventConfig(event, "url", {
-    slug: eventSlug(event),
-    domain: "",
-  });
-  const slug = url.slug || "";
-  const setSlug = (next) => setUrl({ ...url, slug: next });
-
-  const columns = [
-    {
-      key: "from",
-      header: "Redirect from",
-      render: (r) => (
-        <code className="rounded bg-surface-card px-1.5 py-0.5 text-xs text-muted-foreground">
-          geiger.events{r.from}
-        </code>
-      ),
-    },
-    {
-      key: "to",
-      header: "To",
-      render: (r) => (
-        <code className="rounded bg-surface-card px-1.5 py-0.5 text-xs text-muted-foreground">
-          {r.to}
-        </code>
-      ),
-    },
-    {
-      key: "status",
-      header: "Event",
-      render: (r) => <StatusPill status={r.status} map={EVENT_STATUS_MAP} />,
-    },
-  ];
+  const url = publicEventUrl(event?.id || "");
+  const copy = () =>
+    navigator.clipboard.writeText(url).then(
+      () => toast.success("Link copied."),
+      () => toast.error("Couldn't copy the link."),
+    );
 
   return (
     <div className="space-y-6">
-      <EditorSectionHeader
-        title={headerItem?.label || "Custom URL"}
-        description={headerItem?.desc}
-        action={
+      <EditorSectionHeader title={headerItem?.label || "Event link"} description={headerItem?.desc} />
+      <Field label="Event link" hint="Use this on posters, in emails and on your website. It doesn't change when you rename the event.">
+        <div className="flex items-center gap-2">
+          <Input readOnly value={url} onFocus={(e) => e.target.select()} />
           <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={() => saveUrl(url, { successMsg: "URL saved." })}
+            variant="outline"
+            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+            onClick={copy}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save"}
+            <Copy className="h-4 w-4" /> Copy
           </Button>
-        }
-      />
-      <Field label="URL slug" hint="Lowercase letters, numbers, and hyphens.">
-        <div className="flex items-center overflow-hidden rounded-md border border-border bg-surface-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-          <span className="border-r border-border px-3 py-2.5 text-sm text-text-secondary">
-            geiger.events/
-          </span>
-          <input
-            value={slug}
-            onChange={(e) =>
-              setSlug(
-                e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
-              )
-            }
-            className="flex-1 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none"
-          />
         </div>
       </Field>
-
-      <SectionCard
-        title="Custom domain"
-        description="Host event pages on your own domain (Pro plan)."
-      >
-        <Field label="Domain">
-          <Input
-            placeholder="events.yourbrand.com"
-            value={url.domain || ""}
-            onChange={(e) => setUrl({ ...url, domain: e.target.value })}
-          />
-        </Field>
-        <Badge variant="warning" className="mt-3">
-          Not connected
-        </Badge>
-      </SectionCard>
-
-      <SectionCard
-        title="Redirects"
-        description="Old links that point to current events."
-        bodyPadding={false}
-      >
-        <DataTable
-          columns={columns}
-          data={REDIRECTS}
-          getRowKey={(r) => r.id}
-          className="rounded-none border-0"
-        />
-      </SectionCard>
+      <p className="text-sm text-text-secondary">Short links and your own domain aren&apos;t available yet.</p>
     </div>
   );
 }

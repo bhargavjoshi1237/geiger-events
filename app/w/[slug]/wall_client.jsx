@@ -8,7 +8,7 @@ import { Button } from "@geiger/ui/button";
 import { LogoLoading } from "@geiger/ui";
 import { WallPublicPageContent } from "@/components/internal/screens/events/event_wall/wall_public_page";
 import { getWallBySlug } from "@/lib/supabase/event_wall";
-import { listListableEvents } from "@/lib/supabase/events";
+import { listPublicWallEvents } from "@/lib/supabase/events";
 import { getPublicProfile } from "@/lib/supabase/discovery";
 
 const DASHBOARD_HREF = "/org";
@@ -38,7 +38,7 @@ export default function WallClient({ slug }) {
       setWall(wallRow);
       const [eventRows, profileRow] = wallRow
         ? await Promise.all([
-          listListableEvents(wallRow.projectId),
+          listPublicWallEvents(wallRow.projectId),
           getPublicProfile(wallRow.projectId),
         ])
         : [[], null];
