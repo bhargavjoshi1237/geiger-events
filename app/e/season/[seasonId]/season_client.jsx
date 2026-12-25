@@ -242,7 +242,7 @@ export default function SeasonClient({ season }) {
             <h2 className="text-lg font-semibold">Events in this season ticket</h2>
             <ol className="divide-y divide-border rounded-xl border border-border">
               {season.events.map((event) => (
-                <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">
+                <li key={event.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <a href={`${BASE}/e/${event.id}`} className="font-medium hover:underline">{event.name}</a>
                   <span className="text-sm text-text-secondary">{[event.date, event.time, event.venue].filter(Boolean).join(" · ")}</span>
                 </li>

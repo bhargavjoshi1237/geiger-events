@@ -48,7 +48,7 @@ export function WaitingRoomDialog({ event, line, accent }) {
       <DialogContent className="max-w-md">
         <div className="flex flex-col items-center gap-5 py-3 text-center">
           <Icon className="h-11 w-11 text-foreground" strokeWidth={1.5} aria-hidden="true" />
-          <DialogHeader className="items-center gap-1.5">
+          <DialogHeader className="items-center gap-1.5 text-center sm:text-center">
             <DialogTitle className="text-xl font-semibold">{title}</DialogTitle>
             <DialogDescription className="mx-auto max-w-sm text-sm text-text-secondary">{text}</DialogDescription>
           </DialogHeader>
