@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -23,6 +23,7 @@ import {
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
+import { Checkbox } from "@geiger/ui/checkbox";
 import { Input } from "@geiger/ui/input";
 import {
   Dialog,
@@ -66,6 +67,8 @@ import { useRbac } from "@/context/rbac-context";
 import { useEventAccess } from "@/lib/events/use-event-access";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
+import { MAX_BULK_EVENTS } from "@/lib/events/bulk_edit";
+import { BulkEditDialog } from "./bulk_edit_dialog";
 import { EventDetailScreen } from "./event_detail";
 
 const STATUS_FILTER_OPTIONS = [
@@ -231,6 +234,8 @@ export function AllEventsScreen() {
   const [type, setType] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkIds, setBulkIds] = useState(null);
   const [venues, setVenues] = useState([]);
   const { eventId, openEvent, closeEvent } = useWorkspaceUrl();
   const { projectId } = useProject();
@@ -275,6 +280,18 @@ export function AllEventsScreen() {
   }, [events, search, status, type]);
 
   const pager = usePagination(filtered, { resetKey: `${search}|${status}|${type}` });
+
+  const editable = (e) => can("events.event.edit", { scopeId: e.id }) || can("events.event.publish", { scopeId: e.id });
+  // Only what the filters still show counts as chosen, so nothing out of sight gets edited.
+  const chosen = filtered.filter((e) => selected.has(e.id) && editable(e));
+  const pageRows = pager.pageItems.filter(editable);
+  const pageChosen = pageRows.filter((e) => selected.has(e.id)).length;
+  const choose = (rows, on) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const e of rows) if (on) next.add(e.id); else next.delete(e.id);
+      return next;
+    });
 
   const stats = useMemo(() => {
     const live = events.filter((e) =>
@@ -371,7 +388,30 @@ export function AllEventsScreen() {
     }
   };
 
+  const selectColumn = {
+    key: "select",
+    headClassName: "w-10 pr-0",
+    className: "w-10 pr-0",
+    header: (
+      <Checkbox
+        aria-label="Select every event on this page"
+        checked={pageChosen > 0 && pageChosen === pageRows.length ? true : pageChosen ? "indeterminate" : false}
+        onCheckedChange={() => choose(pageRows, pageChosen < pageRows.length)}
+      />
+    ),
+    render: (e) =>
+      editable(e) ? (
+        <Checkbox
+          aria-label={`Select ${e.name}`}
+          checked={selected.has(e.id)}
+          onClick={(ev) => ev.stopPropagation()}
+          onCheckedChange={(on) => choose([e], on === true)}
+        />
+      ) : null,
+  };
+
   const columns = [
+    ...(pageRows.length ? [selectColumn] : []),
     {
       key: "name",
       header: "Event",
@@ -542,8 +582,47 @@ export function AllEventsScreen() {
             }
           />
           <ListPagination {...pager} itemLabel="events" />
+          {chosen.length ? (
+            <div
+              role="region"
+              aria-label="Selected events"
+              className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full items-center gap-2 rounded-[10px] border border-border bg-surface-dialog py-1.5 pl-3.5 pr-1.5 shadow-xl"
+            >
+              <span className="mr-2 text-sm font-medium text-foreground">
+                {chosen.length} selected
+              </span>
+              <Button
+                size="sm"
+                disabled={chosen.length > MAX_BULK_EVENTS}
+                title={chosen.length > MAX_BULK_EVENTS ? `Edit up to ${MAX_BULK_EVENTS} events at a time` : undefined}
+                onClick={() => setBulkIds(chosen.map((e) => e.id))}
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit Together
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 shrink-0 text-muted-foreground"
+                aria-label="Clear selection"
+                onClick={() => setSelected(new Set())}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
+
+      {bulkIds ? (
+        <BulkEditDialog
+          ids={bulkIds}
+          onClose={() => setBulkIds(null)}
+          onSaved={(rows) => {
+            const saved = new Map(rows.map((e) => [e.id, e]));
+            setEvents((prev) => prev.map((e) => saved.get(e.id) || e));
+          }}
+        />
+      ) : null}
 
       <CreateEventDialog
         open={createOpen}
