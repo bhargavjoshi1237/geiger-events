@@ -121,6 +121,7 @@ export const SeatMap = forwardRef(function SeatMap(
         sections={live.sections}
         seats={live.seats}
         field={live.field}
+        places={live.places}
         aspect={live.aspect}
         seatPitch={pitch}
         panDisabled={selecting}

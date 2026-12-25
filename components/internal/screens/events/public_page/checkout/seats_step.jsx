@@ -10,7 +10,8 @@ export function SeatsStep({ event, checkout, accent }) {
     seatMode,
     closedTicketIds,
     byPrice,
-    ticket,
+    startTicket,
+    seatsMoveTicket,
     qty,
     setQty,
     seatSel,
@@ -35,7 +36,8 @@ export function SeatsStep({ event, checkout, accent }) {
       initialParty={qty}
       initialSort={byPrice ? "price" : "best"}
       tickets={tickets}
-      ticketId={seatMode === "type-first" ? ticket?.id ?? null : null}
+      ticketId={seatMode === "type-first" ? startTicket?.id ?? null : null}
+      ticketLocked={!seatsMoveTicket}
       requiredQty={seatMode === "type-first" ? qty : 0}
       accent={accent}
       onConfirm={confirmSeats}

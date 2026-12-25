@@ -106,8 +106,12 @@ export function useCheckout({
   const expoOn = !seatingOn && Boolean(expo?.hallMapId);
   const [boothSel, setBoothSel] = useState(null);
 
+  // With the ticket chosen first, a seat elsewhere moves the order to that seat's ticket. A bundle or an approved request keeps its own.
+  const seatsMoveTicket = seatMode === "type-first" && !baseTicket?.bundleId && !approvedResume;
+  const ticketMoved =
+    seatsMoveTicket && Boolean(seatSel?.ticketId) && (seatSel.lines?.length > 1 || String(seatSel.ticketId) !== String(baseTicket?.id));
   const chosenOnMap =
-    seatingOn && seatMode === "map-first" && seatSel?.ticketId && !seatSel.auto
+    seatingOn && (seatMode === "map-first" || ticketMoved) && seatSel?.ticketId && !seatSel.auto
       ? (event?.tickets || []).find((t) => String(t.id) === String(seatSel.ticketId)) || null
       : null;
   // An access-code ticket is unlocked on the page, so its code comes from there.
@@ -271,6 +275,7 @@ export function useCheckout({
       alive = false;
     };
   }, [open, typeIds]);
+  const questionsReady = !typeIds || typeIds.split("|").every((id) => questionsByType[id]);
   const ticketForms = questionForms(orderPlaces, questionsByType);
   const placeLabel = (place, placeTicket) =>
     [placeTicket.name, seatLine([seatSel?.seats?.[place]].filter(Boolean), seatSel?.sections)].filter(Boolean).join(" · ");
@@ -399,7 +404,7 @@ export function useCheckout({
       setSeatSel(sel);
       setAutoOn(false);
       setStep("seats");
-    } else if (seatMode === "map-first" ? entryStep === "seats" : sameTicket && !(sel.lines?.length > 1)) {
+    } else if (seatMode === "map-first" ? entryStep === "seats" : seatsMoveTicket || (sameTicket && !(sel.lines?.length > 1))) {
       setSeatSel(sel);
     } else {
       return;
@@ -824,20 +829,25 @@ export function useCheckout({
       toast.error("Choose your places to continue.");
       return;
     }
+    if (seatMode === "map-first" && !seatSel?.ticketId) {
+      toast.error("That section isn't on sale for this event.");
+      return;
+    }
+    if (codeProblem) {
+      toast.error(codeProblem);
+      return;
+    }
     if (seatMode === "map-first") {
-      if (!seatSel?.ticketId) {
-        toast.error("That section isn't on sale for this event.");
-        return;
-      }
-      if (codeProblem) {
-        toast.error(codeProblem);
-        return;
-      }
       setStep("details");
       return;
     }
     if (chosen !== qty) {
       toast.error(`Pick ${qty} seat${qty > 1 ? "s" : ""} to match your order.`);
+      return;
+    }
+    // The ticket they moved to can ask questions of its own, and those come before the seats.
+    if (ticketMoved && !(questionsReady && validateDetails())) {
+      setStep("details");
       return;
     }
     if (hasAddons) {
@@ -993,11 +1003,19 @@ export function useCheckout({
   const closedTicketIds = [
     ...[...gatedTicketIds(event)].filter((id) => !pageTickets?.some((t) => String(t.id) === id && t.accessCode)),
     ...(eventLevels(seating).length ? (pageTickets || []).filter((t) => t.soldOut && t.id != null).map((t) => String(t.id)) : []),
+    // Moving to another ticket on the map only opens the ones this page is selling.
+    ...(seatMode === "type-first"
+      ? (event?.tickets || [])
+          .map((t) => String(t.id))
+          .filter((id) => id !== String(baseTicket?.id) && !pageTickets?.some((t) => String(t.id) === id && !t.soldOut))
+      : []),
   ];
 
   return {
     seating,
     seatMode,
+    startTicket: baseTicket,
+    seatsMoveTicket,
     closedTicketIds,
     byPrice,
     autoSeats,

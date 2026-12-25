@@ -42,6 +42,7 @@ import {
 } from "@geiger/ui";
 import { cn } from "@/lib/utils";
 import { generateSeats, sectionSeatCount } from "@/lib/seating/generate";
+import { isTraced } from "@/lib/seating/traced";
 import { aspectRatio } from "@/lib/seating/geometry";
 import { measureSeatPitch } from "@/lib/seating/viewport";
 import { parseManifest } from "@/lib/seating/csv";
@@ -60,6 +61,10 @@ import {
   updateSection,
 } from "@/lib/supabase/seat_maps";
 import { uploadVenueImage } from "@/lib/supabase/storage";
+import { MAX_PLACES, normalizePlace, normalizePlaces } from "@/lib/seating/places";
+import { SEAT_LEVELS } from "@/lib/seating/seat_view";
+
+import { AddPlaceMenu, EditablePlaces, PlacePanel, PlacesCard } from "./seat_map_places";
 
 // Canvas editor for one seat map configuration. Sections are percent-positioned
 // blocks dragged onto the floor — the same interaction the conference floor plan
@@ -568,6 +573,27 @@ function SectionPanel({
           />
         </Field>
 
+        {isGa ? null : (
+          <Field label="Height" hint="How high it stands in the view from a seat. Automatic goes by its name and what's in front of it.">
+            <Select
+              value={String(saved.level ?? "auto")}
+              onValueChange={(value) => onPatch({ layout: { ...saved, level: value === "auto" ? null : Number(value) } })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Automatic</SelectItem>
+                {SEAT_LEVELS.map(({ value, label }) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+
         {isGa ? (
           <Field label="Capacity">
             <Input
@@ -579,6 +605,10 @@ function SectionPanel({
               className="tabular-nums"
             />
           </Field>
+        ) : isTraced(section) ? (
+          <p className="text-xs text-text-secondary">
+            This section follows the venue&apos;s own plan, so its rows and seats are fixed. You can still move, turn and resize it.
+          </p>
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -832,6 +862,30 @@ export function SeatMapEditor({ mapId, onBack }) {
 
   const uploadPlan = (file) => uploadVenueImage(map?.venueId, file);
 
+  // --- places --------------------------------------------------------------
+
+  const places = useMemo(() => normalizePlaces(map?.config?.places), [map?.config?.places]);
+  const [placeId, setPlaceId] = useState(null);
+  const chosenPlace = places.find((place) => place.id === placeId) || null;
+
+  const pickPlace = (id) => {
+    select(null);
+    setPlaceId(id);
+  };
+  const addPlace = (kind) => {
+    // It lands in the middle of what's on screen, a little along from one that's already there.
+    let [x, y] = chartWindow ? [(chartWindow.xMin + chartWindow.xMax) / 2 / ar, (chartWindow.yMin + chartWindow.yMax) / 2] : [50, 50];
+    while (places.some((place) => Math.hypot(place.x - x, place.y - y) < 2) && x < 96 && y < 96) [x, y] = [x + 2.5, y + 2.5];
+    const place = normalizePlace({ id: crypto.randomUUID(), kind, x, y });
+    patchConfig({ places: [...places, place] });
+    pickPlace(place.id);
+  };
+  const editPlace = (id, patch) => patchConfig({ places: normalizePlaces(places.map((place) => (place.id === id ? { ...place, ...patch } : place))) });
+  const deletePlace = (id) => {
+    patchConfig({ places: places.filter((place) => place.id !== id) });
+    setPlaceId(null);
+  };
+
   // --- section mutations ---------------------------------------------------
 
   const patchSection = (id, partial) => {
@@ -879,6 +933,7 @@ export function SeatMapEditor({ mapId, onBack }) {
   const select = (id) => {
     document.activeElement?.blur?.();
     setSelectedId(id);
+    setPlaceId(null);
   };
 
   const addSection = async () => {
@@ -1157,6 +1212,7 @@ export function SeatMapEditor({ mapId, onBack }) {
               Rebuild seats
             </Button>
           ) : null}
+          <AddPlaceMenu onAdd={addPlace} full={places.length >= MAX_PLACES} />
           <Button
             size="sm"
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -1222,6 +1278,8 @@ export function SeatMapEditor({ mapId, onBack }) {
                     section.kind === "ga" ? section.capacity : sectionSeatCount(section);
                   const box = boxInWindow(section, chartWindow, ar);
                   if (!box) return null;
+                  // The chart draws a traced section's shape and name; its box here is only as much of it as you can press.
+                  const traced = isTraced(section);
                   return (
                     <div
                       key={section.id}
@@ -1235,9 +1293,11 @@ export function SeatMapEditor({ mapId, onBack }) {
                       aria-label={`${section.name}, ${count} seats`}
                       className={cn(
                         "pointer-events-auto absolute cursor-move rounded-lg border transition-colors",
-                        section.kind === "ga"
-                          ? "border-amber-400/30 bg-amber-400/10"
-                          : "border-sky-400/30 bg-sky-400/10",
+                        traced
+                          ? "border-transparent"
+                          : section.kind === "ga"
+                            ? "border-amber-400/30 bg-amber-400/10"
+                            : "border-sky-400/30 bg-sky-400/10",
                         isSelected && "ring-2 ring-primary",
                       )}
                       style={{
@@ -1248,14 +1308,22 @@ export function SeatMapEditor({ mapId, onBack }) {
                         transform: section.rotation
                           ? `rotate(${section.rotation}deg)`
                           : undefined,
+                        clipPath:
+                          traced && !isSelected
+                            ? `polygon(${section.layout.plan.shape.map((p) => p.map((n) => `${(n * 100).toFixed(2)}%`).join(" ")).join(",")})`
+                            : undefined,
                       }}
                     >
-                      <span className="pointer-events-none absolute left-2 top-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground">
-                        {section.name}
-                      </span>
-                      <span className="pointer-events-none absolute right-2 top-1.5 text-[11px] tabular-nums text-text-secondary">
-                        {count}
-                      </span>
+                      {traced ? null : (
+                        <>
+                          <span className="pointer-events-none absolute left-2 top-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground">
+                            {section.name}
+                          </span>
+                          <span className="pointer-events-none absolute right-2 top-1.5 text-[11px] tabular-nums text-text-secondary">
+                            {count}
+                          </span>
+                        </>
+                      )}
 
                       {isSelected ? (
                         <span
@@ -1268,6 +1336,18 @@ export function SeatMapEditor({ mapId, onBack }) {
                   );
                 })
               : null}
+            {chartWindow ? (
+              <EditablePlaces
+                places={places}
+                view={chartWindow}
+                ar={ar}
+                selectedId={placeId}
+                onSelect={pickPlace}
+                onChange={editPlace}
+                onDelete={deletePlace}
+                toDelta={(dx, dy) => canvasRef.current.toPercentDelta(dx, dy)}
+              />
+            ) : null}
           </div>
         </div>
 
@@ -1286,15 +1366,25 @@ export function SeatMapEditor({ mapId, onBack }) {
               onCommitRotation={commitRotation}
               onDelete={() => removeSection(selected)}
             />
-          ) : (
-            <MapFloorPanel
-              config={map.config}
-              field={map.field}
-              background={map.background}
-              onChange={patchConfig}
-              onUpload={uploadPlan}
-              description="Pick a section on the floor to edit its rows and seats, or set the room up here."
+          ) : chosenPlace ? (
+            <PlacePanel
+              key={chosenPlace.id}
+              place={chosenPlace}
+              onChange={(patch) => editPlace(chosenPlace.id, patch)}
+              onDelete={() => deletePlace(chosenPlace.id)}
             />
+          ) : (
+            <>
+              <MapFloorPanel
+                config={map.config}
+                field={map.field}
+                background={map.background}
+                onChange={patchConfig}
+                onUpload={uploadPlan}
+                description="Pick a section on the floor to edit its rows and seats, or set the room up here."
+              />
+              <PlacesCard places={places} onSelect={pickPlace} />
+            </>
           )}
 
           {selected && selected.kind !== "ga" ? (

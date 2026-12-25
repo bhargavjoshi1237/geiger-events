@@ -2,37 +2,38 @@
 
 import { cn } from "@/lib/utils";
 
-export const RESTRICTED_COLOR = "#b08d57";
-
 export const priceText = (formatPrice, price, several) => (several ? `from ${formatPrice(price)}` : formatPrice(price));
 
-// A price band has a class for its colour; a price level has the organiser's own hex.
-export function Swatch({ band, className }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("h-2 w-2 shrink-0 rounded-full", band?.dot || (!band?.hex && "bg-border-strong"), className)}
-      style={band?.hex && !band.dot ? { backgroundColor: band.hex } : undefined}
-    />
-  );
+// A price level has the organiser's own colour.
+export function Swatch({ hex, className }) {
+  return <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full bg-border-strong", className)} style={hex ? { backgroundColor: hex } : undefined} />;
 }
 
-export function SeatLegend({ bands, hasRestricted, formatPrice }) {
+// The map says "you can buy this" with colour and the kind of chair with shape, so these two have no colour of their own.
+const KINDS = [
+  { key: "restricted", label: "Restricted view", className: "rounded-full border-2 border-text-secondary" },
+  { key: "accessible", label: "Accessible", className: "rounded-[3px] bg-text-secondary" },
+];
+
+// Only what the map can't say by itself: the organiser's price levels, and the chairs drawn in another shape.
+export function SeatLegend({ bands, kinds, formatPrice, className }) {
+  const shapes = KINDS.filter(({ key }) => kinds?.[key]);
+  if (!bands?.length && !shapes.length) return null;
   return (
-    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ul className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-background/90 px-2.5 py-1.5", className)}>
       {(bands ?? []).map((band) => (
-        <li key={band.key} className="inline-flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">
-          <Swatch band={band} />
-          <span className="shrink-0 tabular-nums">{priceText(formatPrice, band.price, band.several)}</span>
-          {band.label ? <span className="truncate text-text-tertiary">{band.label}</span> : null}
+        <li key={band.key} className="inline-flex min-w-0 items-center gap-1.5 text-xs">
+          <Swatch hex={band.hex} className="h-2.5 w-2.5" />
+          <span className="shrink-0 font-medium tabular-nums text-foreground">{priceText(formatPrice, band.price, band.several)}</span>
+          {band.label ? <span className="truncate text-text-secondary">{band.label}</span> : null}
         </li>
       ))}
-      {hasRestricted ? (
-        <li className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
-          <Swatch band={{ hex: RESTRICTED_COLOR }} />
-          Restricted view
+      {shapes.map(({ key, label, className: shape }) => (
+        <li key={key} className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+          <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0", shape)} />
+          {label}
         </li>
-      ) : null}
+      ))}
     </ul>
   );
 }

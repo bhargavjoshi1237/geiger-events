@@ -1,490 +1,239 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Accessibility, Check, ChevronRight, EyeOff, Star, Ticket } from "lucide-react";
+import React, { useId, useState } from "react";
+import { Accessibility } from "lucide-react";
 
-import {
-  Button,
-  SegmentedTabs,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Slider,
-} from "@geiger/ui";
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui";
 import { cn } from "@/lib/utils";
 import { OFFER_SORTS } from "@/lib/seating/offers";
+import { sectionTitle } from "@/lib/seating/seat_labels";
 
 import { Swatch, priceText } from "./seat_legend";
 
-export function VenueThumb({ sections, field, aspect, highlightId, className }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "relative block shrink-0 overflow-hidden rounded border border-border bg-background",
-        className,
-      )}
-      style={{ aspectRatio: aspect }}
-    >
-      {field && field.shape !== "none" ? (
-        <span
-          className="absolute rounded-[1px] bg-surface-strong"
-          style={{
-            left: `${field.x}%`,
-            top: `${field.y}%`,
-            width: `${field.width}%`,
-            height: `${field.height}%`,
-          }}
-        />
-      ) : null}
-      {sections.map((s) => (
-        <span
-          key={s.id}
-          className={cn(
-            "absolute rounded-[1px]",
-            s.id === highlightId ? "bg-primary" : "bg-border-strong/70",
-          )}
-          style={{
-            left: `${s.x}%`,
-            top: `${s.y}%`,
-            width: `${s.width}%`,
-            height: `${s.height}%`,
-            transform: s.rotation ? `rotate(${s.rotation}deg)` : undefined,
-          }}
-        />
-      ))}
-    </span>
-  );
-}
+// An arena has over a thousand rows, so the list draws this many and adds more as the buyer nears its end.
+const PAGE = 60;
 
-function qualityBadge(score) {
-  if (score >= 0.8)
-    return { label: "Prime", tone: "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" };
-  if (score >= 0.6)
-    return { label: "Great view", tone: "border-teal-500/25 bg-teal-500/10 text-teal-700 dark:text-teal-300" };
-  if (score >= 0.4)
-    return { label: "Good view", tone: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300" };
-  return null;
-}
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function QualityBadge({ score }) {
-  const badge = qualityBadge(score ?? 0);
-  if (!badge) return null;
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full border px-1.5 py-px text-[11px] font-medium leading-4",
-        badge.tone,
-      )}
-    >
-      {badge.label}
-    </span>
-  );
-}
-
-function RestrictedBadge() {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-px text-[11px] font-medium leading-4 text-amber-700 dark:text-amber-400">
-      <EyeOff className="h-3 w-3" />
-      Restricted view
-    </span>
-  );
-}
-
-function availability(offer, quantity) {
-  if (!offer.fits) return `${offer.available} open · not together`;
-  if (offer.strands) return `${offer.available} open · leaves one alone`;
-  return quantity > 1 ? `${quantity} together · ${offer.available} open` : `${offer.available} open`;
-}
+// Why a row can't be taken as it is, or "" when it can.
+const rowProblem = (offer, party) => (!offer.fits ? `No ${party} together` : offer.strands ? "Leaves one seat alone" : "");
 
 // What a row sells as: its price level, or the ticket of a section outside every level.
 const offerKind = (offer) => offer.level?.name || offer.ticketName;
 
-const tinted = (accent) => (accent ? { color: accent } : undefined);
+const WARN = "text-amber-700 dark:text-amber-400";
 
-// Price lives on the section header, so a row only says what's open. In a section with several price levels, each row names its own.
-function OfferRow({ offer, selected, onSelect, quantity, accent, showLevel, color, formatPrice }) {
-  const good = offer.fits && !offer.strands;
-  const open = (
-    <span
-      className={cn(
-        "min-w-0 truncate text-xs tabular-nums",
-        good ? "text-text-tertiary" : "text-amber-600 dark:text-amber-400",
-      )}
-    >
-      {availability(offer, quantity)}
-    </span>
-  );
+// The venue in small with one section picked out. The rest of it is drawn once and shared, so a list of hundreds stays light.
+function VenueThumb({ picture, venueId, sectionId, color }) {
+  const spot = picture.spotById.get(sectionId);
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onSelect(offer)}
-        aria-current={selected ? "true" : undefined}
-        className={cn(
-          "group flex w-full items-center gap-2 py-2 pl-7 pr-3 text-left transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
-          selected ? "bg-surface-active" : "hover:bg-surface-hover",
-        )}
-      >
-        {showLevel ? (
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-              {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
-              <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
-                {priceText(formatPrice, offer.price, offer.several)}
-              </span>
-            </span>
-            <span className="mt-0.5 flex items-center gap-1.5">
-              <Swatch band={{ hex: color }} />
-              <span className="min-w-0 truncate text-xs text-text-secondary">{offerKind(offer)}</span>
-              <span className="ml-auto shrink-0 pl-2">{open}</span>
-            </span>
-          </span>
-        ) : (
-          <>
-            <span className="shrink-0 text-sm font-medium text-foreground">Row {offer.rowLabel}</span>
-            {offer.restricted ? <RestrictedBadge /> : <QualityBadge score={offer.quality} />}
-            <span className="ml-auto flex min-w-0 pl-2">{open}</span>
-          </>
-        )}
-        {selected ? (
-          <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-        )}
-      </button>
-    </li>
+    <svg viewBox={picture.box} aria-hidden="true" className="h-14 w-[4.5rem] shrink-0">
+      <use href={`#${venueId}`} />
+      <path d={picture.pathById.get(sectionId)} fill={color || "currentColor"} />
+      {spot ? (
+        <g transform={`translate(${spot[0].toFixed(1)} ${spot[1].toFixed(1)}) scale(${(picture.bounds.width / 62).toFixed(3)})`}>
+          <path d="M0 0C-4-5-6.5-8-6.5-12A6.5 6.5 0 1 1 6.5-12C6.5-8 4-5 0 0Z" className="fill-foreground stroke-background" strokeWidth="1.2" />
+          <circle cy="-12" r="2.3" className="fill-background" />
+        </g>
+      ) : null}
+    </svg>
   );
 }
 
-// A standing zone sells by number: choosing one opens the quantity control in the selection bar.
-function ZoneRow({ zone, selected, onSelect, formatPrice, accent, band }) {
-  const soldOut = zone.left < 1;
+function ResultRow({ picture, venueId, sectionId, color, title, detail, warning, price, left, selected, accent, label, ...props }) {
   return (
-    <li>
+    <li className="border-b border-border last:border-b-0">
       <button
         type="button"
-        onClick={() => onSelect(zone)}
-        disabled={soldOut}
-        aria-pressed={selected}
+        aria-label={label}
         className={cn(
-          "group flex w-full items-center gap-2 px-3 py-2 text-left transition-colors",
+          "flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
           "disabled:cursor-not-allowed disabled:opacity-60",
           selected ? "bg-surface-active" : "enabled:hover:bg-surface-hover",
         )}
+        style={selected ? { boxShadow: `inset 3px 0 0 ${accent || "var(--primary)"}` } : undefined}
+        {...props}
       >
-        <Swatch band={band} />
+        <VenueThumb picture={picture} venueId={venueId} sectionId={sectionId} color={color} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-foreground">{zone.name}</span>
-          <span className="block truncate text-xs tabular-nums text-text-tertiary">
-            {[zone.ticketName, soldOut ? "Sold out" : `${zone.left} left`].filter(Boolean).join(" · ")}
-          </span>
+          <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
+          <span className="mt-0.5 block truncate text-sm text-text-secondary">{detail}</span>
+          {warning ? <span className={cn("mt-0.5 block truncate text-xs", WARN)}>{warning}</span> : null}
         </span>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
-          {formatPrice(zone.price)}
+        <span className="shrink-0 text-right tabular-nums">
+          <span className="block text-sm font-semibold text-foreground">{price}</span>
+          <span className="mt-0.5 block text-xs text-text-tertiary">{left}</span>
         </span>
-        {selected ? (
-          <Check className="h-3.5 w-3.5 shrink-0 text-primary" style={tinted(accent)} />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
-        )}
       </button>
     </li>
   );
 }
 
-function BestValue({ offer, selected, onSelect, formatPrice, quantity, accent }) {
-  if (!offer) return null;
+function OfferRow({ offer, best, party, formatPrice, onSelect, selected, ...rest }) {
+  const kind = offerKind(offer);
+  const price = priceText(formatPrice, offer.price, offer.several);
+  const warning = [rowProblem(offer, party), offer.restricted ? "Restricted view" : ""].filter(Boolean).join(" · ");
+  const title = `${sectionTitle(offer.sectionName)} · Row ${offer.rowLabel}`;
   return (
-    <div className="border-b border-border p-3">
-      <button
-        type="button"
-        onClick={() => onSelect(offer)}
-        aria-current={selected ? "true" : undefined}
-        className={cn(
-          "group flex w-full items-center gap-3 rounded-lg border bg-surface-card p-2.5 text-left transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          selected
-            ? "border-border-strong"
-            : "border-border hover:border-border-strong hover:bg-surface-hover",
-        )}
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-active">
-          <Star className="h-4 w-4 text-primary" style={tinted(accent)} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-            Best available
-          </span>
-          <span className="mt-0.5 block truncate text-sm font-medium text-foreground">
-            Sec {offer.sectionName} · Row {offer.rowLabel}
-          </span>
-          <span className="block truncate text-xs tabular-nums text-text-tertiary">
-            {[offer.level?.name, availability(offer, quantity)].filter(Boolean).join(" · ")}
-          </span>
-          {offer.restricted ? (
-            <span className="mt-1 block">
-              <RestrictedBadge />
-            </span>
-          ) : null}
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          <span className="text-sm font-semibold tabular-nums text-foreground">
-            {priceText(formatPrice, offer.price, offer.several)}
-          </span>
-          {selected ? (
-            <Check className="h-4 w-4 text-primary" style={tinted(accent)} />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-text-tertiary transition-transform group-hover:translate-x-0.5" />
-          )}
-        </span>
-      </button>
-    </div>
+    <ResultRow
+      {...rest}
+      sectionId={offer.sectionId}
+      selected={selected}
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onSelect(offer)}
+      title={title}
+      detail={
+        <>
+          {offer.level ? <Swatch hex={offer.level.color} className="mr-1.5 inline-block" /> : null}
+          {[best ? "Best available" : "", offer.accessible ? "Accessible" : "", kind].filter(Boolean).join(" · ")}
+        </>
+      }
+      warning={warning}
+      price={price}
+      left={`${offer.available} left`}
+      label={[title, best ? "best available" : "", kind, offer.accessible ? "accessible seats" : "", warning, `${plural(offer.available, "seat")} left`, price].filter(Boolean).join(", ")}
+    />
   );
 }
 
+// A standing zone sells by number: choosing one opens the quantity control in the order panel.
+function ZoneRow({ zone, selected, onSelect, formatPrice, ...rest }) {
+  const soldOut = zone.left < 1;
+  const price = formatPrice(zone.price);
+  const left = soldOut ? "Sold out" : `${zone.left} left`;
+  return (
+    <ResultRow
+      {...rest}
+      sectionId={zone.id}
+      selected={selected}
+      aria-pressed={selected}
+      disabled={soldOut}
+      onClick={() => onSelect(zone)}
+      title={zone.name}
+      detail={["Standing", zone.ticketName].filter(Boolean).join(" · ")}
+      price={price}
+      left={left}
+      label={[zone.name, "standing", zone.ticketName, left, price].filter(Boolean).join(", ")}
+    />
+  );
+}
+
+// Everything the buyer can take, a row at a time. `picture` is the venue as SVG paths, from venuePicture().
 export function SeatOffers({
   offers,
   zones = [],
+  picture,
   selectedZoneId = null,
   onSelectZone,
   sort,
   onSortChange,
-  maxPrice,
-  priceRange,
-  onMaxPriceChange,
+  hasAccessible,
   accessibleOnly,
   onAccessibleChange,
-  quantity,
-  onQuantityChange,
-  maxQuantity = 8,
-  bestOffer,
+  filtered,
+  onClearFilters,
+  party = 1,
+  bestOfferId = null,
   selectedOfferId,
   onSelectOffer,
   formatPrice,
   colorBySectionId,
-  colorOf,
   accent,
 }) {
-  const hasRange = priceRange.max > priceRange.min;
-  const priceStep = hasRange
-    ? Math.max(0.01, Math.round(((priceRange.max - priceRange.min) / 100) * 100) / 100)
-    : 1;
-
-  const groups = useMemo(() => {
-    const bySection = new Map();
-    for (const offer of offers) {
-      const group = bySection.get(offer.sectionId);
-      if (group) {
-        group.offers.push(offer);
-        group.low = Math.min(group.low, offer.price);
-        group.high = Math.max(group.high, offer.price);
-        group.several ||= offer.several;
-        group.mixed ||= offer.level?.id !== group.offers[0].level?.id;
-      } else
-        bySection.set(offer.sectionId, {
-          id: offer.sectionId,
-          name: offer.sectionName,
-          kind: offerKind(offer),
-          low: offer.price,
-          high: offer.price,
-          several: offer.several,
-          mixed: false,
-          offers: [offer],
-        });
-    }
-    return [...bySection.values()];
-  }, [offers]);
+  const venueId = useId();
+  const [shown, setShown] = useState(PAGE);
+  const shared = { picture, venueId, formatPrice, accent };
   // A row that mixes price levels has an offer for each.
   const rowCount = new Set(offers.map((offer) => `${offer.sectionId}::${offer.rowLabel}`)).size;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="space-y-3 border-b border-border p-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-text-tertiary">
-            {zones.length ? "On sale" : "Rows on sale"}
-          </h2>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            aria-pressed={accessibleOnly}
-            onClick={() => onAccessibleChange(!accessibleOnly)}
-            className={cn(
-              "h-7 border px-2 text-text-secondary hover:bg-surface-active hover:text-foreground",
-              accessibleOnly
-                ? "border-border-strong bg-surface-active text-foreground"
-                : "border-border",
-            )}
-          >
-            <Accessibility className="h-3.5 w-3.5" />
-            Accessible
-          </Button>
-        </div>
-
-        {onQuantityChange ? (
-          <Select value={String(quantity)} onValueChange={(v) => onQuantityChange(Number(v) || 1)}>
-            <SelectTrigger aria-label="How many seats together">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: maxQuantity }, (_, i) => i + 1).map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  {n} {n === 1 ? "seat" : "seats together"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
-
-        <SegmentedTabs
-          tabs={OFFER_SORTS}
-          value={sort}
-          onChange={onSortChange}
-          fullWidth
-          buttonClassName="px-2"
-        />
-
-        {hasRange ? (
-          <div className="flex items-center gap-3">
-            <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
-              {formatPrice(priceRange.min)}
-            </span>
-            <Slider
-              min={priceRange.min}
-              max={priceRange.max}
-              step={priceStep}
-              value={[maxPrice ?? priceRange.max]}
-              onValueChange={([v]) =>
-                onMaxPriceChange(v >= priceRange.max ? null : v)
-              }
-              aria-label="Maximum price"
-              className="flex-1"
-            />
-            <span
-              className={cn(
-                "shrink-0 text-xs font-medium tabular-nums",
-                maxPrice === null ? "text-text-tertiary" : "text-primary",
-              )}
-              style={maxPrice !== null ? tinted(accent) : undefined}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
+        <h2 aria-live="polite" className="truncate text-sm font-semibold tabular-nums text-foreground">
+          {rowCount ? `${plural(rowCount, "row")} available` : zones.length ? "Standing" : "No seats"}
+        </h2>
+        <div className="flex shrink-0 items-center gap-2">
+          {hasAccessible || accessibleOnly ? (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant={accessibleOnly ? "default" : "outline"}
+              aria-pressed={accessibleOnly}
+              aria-label="Accessible seats only"
+              title={accessibleOnly ? "Show every seat" : "Accessible seats only"}
+              onClick={() => onAccessibleChange(!accessibleOnly)}
             >
-              {maxPrice === null ? `${formatPrice(priceRange.max)}+` : formatPrice(maxPrice)}
-            </span>
-          </div>
-        ) : null}
+              <Accessibility className="h-4 w-4" />
+            </Button>
+          ) : null}
+          {offers.length > 1 ? (
+            <Select value={sort} onValueChange={onSortChange}>
+              <SelectTrigger size="sm" aria-label="Sort rows by" className="w-auto text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {OFFER_SORTS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+        </div>
       </div>
 
       {offers.length + zones.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-active">
-            <Ticket className="h-5 w-5 text-text-tertiary" />
-          </span>
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">Nothing at this price</p>
-            <p className="text-xs text-text-tertiary">
-              {accessibleOnly
-                ? "No accessible rows match these filters. Widen the price or turn the filter off."
-                : "No rows match these filters. Try raising the price ceiling."}
-            </p>
-          </div>
-          {(maxPrice !== null || accessibleOnly) && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                onMaxPriceChange(null);
-                onAccessibleChange(false);
-              }}
-              className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            >
+        <div className="space-y-3 px-4 py-5">
+          <p className="text-sm text-text-secondary">
+            {filtered ? "Nothing left matches your filters." : "There are no seats left to choose from."}
+          </p>
+          {filtered ? (
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
               Clear filters
             </Button>
-          )}
+          ) : null}
         </div>
       ) : (
         <>
-          {/* With a single row the card would only repeat the list. */}
-          {offers.length > 1 ? (
-            <BestValue
-              offer={bestOffer}
-              selected={bestOffer?.id === selectedOfferId}
-              onSelect={onSelectOffer}
-              formatPrice={formatPrice}
-              quantity={quantity}
-              accent={accent}
-            />
-          ) : null}
-
-          <div className="flex-1 lg:overflow-y-auto">
-            {zones.length ? (
-              <section className="border-b border-border/60 pb-1 last:border-b-0">
-                <h3 className="px-3 pb-1 pt-2.5 text-xs font-semibold text-foreground">Standing</h3>
-                <ul>
-                  {zones.map((zone) => (
-                    <ZoneRow
-                      key={zone.id}
-                      zone={zone}
-                      selected={zone.id === selectedZoneId}
-                      onSelect={onSelectZone}
-                      formatPrice={formatPrice}
-                      accent={accent}
-                      band={colorBySectionId?.[zone.id]}
-                    />
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {groups.map((group) => (
-              <section key={group.id} className="border-b border-border/60 pb-1 last:border-b-0">
-                <h3 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-subtle/95 px-3 pb-1 pt-2.5 backdrop-blur">
-                  <Swatch band={colorBySectionId?.[group.id]} />
-                  <span className="shrink-0 text-xs font-semibold text-foreground">
-                    Sec {group.name}
-                  </span>
-                  {group.kind && !group.mixed ? (
-                    <span className="min-w-0 truncate text-xs text-text-tertiary">
-                      {group.kind}
-                    </span>
-                  ) : null}
-                  <span className="ml-auto shrink-0 pl-2 text-xs font-semibold tabular-nums text-foreground">
-                    {priceText(formatPrice, group.low, group.several || group.low !== group.high)}
-                  </span>
-                </h3>
-                <ul>
-                  {group.offers.map((offer) => (
-                    <OfferRow
-                      key={offer.id}
-                      offer={offer}
-                      quantity={quantity}
-                      selected={offer.id === selectedOfferId}
-                      onSelect={onSelectOffer}
-                      accent={accent}
-                      showLevel={group.mixed}
-                      color={offer.level?.color ?? colorOf?.(offer)}
-                      formatPrice={formatPrice}
-                    />
-                  ))}
-                </ul>
-              </section>
+          <svg aria-hidden="true" className="absolute h-0 w-0">
+            <defs>
+              <g id={venueId}>
+                <path d={[...picture.pathById.values()].join("")} className="fill-foreground/20" />
+                <path d={picture.stage} className="fill-foreground/60" />
+              </g>
+            </defs>
+          </svg>
+          <ul
+            className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto"
+            onScroll={({ currentTarget: list }) => {
+              if (shown < offers.length && list.scrollHeight - list.scrollTop - list.clientHeight < 800) setShown(shown + PAGE);
+            }}
+          >
+            {zones.map((zone) => (
+              <ZoneRow
+                key={zone.id}
+                {...shared}
+                zone={zone}
+                selected={zone.id === selectedZoneId}
+                onSelect={onSelectZone}
+                color={colorBySectionId?.[zone.id]?.hex}
+              />
             ))}
-          </div>
-
-          {offers.length ? (
-            <p className="flex items-center gap-1.5 border-t border-border bg-surface-subtle px-3 py-2 text-[11px] text-text-tertiary">
-              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-              <span className="tabular-nums">
-                {rowCount} row{rowCount === 1 ? "" : "s"} across {groups.length} section
-                {groups.length === 1 ? "" : "s"}
-              </span>
-            </p>
-          ) : null}
+            {offers.slice(0, shown).map((offer) => (
+              <OfferRow
+                key={offer.id}
+                {...shared}
+                offer={offer}
+                best={offers.length > 1 && offer.id === bestOfferId}
+                party={party}
+                selected={offer.id === selectedOfferId}
+                onSelect={onSelectOffer}
+                color={offer.level?.color ?? colorBySectionId?.[offer.sectionId]?.hex}
+              />
+            ))}
+          </ul>
         </>
       )}
     </div>

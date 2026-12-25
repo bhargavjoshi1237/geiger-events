@@ -43,7 +43,7 @@ import { Field, StatusPill, LoadError, useLoadRetry } from "@/components/interna
 import { flagField } from "@/components/internal/shared/flag_field";
 
 import { listOrderEvents, addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
-import { listAssignments } from "@/lib/supabase/seating";
+import { listOrderAssignments } from "@/lib/supabase/seating";
 import { listRefundsForOrder, issueRefund } from "@/lib/supabase/order_refunds";
 import { cancelOrder } from "@/lib/supabase/orders";
 import { LogoLoading } from "@geiger/ui";
@@ -248,19 +248,19 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     Promise.all([
       listOrderEvents(order.id),
       listRefundsForOrder(order.id),
-      order.eventId ? listAssignments(order.eventId) : Promise.resolve([]),
+      listOrderAssignments(order.id),
     ]).then(([ev, rf, assignments]) => {
       if (!alive) return;
       setEvents(ev ?? []);
       setRefunds(rf ?? []);
-      setSeats((assignments ?? []).filter((a) => a.orderId === order.id));
+      setSeats(assignments ?? []);
       setLoadFailed(!ev || !rf);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [order.id, order.eventId, attempt, setLoadFailed]);
+  }, [order.id, attempt, setLoadFailed]);
 
   const remaining = Math.max(0, (order.total || 0) - (order.refundedTotal || 0));
   const canRefund = !order.cancelledAt && remaining > 0;

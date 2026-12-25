@@ -22,9 +22,11 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { useEventConfig } from "@/lib/events/use-event-config";
-import { listSeatMaps } from "@/lib/supabase/seat_maps";
+import { focusChoices } from "@/lib/seating/seat_view";
+import { listSeatMaps, listSections } from "@/lib/supabase/seat_maps";
 
 import { SeatsCard } from "./seating/seats_card";
+import { SectionTicketsCard } from "./seating/section_tickets_card";
 import { useSeatingData } from "./seating/use_seating_data";
 
 const DEFAULT_SEATING = {
@@ -36,6 +38,7 @@ const DEFAULT_SEATING = {
 
 const NONE = "__none__";
 const NO_TICKETS = [];
+const NO_PLAN = { mapId: "", sections: null };
 
 export function EventSeatingSection({ event, headerItem }) {
   const [seating, setSeating, saveSeating] = useEventConfig(
@@ -70,6 +73,20 @@ export function EventSeatingSection({ event, headerItem }) {
     };
   }, [event?.venueId, attempt, setLoadFailed]);
 
+  // The sections alone load at once; the seats of an arena take a while and mustn't hold them up.
+  const mapId = seating.seatMapId || "";
+  const [plan, setPlan] = useState(NO_PLAN);
+  useEffect(() => {
+    if (!mapId) return undefined;
+    let alive = true;
+    listSections(mapId).then((rows) => {
+      if (alive) setPlan({ mapId, sections: rows });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mapId]);
+
   const patch = async (partial) => {
     const next = { ...seating, ...partial };
     setSeating(next);
@@ -77,13 +94,6 @@ export function EventSeatingSection({ event, headerItem }) {
     // What didn't save can't stay on screen: seats would be painted with a level nobody else can see.
     if (!ok) setSeating(seating);
     return ok;
-  };
-
-  const setSectionTier = (sectionId, ticketId) => {
-    const nextTiers = { ...(seating.sectionTiers || {}) };
-    if (ticketId === NONE) delete nextTiers[sectionId];
-    else nextTiers[sectionId] = ticketId;
-    patch({ sectionTiers: nextTiers });
   };
 
   if (!event?.venueId) {
@@ -135,8 +145,11 @@ export function EventSeatingSection({ event, headerItem }) {
     );
   }
 
-  const sections = live?.sections ?? [];
+  const sections = live?.sections ?? (plan.mapId === mapId ? plan.sections : null) ?? [];
   const seatedSections = sections.filter((s) => s.kind !== "ga");
+  const view = seating.seatView ?? {};
+  const facing = live ? focusChoices(live) : [];
+  const setView = (partial) => patch({ seatView: { ...view, ...partial } });
 
   return (
     <div className="space-y-6">
@@ -172,7 +185,7 @@ export function EventSeatingSection({ event, headerItem }) {
             <>
               <Field
                 label="How buyers choose"
-                hint="Map-first prices by section; type-first keeps the ticket picker and adds a seat step."
+                hint="Map-first prices by section. Ticket-first asks for a ticket, then opens the map; a seat in another section changes their ticket."
               >
                 <Select value={seating.mode} onValueChange={(v) => patch({ mode: v })}>
                   <SelectTrigger>
@@ -208,55 +221,42 @@ export function EventSeatingSection({ event, headerItem }) {
                 checked={Boolean(seating.noSingles)}
                 onCheckedChange={(noSingles) => patch({ noSingles })}
               />
+
+              <SettingRow
+                title="View from seat"
+                description="Buyers can open a 3D view from a seat they've chosen. It's worked out from the map, and they're told it's for demonstration only."
+                checked={Boolean(view.on)}
+                onCheckedChange={(on) => setView({ on })}
+              />
+              {view.on && live ? (
+                facing.length ? (
+                  <Field label="What seats look at" hint="The centre of the map, or a stage or screen you've added to it.">
+                    <Select value={facing.some((choice) => choice.id === view.focus) ? view.focus : facing[0].id} onValueChange={(focus) => setView({ focus })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {facing.map((choice) => (
+                          <SelectItem key={choice.id} value={choice.id}>
+                            {choice.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ) : (
+                  <p className="text-sm text-text-secondary">
+                    This map has nothing for seats to look at yet, so buyers won&apos;t see the button. Add a stage or a screen to it on the venue first.
+                  </p>
+                )
+              ) : null}
             </>
           ) : null}
         </div>
       </SectionCard>
 
       {seating.seatMapId && sections.length > 0 ? (
-        <SectionCard
-          title="Section pricing"
-          description="Map each section to one of this event's tickets. Unmapped sections aren't sellable, except for seats in a price level."
-        >
-          {tickets.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              Add Tickets on the Tickets tab first, then map them to sections here.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {sections.map((section) => (
-                <li key={section.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-foreground">
-                      {section.name}
-                    </span>
-                    <span className="text-xs text-text-secondary">
-                      {section.kind === "ga" ? `GA zone · ${section.capacity} capacity` : "Seated"}
-                    </span>
-                  </div>
-                  <div className="w-56 shrink-0">
-                    <Select
-                      value={seating.sectionTiers?.[section.id] || NONE}
-                      onValueChange={(v) => setSectionTier(section.id, v)}
-                    >
-                      <SelectTrigger aria-label={`Ticket type for ${section.name}`}>
-                        <SelectValue placeholder="Not sellable" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NONE}>Not sellable</SelectItem>
-                        {tickets.map((ticket) => (
-                          <SelectItem key={ticket.id} value={ticket.id}>
-                            {ticket.name || "Untitled ticket"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
+        <SectionTicketsCard key={mapId} sections={sections} live={live} seating={seating} tickets={tickets} patch={patch} />
       ) : null}
 
       {seating.seatMapId && (!live || !assignments) ? (

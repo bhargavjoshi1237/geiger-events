@@ -51,7 +51,7 @@ export function TicketCheckout(props) {
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         className={`flex flex-col overflow-hidden transition-[max-width] ${
-          wide ? "max-w-6xl" : wideForm ? "max-w-3xl" : "max-w-lg"
+          fills ? "max-w-6xl lg:max-w-[min(84rem,calc(100vw-3rem))]" : wide ? "max-w-6xl" : wideForm ? "max-w-3xl" : "max-w-lg"
         } ${fills ? "h-[88vh] max-h-[88vh]" : "max-h-[85vh]"} ${
           express ? "ev-glow-pulse" : ""
         }`}
