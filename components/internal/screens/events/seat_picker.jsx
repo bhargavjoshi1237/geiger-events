@@ -58,6 +58,7 @@ export function SeatPicker({
   tickets = [],
   ticketId = null,
   requiredQty = 0,
+  seatsOnly = false,
   initialParty = 1,
   initialSort = "best",
   onChange,
@@ -91,7 +92,7 @@ export function SeatPicker({
   const [token] = useState(() => initialSelection?.token || seatToken());
   const tint = accentColor(accent);
   // Type-first buyers chose their quantity a step earlier.
-  const fixedQty = mode === "type-first" && requiredQty > 0;
+  const fixedQty = requiredQty > 0;
 
   const onHoldExpire = useCallback(() => {
     setSelected([]);
@@ -399,7 +400,7 @@ export function SeatPicker({
   );
 
   // Standing zones have no accessible spaces to show.
-  const visibleZones = accessibleOnly
+  const visibleZones = accessibleOnly || seatsOnly
     ? []
     : zones.filter((zone) => maxPrice === null || maxPrice >= range.max || zone.price <= maxPrice);
 
@@ -561,7 +562,7 @@ export function SeatPicker({
             accessibleOnly={accessibleOnly}
             onAccessibleChange={setAccessibleOnly}
             quantity={partySize}
-            onQuantityChange={mode === "map-first" ? setParty : undefined}
+            onQuantityChange={mode === "map-first" && !fixedQty ? setParty : undefined}
             maxQuantity={Math.min(topLimit, Math.max(10, party))}
             bestOffer={bestOffer}
             selectedOfferId={selectedOfferId}

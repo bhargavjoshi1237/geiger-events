@@ -152,6 +152,7 @@ export const ORDER_EVENT_LABELS = {
   receipt_sent: "Receipt sent",
   invoice_generated: "Invoice generated",
   transferred: "Ticket transferred",
+  seats_changed: "Seats changed",
   installment_paid: "Plan payment received",
   installment_failed: "Plan payment refused",
   note: "Note",

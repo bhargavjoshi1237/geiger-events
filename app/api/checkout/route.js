@@ -5,7 +5,7 @@ import { getDemoStripe, isDemoConfigured, isStripeConfigured } from "@/lib/strip
 import { checkoutBranding } from "@/lib/stripe/branding";
 import { channelParam, pay, saleChannel } from "@/lib/pay/server";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
-import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
+import { heldBooths, heldSeats, mapSections, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
 import { donationEnabled, donationProblem } from "@/lib/events/donation";
 import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
@@ -29,7 +29,7 @@ import { requiresApproval } from "@/lib/events/approval";
 import { ownReturnUrl } from "@/lib/net/return_url";
 import { accessProblem, hasStock, orderLimit, releaseProblem, salesClosed } from "@/lib/events/sale_checks";
 import { eventLevels } from "@/lib/seating/levels";
-import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
+import { checkLoneSeats } from "@/lib/seating/lone_seats";
 import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
 import { fileOrderRegistration, sendNewOrderTickets } from "@/lib/stripe/fulfill-checkout";
 import { emailPattern } from "@/lib/portal/email_pattern";
@@ -113,31 +113,6 @@ async function checkSeatless(event, { ticketId, bundleId, qty }) {
     seatedByTicket,
     bundle: Boolean(bundle),
   });
-  return error ? { error, status: 409 } : null;
-}
-
-// The shape of a seat map, which its percent coordinates need before distances mean anything; null when it can't be read.
-async function mapAspect(seatMapId) {
-  try {
-    const { data, error } = await adminClient().from("seat_maps").select("config").eq("id", seatMapId).maybeSingle();
-    if (!error && data) return data.config?.aspect || "16/10";
-    console.error("[checkout.map]", error?.message || "seat map not found");
-  } catch (e) {
-    console.error("[checkout.map]", e);
-  }
-  return null;
-}
-
-// On an event that allows no lone seats, a choice can't leave one empty chair by itself. The page says so too, but it can be skipped.
-async function checkLoneSeats(event, chosenIds, token) {
-  const { seatMapId } = event.seating;
-  const [seats, sections, aspect] = await Promise.all([
-    rowState(event.id, chosenIds, token),
-    mapSections(seatMapId),
-    mapAspect(seatMapId),
-  ]);
-  if (!seats || !sections || !aspect) return { error: "Couldn't check the seats next to yours. Please try again.", status: 503 };
-  const error = strandedMessage(strandedSeats({ seats, sections, chosenIds, isOpen: (seat) => seat.open, aspect }));
   return error ? { error, status: 409 } : null;
 }
 

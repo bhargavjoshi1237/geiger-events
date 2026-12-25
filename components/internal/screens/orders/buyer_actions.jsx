@@ -9,6 +9,7 @@ import { Input } from "@geiger/ui/input";
 import { moneyText } from "@/lib/orders/money";
 import { portalFetch, portalUrl } from "@/lib/portal/portal_fetch";
 
+import { SeatChange } from "./seat_change";
 import { WalletButtons } from "./wallet_buttons";
 
 const OUTLINE = "w-full border-border bg-surface-card text-foreground hover:bg-surface-hover";
@@ -233,6 +234,7 @@ export function BuyerActions({ order, onChanged, refundPanel = null }) {
     <div className="space-y-2">
       {order.status === "confirmed" ? <WalletButtons orderId={id} /> : null}
       {options?.plan ? <PlanBox plan={options.plan} /> : null}
+      {order.status === "confirmed" && order.seatLabel ? <SeatChange orderId={id} className={OUTLINE} onChanged={onChanged} /> : null}
       {options?.paidByMe && Number(order.total) > 0 ? (
         <Button type="button" variant="outline" disabled={busy === "invoice"} onClick={openInvoice} className={OUTLINE}>
           {busy === "invoice" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Open invoice

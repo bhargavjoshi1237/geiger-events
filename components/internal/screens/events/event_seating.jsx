@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { useEventConfig } from "@/lib/events/use-event-config";
+import { seatChangeSettings } from "@/lib/seating/seat_change";
 import { listSeatMaps } from "@/lib/supabase/seat_maps";
 
 import { SeatsCard } from "./seating/seats_card";
@@ -70,6 +71,8 @@ export function EventSeatingSection({ event, headerItem }) {
       alive = false;
     };
   }, [event?.venueId, attempt, setLoadFailed]);
+
+  const changes = seatChangeSettings({ seating });
 
   const patch = async (partial) => {
     const next = { ...seating, ...partial };
@@ -210,6 +213,42 @@ export function EventSeatingSection({ event, headerItem }) {
                 checked={Boolean(seating.noSingles)}
                 onCheckedChange={(noSingles) => patch({ noSingles })}
               />
+
+              <SettingRow
+                title="Let buyers change their seats"
+                description="From their account, buyers can move to other open seats and pay the difference by card. Orders paid in parts, group orders and bundles still go through you."
+                checked={changes.enabled}
+                onCheckedChange={(enabled) => patch({ changes: { ...changes, enabled } })}
+              />
+
+              {changes.enabled ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="When the new seat costs less">
+                    <Select value={changes.cheaper} onValueChange={(cheaper) => patch({ changes: { ...changes, cheaper } })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="no">Don&apos;t allow it</SelectItem>
+                        <SelectItem value="keep">Allow it, no money back</SelectItem>
+                        <SelectItem value="refund">Allow it and refund the difference</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Stop changes" hint="Days before the event starts. 0 allows them until it starts.">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={365}
+                      inputMode="numeric"
+                      value={seating.changes?.cutoffDays ?? changes.cutoffDays}
+                      onChange={(e) => setSeating({ ...seating, changes: { ...changes, cutoffDays: e.target.value } })}
+                      onBlur={() => patch({ changes })}
+                      className="tabular-nums"
+                    />
+                  </Field>
+                </div>
+              ) : null}
             </>
           ) : null}
         </div>
