@@ -67,7 +67,7 @@ export function useTeam() {
     (async () => {
       // Fills any missing system role from geiger-rbac.config.js; a no-op once
       // the project has them all.
-      const rolesList = (await ensureSystemRoles(projectId, null)) ?? [];
+      const rolesList = (await ensureSystemRoles(projectId)) ?? [];
       const defaultRole =
         rolesList.find((r) => r.key === "member") ||
         rolesList[rolesList.length - 1] ||

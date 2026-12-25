@@ -95,9 +95,10 @@ export function RbacProvider({ children }) {
     ]);
     if (access && !access.member) return { uid, access, ...withEventRoles(projectId, { access }) };
 
+    // Roles that are missing, or made by another Geiger app without Events permissions, are filled in once per project.
+    if (roleRows) roleRows = (await ensureSystemRoles(projectId, roleRows)) ?? roleRows;
+
     if (grantRows && grantRows.length === 0) {
-      const seeded = await ensureSystemRoles(projectId, uid);
-      if (seeded?.length) roleRows = seeded;
       const fallback = (roleRows || []).find((r) => r.key === "member") || null;
       if (await ensureMembership(projectId, fallback?.id ?? null)) {
         grantRows = (await listUserGrants(projectId, uid)) ?? grantRows;
