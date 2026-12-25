@@ -438,21 +438,24 @@ export function WaitlistScreen() {
           <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
             <div className="divide-y divide-border">
               {listShown.map((g) => (
-                <button
+                <div
                   key={g.event.id}
-                  type="button"
-                  onClick={() => {
-                    setOpenEventId(g.event.id);
-                    setDetailSearch("");
-                    setDetailLimit(PAGE_ROWS);
-                  }}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
+                  className="relative flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate font-medium text-foreground">
+                      {/* Stretched over the whole row, so Promote can sit beside it as its own button. */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenEventId(g.event.id);
+                          setDetailSearch("");
+                          setDetailLimit(PAGE_ROWS);
+                        }}
+                        className="truncate text-left font-medium text-foreground after:absolute after:inset-0"
+                      >
                         {g.event.name}
-                      </span>
+                      </button>
                       {g.event.waitlistRules?.autoPromote ? (
                         <span className="shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                           Auto
@@ -488,16 +491,13 @@ export function WaitlistScreen() {
                   <Button
                     size="sm"
                     disabled={g.open <= 0}
-                    className="hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePromote(g.event.id, 1);
-                    }}
+                    className="relative hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
+                    onClick={() => handlePromote(g.event.id, 1)}
                   >
                     <ArrowUp className="h-4 w-4" /> Promote
                   </Button>
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" />
-                </button>
+                </div>
               ))}
             </div>
           </div>
