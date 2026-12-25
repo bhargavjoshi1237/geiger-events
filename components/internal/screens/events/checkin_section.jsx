@@ -63,12 +63,24 @@ function GlobalOffHint({ feature }) {
 export function CheckinOptionsSection({ event, headerItem }) {
   const globals = useCheckinGlobals();
   const [cfg, , save] = useEventConfig(event, "checkin", {
-    qrOnTicket: true,
     selfCheckin: false,
     methods: { qr: true, manual: true },
   });
 
   const selfOn = globals ? withDefaults(globals, "selfCheckin").enabled : false;
+  const app = globals ? withDefaults(globals, "checkinApp") : null;
+  const methodRow = (key, title, description) => {
+    const allowed = app?.methods?.[key] !== false;
+    return (
+      <SettingRow
+        title={title}
+        description={allowed ? description : "Switched off for the whole project under Check-in App."}
+        checked={cfg.methods?.[key] !== false && allowed}
+        control={allowed ? undefined : <DisabledSwitch />}
+        onCheckedChange={allowed ? (v) => save({ ...cfg, methods: { ...cfg.methods, [key]: v } }, { successMsg: "Saved." }) : undefined}
+      />
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -77,26 +89,13 @@ export function CheckinOptionsSection({ event, headerItem }) {
         description={headerItem?.desc || "How attendees get in at this event."}
       />
 
-      <SectionCard title="Tickets" description="What each ticket carries for entry.">
-        <SettingsList>
-          <SettingRow
-            title="Include QR code on tickets"
-            description="Print a scannable QR on this event's tickets. Style it under QR Tickets."
-            checked={!!cfg.qrOnTicket}
-            onCheckedChange={(v) =>
-              save({ ...cfg, qrOnTicket: v }, { successMsg: "Saved." })
-            }
-          />
-        </SettingsList>
-      </SectionCard>
-
-      <SectionCard title="Admission" description="How staff and attendees check in on the day.">
+      <SectionCard title="Admission" description="How guests get in on the day. Every ticket carries a QR code.">
         <SettingsList>
           <SettingRow
             title="Self check-in"
             description={
               selfOn
-                ? "Let attendees scan their own QR to admit themselves."
+                ? "Guests scan the poster at the entrance, then their own ticket. Print the poster under Self Check-in."
                 : "Requires Self Check-in enabled for the project."
             }
             checked={!!cfg.selfCheckin && selfOn}
@@ -107,26 +106,8 @@ export function CheckinOptionsSection({ event, headerItem }) {
                 : undefined
             }
           />
-          <SettingRow
-            title="QR scan (staff)"
-            checked={!!cfg.methods?.qr}
-            onCheckedChange={(v) =>
-              save(
-                { ...cfg, methods: { ...cfg.methods, qr: v } },
-                { successMsg: "Saved." },
-              )
-            }
-          />
-          <SettingRow
-            title="Manual entry (staff)"
-            checked={!!cfg.methods?.manual}
-            onCheckedChange={(v) =>
-              save(
-                { ...cfg, methods: { ...cfg.methods, manual: v } },
-                { successMsg: "Saved." },
-              )
-            }
-          />
+          {methodRow("qr", "QR scan (staff)", "Staff scan tickets with their phone's camera.")}
+          {methodRow("manual", "Manual entry (staff)", "Staff can also let someone in from a search by name, email or ticket number.")}
         </SettingsList>
       </SectionCard>
     </div>
@@ -141,7 +122,7 @@ DisabledSwitch.takesFieldId = true;
 // Per-event gate/zone CRUD: create new ones for this event, flip them on/off,
 // or remove them. Also lets staff pull in a name already used elsewhere on the
 // project so scanning-role scopes (which read the project catalog) still line up.
-function GateZoneManager({ placeholder, items, catalog, onChange, emptyHint }) {
+function GateZoneManager({ placeholder, items, catalog, tickets, onChange, emptyHint }) {
   const [draft, setDraft] = useState("");
 
   const add = () => {
@@ -153,6 +134,12 @@ function GateZoneManager({ placeholder, items, catalog, onChange, emptyHint }) {
   const remove = (id) => onChange((items || []).filter((x) => x.id !== id));
   const toggle = (id, enabled) =>
     onChange((items || []).map((x) => (x.id === id ? { ...x, enabled } : x)));
+  const toggleTicket = (id, ticketId) =>
+    onChange((items || []).map((x) => {
+      if (x.id !== id) return x;
+      const kept = x.ticketIds || [];
+      return { ...x, ticketIds: kept.includes(ticketId) ? kept.filter((t) => t !== ticketId) : [...kept, ticketId] };
+    }));
   const addFromCatalog = (opt) => {
     if ((items || []).some((x) => x.id === opt.id)) return;
     onChange([...(items || []), { id: opt.id, name: opt.name, enabled: true }]);
@@ -183,20 +170,38 @@ function GateZoneManager({ placeholder, items, catalog, onChange, emptyHint }) {
       {items?.length ? (
         <div className="space-y-2">
           {items.map((it) => (
-            <div
-              key={it.id}
-              className="flex items-center gap-3 rounded-lg border border-border bg-surface-card px-3 py-2"
-            >
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{it.name}</span>
-              <Switch aria-label={it.name} checked={it.enabled !== false} onCheckedChange={(v) => toggle(it.id, v)} />
-              <button
-                type="button"
-                aria-label={`Remove ${it.name}`}
-                onClick={() => remove(it.id)}
-                className="text-text-tertiary transition-colors hover:text-red-600 dark:hover:text-red-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
+            <div key={it.id} className="space-y-2 rounded-lg border border-border bg-surface-card px-3 py-2">
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-sm text-foreground">{it.name}</span>
+                <Switch aria-label={it.name} checked={it.enabled !== false} onCheckedChange={(v) => toggle(it.id, v)} />
+                <button
+                  type="button"
+                  aria-label={`Remove ${it.name}`}
+                  onClick={() => remove(it.id)}
+                  className="text-text-tertiary transition-colors hover:text-red-600 dark:hover:text-red-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {tickets?.length ? (
+                <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                  <span className="text-xs text-text-tertiary">{it.ticketIds?.length ? "Only for" : "Open to every ticket. Keep it for:"}</span>
+                  {[...tickets, ...(it.ticketIds || []).filter((id) => !tickets.some((t) => t.id === id)).map((id) => ({ id, name: "Removed ticket" }))].map((t) => {
+                    const on = (it.ticketIds || []).includes(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleTicket(it.id, t.id)}
+                        className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${on ? "border-primary bg-primary/15 text-foreground" : "border-border text-text-secondary hover:text-foreground"}`}
+                      >
+                        {t.name || "Ticket"}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
@@ -281,6 +286,7 @@ export function GatesZonesSection({ event, headerItem }) {
               placeholder="e.g. Backstage"
               items={cfg.zones}
               catalog={mg.zones}
+              tickets={(Array.isArray(event?.tickets) ? event.tickets : []).filter((t) => t?.id)}
               onChange={(zones) => setCfg({ ...cfg, zones })}
               emptyHint="No zones yet."
             />

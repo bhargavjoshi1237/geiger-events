@@ -18,6 +18,7 @@ import {
   listMembers,
   inviteMember,
   updateMember,
+  setMemberStatus,
   softDeleteMember,
   listGroups,
   createGroup,
@@ -25,6 +26,7 @@ import {
   logActivity,
   syncTeam,
 } from "@/lib/supabase/team";
+import { emailInvitations, invitationNews } from "@/lib/staff_access/send_invitations";
 import { notifyTeamRemoved, notifyTeamRoleChanged } from "@/lib/notifications/client";
 import { DEFAULT_SEAT_LIMIT } from "../constants";
 
@@ -65,7 +67,7 @@ export function useTeam() {
     (async () => {
       // Fills any missing system role from geiger-rbac.config.js; a no-op once
       // the project has them all.
-      const rolesList = (await ensureSystemRoles(projectId, null)) ?? [];
+      const rolesList = (await ensureSystemRoles(projectId)) ?? [];
       const defaultRole =
         rolesList.find((r) => r.key === "member") ||
         rolesList[rolesList.length - 1] ||
@@ -129,7 +131,7 @@ export function useTeam() {
   );
 
   const isLastOwner = useCallback(
-    (member) => ownerRoleIds.has(roleIdOf(member)) && ownerCount <= 1,
+    (member) => member.status === "active" && ownerRoleIds.has(roleIdOf(member)) && ownerCount <= 1,
     [ownerRoleIds, roleIdOf, ownerCount],
   );
 
@@ -277,15 +279,29 @@ export function useTeam() {
 
   const toggleSuspend = async (member) => {
     const next = member.status === "suspended" ? "active" : "suspended";
+    if (!canAssign) {
+      toast.error("Your role can't suspend people.");
+      return;
+    }
+    if (next === "suspended" && isLastOwner(member)) {
+      toast.error("This is the workspace's last owner. Give someone else the Owner role first.");
+      return;
+    }
+    if (next === "suspended" && member.userId && member.userId === myUserId) {
+      toast.error("You can't suspend yourself.");
+      return;
+    }
     patchMember(member.id, { status: next });
-    const saved = await updateMember(member.id, { status: next });
+    const { member: saved, error } = await setMemberStatus(member.id, next);
     if (saved) {
+      listGrants(projectId).then((rows) => rows && setGrants(rows));
+      toast.success(next === "suspended" ? `${member.name || member.email} is suspended and can't open this workspace.` : `${member.name || member.email} has their access back.`);
       audit(next === "suspended" ? "suspended" : "status_changed", member, {
         status: next,
       });
     } else {
       patchMember(member.id, { status: member.status });
-      toast.error("Couldn't update the member.");
+      toast.error(error);
     }
   };
 
@@ -355,7 +371,7 @@ export function useTeam() {
   };
 
   const inviteMembers = async (list, roleId, groupId, message) => {
-    let added = 0;
+    const added = [];
     for (const email of list) {
       const id = crypto.randomUUID();
       const optimistic = {
@@ -370,21 +386,38 @@ export function useTeam() {
         groupIds: groupId && groupId !== "none" ? [groupId] : [],
         invitedBy: userId,
         invitedAt: new Date().toISOString(),
-        metadata: message ? { message } : {},
       };
       setMembers((prev) => [...prev, optimistic]);
       const saved = await inviteMember(optimistic);
       if (saved) {
         setMembers((prev) => prev.map((m) => (m.id === id ? saved : m)));
         audit("invited", optimistic, { email });
-        added += 1;
+        added.push(saved.id);
       } else {
         setMembers((prev) => prev.filter((m) => m.id !== id));
         toast.error(`Couldn't invite ${email}.`);
       }
     }
-    // Nothing emails an invite, so say what the invited person has to do.
-    if (added) toast.success(`${added === 1 ? "Invite" : `${added} invites`} added. Ask them to sign in with that email address.`);
+    if (added.length) await emailInvites(added, message);
+  };
+
+  // Emails invitations and shows when each one went out.
+  const emailInvites = async (ids, message = "") => {
+    const outcome = await emailInvitations("project", ids, message);
+    const at = new Date().toISOString();
+    setMembers((prev) => prev.map((m) => (outcome.sent.includes(m.id) ? { ...m, emailSentAt: at } : m)));
+    const clean = !outcome.failed.length && !outcome.off;
+    (clean ? toast.success : toast.warning)(invitationNews(ids.length, outcome));
+  };
+
+  const resendInvite = async (member) => {
+    const outcome = await emailInvitations("project", [member.id]);
+    if (outcome.sent.length) {
+      patchMember(member.id, { emailSentAt: new Date().toISOString() });
+      toast.success(`Invitation sent to ${member.email}.`);
+    } else if (outcome.recent?.length) toast.message("You sent this one a few minutes ago. Give it a moment.");
+    else if (outcome.off) toast.error("Invitation emails are switched off in Settings → Notifications.");
+    else toast.error(outcome.error || "The email didn't send. Please try again.");
   };
 
   const revokeInvite = async (member) => {
@@ -421,6 +454,7 @@ export function useTeam() {
 
   return {
     loading,
+    myUserId,
     canInvite,
     canAssign,
     // rows
@@ -451,6 +485,7 @@ export function useTeam() {
     parseInviteList,
     inviteMembers,
     revokeInvite,
+    resendInvite,
     addGroup,
   };
 }

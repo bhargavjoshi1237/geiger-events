@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Mic, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Mic, Plus } from "lucide-react";
 
 import { EditorSectionHeader, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
@@ -27,6 +27,7 @@ function AttachRecordsSection({
   tabTitle,
   fallbackTitle,
   fallbackDesc,
+  note = "",
   shape = "circle",
 }) {
   const { projectId } = useProject();
@@ -50,10 +51,12 @@ function AttachRecordsSection({
   }, [projectId, module, attempt, setLoadFailed]);
 
   const selected = useMemo(() => (Array.isArray(stored) ? stored : []), [stored]);
-  const selectedCount = useMemo(
-    () => records.filter((r) => selected.includes(r.id)).length,
-    [records, selected],
-  );
+  // Attached records first, in the order the event page shows them.
+  const chosen = useMemo(() => {
+    const byId = new Map(records.map((r) => [r.id, r]));
+    return selected.map((id) => byId.get(id)).filter(Boolean);
+  }, [records, selected]);
+  const listed = [...chosen, ...records.filter((r) => !selected.includes(r.id))];
 
   const toggle = (id) => {
     save(
@@ -61,6 +64,12 @@ function AttachRecordsSection({
         ? selected.filter((x) => x !== id)
         : [...selected, id],
     );
+  };
+
+  const move = (index, step) => {
+    const ids = chosen.map((r) => r.id);
+    [ids[index], ids[index + step]] = [ids[index + step], ids[index]];
+    save(ids);
   };
 
   return (
@@ -99,14 +108,12 @@ function AttachRecordsSection({
         </div>
       ) : (
         <>
-          {selectedCount ? (
-            <p className="text-xs text-text-secondary">
-              {selectedCount} attached to this event.
-            </p>
-          ) : null}
+          <p className="text-xs text-text-secondary">
+            {chosen.length ? `${chosen.length} on the event page, in this order. ${note}` : `Nobody is chosen, so the event page doesn't show ${tabTitle.toLowerCase()}.`}
+          </p>
           <div className="space-y-2.5">
-            {records.map((r) => {
-              const on = selected.includes(r.id);
+            {listed.map((r, i) => {
+              const on = i < chosen.length;
               return (
                 <div
                   key={r.id}
@@ -153,7 +160,13 @@ function AttachRecordsSection({
                   {statusMap ? (
                     <StatusPill status={r.status} map={statusMap} />
                   ) : null}
-                  <div className="flex items-center self-center">
+                  <div className="flex shrink-0 items-center gap-1 self-center">
+                    {on && chosen.length > 1 ? (
+                      <>
+                        <Button variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${r.name} up`}><ArrowUp className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon-sm" disabled={i === chosen.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${r.name} down`}><ArrowDown className="h-4 w-4" /></Button>
+                      </>
+                    ) : null}
                     <Switch
                       checked={on}
                       onCheckedChange={() => toggle(r.id)}
@@ -182,6 +195,7 @@ export function EventSpeakersSection({ event, headerItem }) {
       tabTitle="Speakers"
       fallbackTitle="Speakers"
       fallbackDesc="Attach speakers from your Conference roster to this event's line-up."
+      note="Anyone marked Declined is left out."
       subtitle={(r) => [r.config?.title, r.config?.company].filter(Boolean).join(" · ")}
     />
   );

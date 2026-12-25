@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { ACCOUNT_STATUS } from "@geiger/pay";
 import { ExternalLink, Loader2 } from "lucide-react";
 
 import {
@@ -14,8 +15,10 @@ import { FormFieldsEditor } from "@/components/internal/shared/form_fields_edito
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
+import { useProject } from "@/context/project-context";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { ctaHref } from "@/lib/events/ctas";
+import { getPaymentSettings } from "@/lib/pay/client";
 import {
   EMPTY_SPONSORSHIP_PAGE,
   FIXED_ENQUIRY_FIELDS,
@@ -31,13 +34,47 @@ function TextField({ id, label, hint, value, onChange, placeholder, type = "text
   );
 }
 
+// Whether this project can take a payment today: "checking", "unknown", "none", "demo" or "ready".
+function usePaymentState(projectId) {
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getPaymentSettings(projectId).then((result) => {
+      if (!alive) return;
+      const state = result.error ? "unknown" : result.demoMode ? "demo" : result.account?.status === ACCOUNT_STATUS.ACTIVE ? "ready" : "none";
+      setFound({ projectId, state });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+  return found?.projectId === projectId ? found.state : "checking";
+}
+
+const PAYMENT_NOTES = {
+  checking: "Checking your payment settings…",
+  unknown: "We couldn't read your payment settings. Reload the page, or ask someone who manages payments.",
+  none: "Set up payments first, under Settings, Payments.",
+  demo: "Payments are in demo mode, so companies can try it without being charged.",
+  ready: "Companies can pay for any open spot with a price. The money goes to your own Stripe account.",
+};
+
+function sellNote(state, page) {
+  if (page.sellOnline && state === "none") return "Payments aren't set up any more, so nobody can pay. Fix it under Settings, Payments.";
+  if (page.sellOnline && !page.showPrices) return "Turn on Show prices below, or no spot gets a Buy button.";
+  return PAYMENT_NOTES[state];
+}
+
 export function EventSponsorPageSection({ event, headerItem, onPatch }) {
+  const { projectId } = useProject();
+  const payments = usePaymentState(projectId);
   const [cfg, setCfg, saveCfg, saving] = useEventConfig(event, "sponsorshipPage", EMPTY_SPONSORSHIP_PAGE, onPatch);
   const data = normalizeSponsorshipPage(cfg);
 
   const set = (key) => (value) => setCfg({ ...data, [key]: value });
   // The live switch saves on its own, so publishing never waits on the Save button.
   const setLive = (enabled) => saveCfg({ ...data, enabled }, { successMsg: enabled ? "Sponsorship page is live." : "Sponsorship page hidden." });
+  const setSelling = (sellOnline) => saveCfg({ ...data, sellOnline }, { successMsg: sellOnline ? "Spots can be bought online." : "Spots are no longer sold online." });
   const setFields = (updater) =>
     setCfg({ ...data, fields: typeof updater === "function" ? updater(data.fields) : updater });
   const save = () => saveCfg(undefined, { successMsg: "Sponsorship page saved." });
@@ -78,6 +115,13 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
             description={publicPath ? `Published at ${publicPath}` : "Save the event first to get its address."}
             checked={data.enabled}
             onCheckedChange={setLive}
+          />
+          <SettingRow
+            title="Sell spots online"
+            description={sellNote(payments, data)}
+            checked={data.sellOnline}
+            disabled={saving || (!data.sellOnline && payments !== "ready" && payments !== "demo")}
+            onCheckedChange={setSelling}
           />
         </SettingsList>
       </SectionCard>
@@ -129,7 +173,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
 
       <SectionCard
         title="Contact methods"
-        description="How prospects reach you directly. Anything left blank is hidden; deals happen off-platform."
+        description="How prospects reach you directly. Anything left blank is hidden."
       >
         <div className="grid gap-4">
           <TextField

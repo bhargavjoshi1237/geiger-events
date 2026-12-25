@@ -1,497 +1,245 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
-import {
-  CalendarClock,
-  FlaskConical,
-  Loader2,
-  Mail,
-  Send,
-  Undo2,
-  Users,
-} from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, Eye, FlaskConical, Loader2, Mail, Pause, Play, Send, Square, Undo2, Users } from "lucide-react";
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
-import {
-  Field,
-  InlineTitleInput,
-  SectionCard,
-  SettingsList,
-  SettingRow,
-  StatusPill,
-} from "@/components/internal/shared/screen_kit";
-import { flagField } from "@/components/internal/shared/flag_field";
-import { Button } from "@geiger/ui/button";
+import { Field, InlineTitleInput, SectionCard, SettingRow, SettingsList, StatusPill } from "@/components/internal/shared/screen_kit";
+import { useConfirm, useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { Badge } from "@geiger/ui/badge";
+import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
-import { Textarea } from "@geiger/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
-import {
-  AB_METRIC_OPTIONS,
-  CAMPAIGN_STATUS_MAP,
-  CHANNEL_MAP,
-  TYPE_MAP,
-  defaultAb,
-  defaultContent,
-  defaultMetrics,
-  formatDateTime,
-} from "./constants";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
+import { campaignProblems } from "@/lib/campaigns/check";
+import { toBlocks } from "@/lib/messaging/render";
+import { campaignAction } from "@/lib/supabase/campaigns";
+import { AudienceFields, useAudiencePreview } from "./audience_fields";
+import { AB_METRIC_OPTIONS, CAMPAIGN_STATUS_MAP, CHANNEL_MAP, TYPE_MAP, defaultAb, defaultContent, formatDateTime } from "./constants";
+import { EmailComposer, EmailPreview, TaggedInput } from "./message_composer";
+import { ResultsPanel } from "./results_panel";
+import { describeSchedule, ScheduleFields } from "./schedule_fields";
+import { TextComposer } from "./text_composer";
 
-import { Segmented } from "@/components/internal/screens/events/theme_controls";
-import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
+const n = (v) => Number(v || 0).toLocaleString("en-US");
 
-const SMS_SEGMENT = 160;
-
-const SCHEDULE_MODES = [
-  { key: "now", label: "Send now", icon: Send },
-  { key: "scheduled", label: "Schedule for later", icon: CalendarClock },
-];
-
-const CAMPAIGN_NAV = [
-  {
-    key: "audience",
-    label: "Audience",
-    icon: Users,
-    desc: "Who this campaign goes to. Recipient count recomputes live from your contacts.",
-  },
-  {
-    key: "content",
-    label: "Content",
-    icon: Mail,
-    desc: "What your audience receives. Use merge tags like {{first_name}} to personalize.",
-  },
-  {
-    key: "schedule",
-    label: "Schedule",
-    icon: CalendarClock,
-    desc: "Send immediately or queue it for later.",
-  },
-  {
-    key: "ab",
-    label: "A/B testing",
-    icon: FlaskConical,
-    desc: "Send two variants to a split of your audience and compare results.",
-    showIf: (subject) => subject.abAvailable,
-  },
-];
-
-export function CampaignEditor({
-  campaign,
-  segments,
-  templates,
-  estimateRecipients,
-  onBack,
-  onSave,
-}) {
-  const [name, setName] = useState(campaign.name);
-  const [segmentId, setSegmentId] = useState(campaign.segmentId || "");
-  const [content, setContent] = useState({
-    ...defaultContent(campaign.channel),
-    ...campaign.content,
-  });
-  const [ab, setAb] = useState({ ...defaultAb(), ...campaign.ab });
-  const [scheduleMode, setScheduleMode] = useState(
-    campaign.scheduledAt ? "scheduled" : "now",
+function Problems({ items }) {
+  if (!items.length) return null;
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
+      <div className="text-sm text-text-secondary">
+        <p className="font-medium text-foreground">Before this can go out</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4">{items.map((p) => <li key={p}>{p}</li>)}</ul>
+      </div>
+    </div>
   );
-  const [scheduledAt, setScheduledAt] = useState(
-    campaign.scheduledAt ? campaign.scheduledAt.slice(0, 16) : "",
-  );
-  const [status, setStatus] = useState(campaign.status);
-  const [saving, setSaving] = useState(false);
-  const editKey = JSON.stringify({ name, segmentId, content, ab, scheduleMode, scheduledAt });
-  const [savedKey, setSavedKey] = useState(editKey);
-  const { leave, dialog } = useUnsavedGuard(editKey !== savedKey);
+}
 
-  const channel = campaign.channel;
-  const channelMeta = CHANNEL_MAP[channel] || CHANNEL_MAP.email;
+export function CampaignEditor({ campaign, setup, segments, templates, onBack, onSave, onServer }) {
+  const { projectId, sender, texting, events, tags } = setup;
+  const { channel, type, status } = campaign;
   const isEmail = channel === "email";
-  const isText = channel === "sms" || channel === "whatsapp";
-  const isPush = channel === "push";
+  const invite = type === "invite";
+  // Marked "sent" before the app could send: there is nobody behind it.
+  const neverSent = status === "sent" && !campaign.expandedAt;
+  const started = Boolean(campaign.expandedAt) || status === "sending";
+  const readOnly = status !== "draft";
 
-  const recipients = useMemo(
-    () => estimateRecipients(segmentId || null),
-    [estimateRecipients, segmentId],
-  );
+  const [draft, setDraft] = useState(() => ({
+    name: campaign.name,
+    segmentId: campaign.segmentId,
+    eventId: campaign.eventId,
+    audience: campaign.audience || {},
+    content: { ...defaultContent(channel), ...campaign.content },
+    ab: { ...defaultAb(), ...campaign.ab },
+    schedule: campaign.schedule?.mode ? campaign.schedule : { mode: type === "reminder" ? "before_event" : "now", ...(type === "reminder" ? { minutes: 1440 } : {}) },
+  }));
+  const editKey = JSON.stringify(draft);
+  const [savedKey, setSavedKey] = useState(editKey);
+  const [busy, setBusy] = useState("");
+  const dirty = editKey !== savedKey;
+  const { leave, dialog } = useUnsavedGuard(dirty);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
-  const setC = (patch) => setContent((c) => ({ ...c, ...patch }));
-  const setVariantB = (patch) =>
-    setAb((a) => ({ ...a, variantB: { ...a.variantB, ...patch } }));
+  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const setContent = (patch) => setDraft((d) => ({ ...d, content: { ...d.content, ...patch } }));
+  const setAb = (patch) => setDraft((d) => ({ ...d, ab: { ...d.ab, ...patch } }));
 
-  const buildPatch = (nextStatus) => {
-    const patch = {
-      name: name.trim() || "Untitled campaign",
-      segmentId: segmentId || null,
-      content,
-      ab,
-      scheduledAt: scheduleMode === "scheduled" ? scheduledAt || null : null,
-    };
-    if (nextStatus) patch.status = nextStatus;
-    if (nextStatus === "sent") {
-      patch.sentAt = new Date().toISOString();
-      patch.metrics = { ...defaultMetrics(), ...campaign.metrics, recipients, delivered: recipients };
-    }
-    return patch;
+  const preview = useAudiencePreview({ projectId, channel, type, audience: draft.audience, segmentId: draft.segmentId, eventId: draft.eventId }, !started);
+  const event = events.find((e) => e.id === draft.eventId) || null;
+  const problems = readOnly ? [] : campaignProblems({ channel, type, ...draft }, { sender, texting });
+  const ChannelIcon = CHANNEL_MAP[channel]?.icon || Mail;
+
+  const save = async ({ quiet = false } = {}) => {
+    const ok = await onSave(campaign.id, { ...draft, name: draft.name.trim() || "Untitled campaign" }, { quiet });
+    if (ok) setSavedKey(editKey);
+    return ok;
   };
 
-  const persist = async (nextStatus) => {
-    if (nextStatus === "scheduled" && scheduleMode === "scheduled" && !scheduledAt) {
-      flagField("Send at", "Pick a send date and time first.");
+  const act = async (action, body, done) => {
+    setBusy(action);
+    const res = await campaignAction(campaign.id, action, body);
+    setBusy("");
+    if (res.error) {
+      toast.error(res.error);
       return;
     }
-    setSaving(true);
-    const patch = buildPatch(nextStatus);
-    const ok = await onSave(campaign.id, patch);
-    if (ok) setSavedKey(editKey);
-    if (ok && nextStatus) setStatus(nextStatus);
-    setSaving(false);
+    onServer(res.campaign);
+    if (done) toast.success(typeof done === "function" ? done(res) : done);
   };
 
-  const primaryAction = () => {
-    if (status === "draft") {
-      return scheduleMode === "scheduled" ? (
-        <Button
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-          disabled={saving}
-          onClick={() => persist("scheduled")}
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
-          Schedule send
-        </Button>
-      ) : (
-        <Button
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-          disabled={saving}
-          onClick={() => persist("sent")}
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Send now
-        </Button>
-      );
+  const saveThen = async (action, body, done) => {
+    if (problems.length) {
+      toast.error(problems[0]);
+      return;
     }
-    if (status === "scheduled") {
-      return (
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            disabled={saving}
-            onClick={() => persist("draft")}
-          >
-            <Undo2 className="h-4 w-4" /> Unschedule
-          </Button>
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={() => persist("sent")}
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Mark as sent
-          </Button>
-        </div>
-      );
-    }
-    return (
-      <Button
-        variant="outline"
-        className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-        disabled={saving}
-        onClick={() => persist("draft")}
-      >
-        <Undo2 className="h-4 w-4" /> Back to draft
-      </Button>
-    );
+    setBusy(action);
+    const ok = !dirty || (await save({ quiet: true }));
+    setBusy("");
+    if (ok) await act(action, body, done);
   };
 
-  const readOnly = status === "sent";
-  const bodyLen = (content.body || "").length;
-  const emailTemplates = templates.filter((t) => t.active);
+  const send = async () => {
+    if (problems.length) return toast.error(problems[0]);
+    if (preview.willGet === 0) return toast.error("Nobody on this list can be sent this yet.");
+    const yes = await confirm({
+      title: preview.willGet ? `Send to ${n(preview.willGet)} ${preview.willGet === 1 ? "person" : "people"} now?` : "Send this now?",
+      description: "It starts straight away. You can pause it, but messages that have left can't be taken back.",
+      action: "Send Now",
+    });
+    return yes ? saveThen("send", {}, "It's on its way.") : undefined;
+  };
 
-  const applyTemplate = (id) => {
+  const icon = (key, Icon) => (busy === key ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />);
+  const actions = (
+    <>
+      {!readOnly ? (
+        <>
+          {isEmail ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => saveThen("test", {}, (res) => `Test sent to ${res.test.to}.`)}>{icon("test", Eye)} Send Me a Test</Button> : null}
+          <Button variant="outline" disabled={Boolean(busy) || !dirty} onClick={async () => { setBusy("save"); await save(); setBusy(""); }}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save Draft</Button>
+          {draft.schedule.mode === "now" ? (
+            <Button disabled={Boolean(busy)} onClick={send}>{icon("send", Send)} Send Now</Button>
+          ) : (
+            <Button disabled={Boolean(busy)} onClick={() => saveThen("schedule", { schedule: draft.schedule }, "Scheduled.")}>{icon("schedule", CalendarClock)} Schedule</Button>
+          )}
+        </>
+      ) : null}
+      {status === "scheduled" ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("unschedule", {}, "Back to a draft.")}>{icon("unschedule", Undo2)} Unschedule</Button> : null}
+      {status === "sending" ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("pause", {}, "Paused.")}>{icon("pause", Pause)} Pause</Button> : null}
+      {status === "paused" && campaign.expandedAt ? (
+        <>
+          <Button variant="outline" disabled={Boolean(busy)} onClick={async () => { if (await confirm({ title: "Stop this campaign?", description: "People who are still waiting won't get it. This can't be undone.", action: "Stop It", destructive: true })) act("stop", {}, "Stopped."); }}>{icon("stop", Square)} Stop</Button>
+          <Button disabled={Boolean(busy)} onClick={() => act("resume", {}, "It's going out again.")}>{icon("resume", Play)} Resume</Button>
+        </>
+      ) : null}
+      {(status === "paused" && !campaign.expandedAt) || neverSent ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("draft", {}, "Back to a draft.")}>{icon("draft", Undo2)} Back to Draft</Button> : null}
+      {status === "sent" && isEmail && campaign.metrics?.failed ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("retry", {}, "Trying the failed ones again.")}>{icon("retry", Send)} Retry Failed</Button> : null}
+    </>
+  );
+
+  const nav = [
+    ...(started ? [{ key: "results", label: "Results", icon: BarChart3, desc: "What happened to each person's message." }] : []),
+    { key: "audience", label: "Audience", icon: Users, desc: "Who this goes to, and who is left out." },
+    { key: "content", label: "Content", icon: Mail, desc: "What people receive. Tags like {{first_name}} are filled in for each person." },
+    ...(isEmail ? [{ key: "preview", label: "Preview", icon: Eye, desc: "How it looks to a made-up reader called Alex." }] : []),
+    { key: "schedule", label: "Schedule", icon: CalendarClock, desc: "Send it yourself, or have it go out on its own." },
+    ...(isEmail || channel === "sms" ? [{ key: "ab", label: "A/B Test", icon: FlaskConical, desc: "Send two versions and see which does better." }] : []),
+  ];
+
+  const loadTemplate = (id) => {
     const t = templates.find((x) => x.id === id);
     if (!t) return;
     const c = t.config || {};
-    setC({
-      templateId: id,
-      subject: c.subject || content.subject,
-      previewText: c.previewText || content.previewText,
-      body: c.body || content.body,
-    });
-    toast.success(`Loaded “${t.name}”.`);
+    setContent({ templateId: id, subject: c.subject || draft.content.subject, previewText: c.previewText || draft.content.previewText, blocks: toBlocks(c).map((b) => ({ ...b, id: crypto.randomUUID() })), body: c.body || "", greeting: Boolean(c.greeting) });
+    toast.success(`Loaded "${t.name}".`);
   };
+  const usable = templates.filter((t) => t.active);
 
   return (
     <>
       <EditorShell
         back={{ label: "Back", onClick: () => leave(onBack) }}
-        title={
-          <InlineTitleInput
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-label="Campaign name"
-            placeholder="Untitled campaign"
-            className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
-          />
-        }
+        title={<InlineTitleInput value={draft.name} onChange={(e) => set({ name: e.target.value })} disabled={readOnly} aria-label="Campaign name" placeholder="Untitled campaign" className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl" />}
         badges={
           <>
-            <StatusPill status={status} map={CAMPAIGN_STATUS_MAP} />
-            <Badge variant={channelMeta.variant}>
-              <channelMeta.icon className="h-3 w-3" /> {channelMeta.label}
-            </Badge>
-            <Badge variant={TYPE_MAP[campaign.type]?.variant || "neutral"}>
-              {TYPE_MAP[campaign.type]?.label || campaign.type}
-            </Badge>
-            {status === "sent" && campaign.sentAt ? (
-              <span className="text-xs text-text-tertiary">
-                Sent {formatDateTime(campaign.sentAt)}
-              </span>
-            ) : null}
+            <StatusPill status={neverSent ? "draft" : status} map={neverSent ? { draft: { label: "Never sent", variant: "outline", dotClass: "bg-zinc-500" } } : CAMPAIGN_STATUS_MAP} />
+            <Badge variant="neutral"><ChannelIcon className="h-3 w-3" /> {CHANNEL_MAP[channel]?.label || channel}</Badge>
+            <Badge variant="neutral">{TYPE_MAP[type]?.label || type}</Badge>
+            {status === "scheduled" && campaign.scheduledAt ? <span className="text-xs text-text-tertiary">Goes out {formatDateTime(campaign.scheduledAt)}{describeSchedule(campaign.schedule) ? `, ${describeSchedule(campaign.schedule)}` : ""}</span> : null}
+            {status === "sent" && campaign.sentAt && !neverSent ? <span className="text-xs text-text-tertiary">Finished {formatDateTime(campaign.sentAt)}</span> : null}
           </>
         }
-        actions={
-          <>
-            {!readOnly ? (
-              <Button
-                variant="outline"
-                className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-                disabled={saving}
-                onClick={() => persist(null)}
-              >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Save draft
-              </Button>
-            ) : null}
-            {primaryAction()}
-          </>
-        }
-        nav={CAMPAIGN_NAV}
-        subject={{ abAvailable: isEmail || isText }}
-        defaultSection="audience"
+        actions={actions}
+        nav={nav}
+        defaultSection={started ? "results" : "audience"}
+        after={<>{dialog}{confirmDialog}</>}
       >
         {({ active }) => (
-          <>
+          <div className="space-y-6">
+            {neverSent ? <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">This was marked as sent before Geiger Events could send campaigns. Nobody received it. Move it back to draft to send it for real.</p> : null}
+            {campaign.error ? <p role="status" className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-foreground">{campaign.error}</p> : null}
+            {!readOnly && active !== "preview" ? <Problems items={problems} /> : null}
+
+            {active === "results" ? <ResultsPanel projectId={projectId} source="campaign" sourceId={campaign.id} channel={channel} invite={invite} ab={campaign.ab} live={status === "sending"} /> : null}
+
             {active === "audience" ? (
               <SectionCard>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Segment" hint="Choose a saved segment or send to everyone.">
-                    <Select
-                      value={segmentId || "all"}
-                      onValueChange={(v) => setSegmentId(v === "all" ? "" : v)}
-                      disabled={readOnly}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All contacts</SelectItem>
-                        {segments.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field label="Estimated recipients">
-                    <div className="flex h-10 w-full items-center gap-2.5 rounded-md border border-border bg-surface-card px-3 text-sm">
-                      <Users className="h-4 w-4 shrink-0 text-text-tertiary" />
-                      <span className="font-semibold tabular-nums text-foreground">
-                        {recipients.toLocaleString("en-US")}
-                      </span>
-                      <span className="truncate text-text-secondary">
-                        {recipients === 1 ? "contact" : "contacts"}
-                      </span>
-                    </div>
-                  </Field>
-                </div>
+                <AudienceFields channel={channel} type={type} audience={draft.audience} segmentId={draft.segmentId} eventId={draft.eventId} segments={segments} events={events} disabled={readOnly} preview={started ? null : preview} onChange={set} />
               </SectionCard>
             ) : null}
 
             {active === "content" ? (
-              <SectionCard
-                action={
-                  isEmail && emailTemplates.length ? (
-                    <Select value="" onValueChange={applyTemplate} disabled={readOnly}>
-                      <SelectTrigger aria-label="Load template" className="h-9 w-44 bg-surface-card">
-                        <SelectValue placeholder="Load template" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {emailTemplates.map((t) => (
-                          <SelectItem key={t.id} value={t.id}>
-                            {t.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
+              isEmail ? (
+                <EmailComposer
+                  content={draft.content}
+                  onChange={setContent}
+                  disabled={readOnly}
+                  contactTags={tags}
+                  action={usable.length && !readOnly ? (
+                    <Select value="" onValueChange={loadTemplate}>
+                      <SelectTrigger aria-label="Use a template" className="h-9 w-44 bg-surface-card"><SelectValue placeholder="Use a template" /></SelectTrigger>
+                      <SelectContent>{usable.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
                     </Select>
-                  ) : null
-                }
-              >
-                <div className="space-y-4">
-                  {isEmail ? (
-                    <>
-                      <Field label="Subject">
-                        <Input
-                          value={content.subject || ""}
-                          onChange={(e) => setC({ subject: e.target.value })}
-                          placeholder="e.g. You're invited to {{event_name}}"
-                          disabled={readOnly}
-                        />
-                      </Field>
-                      <Field label="Preview text" hint="The snippet shown after the subject in most inboxes.">
-                        <Input
-                          value={content.previewText || ""}
-                          onChange={(e) => setC({ previewText: e.target.value })}
-                          placeholder="Optional preheader"
-                          disabled={readOnly}
-                        />
-                      </Field>
-                    </>
                   ) : null}
-
-                  {isPush ? (
-                    <Field label="Title">
-                      <Input
-                        value={content.pushTitle || ""}
-                        onChange={(e) => setC({ pushTitle: e.target.value })}
-                        placeholder="e.g. Doors open in 30 minutes"
-                        disabled={readOnly}
-                      />
-                    </Field>
-                  ) : null}
-
-                  <Field
-                    label={isEmail ? "Body" : isPush ? "Message" : "Message"}
-                    hint={
-                      isText
-                        ? `${bodyLen} characters · ${Math.max(1, Math.ceil(bodyLen / SMS_SEGMENT))} segment${bodyLen > SMS_SEGMENT ? "s" : ""}`
-                        : undefined
-                    }
-                  >
-                    <Textarea
-                      rows={isEmail ? 8 : 4}
-                      value={content.body || ""}
-                      onChange={(e) => setC({ body: e.target.value })}
-                      placeholder={
-                        isEmail
-                          ? "Write your email…"
-                          : isPush
-                            ? "Short push message…"
-                            : "Your text message… keep it under 160 characters for a single segment."
-                      }
-                      disabled={readOnly}
-                    />
-                  </Field>
-                </div>
-              </SectionCard>
+                />
+              ) : <TextComposer channel={channel} projectId={projectId} content={draft.content} onChange={setContent} invite={invite} disabled={readOnly} />
             ) : null}
 
-            {active === "schedule" ? (
-              <SectionCard>
-                <Field label="Timing">
-                  <Segmented
-                    value={scheduleMode}
-                    onChange={setScheduleMode}
-                    options={SCHEDULE_MODES}
-                    disabled={readOnly}
-                  />
-                </Field>
-                {scheduleMode === "scheduled" ? (
-                  <div className="mt-4 max-w-xs">
-                    <Field label="Send at">
-                      <Input
-                        type="datetime-local"
-                        value={scheduledAt}
-                        onChange={(e) => setScheduledAt(e.target.value)}
-                        disabled={readOnly}
-                      />
-                    </Field>
-                  </div>
-                ) : null}
-              </SectionCard>
-            ) : null}
+            {active === "preview" ? <EmailPreview content={draft.content} sender={sender || {}} event={event} invite={invite} /> : null}
 
-            {active === "ab" && (isEmail || isText) ? (
+            {active === "schedule" ? <SectionCard><ScheduleFields schedule={draft.schedule} event={event} disabled={readOnly} onChange={(schedule) => set({ schedule })} /></SectionCard> : null}
+
+            {active === "ab" ? (
               <SectionCard>
                 <SettingsList>
-                  <SettingRow
-                    title="Run an A/B test"
-                    description="Variant B goes to part of your audience; the rest get variant A."
-                    checked={!!ab.enabled}
-                    onCheckedChange={(v) => !readOnly && setAb((a) => ({ ...a, enabled: v }))}
-                  />
+                  <SettingRow title="Send two versions" description="Each person gets one of them, always the same one." checked={Boolean(draft.ab.enabled)} disabled={readOnly} onCheckedChange={(enabled) => setAb({ enabled })} />
                 </SettingsList>
-                {ab.enabled ? (
+                {draft.ab.enabled ? (
                   <div className="mt-4 space-y-4 border-t border-border pt-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label="Variant A split" hint="Percent of recipients on variant A.">
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            min={5}
-                            max={95}
-                            value={ab.split}
-                            onChange={(e) =>
-                              setAb((a) => ({ ...a, split: Number(e.target.value) || 50 }))
-                            }
-                            className="tabular-nums"
-                            disabled={readOnly}
-                          />
-                          <span className="text-sm text-text-secondary">%</span>
-                        </div>
+                      <Field label="Share that gets version A" hint="In percent. Everyone else gets version B.">
+                        <Input type="number" min={5} max={95} value={draft.ab.split} disabled={readOnly} onChange={(e) => setAb({ split: Math.min(95, Math.max(0, Number(e.target.value) || 0)) })} onBlur={() => setAb({ split: Math.max(5, draft.ab.split) })} className="bg-surface-card tabular-nums" />
                       </Field>
-                      <Field label="Winning metric">
-                        <Select
-                          value={ab.metric}
-                          onValueChange={(v) => setAb((a) => ({ ...a, metric: v }))}
-                          disabled={readOnly}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {AB_METRIC_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value}>
-                                {o.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </Field>
+                      {isEmail ? (
+                        <Field label="Compare by">
+                          <Select value={draft.ab.metric} disabled={readOnly} onValueChange={(metric) => setAb({ metric })}>
+                            <SelectTrigger className="bg-surface-card"><SelectValue /></SelectTrigger>
+                            <SelectContent>{AB_METRIC_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </Field>
+                      ) : null}
                     </div>
-                    {isEmail ? (
-                      <Field label="Variant B subject">
-                        <Input
-                          value={ab.variantB?.subject || ""}
-                          onChange={(e) => setVariantB({ subject: e.target.value })}
-                          placeholder="Alternate subject line"
-                          disabled={readOnly}
-                        />
-                      </Field>
-                    ) : null}
-                    <Field label={isEmail ? "Variant B body" : "Variant B message"}>
-                      <Textarea
-                        rows={isEmail ? 5 : 3}
-                        value={ab.variantB?.body || ""}
-                        onChange={(e) => setVariantB({ body: e.target.value })}
-                        placeholder="Alternate content for variant B"
-                        disabled={readOnly}
-                      />
-                    </Field>
+                    <p className="text-sm text-text-secondary">{isEmail ? "Version A is what you wrote under Content. Leave a field empty to keep it the same in version B." : "Version A is what you wrote under Content. Texts have no open or click counts, so compare replies and sales yourself."}</p>
+                    {isEmail ? <Field label="Version B subject"><TaggedInput value={draft.ab.variantB?.subject} disabled={readOnly} onChange={(subject) => setAb({ variantB: { ...draft.ab.variantB, subject } })} placeholder="Another subject line" /></Field> : null}
+                    <Field label={isEmail ? "Version B text" : "Version B message"}><TaggedInput rows={isEmail ? 6 : 3} value={draft.ab.variantB?.body} disabled={readOnly} onChange={(body) => setAb({ variantB: { ...draft.ab.variantB, body } })} placeholder={isEmail ? "Replaces the whole email for version B" : "Another way to say it"} /></Field>
                   </div>
                 ) : null}
               </SectionCard>
             ) : null}
-          </>
+          </div>
         )}
       </EditorShell>
-      {dialog}
     </>
   );
 }

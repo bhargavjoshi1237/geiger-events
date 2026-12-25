@@ -45,7 +45,7 @@ export const RegisterOnBehalfScreen = folded(
 
 export const PlusOnesScreen = folded(
   RegistrationsScreen,
-  "Plus-ones are managed per registration. Open any registrant to view and edit their named guests; the party size shows in the table.",
+  "Turn plus-ones on for an event under RSVP Options. Open any registration here to see the guests they named; the party size shows in the table.",
 );
 
 // --- Folded onto Registration Forms ------------------------------------------
@@ -56,27 +56,27 @@ export const ConditionalQuestionsScreen = folded(
 
 export const GroupRegistrationScreen = folded(
   RegistrationFormsScreen,
-  "Group registration is a form setting — enable it on a form’s Access tab to let one person register a team and collect details per seat.",
+  "Group registration is a form setting. Turn it on in a form’s Access tab, then attach the form to an event under Custom Questions.",
 );
 
 export const TokenGatedScreen = folded(
   RegistrationFormsScreen,
-  "Token-gating is a form access rule — turn it on in a form’s Access tab to require a connected wallet holding a specific token.",
+  "Checking a crypto wallet isn’t available. To limit who can register, use a registration code or members only in a form’s Access tab.",
 );
 
 export const MemberOnlyScreen = folded(
   RegistrationFormsScreen,
-  "Member-only access is a form rule — set it on a form’s Access tab to restrict registration to your members or an email domain.",
+  "Members-only is a form rule. Turn it on in a form’s Access tab, and only people with an active membership can register.",
 );
 
 export const RegistrationDeadlinesScreen = folded(
   RegistrationFormsScreen,
-  "Open and close windows are set per form on the Access tab — registration opens and closes automatically on those dates.",
+  "Set opening and closing dates in a form’s Access tab. Each event also has its own RSVP deadline.",
 );
 
 export const AutofillReturningScreen = folded(
   RegistrationFormsScreen,
-  "Autofill for returning guests is a form toggle on the Access tab — recognised contacts get their known fields pre-filled.",
+  "Autofill is a switch in a form’s Access tab. Guests who sign in with their email address get their last answers filled in.",
 );
 
 export const ConfirmationPageScreen = folded(
@@ -87,5 +87,5 @@ export const ConfirmationPageScreen = folded(
 // --- Folded onto Waitlist ----------------------------------------------------
 export const WaitlistAutoPromotionScreen = folded(
   WaitlistScreen,
-  "Auto-promotion rules are set per event — use “Rules” on any event’s waitlist to enable auto-promote, the claim window, and notifications.",
+  "Auto-promotion is set per event. Open an event’s waitlist and use “Rules” to turn it on and set how long guests have to claim a place.",
 );

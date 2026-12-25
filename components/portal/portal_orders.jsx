@@ -11,6 +11,7 @@ import {
   CalendarClock,
   User,
   MapPin,
+  Send,
 } from "lucide-react";
 
 import {
@@ -28,7 +29,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
-import { TicketStubRow, money, fmtDate } from "./portal_kit";
+import { BuyerActions } from "@/components/internal/screens/orders/buyer_actions";
+import { TicketStubRow, money, fmtDate, totalLabel } from "./portal_kit";
 import { RefundPanel, REFUND_STATUS } from "./portal_tickets";
 
 const ORDER_STATUS = {
@@ -65,7 +67,7 @@ function OrderCard({ o, onOpen }) {
   );
 }
 
-function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
+function ReceiptDialog({ order, onClose, onMessage, onRequestRefund, onChanged }) {
   return (
     <Dialog open={Boolean(order)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-md gap-0 overflow-y-auto p-0">
@@ -115,11 +117,12 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                       value={money(order.unitPrice * order.quantity, order.currency)}
                     />
                   )}
+                  {order.tax ? <Line label={order.tax.inclusive ? "Includes tax" : "Tax"} value={money(order.tax.amount, order.currency)} /> : null}
                 </div>
                 <div className="border-t border-dashed border-border" />
-                <div className="flex items-center justify-between px-4 py-3.5">
-                  <span className="text-sm font-medium text-text-secondary">Total paid</span>
-                  <span className="text-lg font-semibold tabular-nums text-foreground">
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <span className="min-w-0 text-sm font-medium text-text-secondary">{totalLabel(order)}</span>
+                  <span className="shrink-0 text-lg font-semibold tabular-nums text-foreground">
                     {money(order.total, order.currency)}
                   </span>
                 </div>
@@ -138,6 +141,11 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                 {order.buyerName ? (
                   <DetailRow icon={User} label="Buyer">
                     {order.buyerName}
+                  </DetailRow>
+                ) : null}
+                {order.receivedFrom ? (
+                  <DetailRow icon={Send} label="Received from">
+                    {order.receivedFrom}
                   </DetailRow>
                 ) : null}
                 {order.city ? (
@@ -162,7 +170,7 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                 >
                   <MessageSquare className="h-4 w-4" /> Message organiser
                 </Button>
-                <RefundPanel ticket={order} onRequestRefund={onRequestRefund} />
+                <BuyerActions key={order.id} order={order} onChanged={onChanged} refundPanel={<RefundPanel ticket={order} onRequestRefund={onRequestRefund} />} />
               </div>
             </div>
           </>
@@ -174,9 +182,9 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
 
 function Line({ label, value }) {
   return (
-    <div className="flex items-center justify-between text-sm text-text-secondary">
-      <span>{label}</span>
-      <span className="tabular-nums text-foreground">{value}</span>
+    <div className="flex items-start justify-between gap-3 text-sm text-text-secondary">
+      <span className="min-w-0 break-words">{label}</span>
+      <span className="shrink-0 tabular-nums text-foreground">{value}</span>
     </div>
   );
 }
@@ -195,14 +203,14 @@ function DetailRow({ icon: Icon, label, wide = false, children }) {
   );
 }
 
-export function PortalOrders({ orders, onMessage, onRequestRefund }) {
-  const [open, setOpen] = useState(null);
+export function PortalOrders({ orders, onMessage, onRequestRefund, onChanged, initialOpenId = "" }) {
+  const [open, setOpen] = useState(() => (orders || []).find((o) => o.id === initialOpenId) || null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
 
-  // Keep the open receipt's data fresh after a refund refetch.
+  // Keep the open receipt's data fresh after a refetch. An order that went to someone else closes.
   const openOrder = useMemo(
-    () => (open ? (orders || []).find((o) => o.id === open.id) || open : null),
+    () => (open ? (orders || []).find((o) => o.id === open.id) || null : null),
     [open, orders],
   );
 
@@ -271,6 +279,7 @@ export function PortalOrders({ orders, onMessage, onRequestRefund }) {
           onMessage?.(o);
         }}
         onRequestRefund={onRequestRefund}
+        onChanged={onChanged}
       />
     </MainScreenWrapper>
   );

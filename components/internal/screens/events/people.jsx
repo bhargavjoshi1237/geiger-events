@@ -13,6 +13,7 @@ import {
   UserPlus,
   Check,
   Pencil,
+  Send,
   ImagePlus,
   X,
 } from "lucide-react";
@@ -62,7 +63,9 @@ import {
   addEventTeamMember,
   updateEventTeamMember,
   softDeleteEventTeamMember,
+  canManageEventTeam,
 } from "@/lib/supabase/event_team";
+import { emailInvitations, invitationNews } from "@/lib/staff_access/send_invitations";
 import { uploadEventImage } from "@/lib/supabase/storage";
 import {
   notifyEventTeamAdded,
@@ -104,6 +107,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [roster, setRoster] = useState([]);
   const [user, setUser] = useState(null);
+  const [canManage, setCanManage] = useState(false);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -121,16 +125,18 @@ export function CoHostsAdminsSection({ event, headerItem }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [rows, me] = await Promise.all([listEventTeam(eventId), getUser()]);
+      const [rows, me, manage] = await Promise.all([listEventTeam(eventId), getUser(), canManageEventTeam(eventId)]);
       if (!alive) return;
       setUser(me);
+      setCanManage(manage);
       setLoadFailed(!rows);
       if (!rows) {
         setLoading(false);
         return;
       }
       let next = rows;
-      if (!next.length && me) {
+      // The event's creator is its Owner, and nobody else can be.
+      if (!next.length && me && event?.createdBy === me.id) {
         const owner = await addEventTeamMember({
           id: crypto.randomUUID(),
           eventId,
@@ -152,7 +158,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
     return () => {
       alive = false;
     };
-  }, [eventId, projectId, attempt, setLoadFailed]);
+  }, [eventId, projectId, event?.createdBy, attempt, setLoadFailed]);
 
   useEffect(() => {
     let alive = true;
@@ -226,13 +232,28 @@ export function CoHostsAdminsSection({ event, headerItem }) {
         .filter((m) => !failed.some((f) => f.id === m.id))
         .map((m) => byId.get(m.id) || m);
     });
-    if (failed.length) {
-      toast.error("Couldn't add everyone — please try again.");
-    } else {
-      toast.success(
-        picks.length === 1 ? "Teammate added." : `${picks.length} teammates added.`,
-      );
-    }
+    if (failed.length) toast.error("Couldn't add everyone — please try again.");
+    await emailPeople(saved.filter(Boolean));
+  };
+
+  // Emails people their invitation and says what really happened.
+  const emailPeople = async (rows) => {
+    const withEmail = rows.filter((r) => r.email);
+    if (!withEmail.length) return;
+    const outcome = await emailInvitations("event", withEmail.map((r) => r.id));
+    const at = new Date().toISOString();
+    setTeam((prev) => prev.map((m) => (outcome.sent.includes(m.id) ? { ...m, emailSentAt: at } : m)));
+    (outcome.failed.length || outcome.off ? toast.warning : toast.success)(invitationNews(withEmail.length, outcome));
+  };
+
+  const resend = async (m) => {
+    const outcome = await emailInvitations("event", [m.id]);
+    if (outcome.sent.length) {
+      setTeam((prev) => prev.map((x) => (x.id === m.id ? { ...x, emailSentAt: new Date().toISOString() } : x)));
+      toast.success(`Invitation sent to ${m.email}.`);
+    } else if (outcome.recent?.length) toast.message("You sent this one a few minutes ago. Give it a moment.");
+    else if (outcome.off) toast.error("Invitation emails are switched off in Settings → Notifications.");
+    else toast.error(outcome.error || "The email didn't send. Please try again.");
   };
 
   const openAdd = () => {
@@ -267,11 +288,11 @@ export function CoHostsAdminsSection({ event, headerItem }) {
   const saveMember = async () => {
     const name = form.name.trim();
     const email = form.email.trim().toLowerCase();
-    if (!name && !email) {
-      flagField("Name", "Enter a name or an email address.");
+    if (!editingId && !email) {
+      flagField("Email address", "Enter the address they'll sign in with.");
       return;
     }
-    if (email && !email.includes("@")) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       flagField("Email address", "Enter a valid email address.");
       return;
     }
@@ -308,8 +329,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
       id: crypto.randomUUID(),
       eventId,
       projectId,
-      status: "active",
-      joinedAt: new Date().toISOString(),
+      status: "invited",
     };
     setTeam((prev) => [...prev, optimistic]);
     setFormOpen(false);
@@ -321,7 +341,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
     setSaving(false);
     if (saved) {
       setTeam((prev) => prev.map((m) => (m.id === saved.id ? saved : m)));
-      toast.success(`${displayName(saved)} added.`);
+      await emailPeople([saved]);
     } else {
       setTeam((prev) => prev.filter((m) => m.id !== optimistic.id));
       toast.error("Couldn't add them — please try again.");
@@ -398,15 +418,25 @@ export function CoHostsAdminsSection({ event, headerItem }) {
       render: (m) => <RoleBadge role={m.role} />,
     },
     {
+      key: "status",
+      header: "Access",
+      render: (m) => (
+        <span className="text-xs text-text-secondary">
+          {m.userId ? "Has access" : !m.email ? "No email address" : m.emailSentAt ? "Invited, not signed in yet" : "Added, not emailed"}
+        </span>
+      ),
+    },
+    {
       key: "actions",
       header: "",
       align: "right",
       className: "text-right",
-      render: (m) => (
+      render: (m) => canManage ? (
         <ActionMenu
           label="Member actions"
           items={[
             { icon: Pencil, label: "Edit details", onSelect: () => openEdit(m) },
+            !m.userId && m.email && { icon: Send, label: m.emailSentAt ? "Send invitation again" : "Send invitation", onSelect: () => resend(m) },
             { separator: true },
             ...(m.role === "Owner"
               ? []
@@ -425,7 +455,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
             },
           ]}
         />
-      ),
+      ) : null,
     },
   ];
 
@@ -438,10 +468,10 @@ export function CoHostsAdminsSection({ event, headerItem }) {
         description={
           loading
             ? "Loading who has access to this event…"
-            : `${members.length} ${members.length === 1 ? "person has" : "people have"} access to this event.`
+            : `${members.length} ${members.length === 1 ? "person" : "people"} on this event's team. They can open this event and nothing else in the workspace, unless they're on the project too.`
         }
-        action={
-          <div className="flex items-center gap-2">
+        action={!canManage ? null : (
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
@@ -453,10 +483,10 @@ export function CoHostsAdminsSection({ event, headerItem }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={openAdd}
             >
-              <Plus className="h-4 w-4" /> Add member
+              <Plus className="h-4 w-4" /> Invite someone
             </Button>
           </div>
-        }
+        )}
       />
 
       {loadFailed ? (
@@ -509,15 +539,15 @@ export function CoHostsAdminsSection({ event, headerItem }) {
           <EmptyState
             icon={Users}
             title="No one has access yet"
-            description="Add a teammate from your project roster, or add a co-host directly."
-            action={
+            description={canManage ? "Add a teammate from your project, or invite someone by email." : "Ask someone who manages the team to add people."}
+            action={canManage ? (
               <Button
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={openAdd}
               >
-                <Plus className="h-4 w-4" /> Add member
+                <Plus className="h-4 w-4" /> Invite someone
               </Button>
-            }
+            ) : null}
           />
         </div>
       )}
@@ -590,8 +620,8 @@ export function CoHostsAdminsSection({ event, headerItem }) {
                 </div>
               ) : (
                 <p className="rounded-lg border border-border bg-surface-card px-3 py-3 text-xs text-text-secondary">
-                  Everyone on this project already has access. Use Add member to
-                  bring in someone from outside it.
+                  Everyone on this project is already on this event&apos;s team. Use Invite
+                  someone to bring in a person from outside it.
                 </p>
               )}
             </Field>
@@ -621,12 +651,12 @@ export function CoHostsAdminsSection({ event, headerItem }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingId ? "Edit member" : "Add member"}
+              {editingId ? "Edit member" : "Invite someone"}
             </DialogTitle>
             <DialogDescription>
               {editingId
                 ? "Update how this person appears on the event team."
-                : "Give someone access to help run this event. They get it straight away — there's nothing to accept."}
+                : "We email them a link. They get access to this event when they sign in with that address."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
@@ -702,7 +732,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
                 placeholder="Alex Morgan"
               />
             </Field>
-            <Field label="Email address" hint="Optional.">
+            <Field label="Email address" hint={editingId ? "Changing it takes access away from the old account." : "They sign in with this address."}>
               <Input
                 type="email"
                 value={form.email}
@@ -751,7 +781,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
               onClick={saveMember}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {editingId ? "Save changes" : "Add member"}
+              {editingId ? "Save changes" : "Send invitation"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -769,8 +799,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
               <span className="font-medium text-foreground">
                 {removeTarget ? displayName(removeTarget) : ""}
               </span>{" "}
-              from this event? They will lose access immediately. This action
-              can&apos;t be undone.
+              from this event? They lose access to it straight away.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

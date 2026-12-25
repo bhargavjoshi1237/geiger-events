@@ -822,8 +822,8 @@ function BlockEmailDialog({ open, onOpenChange, onBlock }) {
         <DialogHeader>
           <DialogTitle>Block an email</DialogTitle>
           <DialogDescription>
-            Blocked emails can&apos;t register. If they&apos;re already a contact,
-            we&apos;ll flag that record; otherwise a blocked record is created.
+            A blocked address can&apos;t RSVP, register or buy tickets for this project&apos;s events. Bookings
+            it already has stay as they are.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">

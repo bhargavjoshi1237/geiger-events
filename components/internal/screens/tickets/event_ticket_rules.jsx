@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Timer,
   Heart,
@@ -10,6 +10,8 @@ import {
   Package,
   Layers,
   ArrowRight,
+  CalendarClock,
+  Repeat,
 } from "lucide-react";
 
 import {
@@ -20,17 +22,16 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
+import { useProject } from "@/context/project-context";
 import { useEventConfig } from "@/lib/events/use-event-config";
+import { getSetting } from "@/lib/supabase/ticketing_settings";
 
-// Per-event toggles for the project-global Tickets features. Each flag is stored
-// in the event's own metadata bag under `ticketRules`, so an event opts into the
-// features enabled at the project level (Tickets sidebar). The global setting
-// governs availability; this decides whether THIS event uses it. Turning a rule on
-// reveals its dedicated config tab in the editor (gated by `showIf` in
-// event_sections.js) — the "Configure" action jumps straight to it.
+// An event's own answer to each project-wide ticket feature, stored under `ticketRules`. No answer means the project's setting counts (lib/events/sale_defaults.js).
+// `module` is the project setting behind a feature; `tab` is where the event configures it (shown by `showIf` in event_sections.js).
 const RULES = [
   {
     key: "earlybird",
+    module: "earlybird",
     tab: "earlybird",
     icon: Timer,
     title: "Early-bird pricing",
@@ -38,6 +39,7 @@ const RULES = [
   },
   {
     key: "donation",
+    module: "donation",
     tab: "donation",
     icon: Heart,
     title: "Donations",
@@ -59,6 +61,7 @@ const RULES = [
   },
   {
     key: "groupPurchase",
+    module: "group_purchase",
     tab: "group",
     icon: Users,
     title: "Group purchasing",
@@ -69,7 +72,7 @@ const RULES = [
     tab: "bundles",
     icon: Package,
     title: "Bundles",
-    description: "Sell several tickets together as one purchase.",
+    description: "Sell several tickets together as one purchase. Project bundles are offered when this event sells every ticket in them.",
   },
   {
     key: "releases",
@@ -78,16 +81,53 @@ const RULES = [
     title: "Batched releases",
     description: "Split tickets into waves — on dates, after sell-outs, or by hand.",
   },
+  {
+    key: "paymentPlan",
+    module: "payment_plan",
+    icon: CalendarClock,
+    title: "Payment plans",
+    description: "Let buyers pay a deposit now and the rest later. The terms are set under Tickets, in Payment Plans.",
+  },
+  {
+    key: "transfer",
+    module: "transfer",
+    icon: Repeat,
+    title: "Ticket transfers",
+    description: "Let buyers hand their ticket to someone else. The terms are set under Tickets, in Transfers.",
+  },
 ];
+
+// Which of those features the project has switched on, by module.
+function useProjectFeatures() {
+  const { projectId } = useProject();
+  const [on, setOn] = useState({});
+  useEffect(() => {
+    let alive = true;
+    const modules = RULES.map((r) => r.module).filter(Boolean);
+    Promise.all(modules.map((m) => getSetting(projectId, m))).then((all) => {
+      if (alive) setOn(Object.fromEntries(modules.map((m, i) => [m, Boolean(all[i]?.config?.enabled)])));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+  return on;
+}
 
 export function TicketRulesSection({ event, headerItem, onNavigate }) {
   const [rules, , save] = useEventConfig(event, "ticketRules", {});
 
+  const project = useProjectFeatures();
+
   const toggle = (key, value) =>
     save(
       { ...rules, [key]: value },
-      { successMsg: value ? "Enabled for this event." : "Disabled." },
+      { successMsg: value ? "On for this event." : "Off for this event." },
     );
+  const followProject = (key) => {
+    const { [key]: _own, ...rest } = rules;
+    save(rest, { successMsg: "This event follows the project setting again." });
+  };
 
   return (
     <div className="space-y-6">
@@ -95,25 +135,36 @@ export function TicketRulesSection({ event, headerItem, onNavigate }) {
         title={headerItem?.label || "Ticket Rules"}
         description={
           headerItem?.desc ||
-          "Turn project-wide ticketing features on for this event. Enabling one reveals its own tab where you configure it. Configure the features themselves under the Tickets sidebar."
+          "Choose the ticketing features this event uses. One you turn on here gets its own tab where you set it up."
         }
       />
       <SectionCard
         title="Features"
-        description="Each is available only when enabled at the project level. Turn one on, then Configure it."
+        description="What you choose here wins over the project's setting for this event."
       >
         <SettingsList>
           {RULES.map((r) => {
-            const on = !!rules[r.key];
+            const own = typeof rules[r.key] === "boolean";
+            const on = own ? rules[r.key] : Boolean(project[r.module]);
             return (
               <SettingRow
                 key={r.key}
                 icon={r.icon}
                 title={r.title}
-                description={r.description}
+                description={!own && on ? `${r.description} On because the project has it on.` : r.description}
                 control={
                   <div className="flex items-center gap-2">
-                    {on && onNavigate ? (
+                    {own && r.module ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => followProject(r.key)}
+                        className="hidden text-muted-foreground sm:inline-flex"
+                      >
+                        Use project setting
+                      </Button>
+                    ) : null}
+                    {own && on && r.tab && onNavigate ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -126,7 +177,7 @@ export function TicketRulesSection({ event, headerItem, onNavigate }) {
                     <Switch
                       checked={on}
                       onCheckedChange={(v) => toggle(r.key, v)}
-                      aria-label={`${on ? "Disable" : "Enable"} ${r.title}`}
+                      aria-label={`${on ? "Turn off" : "Turn on"} ${r.title}`}
                     />
                   </div>
                 }

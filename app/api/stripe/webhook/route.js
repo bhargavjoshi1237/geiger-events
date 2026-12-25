@@ -1,8 +1,7 @@
 import { after, NextResponse } from "next/server";
 
-import { kickDispatch } from "@/lib/push/server/kick";
-import { enqueueEmails } from "@/lib/push/server/store";
-import { enrollFromSession } from "@/lib/portal/memberships";
+import { fulfilOther } from "@/lib/pay/fulfil_other";
+import { tellPaymentFailed } from "@/lib/pay/payment_failed";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
 import {
   demoWebhookSecret,
@@ -53,29 +52,19 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid Stripe signature." }, { status: 400 });
   }
 
-  // A delayed (bank/async) payment that fails leaves no order; tell the buyer so they can try again.
   if (event.type === "checkout.session.async_payment_failed") {
     const session = event.data.object;
-    const email = session.metadata?.email || session.customer_details?.email || "";
-    const eventId = session.metadata?.eventId || null;
-    after(async () => {
-      const queued = await enqueueEmails({
-        eventId,
-        type: "payment_failed",
-        emails: [email],
-        ref: { eventId, sessionId: session.id },
-        dedupe: `payment_failed:${session.id}`,
-      });
-      if (queued) await kickDispatch();
-    });
+    after(() => tellPaymentFailed(session));
   }
 
-  // A buyer who closes the tab before the return page still gets the membership they paid for.
-  if (FULFILLMENT_EVENTS.has(event.type) && event.data.object.metadata?.kind === "membership") {
+  // Memberships and other extras are sold on the organiser's own account; here they are demo sales, or ones begun before accounts were connected.
+  if (FULFILLMENT_EVENTS.has(event.type) && event.data.object.metadata?.kind) {
     const session = event.data.object;
-    if (session.payment_status === "paid" && !(await enrollFromSession(session))) {
-      console.error(`[stripe.webhook] membership session ${session.id} is paid but not enrolled`);
-      return NextResponse.json({ error: "Enrolment failed." }, { status: 500 });
+    try {
+      await fulfilOther(session, session.metadata.paymentMode === "demo" ? { kind: "demo" } : channel);
+    } catch (error) {
+      console.error("[stripe.webhook]", error);
+      return NextResponse.json({ error: "Fulfillment failed." }, { status: 500 });
     }
     return NextResponse.json({ received: true });
   }

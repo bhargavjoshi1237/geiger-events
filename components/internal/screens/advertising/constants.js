@@ -1,25 +1,19 @@
-// Lookups, filter options, and formatters for the Advertising area. Config only —
-// no row data (records are fetched from lib/supabase/advertising.js). The four ad
-// platforms are the shared vocabulary used across Connections, Ad Campaigns,
-// Budgets, and Insights.
+// Lookups and formatters for the Advertising screens.
 
 // --- Platforms ---------------------------------------------------------------
-// value → the wrapped ad channel. accent/dotClass drive per-platform styling.
 export const AD_PLATFORMS = [
-  { value: "google_adsense", label: "Google AdSense", blurb: "Google's display-ad network.", accent: "text-sky-600 dark:text-sky-400", dotClass: "bg-sky-400", variant: "info" },
-  { value: "facebook_marketplace", label: "Facebook Marketplace", blurb: "Meta Marketplace listings & ads.", accent: "text-blue-600 dark:text-blue-400", dotClass: "bg-blue-400", variant: "info" },
-  { value: "google_ads", label: "Google Ads", blurb: "Search & display campaigns.", accent: "text-emerald-600 dark:text-emerald-400", dotClass: "bg-emerald-400", variant: "success" },
-  { value: "meta_ads", label: "Meta Ads", blurb: "Facebook + Instagram paid campaigns.", accent: "text-violet-600 dark:text-violet-400", dotClass: "bg-violet-400", variant: "purple" },
+  { value: "meta_ads", label: "Meta Ads", blurb: "Facebook and Instagram.", manager: "Meta Ads Manager" },
+  { value: "google_ads", label: "Google Ads", blurb: "Search, display and YouTube.", manager: "Google Ads" },
+];
+// Where else a campaign can run. These have no connection, so their spend is typed in.
+const ELSEWHERE = [
+  { value: "other", label: "Somewhere else" },
+  { value: "google_adsense", label: "Google AdSense" },
+  { value: "facebook_marketplace", label: "Facebook Marketplace" },
 ];
 
-export const PLATFORM_VALUES = AD_PLATFORMS.map((p) => p.value);
-export const PLATFORM_OPTIONS = AD_PLATFORMS.map((p) => ({ value: p.value, label: p.label }));
-export const PLATFORM_LABEL = Object.fromEntries(AD_PLATFORMS.map((p) => [p.value, p.label]));
-
-// StatusPill-style map so a platform renders as a labelled pill in tables.
-export const PLATFORM_MAP = Object.fromEntries(
-  AD_PLATFORMS.map((p) => [p.value, { label: p.label, variant: p.variant, dotClass: p.dotClass }]),
-);
+export const PLATFORM_OPTIONS = [...AD_PLATFORMS, ELSEWHERE[0]].map((p) => ({ value: p.value, label: p.label }));
+export const PLATFORM_LABEL = Object.fromEntries([...AD_PLATFORMS, ...ELSEWHERE].map((p) => [p.value, p.label]));
 
 // --- Status maps (status → StatusPill styling) -------------------------------
 
@@ -36,9 +30,11 @@ export const BUDGET_STATUS_MAP = {
   Depleted: { label: "Depleted", variant: "danger", dotClass: "bg-red-400" },
 };
 
-export const CONNECTION_STATUS_MAP = {
-  Connected: { label: "Connected", variant: "success", dotClass: "bg-emerald-400" },
-  "Not connected": { label: "Not connected", variant: "neutral", dotClass: "bg-[#737373]" },
+export const LIVE_STATUS_MAP = {
+  active: CAMPAIGN_STATUS_MAP.Active,
+  paused: CAMPAIGN_STATUS_MAP.Paused,
+  ended: CAMPAIGN_STATUS_MAP.Ended,
+  other: { label: "Unknown", variant: "neutral", dotClass: "bg-[#737373]" },
 };
 
 // --- Option lists ------------------------------------------------------------
@@ -48,10 +44,18 @@ export const BUDGET_PERIOD_VALUES = ["Daily", "Weekly", "Monthly", "Lifetime"];
 
 // --- Formatters --------------------------------------------------------------
 
-export function currency(n) {
-  const value = Number(n) || 0;
-  return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+export function money(value, code) {
+  const n = Number(value) || 0;
+  try {
+    if (code) return n.toLocaleString("en-US", { style: "currency", currency: code, maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 });
+  } catch {
+    // An unknown code falls through to the plain number.
+  }
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
+
+// Several currencies are listed side by side, never added together.
+export const moneyList = (byCurrency) => Object.entries(byCurrency || {}).map(([code, n]) => money(n, code)).join(" + ");
 
 export function compactNumber(n) {
   return (Number(n) || 0).toLocaleString("en-US");

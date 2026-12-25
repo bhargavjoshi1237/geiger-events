@@ -1,279 +1,151 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Chrome, Facebook, DollarSign, Store, Plug, Link2 } from "lucide-react";
-
-import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
-import {
-  ScreenHeader,
-  StatsBar,
-  StatusPill,
-  Field,
-  LoadError,
-  useLoadRetry,
-} from "@/components/internal/shared/screen_kit";
-import { flagField } from "@/components/internal/shared/flag_field";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn, LoadingArea } from "@geiger/ui";
+import React, { useEffect, useState } from "react";
+import { Link2, Loader2, RefreshCw } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, LoadingArea } from "@geiger/ui";
+import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
-import { useProject } from "@/context/project-context";
-import { getUser } from "@/lib/supabase/user";
-import { advertisingApi } from "@/lib/supabase/advertising";
-import { putBack, settle } from "@/lib/settle";
-import { AD_PLATFORMS, CONNECTION_STATUS_MAP } from "./constants";
+import { toast } from "sonner";
 
-const PLATFORM_ICON = {
-  google_adsense: DollarSign,
-  facebook_marketplace: Store,
-  google_ads: Chrome,
-  meta_ads: Facebook,
+import { formatDateTime } from "@/components/internal/screens/campaigns/constants";
+import { Field, LoadError, ScreenHeader, SectionCard, StatusPill, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
+import { useProject } from "@/context/project-context";
+import { callJson } from "@/lib/messaging/post_json";
+import { adAccounts } from "@/lib/supabase/advertising";
+import { AD_PLATFORMS } from "./constants";
+
+const PATH = "/api/connections/ads";
+const STATUS = {
+  connected: { label: "Connected", variant: "success", dotClass: "bg-emerald-400" },
+  error: { label: "Needs attention", variant: "danger", dotClass: "bg-red-400" },
+  none: { label: "Not connected", variant: "neutral", dotClass: "bg-[#737373]" },
+};
+const FORM = {
+  meta_ads: {
+    help: <>In Meta Business Settings, add a system user, give it your ad account, and make a token with ads_read. Add ads_management to pause and resume from here. <a className="underline underline-offset-4" href="https://developers.facebook.com/docs/marketing-api/system-users/overview" target="_blank" rel="noreferrer">How system users work</a></>,
+    fields: [{ key: "accountId", label: "Ad account ID", placeholder: "act_1234567890" }, { key: "token", label: "Access token", secret: true }],
+  },
+  google_ads: {
+    help: <>You need a Google Cloud project with the Google Ads API switched on and at least Explorer access, plus an OAuth client and refresh token made for it. This is easiest with someone technical. <a className="underline underline-offset-4" href="https://developers.google.com/google-ads/api/rest/auth" target="_blank" rel="noreferrer">Google&apos;s guide</a></>,
+    fields: [{ key: "customerId", label: "Customer ID", placeholder: "123-456-7890" }, { key: "managerId", label: "Manager account ID", hint: "Only if you reach the account through one." }, { key: "clientId", label: "OAuth client ID" }, { key: "clientSecret", label: "OAuth client secret", secret: true }, { key: "refreshToken", label: "Refresh token", secret: true }],
+  },
 };
 
+function ConnectDialog({ platform, projectId, onClose, onDone }) {
+  const [draft, setDraft] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const form = FORM[platform.value];
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const res = await callJson(PATH, { body: { ...draft, projectId, platform: platform.value } });
+    setBusy(false);
+    if (res.error) return setError(res.error);
+    if (res.synced) toast.success(`${platform.label} is connected.`);
+    else toast.warning(`${platform.label} is connected, but its figures couldn't be read yet. ${res.message}`);
+    return onDone();
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-background sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Connect {platform.label}</DialogTitle>
+          <DialogDescription>{form.help}</DialogDescription>
+        </DialogHeader>
+        <form id="connect-ads" onSubmit={submit} className="grid gap-4" autoComplete="off">
+          {form.fields.map((f) => (
+            <Field key={f.key} label={f.label} hint={f.hint}>
+              <Input type={f.secret ? "password" : "text"} autoComplete={f.secret ? "new-password" : "off"} placeholder={f.placeholder} value={draft[f.key] || ""} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+            </Field>
+          ))}
+          {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+          <p className="text-xs text-text-tertiary">Stored encrypted on the server. Nobody can read it back here.</p>
+        </form>
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="connect-ads" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Check and Connect</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ConnectionsScreen() {
-  const [records, setRecords] = useState([]);
+  const { projectId } = useProject();
+  const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
-  const [userId, setUserId] = useState(null);
-  const [connectTarget, setConnectTarget] = useState(null);
-  const [accountName, setAccountName] = useState("");
-  const [disconnectTarget, setDisconnectTarget] = useState(null);
-  const { projectId } = useProject();
+  const [connecting, setConnecting] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [tick, setTick] = useState(0);
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     let alive = true;
-    advertisingApi.list(projectId, "connection").then((rows) => {
+    adAccounts(projectId).then((rows) => {
       if (!alive) return;
-      setRecords(rows ?? []);
+      setAccounts(rows || []);
       setLoadFailed(Boolean(projectId) && !rows);
       setLoading(false);
     });
-    getUser().then((u) => alive && setUserId(u?.id || null));
     return () => {
       alive = false;
     };
-  }, [projectId, attempt, setLoadFailed]);
+  }, [projectId, attempt, tick, setLoadFailed]);
 
-  const byPlatform = useMemo(() => {
-    const map = {};
-    for (const r of records) if (r.config?.platform) map[r.config.platform] = r;
-    return map;
-  }, [records]);
-
-  const connectedCount = Object.keys(byPlatform).length;
-
-  const stats = [
-    { label: "Platforms", value: String(AD_PLATFORMS.length), footer: "Available to link" },
-    { label: "Connected", value: String(connectedCount), footer: "Active channels" },
-    {
-      label: "Not connected",
-      value: String(AD_PLATFORMS.length - connectedCount),
-      footer: "Awaiting setup",
-    },
-  ];
-
-  const openConnect = (platform) => {
-    setConnectTarget(platform);
-    setAccountName("");
+  const run = async (platform, method, done) => {
+    setBusy(platform.value);
+    const res = await callJson(PATH, { method, body: { projectId, platform: platform.value } });
+    setBusy("");
+    setTick((t) => t + 1);
+    if (res.error) toast.error(res.error);
+    else toast.success(done);
   };
-
-  const confirmConnect = () => {
-    if (!connectTarget) return;
-    const name = accountName.trim();
-    if (!name) {
-      flagField("Ad account name", "Enter the ad account name to connect.");
-      return;
-    }
-    const record = {
-      id: crypto.randomUUID(),
-      module: "connection",
-      name: connectTarget.label,
-      status: "Connected",
-      coverUrl: "",
-      config: {
-        platform: connectTarget.value,
-        accountName: name,
-        accountId: "",
-        syncedAt: new Date().toISOString(),
-      },
-      createdBy: userId,
-      projectId,
-    };
-    setRecords((prev) => [record, ...prev]);
-    setConnectTarget(null);
-    settle(advertisingApi.create(record), {
-      success: `Connected ${connectTarget.label}.`,
-      error: `Couldn't connect ${connectTarget.label}. Try again.`,
-      undo: () => setRecords((prev) => prev.filter((r) => r.id !== record.id)),
-      onSaved: (saved) => setRecords((prev) => prev.map((r) => (r.id === saved.id ? saved : r))),
-    });
-  };
-
-  const disconnect = (platform) => {
-    setDisconnectTarget(null);
-    const record = byPlatform[platform.value];
-    if (!record) return;
-    const index = records.findIndex((r) => r.id === record.id);
-    setRecords((prev) => prev.filter((r) => r.id !== record.id));
-    settle(advertisingApi.remove(record.id), {
-      success: `Disconnected ${platform.label}.`,
-      error: `Couldn't disconnect ${platform.label}. Try again.`,
-      undo: () => setRecords((prev) => putBack(prev, record, index)),
-    });
+  const disconnect = async (platform) => {
+    if (await confirm({ title: `Disconnect ${platform.label}?`, description: "The stored credentials are deleted. Figures already read stay, but stop updating. Your ads keep running.", action: "Disconnect", destructive: true })) await run(platform, "DELETE", `${platform.label} is disconnected.`);
   };
 
   return (
     <MainScreenWrapper>
-      <ScreenHeader
-        title="Connections"
-        description="Link your ad platforms once, then control campaigns, budgets, and insights from here — no jumping between dashboards."
-      />
-
-      <StatsBar stats={stats} columns={3} />
-
-      {loadFailed ? (
-        <LoadError what="your ad connections" onRetry={retryLoad} />
-      ) : loading ? (
-        <LoadingArea panel label="Loading connections" />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+      <ScreenHeader title="Connections" description="Your own ad accounts. Their campaigns, spend and clicks are read every hour." />
+      <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">Ads are made in Meta Ads Manager or Google Ads. Making them from here would need a developer app that Meta and Google have approved, and Geiger doesn&apos;t have one. You can read results here, and pause or resume campaigns.</p>
+      {loadFailed ? <LoadError what="your ad accounts" onRetry={retryLoad} /> : loading ? <LoadingArea panel label="Loading connections" /> : (
+        <div className="grid gap-4 lg:grid-cols-2">
           {AD_PLATFORMS.map((platform) => {
-            const record = byPlatform[platform.value];
-            const connected = Boolean(record);
-            const Icon = PLATFORM_ICON[platform.value] || Plug;
+            const account = accounts.find((a) => a.kind === platform.value);
+            const working = busy === platform.value;
             return (
-              <div
-                key={platform.value}
-                className="flex flex-col gap-4 rounded-xl border border-border bg-surface-subtle p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        "flex h-10 w-10 items-center justify-center rounded-lg bg-surface-card",
-                        platform.accent,
-                      )}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="font-medium text-foreground">{platform.label}</p>
-                      <p className="text-xs text-text-secondary">{platform.blurb}</p>
-                    </div>
+              <SectionCard key={platform.value} title={platform.label} description={platform.blurb} action={<StatusPill status={account?.status || "none"} map={STATUS} />}>
+                <div className="space-y-4 text-sm">
+                  {account ? (
+                    <dl className="grid grid-cols-[8rem_1fr] gap-y-2">
+                      <dt className="text-text-secondary">Account</dt><dd className="truncate text-foreground">{account.info.accountName || "Unnamed"} (ends {account.info.accountEnd})</dd>
+                      <dt className="text-text-secondary">Currency</dt><dd className="text-foreground">{account.info.currency || "Unknown"}</dd>
+                      <dt className="text-text-secondary">Last read</dt><dd className="text-foreground">{account.info.syncedAt ? formatDateTime(account.info.syncedAt) : "Not yet"}</dd>
+                    </dl>
+                  ) : <p className="text-text-secondary">Connect it to see its campaigns next to your real ticket sales.</p>}
+                  {account?.last_error ? <p className="text-red-700 dark:text-red-300">{account.last_error}</p> : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant={account ? "outline" : "default"} disabled={working} onClick={() => setConnecting(platform)}><Link2 className="h-4 w-4" /> {account ? "Replace Credentials" : "Connect"}</Button>
+                    {account ? (
+                      <>
+                        <Button variant="outline" disabled={working} onClick={() => run(platform, "PUT", "Figures are up to date.")}>{working ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Read Now</Button>
+                        <Button variant="ghost" disabled={working} onClick={() => disconnect(platform)}>Disconnect</Button>
+                      </>
+                    ) : null}
                   </div>
-                  <StatusPill
-                    status={connected ? "Connected" : "Not connected"}
-                    map={CONNECTION_STATUS_MAP}
-                  />
                 </div>
-
-                {connected ? (
-                  <div className="rounded-lg bg-surface-card px-3 py-2 text-sm text-muted-foreground">
-                    Account:{" "}
-                    <span className="text-foreground">{record.config.accountName || "—"}</span>
-                  </div>
-                ) : (
-                  <p className="text-sm text-text-tertiary">
-                    Not linked yet. Connect an ad account to start running campaigns.
-                  </p>
-                )}
-
-                <div className="mt-auto">
-                  {connected ? (
-                    <Button
-                      variant="outline"
-                      className="border-border bg-transparent text-red-700 dark:text-red-300 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
-                      onClick={() => setDisconnectTarget(platform)}
-                    >
-                      Disconnect
-                    </Button>
-                  ) : (
-                    <Button
-                      className="bg-primary text-primary-foreground hover:bg-primary/90"
-                      onClick={() => openConnect(platform)}
-                    >
-                      <Link2 className="h-4 w-4" /> Connect
-                    </Button>
-                  )}
-                </div>
-              </div>
+              </SectionCard>
             );
           })}
         </div>
       )}
-
-      <Dialog open={Boolean(connectTarget)} onOpenChange={(o) => !o && setConnectTarget(null)}>
-        <DialogContent className="border-border bg-surface-subtle">
-          <DialogHeader>
-            <DialogTitle>Connect {connectTarget?.label}</DialogTitle>
-            <DialogDescription>
-              Name the ad account you&apos;re linking. A live sync would authorise via {connectTarget?.label};
-              for now this stores the account so campaigns and budgets can target it.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              confirmConnect();
-            }}
-            className="grid gap-4 py-2"
-          >
-            <Field label="Ad account name">
-              <Input
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                placeholder="e.g. Acme Events — Main"
-                autoFocus
-              />
-            </Field>
-          </form>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-              onClick={() => setConnectTarget(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={confirmConnect}
-            >
-              Connect
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={!!disconnectTarget}
-        onOpenChange={(o) => !o && setDisconnectTarget(null)}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Disconnect {disconnectTarget?.label}</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to disconnect{" "}
-              <span className="font-medium text-foreground">
-                {disconnectTarget?.label}
-              </span>
-              ? Campaigns and budgets linked to it will stop syncing. This
-              action can&apos;t be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDisconnectTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-red-500/90 text-white hover:bg-red-500"
-              onClick={() => {
-                if (disconnectTarget) disconnect(disconnectTarget);
-              }}
-            >
-              Disconnect
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {connecting ? <ConnectDialog platform={connecting} projectId={projectId} onClose={() => setConnecting(null)} onDone={() => { setConnecting(null); setTick((t) => t + 1); }} /> : null}
+      {dialog}
     </MainScreenWrapper>
   );
 }

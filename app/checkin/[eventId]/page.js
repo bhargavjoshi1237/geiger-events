@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { Armchair, CheckCircle2, DoorOpen, LogIn, LogOut, Search, UserCheck, Loader2 } from "lucide-react";
+import { Armchair, CheckCircle2, DoorOpen, IdCard, LogIn, LogOut, Search, UserCheck, Loader2 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { IconInput } from "@/components/internal/shared/icon_input";
@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { checkinStats } from "@/lib/supabase/checkin";
-import { rowKey } from "@/lib/checkin/scan";
+import { places, refusal } from "@/lib/checkin/door_rules";
+import { blockedMessage, rowKey } from "@/lib/checkin/scan";
 import { capFor } from "@/lib/checkin/offline/lookup";
 import { describeOutcome } from "@/lib/checkin/offline/feedback";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
@@ -35,6 +36,30 @@ const MODES = [
 
 const enabledOnly = (list) => (Array.isArray(list) ? list.filter((x) => x && x.enabled !== false) : []);
 
+// Staff compare the guest's ID with the ticket before it is used; nothing is recorded until they say it matches.
+function IdCheck({ row, busy, onMatch, onCancel }) {
+  return (
+    <div role="alertdialog" aria-label="Check ID" className="space-y-3 rounded-xl border border-border-strong bg-surface-subtle p-4">
+      <div className="flex items-start gap-3">
+        <IdCard className="mt-0.5 h-6 w-6 shrink-0 text-text-secondary" />
+        <div className="min-w-0">
+          <p className="text-sm text-text-secondary">Check ID. It has to show this name:</p>
+          <p className="break-words text-xl font-semibold text-foreground">{row.name || "No name on this ticket"}</p>
+          {row.partySize > 1 ? <p className="text-sm text-text-secondary">One ticket for {row.partySize} people. The person who booked has to be here.</p> : null}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button autoFocus className="h-11 flex-1 bg-primary text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={onMatch}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />} ID matches, admit
+        </Button>
+        <Button variant="outline" className="h-11 border-border bg-transparent" disabled={busy} onClick={onCancel}>
+          Don&apos;t admit
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Scanner({ eventId, code, role, exit, event }) {
   const { engine, status } = useCheckinEngine({ eventId, code, role, route: "checkin" });
   const [stats, setStats] = useState(null);
@@ -52,14 +77,26 @@ function Scanner({ eventId, code, role, exit, event }) {
   const [overrideTarget, setOverrideTarget] = useState(null);
   const [scanOcc, setScanOcc] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [idTarget, setIdTarget] = useState(null);
   const fbTimer = useRef(null);
 
-  // The event row needs a connection; the cached snapshot carries the same gates/zones/sessions offline.
+  // The snapshot carries what this code may do and where, with or without a connection.
   const meta = status.eventMeta;
-  const sessions = event?.checkinSessions?.sessions || meta?.sessions || [];
-  const gates = enabledOnly(event?.checkinGates?.gates || meta?.gates);
-  const zones = enabledOnly(event?.checkinGates?.zones || meta?.zones);
+  const rules = meta?.rules;
+  const sessions = meta?.sessions || [];
+  const { gates, zones, limited } = places(rules, enabledOnly(meta?.gates), enabledOnly(meta?.zones));
   const online = status.online;
+
+  // A code for a single place starts there.
+  const [placed, setPlaced] = useState(false);
+  if (limited && !placed) {
+    setPlaced(true);
+    if (gates.length + zones.length === 1) {
+      setGate(gates[0]?.name || "");
+      setZone(zones[0]?.name || "");
+    }
+  }
+  const stopped = refusal(rules, { method: rules?.scanner?.qr === false ? "manual" : "qr", gate, zone });
 
   const refreshStats = useCallback(() => {
     if (!online) return;
@@ -96,6 +133,16 @@ function Scanner({ eventId, code, role, exit, event }) {
       // Shown until the next heartbeat brings a newer count.
       setScanOcc({ key, occupancy: outcome.occupancy, cap: outcome.cap, warnPct: outcome.warnPct || cap?.warnPct, beatAt: status.occupancyAt || 0 });
     }
+  };
+
+  const waiting = (row) => row.admissible && !row.checkedIn;
+  const start = (row, method) => {
+    if (mode === "entry" && rules?.checkId && waiting(row)) {
+      setFeedback(null);
+      setIdTarget({ row, method });
+      return null;
+    }
+    return act(row, method);
   };
 
   const act = async (row, method, overrideReason = null) => {
@@ -148,7 +195,7 @@ function Scanner({ eventId, code, role, exit, event }) {
       setResults(res.rows || []);
       setLastQuery(res.query || "");
       setSearchNote("");
-      if (res.row) await act(res.row, "qr");
+      if (res.row) await start(res.row, "qr");
       else if (res.unavailable) show({ kind: "error", message: "No connection, and this device has no offline guest list" });
       else if (res.offline && (!res.rows?.length || res.byId)) {
         show({ kind: "error", message: "Not in this device's offline guest list — it may be newer than the last refresh" });
@@ -178,7 +225,7 @@ function Scanner({ eventId, code, role, exit, event }) {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <SegmentedTabs tabs={MODES} value={mode} onChange={setMode} />
+          <SegmentedTabs tabs={MODES} value={mode} onChange={(next) => { setMode(next); setIdTarget(null); }} />
           {occ ? <OccupancyChip label={cap?.zone || zone || "Venue"} occupancy={occ.occupancy} cap={occ.cap} warnPct={occ.warnPct} /> : null}
         </div>
 
@@ -186,9 +233,9 @@ function Scanner({ eventId, code, role, exit, event }) {
           <div className="grid gap-2 sm:grid-cols-3">
             {gates.length ? (
               <Select value={gate || "__all"} onValueChange={(v) => setGate(v === "__all" ? "" : v)}>
-                <SelectTrigger className="h-10 w-full bg-surface-card"><SelectValue placeholder="Gate" /></SelectTrigger>
+                <SelectTrigger aria-label="Gate" className="h-10 w-full bg-surface-card"><SelectValue placeholder="Gate" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all">Any gate</SelectItem>
+                  <SelectItem value="__all">{limited ? "Pick a gate" : "Any gate"}</SelectItem>
                   {gates.map((g) => (
                     <SelectItem key={g.id} value={g.name}>{g.name}</SelectItem>
                   ))}
@@ -197,9 +244,9 @@ function Scanner({ eventId, code, role, exit, event }) {
             ) : null}
             {zones.length ? (
               <Select value={zone || "__all"} onValueChange={(v) => setZone(v === "__all" ? "" : v)}>
-                <SelectTrigger className="h-10 w-full bg-surface-card"><SelectValue placeholder="Zone" /></SelectTrigger>
+                <SelectTrigger aria-label="Zone" className="h-10 w-full bg-surface-card"><SelectValue placeholder="Zone" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all">Venue entrance</SelectItem>
+                  <SelectItem value="__all">{limited && !gates.length ? "Pick a zone" : "Venue entrance"}</SelectItem>
                   {zones.map((z) => (
                     <SelectItem key={z.id} value={z.name}>{z.name}</SelectItem>
                   ))}
@@ -208,7 +255,7 @@ function Scanner({ eventId, code, role, exit, event }) {
             ) : null}
             {sessions.length ? (
               <Select value={sessionId || "__event"} onValueChange={(v) => setSessionId(v === "__event" ? "" : v)}>
-                <SelectTrigger className="h-10 w-full bg-surface-card"><SelectValue placeholder="Session" /></SelectTrigger>
+                <SelectTrigger aria-label="Session" className="h-10 w-full bg-surface-card"><SelectValue placeholder="Session" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__event">Whole event</SelectItem>
                   {sessions.map((s) => (
@@ -220,7 +267,29 @@ function Scanner({ eventId, code, role, exit, event }) {
           </div>
         ) : null}
 
-        <QrScanner onDecode={onScan} paused={paused} />
+        {stopped ? (
+          <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+            {limited && !gates.length && !zones.length ? "Your access code's gates and zones aren't used at this event. Ask the organiser to change it under Staff Scanning Roles." : `${blockedMessage(stopped)}.`}
+          </p>
+        ) : null}
+
+        {idTarget ? (
+          <IdCheck
+            row={idTarget.row}
+            busy={!!busyId}
+            onMatch={async () => {
+              await act(idTarget.row, idTarget.method);
+              setIdTarget(null);
+            }}
+            onCancel={() => setIdTarget(null)}
+          />
+        ) : null}
+
+        {rules?.scanner?.qr === false ? (
+          <p className="text-sm text-text-secondary">Scanning is switched off for this event. Search for the guest instead.</p>
+        ) : (
+          <QrScanner onDecode={onScan} paused={paused || !!idTarget} />
+        )}
 
         <ScanFeedback
           feedback={feedback}
@@ -248,6 +317,9 @@ function Scanner({ eventId, code, role, exit, event }) {
         </form>
 
         {searchNote ? <p className="text-xs text-text-tertiary">{searchNote}</p> : null}
+        {rules?.scanner?.manual === false && results.length ? (
+          <p className="text-xs text-text-tertiary">This event only admits guests by scanning their code. Search is for looking someone up.</p>
+        ) : null}
 
         {showNoMatches ? (
           <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-4 py-6 text-center text-sm text-text-secondary">
@@ -296,11 +368,11 @@ function Scanner({ eventId, code, role, exit, event }) {
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-4 w-4" /> In
                   </span>
-                ) : (
+                ) : rules?.scanner?.manual === false ? null : (
                   <Button
                     className="h-10 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
                     disabled={busyId === rowKey(r)}
-                    onClick={() => act(r, "manual")}
+                    onClick={() => start(r, "manual")}
                   >
                     {busyId === rowKey(r) ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

@@ -67,7 +67,9 @@ export function TeamMembersScreen() {
     parseInviteList,
     inviteMembers,
     revokeInvite,
+    resendInvite,
     addGroup,
+    myUserId,
   } = useTeam();
 
   const [tab, setTab] = useState("members");
@@ -226,6 +228,7 @@ export function TeamMembersScreen() {
           roleIdOf={roleIdOf}
           grantByUser={grantByUser}
           canAssign={canAssign}
+          canSuspend={(m) => m.status === "suspended" || (!isLastOwner(m) && m.userId !== myUserId)}
           groupById={groupById}
           roles={roles}
           search={search}
@@ -248,7 +251,9 @@ export function TeamMembersScreen() {
         <InvitationsTab
           invites={invites}
           roleById={roleById}
+          canInvite={canInvite}
           onRevoke={revokeInvite}
+          onResend={resendInvite}
           onInvite={openInvite}
         />
       ) : tab === "groups" ? (
@@ -286,6 +291,7 @@ export function TeamMembersScreen() {
         events={events}
         canAssign={canAssign}
         isLastOwner={openMember ? isLastOwner(openMember) : false}
+        isSelf={Boolean(openMember?.userId) && openMember.userId === myUserId}
         onOpenChange={(o) => !o && setOpenMemberId(null)}
         onChangeRole={changeRole}
         onSetGroups={setMemberGroups}

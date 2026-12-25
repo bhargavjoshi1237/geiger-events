@@ -14,48 +14,6 @@ import { cn } from "@/lib/utils";
 
 import { seatKey } from "./order_payload";
 
-export function RegistrationQuestions({ questions, answers, setAnswer }) {
-  return questions.map((q) => {
-    const val = answers[q.id];
-    if (q.type === "checkbox") {
-      return (
-        <label
-          key={q.id}
-          className="flex items-center gap-2.5 text-sm text-muted-foreground"
-        >
-          <Checkbox
-            checked={!!val}
-            onCheckedChange={(v) => setAnswer(q.id)(!!v)}
-          />
-          {q.label}
-          {q.required ? <span className="text-red-400">*</span> : null}
-        </label>
-      );
-    }
-    return (
-      <div key={q.id} className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">
-          {q.label}
-          {q.required ? <span className="ml-1 text-red-400">*</span> : null}
-        </label>
-        {q.type === "long" ? (
-          <Textarea
-            rows={2}
-            value={val || ""}
-            onChange={(e) => setAnswer(q.id)(e.target.value)}
-          />
-        ) : (
-          <Input
-            type={q.type === "number" ? "number" : "text"}
-            value={val || ""}
-            onChange={(e) => setAnswer(q.id)(e.target.value)}
-          />
-        )}
-      </div>
-    );
-  });
-}
-
 export function DietaryInquiry({
   questions,
   daConfig,

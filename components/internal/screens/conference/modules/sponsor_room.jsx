@@ -3,11 +3,11 @@
 import {
   SquarePen,
   Gift,
-  Video,
   Users,
   Building2,
   PlayCircle,
   CalendarDays,
+  ChartNoAxesColumn,
 } from "lucide-react";
 
 import { EventLinkField, RecordingVideoField } from "../detail_fields";
@@ -24,12 +24,14 @@ import {
   statusField,
   c,
   optionsFrom,
+  refField,
 } from "@/components/internal/shared/records/builders";
 import {
   SPONSOR_ROOM_KIND_MAP,
   SPONSOR_ROOM_STATUS_MAP,
   TIER_MAP,
 } from "../constants";
+import { PartnerFigures } from "../partner_tabs";
 import { mediaSection, TIER_VALUES } from "./shared";
 
 // ----------------------------------------------------------- Sponsor Rooms ---
@@ -39,7 +41,7 @@ export const SPONSOR_ROOM_MODULE = {
   singular: "Sponsor room",
   icon: Building2,
   description:
-    "A sponsor's branded virtual space — a booth, lounge, or demo room with reps on hand, downloadable resources, and a call-to-action that captures leads.",
+    "A place for a sponsor on the event's sponsors and expo page, with text, a video, links and a form visitors use to ask for contact. Live rooms show once that page is published under Expo Booths.",
   createLabel: "Add sponsor room",
   searchPlaceholder: "Search rooms, sponsors…",
   search: (r) => `${r.name} ${r.config.sponsor || ""} ${r.config.tier || ""} ${r.config.kind || ""}`,
@@ -49,23 +51,23 @@ export const SPONSOR_ROOM_MODULE = {
     configFilter("tier", TIER_VALUES, "All tiers"),
   ],
   columns: [
-    nameCol((r) => r.config.sponsor),
+    nameCol((r) => r._sponsor || r.config.sponsor),
     pillCol("tier", "Tier", (r) => r.config.tier, TIER_MAP),
     pillCol("kind", "Type", (r) => r.config.kind, SPONSOR_ROOM_KIND_MAP),
-    textCol("leads", "Leads", (r) => (Number(r.config.leadsCaptured) || 0).toLocaleString("en-US")),
+    textCol("leads", "Leads", (r) => (r._figures?.leads || 0).toLocaleString("en-US")),
     statusCol(SPONSOR_ROOM_STATUS_MAP),
   ],
   stats: (records) => [
     { label: "Rooms", value: String(records.length), footer: "All sponsors" },
     { label: "Live", value: String(count(records, (r) => r.status === "Live")), footer: "Open now" },
-    { label: "Leads", value: String(sum(records, (r) => r.config.leadsCaptured)), footer: "Captured" },
-    { label: "Visits", value: String(sum(records, (r) => r.config.visits)), footer: "Total traffic" },
+    { label: "Leads", value: String(sum(records, (r) => r._figures?.leads)), footer: "Captured" },
+    { label: "Visits", value: String(sum(records, (r) => r._figures?.visits)), footer: "One per person per day" },
   ],
   defaults: {
     status: "Draft",
     config: {
       sponsor: "", tier: "Gold", kind: "Virtual booth", eventId: "", reps: [], resources: [],
-      ctaLabel: "", ctaUrl: "", videoUrl: "", leadsCaptured: 0, visits: 0, description: "",
+      ctaLabel: "", ctaUrl: "", videoUrl: "", description: "",
     },
   },
   createFields: [
@@ -84,7 +86,8 @@ export const SPONSOR_ROOM_MODULE = {
         fields: [
           nameField("Room Name"),
           statusField(SPONSOR_ROOM_STATUS_MAP),
-          c("sponsor", "Sponsor"),
+          refField("sponsorId", "Sponsor", "sponsor", { placeholder: "Choose a sponsor" }),
+          c("sponsor", "Or type a name", "text", { hint: "Used when no sponsor is chosen." }),
           c("tier", "Tier", "select", { options: optionsFrom(TIER_VALUES) }),
           c("kind", "Type", "select", { options: optionsFrom(["Virtual booth", "Lounge", "Demo room", "Meeting room"]) }),
         ],
@@ -93,7 +96,7 @@ export const SPONSOR_ROOM_MODULE = {
         key: "content",
         label: "Booth content",
         icon: Gift,
-        desc: "The pitch, downloadable resources, and the call-to-action.",
+        desc: "Used for whatever the sponsor hasn't filled in on their own page.",
         fields: [
           c("description", "Description", "textarea", { placeholder: "What this sponsor offers attendees…" }),
           c("resources", "Resources", "list", { placeholder: "Add a resource link or title…" }),
@@ -103,14 +106,17 @@ export const SPONSOR_ROOM_MODULE = {
       },
       {
         key: "reps",
-        label: "Reps & leads",
+        label: "People",
         icon: Users,
-        desc: "Who's staffing the room and how it's performing.",
-        fields: [
-          c("reps", "Reps on hand", "list", { placeholder: "Add a rep…" }),
-          c("leadsCaptured", "Leads captured", "number", { placeholder: "e.g. 48" }),
-          c("visits", "Visits", "number", { placeholder: "e.g. 1200" }),
-        ],
+        desc: "Who guests meet there.",
+        fields: [c("reps", "People at the stand", "list", { placeholder: "Add a name…" })],
+      },
+      {
+        key: "figures",
+        label: "Visits and leads",
+        icon: ChartNoAxesColumn,
+        desc: "Counted from the event's sponsors and expo page.",
+        render: ({ record }) => <PartnerFigures record={record} />,
       },
       {
         key: "video",

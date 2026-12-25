@@ -13,17 +13,17 @@ export default defineAddon({
   id: "affiliates",
   name: "Affiliates",
   description:
-    "Recruit affiliates, run a per-event commission program with tiers, attribute ticket sales to tracked links and codes, and settle payouts.",
+    "Give people a link or code for your events, pay them commission on the tickets it sells, and keep track of what you owe.",
   version: "1.0.0",
   category: "Revenue",
   icon: BadgeDollarSign,
   accent: "emerald",
   features: [
-    "Project-wide affiliate roster with portal access and lifetime earnings",
-    "Independent per-event programs, created from reusable templates",
-    "Manual and automatic performance tiers with per-event overrides",
-    "Last-touch link and code attribution with a configurable cookie window",
-    "Commission ledger with manual approval, clawbacks and payout batches",
+    "A page for every affiliate with their links, visits, sales and payouts, opened from an email",
+    "One program per event with its own rates, tiers, limits and rules",
+    "Tiers you set by hand, or that follow recent sales",
+    "Sales credited by link or discount code, recorded on the server",
+    "Commission per currency that you approve, that refunds take back, and that you record as paid",
   ],
   nav: {
     title: "Affiliates",
@@ -82,7 +82,6 @@ export default defineAddon({
   ],
   defaultConfig: {
     attributionWindowDays: 30,
-    selfReferralBlocked: true,
     commissionBase: "tickets",
     discountHandling: "post",
   },

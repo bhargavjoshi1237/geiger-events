@@ -62,6 +62,8 @@ import { listVenues } from "@/lib/supabase/venues";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
+import { useRbac } from "@/context/rbac-context";
+import { useEventAccess } from "@/lib/events/use-event-access";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
 import { EventDetailScreen } from "./event_detail";
@@ -232,6 +234,8 @@ export function AllEventsScreen() {
   const [venues, setVenues] = useState([]);
   const { eventId, openEvent, closeEvent } = useWorkspaceUrl();
   const { projectId } = useProject();
+  const { can } = useRbac();
+  const { canEdit: canCreate } = useEventAccess();
   const [userId, setUserId] = useState(null);
   const defaultOrganizer = useDefaultOrganizer();
 
@@ -429,16 +433,12 @@ export function AllEventsScreen() {
         <ActionMenu
           label={`Actions for ${e.name}`}
           items={[
-            { icon: Pencil, label: "Edit", onSelect: () => openEvent(e.id) },
-            { icon: Copy, label: "Duplicate", onSelect: () => handleDuplicate(e) },
+            { icon: Pencil, label: can("events.event.edit", { scopeId: e.id }) ? "Edit" : "Open", onSelect: () => openEvent(e.id) },
+            ...(canCreate ? [{ icon: Copy, label: "Duplicate", onSelect: () => handleDuplicate(e) }] : []),
             { icon: ExternalLink, label: "View page", onSelect: () => handleViewPage(e) },
-            { separator: true },
-            {
-              icon: Trash2,
-              label: "Delete",
-              variant: "destructive",
-              onSelect: () => setDeleteTarget(e),
-            },
+            ...(can("events.event.delete", { scopeId: e.id })
+              ? [{ separator: true }, { icon: Trash2, label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(e) }]
+              : []),
           ]}
         />
       ),
@@ -467,12 +467,14 @@ export function AllEventsScreen() {
         title="All Events"
         description="Every event in your workspace — drafts, on sale, and past. Search, filter, and manage them all from here."
         actions={
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus className="h-4 w-4" /> Create Event
-          </Button>
+          canCreate ? (
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="h-4 w-4" /> Create Event
+            </Button>
+          ) : null
         }
       />
 
@@ -526,12 +528,14 @@ export function AllEventsScreen() {
                       : "Create your first event to start selling tickets and collecting RSVPs."
                   }
                   action={
-                    <Button
-                      className="bg-primary text-primary-foreground hover:bg-primary/90"
-                      onClick={() => setCreateOpen(true)}
-                    >
-                      <Plus className="h-4 w-4" /> Create Event
-                    </Button>
+                    canCreate ? (
+                      <Button
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
+                        onClick={() => setCreateOpen(true)}
+                      >
+                        <Plus className="h-4 w-4" /> Create Event
+                      </Button>
+                    ) : null
                   }
                 />
               </div>

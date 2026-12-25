@@ -25,6 +25,8 @@ export function buildTickets(event, resolved) {
     const groupById = new Map(
       (Array.isArray(event.tickets) ? event.tickets : []).map((t) => [t.id, t.groupId ?? null]),
     );
+    // The event's own copy carries dynamic pricing, so its price wins.
+    const priceById = new Map((Array.isArray(event.tickets) ? event.tickets : []).map((t) => [t.id, t.price]));
     const releasesById = new Map(
       (Array.isArray(event.tickets) ? event.tickets : []).map((t) => [
         t.id,
@@ -36,7 +38,7 @@ export function buildTickets(event, resolved) {
       .map((t) => ({
         id: t.id ?? null,
         name: t.name || "Ticket",
-        price: Number(t.price) || 0,
+        price: Number(priceById.get(t.id) ?? t.price) || 0,
         qty: Number(t.qty) || 0,
         note: t.description || "",
         ticketTypeId: t.ticketTypeId ?? null,
@@ -48,6 +50,7 @@ export function buildTickets(event, resolved) {
         // storefront resolves on-sale tranches from this array.
         releases: Array.isArray(t.releases) ? t.releases : releasesById.get(t.id) || [],
         rules: t.rules && typeof t.rules === "object" ? t.rules : {},
+        discountIds: Array.isArray(t.discountIds) ? t.discountIds : [],
       }));
   }
   // No tickets set up: take free sign-ups, unless the event has sold tickets before. Never guess a price.

@@ -13,14 +13,7 @@ import {
 
 // --- Formatters --------------------------------------------------------------
 
-export const currency = (n) => {
-  const v = Number(n || 0);
-  const sign = v < 0 ? "-" : "";
-  return `${sign}$${Math.abs(v).toLocaleString("en-US", {
-    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+export { moneyText as currency } from "@/lib/orders/money";
 
 // Stock quantities are numeric(14,2) but almost always whole units.
 export const qty = (n) => {

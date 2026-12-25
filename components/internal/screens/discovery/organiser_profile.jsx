@@ -30,6 +30,8 @@ import {
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
+import { Switch } from "@geiger/ui/switch";
+import { useMessagingSetup } from "@/components/internal/screens/campaigns/use_messaging_setup";
 import { useProject } from "@/context/project-context";
 import { getWall } from "@/lib/supabase/event_wall";
 import {
@@ -62,7 +64,21 @@ const EMPTY_FORM = {
   location: "",
   contactEmail: "",
   links: [],
+  emailFollowers: true,
+  listed: false,
 };
+
+// "example.com" becomes a full address; anything that isn't a web address is refused.
+function webAddress(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+    return ["http:", "https:"].includes(url.protocol) && url.hostname.includes(".") ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function toForm(profile) {
   if (!profile) return { ...EMPTY_FORM };
@@ -76,6 +92,8 @@ function toForm(profile) {
     location: profile.location || "",
     contactEmail: profile.contactEmail || "",
     links: Array.isArray(profile.links) ? profile.links : [],
+    emailFollowers: profile.emailFollowers !== false,
+    listed: profile.listed === true,
   };
 }
 
@@ -84,6 +102,7 @@ function toForm(profile) {
 // and self-contained like EventWallScreen: reached straight from the sidebar.
 export function OrganiserProfileScreen() {
   const { projectId } = useProject();
+  const { sender } = useMessagingSetup();
   const [form, setForm] = useState(EMPTY_FORM);
   const [followers, setFollowers] = useState([]);
   const [slug, setSlug] = useState("events");
@@ -107,7 +126,7 @@ export function OrganiserProfileScreen() {
       setFollowers(followerRows ?? []);
       if (wallRow?.slug) setSlug(wallRow.slug);
       setLoadedMs(Date.now());
-      setLoadFailed(Boolean(projectId) && !profileRow);
+      setLoadFailed(Boolean(projectId) && (!profileRow || !followerRows));
       setLoading(false);
     });
     return () => {
@@ -128,16 +147,29 @@ export function OrganiserProfileScreen() {
     setForm((f) => ({ ...f, links: f.links.filter((_, idx) => idx !== i) }));
 
   const save = async () => {
-    setSaving(true);
     // Drop blank link rows before persisting.
-    const links = form.links.filter((l) => (l.url || "").trim());
-    const saved = await updateProfile(projectId, { ...form, links });
+    const links = form.links.filter((l) => (l.url || "").trim()).map((l) => ({ ...l, url: webAddress(l.url) }));
+    const addresses = Object.fromEntries(["website", "avatarUrl", "bannerUrl"].map((k) => [k, webAddress(form[k])]));
+    if (links.some((l) => l.url === null) || Object.values(addresses).includes(null)) {
+      toast.error("One of the links isn't a web address. Check the website, pictures and social links.");
+      return;
+    }
+    setSaving(true);
+    const saved = await updateProfile(projectId, { ...form, ...addresses, links });
     setSaving(false);
     if (saved) {
       setForm(toForm(saved));
       toast.success("Profile saved.");
     } else {
       toast.error("Couldn't save the profile.");
+    }
+  };
+
+  const saveSwitch = async (key, on) => {
+    set(key)(on);
+    if (!(await updateProfile(projectId, { [key]: on }))) {
+      set(key)(!on);
+      toast.error("Couldn't save that. Try again.");
     }
   };
 
@@ -159,8 +191,9 @@ export function OrganiserProfileScreen() {
       ["Email", "Name", "Followed"],
       ...followers.map((f) => [f.email, f.name, f.createdAt]),
     ];
+    // A leading = + - or @ would run as a formula in a spreadsheet.
     const csv = rows
-      .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
+      .map((r) => r.map((c) => `"${String(c ?? "").replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -230,7 +263,7 @@ export function OrganiserProfileScreen() {
       key: "email",
       header: "Email",
       render: (f) => (
-        <span className="font-medium text-foreground">{f.email}</span>
+        <span className="font-medium text-foreground">{f.email}{f.optedOut ? <span className="ml-2 text-xs font-normal text-text-tertiary">Unsubscribed</span> : null}</span>
       ),
     },
     {
@@ -289,7 +322,7 @@ export function OrganiserProfileScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Discovery"
-        description="Your public organiser profile — the identity buyers follow to hear about new events."
+        description="Your public organiser profile, the people who follow it, and whether others can find you."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -311,6 +344,27 @@ export function OrganiserProfileScreen() {
       />
 
       <StatsBar stats={stats} columns={3} className="mt-6" />
+
+      <SectionCard title="Being found" className="mt-6">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <label className="flex items-start gap-3 text-sm">
+            <Switch checked={form.emailFollowers} onCheckedChange={(on) => saveSwitch("emailFollowers", on)} />
+            <span>
+              <span className="font-medium text-foreground">Email followers about new events</span>
+              <span className="block text-text-secondary">
+                {sender && !sender.footerAddress ? "Nothing goes out until you add your postal address in Deliverability. Anti-spam laws require it." : "Ten minutes after you publish a public event, each follower gets one email with an unsubscribe link."}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm">
+            <Switch checked={form.listed} onCheckedChange={(on) => saveSwitch("listed", on)} />
+            <span>
+              <span className="font-medium text-foreground">List my events in the public directory</span>
+              <span className="block text-text-secondary">Upcoming events set to Public show at <a className="underline underline-offset-4 hover:text-foreground" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/e/discover`} target="_blank" rel="noreferrer">Find an event</a>. Unlisted, private and password events never do.</span>
+            </span>
+          </label>
+        </div>
+      </SectionCard>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SectionCard

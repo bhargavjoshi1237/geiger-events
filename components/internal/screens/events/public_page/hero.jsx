@@ -7,7 +7,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@geiger/ui/avatar";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 import { cn } from "@/lib/utils";
 
-import { EVENT_TYPE_MAP, formatDate, initials } from "../sample_data";
+import { pageText } from "@/lib/events/page_text";
+import { whenOf } from "@/lib/events/when";
+import { EVENT_TYPE_MAP, initials } from "../sample_data";
 import { resolveGallery, coverKind } from "@/lib/events/gallery";
 import { PhotoGallery } from "../page_gallery";
 
@@ -36,7 +38,17 @@ export function CoverImage({ event }) {
 }
 
 export function venueLine(event) {
-  return `${event.venue}${event.city && event.city !== "Remote" ? `, ${event.city}` : ""}`;
+  const place = [event.venue, event.location?.room, event.city && event.city !== "Remote" ? event.city : ""].filter(Boolean).join(", ");
+  return place || pageText(event, event.type === "Online" ? "Online" : "Venue to be announced");
+}
+
+export const dateLine = (event) => whenOf(event).line || pageText(event, "Date to be announced");
+
+// Doors, and the start in the visitor's own time zone; nothing when neither says anything new.
+export function WhenNotes({ event, className }) {
+  const { doors, local } = whenOf(event);
+  const notes = [doors && pageText(event, "Doors open {time}", { time: doors }), local && pageText(event, "{time} your time", { time: local })].filter(Boolean);
+  return notes.length ? <span className={className}>{notes.join(" · ")}</span> : null;
 }
 
 function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
@@ -70,8 +82,9 @@ function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
       >
         <span className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-text-secondary" />
-          {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
+          {dateLine(event)}
         </span>
+        <WhenNotes event={event} className="text-text-secondary" />
         {event.venueId ? (
           <button
             type="button"
@@ -117,7 +130,7 @@ function CoverWrap({ event, effective, TypeIcon }) {
           <div className="absolute left-4 top-4 flex gap-2">
             <Badge variant={EVENT_TYPE_MAP[event.type]?.variant || "neutral"}>
               <TypeIcon className="h-3 w-3" />
-              {event.type}
+              {pageText(event, event.type)}
             </Badge>
           </div>
         </div>
@@ -144,7 +157,7 @@ export function HostsBlock({ event, hosts }) {
           </Avatar>
           <div>
             <p className="text-xs text-text-secondary">
-              {i === 0 ? "Hosted by" : "Co-host"}
+              {pageText(event, i === 0 ? "Hosted by" : "Co-host")}
             </p>
             <p className="text-sm font-medium text-foreground">{h.name}</p>
           </div>
@@ -192,8 +205,9 @@ export function BannerHero({ event, tags, coverClass, coverStyle, bannerOverlay 
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
+              {dateLine(event)}
             </span>
+            <WhenNotes event={event} />
             <span className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               {venueLine(event)}

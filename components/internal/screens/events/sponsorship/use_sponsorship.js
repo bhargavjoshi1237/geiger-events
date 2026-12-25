@@ -51,14 +51,15 @@ export function useSponsorship(event, onPatch) {
     const next = { spots: refreshSnapshots(spots, records || []) };
     const prev = data;
     setData(next);
-    const patch = { sponsorship: next, sponsorIds: confirmedSponsorIds(next.spots) };
-    const ok = await saveEventSponsorship(event?.id, next.spots);
-    if (ok === false) {
-      setData(prev);
-      toast.error("Couldn't save to the server.");
+    const { spots: kept, error } = await saveEventSponsorship(event?.id, next.spots);
+    // What the database kept wins: a sponsor who paid online while this screen was open is in it.
+    const saved = kept ? { spots: kept } : error ? prev : next;
+    setData(saved);
+    if (kept || !error) onPatch?.({ sponsorship: saved, sponsorIds: confirmedSponsorIds(saved.spots) });
+    if (error) {
+      toast.error(error);
       return false;
     }
-    onPatch?.(patch);
     if (successMsg) toast.success(successMsg);
     return true;
   };

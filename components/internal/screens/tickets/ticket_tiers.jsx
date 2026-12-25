@@ -92,10 +92,10 @@ function DetailsSection({ config, setConfig }) {
   const set = (patch) => setConfig({ ...config, ...patch });
 
   return (
-    <SectionCard title="What Buyers See">
+    <SectionCard title="Details">
       <Field
         label="Description"
-        hint="Shown beside this tier's tickets on the event page."
+        hint="A note for your team. Buyers see the tier's name and colour."
       >
         <Textarea
           rows={2}

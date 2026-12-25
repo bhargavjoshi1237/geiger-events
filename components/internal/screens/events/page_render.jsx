@@ -103,8 +103,18 @@ function RowNode({ node, event, accent, ctx }) {
   return ctx?.wrapNode ? ctx.wrapNode(node, "row", wrapper) : wrapper;
 }
 
+const DRESSING = new Set(["speakers", "heading", "text", "richtext", "spacer", "divider"]);
+
+// A section about the event's speakers is left out while nobody is chosen, so its heading doesn't stand alone.
+function awaitsSpeakers(section, event) {
+  if ([event?.speakers, event?.speakerIds].find(Array.isArray)?.length) return false;
+  const blocks = (section.rows || []).flatMap((r) => (r.columns || []).flatMap((col) => col.components || []));
+  return blocks.some((b) => b.type === "speakers" && b.props?.source !== "custom") && blocks.every((b) => DRESSING.has(b.type) && b.props?.source !== "custom");
+}
+
 function SectionNode({ node, event, accent, ctx }) {
   const advanced = node.advanced || {};
+  if (!ctx?.editing && awaitsSpeakers(node, event)) return null;
   const wrapper = (
     <section
       data-ev={node.id}

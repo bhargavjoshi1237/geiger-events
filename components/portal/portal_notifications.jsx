@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Bell, Handshake, Megaphone, MessageCircle } from "lucide-react";
+import { Bell, Handshake, Megaphone, MessageCircle, Vote } from "lucide-react";
 
 import { EmptyState, ScreenHeader } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -32,6 +32,8 @@ export function PortalNotifications({ items = [], loading, onOpen }) {
                     <MessageCircle className="h-4 w-4" />
                   ) : n.kind === "meeting" ? (
                     <Handshake className="h-4 w-4" />
+                  ) : ["poll", "survey"].includes(n.kind) ? (
+                    <Vote className="h-4 w-4" />
                   ) : (
                     <Megaphone className="h-4 w-4" />
                   )}

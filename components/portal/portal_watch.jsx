@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- portal renders remote Supabase cover URLs; next/image adds no value here */
 
 import React, { useMemo, useState } from "react";
-import { BadgeCheck, Clock, Mic, PlayCircle, Search, VideoOff } from "lucide-react";
+import { BadgeCheck, Clock, Mic, PlayCircle, Search } from "lucide-react";
 
 import { EmptyState, ScreenHeader, SearchInput } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -13,44 +13,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
-import { toEmbed } from "@/lib/video-embed";
+import { RoomPlayer } from "@/components/conference_public/room_player";
 import { usePresenceHeartbeat } from "@/lib/hooks/use-presence-heartbeat";
 import { fmtDate } from "./portal_kit";
-
 import { LogoLoading } from "@geiger/ui";
-// The member's on-demand library — every recording their memberships unlock,
-// with the plan that granted it and when that access ends. Geiger never hosts
-// the video; the organiser's external link is embedded client-side, same as the
-// public /r/<id> replay page.
 
-function Player({ url, itemId }) {
-  // Watching a replay is presence too — it feeds the organiser's measured viewer
-  // and watch-time numbers, the same way an open live room does.
-  usePresenceHeartbeat(itemId);
-  const embed = toEmbed(url);
-  if (embed.type === "none") {
-    return (
-      <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle text-text-secondary">
-        <VideoOff className="h-8 w-8" />
-        <p className="text-sm">This recording has no video yet.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-black">
-      {embed.type === "iframe" ? (
-        <iframe
-          src={embed.src}
-          title="Recording"
-          className="aspect-video w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      ) : (
-        <video src={embed.src} controls className="aspect-video w-full bg-black" />
-      )}
-    </div>
-  );
+// Everything the member can watch, with what opened it and when that access ends. The video stays at the organizer's own link.
+
+function Player({ item }) {
+  // Watching a replay counts towards the organizer's viewer numbers, the same way an open live room does.
+  usePresenceHeartbeat(item.id);
+  return <RoomPlayer player={item.player} title={item.name} />;
 }
 
 function accessLabel(item) {
@@ -58,7 +31,7 @@ function accessLabel(item) {
 }
 
 function WatchCard({ item, onOpen }) {
-  const meta = [item.session, item.speaker && `with ${item.speaker}`, item.eventName]
+  const meta = [item.kind === "webinar" ? "Webinar replay" : "", item.session, item.speaker && `with ${item.speaker}`, item.eventName]
     .filter(Boolean)
     .join(" · ");
 
@@ -125,7 +98,7 @@ export function PortalWatch({ items = [], loading = false }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Watch"
-        description="Recordings and replays your memberships unlock — watch any time until your access ends."
+        description="Recordings, webinar replays and broadcasts from your events and memberships."
       />
 
       {loading ? (
@@ -157,7 +130,7 @@ export function PortalWatch({ items = [], loading = false }) {
         <EmptyState
           icon={PlayCircle}
           title="Nothing to watch yet"
-          description="When a membership you hold includes recordings, they'll show up here."
+          description="Recordings from events you have a ticket for, or that your membership includes, show up here."
         />
       )}
 
@@ -171,7 +144,7 @@ export function PortalWatch({ items = [], loading = false }) {
                 .join(" · ")}
             </DialogDescription>
           </DialogHeader>
-          {open ? <Player url={open.videoUrl} itemId={open.id} /> : null}
+          {open ? <Player item={open} /> : null}
           {open?.description ? (
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
               {open.description}

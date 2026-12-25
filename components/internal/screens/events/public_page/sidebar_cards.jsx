@@ -31,14 +31,12 @@ import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/cal
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
 import { activeCtas, ctaIsExternal, normalizeCtas } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
-import {
-  eventCountdown,
-  eventTimezoneLabel,
-  eventWeekday,
-} from "@/lib/events/schedule";
+import { eventCountdown } from "@/lib/events/schedule";
+import { pageText } from "@/lib/events/page_text";
+import { whenOf } from "@/lib/events/when";
 import { GUIDELINE_CATEGORY_MAP } from "@/components/internal/screens/registrations/constants";
 
-import { formatDate } from "../sample_data";
+import { WhenNotes } from "./hero";
 import { MONTHS, tierAccentDot } from "./constants";
 import { SectionNoteBadge } from "./section_note";
 import { sectionTitle } from "@/lib/events/section_titles";
@@ -63,7 +61,7 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
             applyAccessCode();
           }
         }}
-        placeholder="Have an access code?"
+        placeholder={event.accessCodeSettings?.promptText || "Have an access code?"}
         aria-label="Access code"
         className="h-9"
       />
@@ -87,7 +85,7 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
   );
 }
 
-function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
+function TicketOption({ ticket, index, selected, setSelected, accent, money, t }) {
   const isActive = selected === index;
   const releaseNote = ticket.releaseNote || "";
   const releaseSoldOut =
@@ -135,18 +133,19 @@ function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
         ) : null}
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-        {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold out" : ticket.price === 0 ? "Free" : money(ticket.price)}
+        {releaseSoldOut ? "Paused" : ticket.soldOut ? t("Sold out") : ticket.price === 0 ? t("Free") : money(ticket.price)}
       </span>
     </button>
   );
 }
 
-function TicketList({ tickets, ticketGroups, selected, setSelected, accent, money }) {
-  const option = (t) => (
+function TicketList({ tickets, ticketGroups, selected, setSelected, accent, money, t }) {
+  const option = (ticket) => (
     <TicketOption
-      key={t.id || t.name}
-      ticket={t}
-      index={tickets.indexOf(t)}
+      key={ticket.id || ticket.name}
+      ticket={ticket}
+      index={tickets.indexOf(ticket)}
+      t={t}
       selected={selected}
       setSelected={setSelected}
       accent={accent}
@@ -176,6 +175,23 @@ function TicketList({ tickets, ticketGroups, selected, setSelected, accent, mone
   );
 }
 
+// Who's going, when the organizer shows it. Only guests who agreed are named.
+export function GuestListLine({ event }) {
+  const list = event.guestList;
+  if (!list || (!list.going && !list.maybe)) return null;
+  const names = Array.isArray(list.names) ? list.names : [];
+  const shown = names.slice(0, 6);
+  const others = Math.max(0, list.going - shown.length);
+  return (
+    <div className="rounded-xl border border-border bg-surface-card px-3 py-2.5 text-sm">
+      <p className="font-medium text-foreground">
+        {[pageText(event, "{n} going", { n: list.going }), list.maybe ? pageText(event, "{n} maybe", { n: list.maybe }) : ""].filter(Boolean).join(", ")}
+      </p>
+      {shown.length ? <p className="mt-0.5 text-xs text-text-secondary">{shown.join(", ")}{others ? ` and ${others.toLocaleString("en-US")} more` : ""}</p> : null}
+    </div>
+  );
+}
+
 export function RegisterCard({
   event,
   now,
@@ -197,14 +213,13 @@ export function RegisterCard({
   note,
   onCheckout,
   express = null,
+  rsvp = false,
+  closedText = closedLabel(event),
 }) {
-  const [, m, d] = event.date.split("-").map(Number);
-  const startLine = [
-    eventWeekday(event),
-    [event.time, eventTimezoneLabel(event)].filter(Boolean).join(" "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const t = (text, vars) => pageText(event, text, vars);
+  const [, m, d] = String(event.date || "").split("-").map(Number);
+  const when = whenOf(event);
+  const startLine = [when.weekday, when.range].filter(Boolean).join(" · ");
   const countdown = now ? eventCountdown(event, now) : null;
   const countdownUrgent =
     countdown?.tone === "live" || countdown?.tone === "soon";
@@ -243,15 +258,16 @@ export function RegisterCard({
       <div className="flex items-center gap-3 border-b border-border p-4">
         <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-card">
           <span className="text-[10px] font-semibold text-muted-foreground">
-            {MONTHS[m - 1] || "Date"}
+            {MONTHS[m - 1] || t("Date")}
           </span>
           <span className="text-lg font-bold leading-none text-foreground">{d || "–"}</span>
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">
-            {formatDate(event.date) || "Date to be announced"}
+            {when.date || t("Date to be announced")}
           </p>
           <p className="text-xs text-text-secondary">{startLine}</p>
+          <WhenNotes event={event} className="block text-xs text-text-tertiary" />
         </div>
         {countdown ? (
           <span
@@ -265,7 +281,7 @@ export function RegisterCard({
             )}
           >
             <Clock className="h-3 w-3" />
-            {countdown.label}
+            {t(countdown.label, { n: countdown.n })}
           </span>
         ) : null}
       </div>
@@ -283,6 +299,7 @@ export function RegisterCard({
           codeBusy={codeBusy}
           applyAccessCode={applyAccessCode}
         />
+        {rsvp ? <GuestListLine event={event} /> : null}
         <TicketList
           tickets={tickets}
           ticketGroups={ticketGroups}
@@ -290,6 +307,7 @@ export function RegisterCard({
           setSelected={setSelected}
           accent={accent}
           money={eventMoney(event)}
+          t={t}
         />
       </div>
 
@@ -339,11 +357,12 @@ export function RegisterCard({
             {!current ? (
               gatedIds.size ? "Enter your access code" : "Tickets aren't on sale yet"
             ) : soldOut ? (
-              closedLabel(event)
+              t(closedText)
             ) : (
               <>
-                {primaryLabel ||
-                  (current.price === 0 ? "Register" : "Get Tickets")}
+                {rsvp && remaining <= 0
+                  ? t("Join the waitlist")
+                  : primaryLabel || t(rsvp ? "RSVP" : current.price === 0 ? "Register" : "Get tickets")}
                 <ChevronRight className="h-4 w-4" />
               </>
             )}
@@ -424,10 +443,12 @@ export function RegisterCard({
           <p className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
             <Ticket className="h-3.5 w-3.5" />
             {soldOut
-              ? event.status === "Ended" ? "Sales are closed" : closedLabel(event)
-              : Number.isFinite(remaining)
-                ? `${remaining.toLocaleString("en-US")} tickets remaining`
-                : "Tickets available"}
+              ? event.status === "Ended" ? "Sales are closed" : t(closedText)
+              : rsvp
+                ? Number.isFinite(remaining) ? t("{n} places left", { n: remaining.toLocaleString(event.locale || "en-US") }) : t("Places available")
+                : Number.isFinite(remaining)
+                  ? t("{n} tickets remaining", { n: remaining.toLocaleString(event.locale || "en-US") })
+                  : t("Tickets available")}
           </p>
         ) : null}
         <div className="flex gap-2">
@@ -438,7 +459,7 @@ export function RegisterCard({
               className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => downloadICS(calendarEntry)}
             >
-              <CalendarCheck className="h-4 w-4" /> Add to calendar
+              <CalendarCheck className="h-4 w-4" /> {t("Add to calendar")}
             </Button>
           ) : null}
           <Button
@@ -447,15 +468,37 @@ export function RegisterCard({
             className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => sharePage(event.name)}
           >
-            <Share2 className="h-4 w-4" /> Share
+            <Share2 className="h-4 w-4" /> {t("Share")}
           </Button>
         </div>
+        <EventTerms event={event} />
       </div>
     </div>
   );
 }
 
+// The organizer's refund terms and a way to reach them, when they've been set.
+export function EventTerms({ event, className }) {
+  const terms = String(event.refundSettings?.policyText || "").trim();
+  const support = String(event.payments?.supportEmail || "").trim();
+  if (!terms && !support) return null;
+  return (
+    <div className={cn("space-y-1.5 border-t border-border pt-3 text-xs text-text-secondary", className)}>
+      {terms ? (
+        <details>
+          <summary className="cursor-pointer transition-colors hover:text-foreground">{pageText(event, "Refund policy")}</summary>
+          <p className="mt-1.5 whitespace-pre-line leading-relaxed">{terms}</p>
+        </details>
+      ) : null}
+      {support ? (
+        <a href={`mailto:${support}`} className="block transition-colors hover:text-foreground">{pageText(event, "Contact the organizer")}</a>
+      ) : null}
+    </div>
+  );
+}
+
 export function GoodToKnowCard({ event, TypeIcon, language, note }) {
+  const capacity = Number(event.capacity) || 0;
   return (
     <div className="rounded-2xl border border-border bg-surface-subtle p-4">
       <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -465,21 +508,21 @@ export function GoodToKnowCard({ event, TypeIcon, language, note }) {
       <div className="space-y-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
-            <TypeIcon className="h-4 w-4" /> Format
+            <TypeIcon className="h-4 w-4" /> {pageText(event, "Format")}
           </span>
-          <span className="text-muted-foreground">{event.type}</span>
+          <span className="text-muted-foreground">{pageText(event, event.type)}</span>
         </div>
+        {capacity > 0 ? (
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-text-secondary">
+              <Gauge className="h-4 w-4" /> {pageText(event, "Capacity")}
+            </span>
+            <span className="text-muted-foreground">{capacity.toLocaleString(event.locale || "en-US")}</span>
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
-            <Gauge className="h-4 w-4" /> Capacity
-          </span>
-          <span className="text-muted-foreground">
-            {event.capacity.toLocaleString("en-US")}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-text-secondary">
-            <Languages className="h-4 w-4" /> Language
+            <Languages className="h-4 w-4" /> {pageText(event, "Language")}
           </span>
           <span className="text-muted-foreground">{language}</span>
         </div>

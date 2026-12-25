@@ -13,7 +13,7 @@ import { couponSummary, normalizeCoupon } from "@/lib/events/discount_rules";
 //
 // Rendered as an inline scrolling checklist rather than a popover: it sits
 // inside the ticket dialog, and seeing every code at once is the point.
-export function DiscountCodePicker({ coupons, value, onChange, className }) {
+export function DiscountCodePicker({ coupons, currency, value, onChange, className }) {
   const selected = Array.isArray(value) ? value.map(String) : [];
   const list = Array.isArray(coupons) ? coupons : [];
 
@@ -78,7 +78,7 @@ export function DiscountCodePicker({ coupons, value, onChange, className }) {
                   ) : null}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-text-secondary">
-                  {couponSummary(c.config)}
+                  {couponSummary(c.config, currency)}
                 </span>
               </span>
             </label>

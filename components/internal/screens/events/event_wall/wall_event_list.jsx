@@ -172,9 +172,9 @@ export function WallEventList({
 
   return (
     <div className={cn(cards ? "space-y-6" : "space-y-8")}>
-      {groups.map((group) => (
+      {groups.map((group, index) => (
         <section
-          key={group.date}
+          key={`${group.date}-${index}`}
           className={cn(cards && "relative pl-6")}
         >
           {cards ? (

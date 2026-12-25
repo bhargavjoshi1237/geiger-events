@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/events";
+import { claimInvitations, listSharedProjects } from "@/lib/supabase/project_access";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 
@@ -53,16 +54,22 @@ export function ProjectProvider({ children }) {
     if (!isSupabaseConfigured()) return [];
     try {
       const sb = publicClient();
-      const { data, error } = await sb
-        .from("projects")
-        .select("id, name, slug, organization_id, created_by, events_project_id")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: true });
+      // Accept waiting invitations first, so the projects they open are in the list below.
+      await claimInvitations();
+      const [{ data, error }, shared] = await Promise.all([
+        sb
+          .from("projects")
+          .select("id, name, slug, organization_id, created_by, events_project_id")
+          .is("deleted_at", null)
+          .order("created_at", { ascending: true }),
+        listSharedProjects(),
+      ]);
       if (error) {
         console.error("[project-context] load", error.message);
-        return [];
+        return shared;
       }
-      return data || [];
+      const own = new Set((data || []).map((row) => row.id));
+      return [...(data || []), ...shared.filter((row) => !own.has(row.id))];
     } catch (e) {
       console.error("[project-context] load", e);
       return [];

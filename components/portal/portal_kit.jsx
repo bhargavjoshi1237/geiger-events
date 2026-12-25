@@ -14,6 +14,9 @@ export const money = (n, currency = "usd") => eventMoney({ payments: { currency 
 // "2026-12-22" alone would parse as midnight UTC, which is the day before in the Americas.
 const asDate = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
 
+// What an order's total is to the person holding it: someone else may have paid, or only part of it is paid yet.
+export const totalLabel = (order) => (order.paidFor ? "Total, paid by someone else" : order.payInParts ? "Order total" : "Total paid");
+
 export const fmtDate = (d) =>
   d
     ? asDate(d).toLocaleDateString("en-US", {
@@ -75,7 +78,7 @@ export function isUpcoming(dateStr) {
 
 // ---- countdown ------------------------------------------------------------
 function diffParts(target) {
-  const t = new Date(`${target}T00:00:00`).getTime();
+  const t = asDate(target).getTime();
   if (Number.isNaN(t)) return null;
   let ms = t - Date.now();
   const done = ms <= 0;

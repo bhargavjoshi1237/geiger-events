@@ -70,7 +70,7 @@ function SelfServiceSection({ config, setConfig }) {
       <SettingsList>
         <SettingRow
           title="Let buyers manage their order"
-          description="Update details and download tickets from their confirmation link."
+          description="Lets buyers ask for refunds, transfer tickets and change the name in their account, within the rules below."
           checked={config.selfService ?? true}
           onCheckedChange={(v) => set({ selfService: v })}
         />
@@ -116,7 +116,7 @@ function PolicyRefundsSection({ config, setConfig }) {
         <SectionCard bare>
           <Field
             label="Approval"
-            hint="Auto-approve eligible requests, or review each one."
+            hint="Automatic sends full refunds straight back to the card. Partial refunds always wait for you."
           >
             <Segmented
               value={config.refundApproval || "manual"}
@@ -289,7 +289,7 @@ function OrdersListView({ tabs }) {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {currency(o.total)}
+                        {currency(o.total, o.currency)}
                       </p>
                       <p className="text-xs text-text-tertiary">
                         {formatDate(o.createdAt)}
@@ -335,13 +335,14 @@ export function OrdersAttendeesScreen() {
     <RecordsScreen
       module="order_policy"
       title="Orders & Attendees"
-      description="Reusable order policies — refunds, transfers, and self-service — that you attach to events."
+      description="Reusable order policies — refunds, transfers, and self-service — that you attach to events or switch on for every event."
       singular="policy"
       icon={ShoppingBag}
       kinds={KINDS}
       summarize={summarizePolicy}
       sections={POLICY_SECTIONS}
       headerExtra={tabs}
+      allEvents={{ single: true, hint: "Counts at every event that hasn't attached its own policy." }}
     />
   );
 }

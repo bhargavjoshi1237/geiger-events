@@ -6,6 +6,7 @@ import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { pageText } from "@/lib/events/page_text";
 import { CoverImage } from "../hero";
 import {
   Shell,
@@ -27,12 +28,12 @@ function CtaBand({ ctx, tone = "accent" }) {
     >
       <Shell width={ctx.contentWidth} className="text-center">
         <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {cta.soldOut ? (cta.closedLabel === "Sold out" ? "This event is sold out" : cta.closedLabel) : `Secure your place at ${event.name}`}
+          {cta.soldOut ? pageText(event, cta.closedLabel) : event.name}
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-text-secondary">
           {cta.soldOut
             ? event.status === "Draft" ? "Tickets will be available here once sales open." : "Registration has closed for this event."
-            : `${priceLabel(cta)} · ${cta.showRemaining && Number.isFinite(cta.remaining) ? `${cta.remaining.toLocaleString("en-US")} tickets remaining` : "Book before it fills up"}`}
+            : [priceLabel(cta, event), cta.showRemaining && Number.isFinite(cta.remaining) ? pageText(event, "{n} tickets remaining", { n: cta.remaining.toLocaleString(event.locale || "en-US") }) : ""].filter(Boolean).join(" · ")}
         </p>
         <Button
           size="lg"
@@ -45,7 +46,7 @@ function CtaBand({ ctx, tone = "accent" }) {
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get tickets"}
+          {pageText(event, cta.soldOut ? cta.closedLabel : "Get tickets")}
         </Button>
       </Shell>
     </section>
@@ -137,10 +138,10 @@ export function LandingLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get tickets"}
+                {pageText(event, cta.soldOut ? cta.closedLabel : "Get tickets")}
               </Button>
               <span className="text-sm font-medium text-text-secondary">
-                {priceLabel(cta)}
+                {priceLabel(cta, event)}
               </span>
             </div>
           </div>

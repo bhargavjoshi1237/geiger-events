@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 
+import { validateFields } from "@/lib/forms/fields";
+
 import { seatKey, isTicketAnswerBlank } from "./order_payload";
 
 export function validateCheckoutDetails({
@@ -14,6 +16,8 @@ export function validateCheckoutDetails({
   attendees,
   offerings,
   selections,
+  needsCode,
+  formCode,
   regQuestions,
   answers,
   inquiryQuestions,
@@ -52,13 +56,13 @@ export function validateCheckoutDetails({
     toast.error(`Please choose an option for ${missing.name}.`);
     return false;
   }
-  const missingQ = regQuestions.find((q) => {
-    if (!q.required) return false;
-    const v = answers[q.id];
-    return v === undefined || v === "" || v === false;
-  });
-  if (missingQ) {
-    toast.error(`Please answer "${missingQ.label}".`);
+  if (needsCode && !formCode.trim()) {
+    toast.error("Enter the registration code.");
+    return false;
+  }
+  const questionProblem = validateFields(regQuestions, answers);
+  if (questionProblem) {
+    toast.error(questionProblem);
     return false;
   }
   const missingInq = inquiryQuestions.find((q) => {

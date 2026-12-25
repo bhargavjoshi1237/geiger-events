@@ -22,7 +22,7 @@ import { PACKAGES_ADDON_ID } from "@/lib/events/packages";
 // addon catalog uses — so this needs no schema of its own and every teammate on
 // the project sees the same answer. Turning it off hides the event editor's
 // Packages section and the public packages page; it never deletes what has been
-// authored, so an accidental toggle costs nothing.
+// authored, so switching it back on brings everything back.
 
 export function PackagesSettingsScreen() {
   const { isEnabled, setEnabled, loading, available } = useAddons();
@@ -64,15 +64,15 @@ export function PackagesSettingsScreen() {
 
       <SectionCard
         title="Enable packages"
-        description="While off, nothing changes for your events. Packages you've already written are kept."
+        description="While off, packages pages are offline and nothing on them can be bought. Packages you've already written are kept."
       >
         <SettingsList>
           <SettingRow
             title="Packages"
             description={
               on
-                ? "On. Each event's editor now has a Packages section."
-                : "Off. The Packages section is hidden from the event editor."
+                ? "On. Each event's editor has a Packages section, and published packages pages are live."
+                : "Off. The Packages section is hidden from the event editor, and packages pages are offline."
             }
             control={
               <Switch

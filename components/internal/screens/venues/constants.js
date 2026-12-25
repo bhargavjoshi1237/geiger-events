@@ -51,14 +51,6 @@ export const VENUE_STATUS_OPTIONS = Object.keys(VENUE_STATUS_MAP).map((s) => ({
   label: s,
 }));
 
-export const VENUE_TIMEZONES = [
-  { value: "Europe/London", label: "London (GMT+1)" },
-  { value: "America/New_York", label: "New York (GMT-4)" },
-  { value: "America/Los_Angeles", label: "Los Angeles (GMT-7)" },
-  { value: "Europe/Berlin", label: "Berlin (GMT+2)" },
-  { value: "Asia/Singapore", label: "Singapore (GMT+8)" },
-];
-
 // Amenity catalog. `key` is what persists in the venue's amenities array.
 export const AMENITIES = [
   { key: "wifi", label: "Wi-Fi", icon: Wifi },

@@ -6,9 +6,10 @@ import { Clock, MapPin, Ticket } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
-import { formatDate } from "../../sample_data";
+import { pageText } from "@/lib/events/page_text";
+import { whenOf } from "@/lib/events/when";
 import { getBlockMeta } from "../../page_block_library";
-import { venueLine } from "../hero";
+import { WhenNotes, dateLine, venueLine } from "../hero";
 import { sidebarSplitColumns } from "@/lib/events/theme";
 
 export function Shell({ width, className, style, children }) {
@@ -32,12 +33,12 @@ export function splitGrid(ctx, ticketFirst, fallbackClass) {
   };
 }
 
-export function priceLabel({ tickets, money }) {
+export function priceLabel({ tickets, money }, event) {
   const prices = (tickets || []).map((t) => Number(t.price) || 0);
   if (!prices.length) return "";
   const low = Math.min(...prices);
-  if (low === 0) return "Free";
-  return prices.length > 1 ? `From ${money(low)}` : money(low);
+  if (low === 0) return pageText(event, "Free");
+  return prices.length > 1 ? pageText(event, "From {price}", { price: money(low) }) : money(low);
 }
 
 export function StickyBuyBar({ ctx }) {
@@ -52,7 +53,7 @@ export function StickyBuyBar({ ctx }) {
             {event.name}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            {formatDate(event.date)} · {priceLabel(cta)}
+            {[whenOf(event).date, priceLabel(cta, event)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <Button
@@ -65,7 +66,7 @@ export function StickyBuyBar({ ctx }) {
           onClick={() => onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {soldOut ? cta.closedLabel : "Get tickets"}
+          {pageText(event, soldOut ? cta.closedLabel : "Get tickets")}
         </Button>
       </div>
     </div>
@@ -75,11 +76,11 @@ export function StickyBuyBar({ ctx }) {
 export function MetaRows({ ctx, className }) {
   const { event, cta } = ctx;
   const rows = [
-    ["Date", formatDate(event.date)],
-    ["Time", event.time],
+    ["Date", whenOf(event).date],
+    ["Time", <>{whenOf(event).range}<WhenNotes event={event} className="block text-xs font-normal text-text-secondary" /></>],
     ["Venue", venueLine(event)],
-    ["Format", event.type],
-    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
+    ["Format", pageText(event, event.type)],
+    ["Tickets", cta.soldOut ? pageText(event, cta.closedLabel) : priceLabel(cta, event)],
   ].filter(([, v]) => v);
 
   return (
@@ -90,7 +91,7 @@ export function MetaRows({ ctx, className }) {
           className="flex items-baseline justify-between gap-6 py-3"
         >
           <dt className="text-xs font-medium uppercase tracking-widest text-text-tertiary">
-            {label}
+            {pageText(event, label)}
           </dt>
           <dd className="text-right text-sm font-medium text-foreground">
             {value}
@@ -111,8 +112,9 @@ export function EventMetaLine({ event, className }) {
     >
       <span className="flex items-center gap-2">
         <Clock className="h-4 w-4" />
-        {formatDate(event.date)} · {event.time}
+        {dateLine(event)}
       </span>
+      <WhenNotes event={event} />
       <span className="flex items-center gap-2">
         <MapPin className="h-4 w-4" />
         {venueLine(event)}

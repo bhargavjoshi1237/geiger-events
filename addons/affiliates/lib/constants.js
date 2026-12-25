@@ -1,8 +1,6 @@
+import { moneyText } from "@/lib/orders/money";
 
-export const currency = (n) => `$${Number(n || 0).toLocaleString("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})}`;
+export const money = moneyText;
 
 export const formatDate = (iso) => {
   if (!iso) return "—";
@@ -32,7 +30,7 @@ export const COMMISSION_STATE_MAP = {
   pending: { label: "Pending", dotClass: "bg-amber-400" },
   approved: { label: "Approved", dotClass: "bg-blue-400" },
   paid: { label: "Paid", dotClass: "bg-emerald-400" },
-  reversed: { label: "Reversed", dotClass: "bg-red-400" },
+  reversed: { label: "Taken back", dotClass: "bg-red-400" },
 };
 
 export const PAYOUT_STATE_MAP = {
@@ -61,7 +59,7 @@ export const COMMISSION_STATE_FILTER_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
   { value: "paid", label: "Paid" },
-  { value: "reversed", label: "Reversed" },
+  { value: "reversed", label: "Taken back" },
 ];
 
 export const RATE_MODEL_OPTIONS = [
@@ -80,33 +78,15 @@ export const DISCOUNT_HANDLING_OPTIONS = [
   { value: "pre", label: "Before the discount" },
 ];
 
-export function formatRate(model, value) {
+// Without a currency a flat rate stays a bare number, because a template doesn't belong to an event yet.
+export function formatRate(model, value, code = "") {
   const n = Number(value || 0);
+  const flat = code ? moneyText(n, code) : String(n);
   if (model === "percent") return `${n}%`;
-  if (model === "flat_per_ticket") return `${currency(n)} / ticket`;
-  if (model === "flat_per_order") return `${currency(n)} / order`;
-  return "—";
+  if (model === "flat_per_ticket") return `${flat} per ticket`;
+  if (model === "flat_per_order") return `${flat} per order`;
+  return "No rate";
 }
-
-export const ATTRIBUTION_REASONS = {
-  empty: "No referral link or code was present.",
-  no_program: "This event has no affiliate program.",
-  inactive: "The program isn't active.",
-  not_started: "The program hasn't started yet.",
-  ended: "The program has ended.",
-  invalid: "The link or code didn't match an affiliate.",
-  suspended: "That affiliate is paused.",
-  self_referral: "The buyer is the affiliate — self-referral is blocked.",
-  free_ticket: "Free tickets are excluded from this program.",
-  discounted: "Already-discounted orders are excluded.",
-  excluded_ticket_type: "That ticket type is excluded.",
-  below_minimum: "The order is below the program's minimum value.",
-  no_rate: "The affiliate has no tier or rate set.",
-  zero_amount: "The calculated commission was zero.",
-  affiliate_cap: "That affiliate has hit their commission cap.",
-  budget_exhausted: "The program's commission budget is spent.",
-  already_attributed: "This order was already attributed.",
-};
 
 export function slugify(value, fallback = "aff") {
   const out = String(value || "")
@@ -117,3 +97,5 @@ export function slugify(value, fallback = "aff") {
     .slice(0, 32);
   return out || fallback;
 }
+
+export const REVERSAL_REASONS = { refunded: "The order was refunded", cancelled: "The order was cancelled", manual: "Turned down by hand" };

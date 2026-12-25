@@ -1,172 +1,93 @@
 "use client";
 
 import React from "react";
-import { Banknote, Percent, UserRound, Wallet } from "lucide-react";
+import { Banknote, ExternalLink, Lock } from "lucide-react";
+import { Button } from "@geiger/ui/button";
 
-import {
-  Field,
-  SectionCard,
-  SettingRow,
-} from "@/components/internal/shared/screen_kit";
-import { IconInput } from "@/components/internal/shared/icon_input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
-import { RecordsScreen } from "./records_kit";
-import { Segmented } from "./controls";
+import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
+import { DataTable, EmptyState, ScreenHeader, StatsBar, StatusPill } from "@/components/internal/shared/screen_kit";
+import { moneyTotals } from "@/lib/orders/money";
 
-const KINDS = [
+import { currency, formatDate } from "./constants";
+import { StripeOverview } from "./stripe_overview";
+
+const STATUS = {
+  paid: { label: "Paid", variant: "success", dotClass: "bg-emerald-400" },
+  pending: { label: "Pending", variant: "info", dotClass: "bg-sky-400" },
+  in_transit: { label: "On its way", variant: "info", dotClass: "bg-sky-400" },
+  failed: { label: "Failed", variant: "danger", dotClass: "bg-red-400" },
+  canceled: { label: "Cancelled", variant: "neutral", dotClass: "bg-zinc-400" },
+};
+
+const COLUMNS = [
   {
-    value: "account",
-    label: "Payout account",
-    defaultConfig: {
-      method: "stripe",
-      schedule: "weekly",
-      feesTo: "organizer",
-      account: "",
-    },
-  },
-];
-
-const METHODS = [
-  { value: "stripe", label: "Stripe" },
-  { value: "bank", label: "Bank transfer" },
-  { value: "paypal", label: "PayPal" },
-];
-const SCHEDULES = [
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "on-request", label: "On request" },
-];
-
-function summarize(r) {
-  const c = r.config || {};
-  const m = METHODS.find((x) => x.value === c.method)?.label || c.method;
-  return `${m} · ${c.schedule || "weekly"}`;
-}
-
-// --- Edit sections ----------------------------------------------------------
-// records_kit renders each as an element, never calls it.
-
-function DestinationSection({ config, setConfig }) {
-  const set = (patch) => setConfig({ ...config, ...patch });
-
-  return (
-    <SectionCard bare>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Method">
-          <Select
-            value={config.method || "stripe"}
-            onValueChange={(v) => set({ method: v })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {METHODS.map((m) => (
-                <SelectItem key={m.value} value={m.value}>
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="Schedule">
-          <Select
-            value={config.schedule || "weekly"}
-            onValueChange={(v) => set({ schedule: v })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SCHEDULES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field
-          label={config.method === "paypal" ? "PayPal email" : "Account"}
-          hint="Where funds are sent."
-          className="sm:col-span-2"
-        >
-          <IconInput
-            icon={Wallet}
-            wrapperClassName="max-w-sm"
-            className="w-full"
-            value={config.account || ""}
-            onChange={(e) => set({ account: e.target.value })}
-            placeholder={
-              config.method === "paypal"
-                ? "payouts@yourorg.com"
-                : "Account ending 4242"
-            }
-          />
-        </Field>
+    key: "amount",
+    header: "Payout",
+    render: (p) => (
+      <div className="flex flex-col gap-1">
+        <span className="font-medium tabular-nums text-foreground">{currency(p.amount, p.currency)}</span>
+        <span className="text-xs text-text-secondary">{p.problem || p.to || "Your bank account"}</span>
       </div>
-    </SectionCard>
-  );
-}
+    ),
+  },
+  { key: "status", header: "Status", render: (p) => <StatusPill status={p.status} map={STATUS} /> },
+  { key: "created", header: "Sent", render: (p) => <span className="text-sm text-text-secondary">{formatDate(p.createdAt)}</span> },
+  { key: "arrives", header: "Arrives", render: (p) => <span className="text-sm text-text-secondary">{formatDate(p.arrivesAt)}</span> },
+];
 
-function FeesSection({ config, setConfig }) {
-  const set = (patch) => setConfig({ ...config, ...patch });
-
+function Payouts({ balance, payouts, schedule }) {
+  const sum = (rows) => moneyTotals(rows, (r) => r.amount);
+  const coming = payouts.filter((p) => p.status === "pending" || p.status === "in_transit");
   return (
-    <SectionCard bare>
-      <SettingRow
-        title="Who pays the fee"
-        description="Absorb it into your revenue, or add it on top of the buyer's total."
-        control={
-          <Segmented
-            value={config.feesTo || "organizer"}
-            onChange={(v) => set({ feesTo: v })}
-            options={[
-              { value: "organizer", label: "Absorb fees", icon: Wallet },
-              { value: "buyer", label: "Pass to buyer", icon: UserRound },
-            ]}
-          />
+    <>
+      <StatsBar
+        stats={[
+          { label: "Ready to pay out", value: sum(balance.available), footer: "In your Stripe balance" },
+          { label: "Still clearing", value: sum(balance.pending), footer: "Recent payments Stripe is holding" },
+          { label: "On its way", value: sum(coming), footer: `${coming.length} ${coming.length === 1 ? "payout" : "payouts"}` },
+        ]}
+      />
+      {schedule ? <p className="text-sm text-text-secondary">Stripe pays you out: {schedule.charAt(0).toLowerCase() + schedule.slice(1)}.</p> : null}
+      <DataTable
+        columns={COLUMNS}
+        data={payouts}
+        getRowKey={(p) => p.id}
+        empty={
+          <div className="rounded-xl border border-border bg-surface-subtle">
+            <EmptyState icon={Banknote} title="No payouts yet" description="Once your first payments clear, Stripe sends them to your bank and they're listed here." />
+          </div>
         }
       />
-    </SectionCard>
+    </>
   );
 }
-
-const SECTIONS = [
-  {
-    key: "destination",
-    label: "Destination",
-    icon: Wallet,
-    desc: "Where payouts are sent, and how often.",
-    render: DestinationSection,
-  },
-  {
-    key: "fees",
-    label: "Processing fees",
-    icon: Percent,
-    desc: "Whether you absorb processing fees or pass them to the buyer.",
-    render: FeesSection,
-  },
-];
 
 export function PayoutsScreen() {
   return (
-    <RecordsScreen
-      module="payout"
-      title="Payouts"
-      description="Reusable payout accounts — where ticket revenue lands, and when. Attach one to an event."
-      singular="payout account"
-      icon={Banknote}
-      kinds={KINDS}
-      summarize={summarize}
-      sections={SECTIONS}
-    />
+    <MainScreenWrapper>
+      <ScreenHeader
+        title="Payouts"
+        description="Money on its way from your Stripe account to your bank. It covers everything your organization sells through that account, not only this project."
+        actions={
+          <Button asChild variant="outline">
+            <a href="https://dashboard.stripe.com/payouts" target="_blank" rel="noopener noreferrer">
+              Manage in Stripe <ExternalLink className="h-4 w-4" />
+            </a>
+          </Button>
+        }
+      />
+      <StripeOverview view="payouts" notConnected="Connect one to sell tickets. Buyers' payments go straight to it, and Stripe pays them out to your bank.">
+        {(data) =>
+          data.canManage ? (
+            <Payouts {...data} />
+          ) : (
+            <div className="rounded-xl border border-border bg-surface-subtle">
+              <EmptyState icon={Lock} title="Only organization owners can see payouts" description="Ask an owner if you need these figures." />
+            </div>
+          )
+        }
+      </StripeOverview>
+    </MainScreenWrapper>
   );
 }
 

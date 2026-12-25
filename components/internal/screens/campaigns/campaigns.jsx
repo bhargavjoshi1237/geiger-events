@@ -47,8 +47,10 @@ import {
   softDeleteCampaign,
   listAssets,
 } from "@/lib/supabase/campaigns";
-import { listSegments, isSegmentMember } from "@/lib/supabase/segments";
-import { listContacts, listGuests } from "@/lib/supabase/contacts";
+import { listSegments } from "@/lib/supabase/segments";
+import { messageStats, sumStats } from "@/lib/supabase/message_sends";
+import { GUEST_GROUP_OPTIONS } from "@/lib/messaging/people";
+import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { putBack, settle } from "@/lib/settle";
 import {
   CAMPAIGN_STATUS_MAP,
@@ -60,10 +62,10 @@ import {
   TYPE_OPTIONS,
   defaultAb,
   defaultContent,
-  defaultMetrics,
   formatDateTime,
 } from "./constants";
 import { CampaignEditor } from "./campaign_editor";
+import { useMessagingSetup } from "./use_messaging_setup";
 
 import { LogoLoading } from "@geiger/ui";
 function CreateCampaignDialog({ open, onOpenChange, preset, onCreate }) {
@@ -166,11 +168,16 @@ function CreateCampaignDialog({ open, onOpenChange, preset, onCreate }) {
   );
 }
 
+// Marked "sent" before the app could send, so nobody received it.
+const neverSent = (c) => c.status === "sent" && !c.expandedAt;
+
 function scheduleLine(c) {
-  if (c.status === "sent") return c.sentAt ? `Sent ${formatDateTime(c.sentAt)}` : "Sent";
-  if (c.status === "scheduled" && c.scheduledAt)
-    return `Scheduled for ${formatDateTime(c.scheduledAt)}`;
-  return "Not scheduled";
+  if (neverSent(c)) return "Nobody received this";
+  if (c.status === "sent") return c.sentAt ? `Finished ${formatDateTime(c.sentAt)}` : "Finished";
+  if (c.status === "sending") return "Going out now";
+  if (c.status === "scheduled" && c.scheduledAt) return `Goes out ${formatDateTime(c.scheduledAt)}`;
+  if (c.status === "paused") return c.error || "Paused";
+  return "Not sent yet";
 }
 
 function ChannelBadge({ channel }) {
@@ -184,12 +191,13 @@ function ChannelBadge({ channel }) {
 }
 
 export function CampaignsScreen({ preset }) {
-  const { projectId } = useProject();
+  const setup = useMessagingSetup();
+  const { setTab } = useWorkspaceUrl();
+  const { projectId } = setup;
   const [campaigns, setCampaigns] = useState([]);
   const [segments, setSegments] = useState([]);
-  const [contacts, setContacts] = useState([]);
   const [templates, setTemplates] = useState([]);
-  const [ctx, setCtx] = useState({ attendingEmails: new Set(), eventsByEmail: new Map() });
+  const [results, setResults] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
@@ -202,28 +210,13 @@ export function CampaignsScreen({ preset }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      listCampaigns(projectId),
-      listSegments(projectId),
-      listContacts(projectId),
-      listGuests(projectId),
-      listAssets(projectId, "template"),
-    ]).then(([camps, segs, cs, guests, tpls]) => {
+    Promise.all([listCampaigns(projectId), listSegments(projectId), listAssets(projectId, "template"), messageStats(projectId, "campaign")]).then(([camps, segs, tpls, stats]) => {
       if (!alive) return;
       setCampaigns(camps ?? []);
       setSegments(segs ?? []);
-      setContacts(cs ?? []);
       setTemplates(tpls ?? []);
-      const emails = new Set();
-      const byEmail = new Map();
-      for (const g of guests ?? []) {
-        const key = String(g.email || "").toLowerCase();
-        if (!key) continue;
-        emails.add(key);
-        byEmail.set(key, g.eventIds || []);
-      }
-      setCtx({ attendingEmails: emails, eventsByEmail: byEmail });
-      setLoadFailed(Boolean(projectId) && !camps);
+      setResults(sumStats(stats));
+      setLoadFailed(Boolean(projectId) && (!camps || !stats));
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
@@ -232,23 +225,33 @@ export function CampaignsScreen({ preset }) {
     };
   }, [projectId, attempt, setLoadFailed]);
 
-  const segmentById = useMemo(
-    () => Object.fromEntries(segments.map((s) => [s.id, s])),
-    [segments],
-  );
+  // While something is going out, the list follows along.
+  const sending = campaigns.some((c) => c.status === "sending");
+  useEffect(() => {
+    if (!sending) return undefined;
+    let alive = true;
+    const id = setInterval(() => {
+      Promise.all([listCampaigns(projectId), messageStats(projectId, "campaign")]).then(([camps, stats]) => {
+        if (!alive) return;
+        // Drafts being edited keep the version on screen.
+        if (camps) setCampaigns((prev) => prev.map((c) => (c.status === "draft" ? c : camps.find((x) => x.id === c.id) || c)));
+        if (stats) setResults(sumStats(stats));
+      });
+    }, 8000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [sending, projectId]);
 
-  const estimateRecipients = useCallback(
-    (segmentId) => {
-      if (!segmentId) return contacts.length;
-      const seg = segmentById[segmentId];
-      if (!seg) return 0;
-      return contacts.filter((c) => isSegmentMember(seg, c, ctx)).length;
-    },
-    [contacts, segmentById, ctx],
-  );
+  const segmentById = useMemo(() => Object.fromEntries(segments.map((s) => [s.id, s])), [segments]);
+  const eventById = useMemo(() => Object.fromEntries(setup.events.map((e) => [e.id, e])), [setup.events]);
 
-  const segmentName = (segmentId) =>
-    segmentId ? segmentById[segmentId]?.name || "Segment" : "All contacts";
+  const audienceName = (c) => {
+    if (c.audience?.source === "followers") return "Followers";
+    if (c.audience?.source === "event") return `${GUEST_GROUP_OPTIONS.find((o) => o.value === (c.audience.guests || "going"))?.label || "Guests"}${eventById[c.eventId] ? ` · ${eventById[c.eventId].name}` : ""}`;
+    return c.segmentId ? segmentById[c.segmentId]?.name || "Deleted segment" : "All contacts";
+  };
 
   const presetList = useMemo(() => {
     let rows = campaigns;
@@ -275,15 +278,15 @@ export function CampaignsScreen({ preset }) {
 
   const stats = useMemo(() => {
     const scheduled = presetList.filter((c) => c.status === "scheduled").length;
-    const sent = presetList.filter((c) => c.status === "sent");
-    const reached = sent.reduce((s, c) => s + (Number(c.metrics?.recipients) || 0), 0);
+    const sent = presetList.filter((c) => c.status === "sent" && !neverSent(c));
+    const reached = presetList.reduce((sum, c) => sum + (results.get(c.id)?.sent || 0), 0);
     return [
       { label: "Campaigns", value: presetList.length.toLocaleString("en-US") },
       { label: "Scheduled", value: scheduled.toLocaleString("en-US") },
-      { label: "Sent", value: sent.length.toLocaleString("en-US") },
-      { label: "Recipients reached", value: reached.toLocaleString("en-US") },
+      { label: "Finished", value: sent.length.toLocaleString("en-US") },
+      { label: "Messages sent", value: reached.toLocaleString("en-US") },
     ];
-  }, [presetList]);
+  }, [presetList, results]);
 
   const pager = usePagination(filtered, {
     resetKey: `${preset?.title || ""}|${search}|${statusFilter}|${channelFilter}`,
@@ -301,9 +304,14 @@ export function CampaignsScreen({ preset }) {
       eventId: null,
       scheduledAt: null,
       sentAt: null,
+      expandedAt: null,
+      error: "",
+      // Reminders are for the people coming; everything else starts with your contacts.
+      audience: type === "reminder" ? { source: "event", guests: "going" } : {},
+      schedule: {},
       content: defaultContent(channel),
       ab: defaultAb(),
-      metrics: defaultMetrics(),
+      metrics: {},
       createdBy: userId,
       createdAt: new Date().toISOString(),
     };
@@ -319,15 +327,14 @@ export function CampaignsScreen({ preset }) {
     });
   };
 
-  const handleSave = async (id, patch) => {
-    const before = campaigns.find((c) => c.id === id);
-    setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-    return settle(updateCampaign(id, patch), {
-      success: "Campaign saved.",
+  const handleSave = async (id, patch, { quiet = false } = {}) =>
+    settle(updateCampaign(id, patch), {
+      success: quiet ? "" : "Campaign saved.",
       error: "Couldn't save the campaign. Your edits are still here, so try again.",
-      undo: () => setCampaigns((prev) => prev.map((c) => (c.id === id ? before : c))),
+      onSaved: (saved) => handleServer(saved),
     });
-  };
+
+  const handleServer = (saved) => setCampaigns((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
 
   const handleDuplicate = (c) => {
     const copy = {
@@ -337,7 +344,10 @@ export function CampaignsScreen({ preset }) {
       status: "draft",
       scheduledAt: null,
       sentAt: null,
-      metrics: defaultMetrics(),
+      startedAt: null,
+      expandedAt: null,
+      error: "",
+      metrics: {},
       createdBy: userId,
       createdAt: new Date().toISOString(),
     };
@@ -365,12 +375,15 @@ export function CampaignsScreen({ preset }) {
   if (openCampaign) {
     return (
       <CampaignEditor
+        // Opens the results the moment it starts going out.
+        key={`${openCampaign.id}:${openCampaign.expandedAt || openCampaign.status === "sending" ? "live" : "draft"}`}
         campaign={openCampaign}
+        setup={setup}
         segments={segments}
         templates={templates}
-        estimateRecipients={estimateRecipients}
         onBack={() => setOpenId(null)}
         onSave={handleSave}
+        onServer={handleServer}
       />
     );
   }
@@ -378,7 +391,7 @@ export function CampaignsScreen({ preset }) {
   const title = preset?.title || "Campaigns";
   const description =
     preset?.description ||
-    "Reach your audience across email, SMS, WhatsApp, and push — compose, segment, schedule, and track every send.";
+    "Write to your contacts and guests by email, text, WhatsApp or push, and see what happened to each message.";
   const filtersActive = search || statusFilter !== "all" || channelFilter !== "all";
 
   const columns = [
@@ -409,24 +422,25 @@ export function CampaignsScreen({ preset }) {
     {
       key: "status",
       header: "Status",
-      render: (c) => <StatusPill status={c.status} map={CAMPAIGN_STATUS_MAP} />,
+      render: (c) =>
+        neverSent(c) ? <StatusPill status="never" map={{ never: { label: "Never sent", variant: "outline", dotClass: "bg-zinc-500" } }} /> : <StatusPill status={c.status} map={CAMPAIGN_STATUS_MAP} />,
     },
     {
       key: "audience",
       header: "Audience",
       render: (c) => {
-        const recipients =
-          c.status === "sent"
-            ? Number(c.metrics?.recipients) || estimateRecipients(c.segmentId)
-            : estimateRecipients(c.segmentId);
+        const r = results.get(c.id);
         return (
           <div className="text-sm">
             <p className="inline-flex items-center gap-1 text-foreground">
-              <Users className="h-3 w-3 text-text-tertiary" /> {segmentName(c.segmentId)}
+              <Users className="h-3 w-3 text-text-tertiary" /> {audienceName(c)}
             </p>
-            <p className="tabular-nums text-xs text-text-secondary">
-              {recipients.toLocaleString("en-US")} recipients
-            </p>
+            {r ? (
+              <p className="tabular-nums text-xs text-text-secondary">
+                {r.sent.toLocaleString("en-US")} sent{r.failed ? `, ${r.failed.toLocaleString("en-US")} failed` : ""}
+                {c.type === "invite" && r.sent ? `, ${r.yes.toLocaleString("en-US")} yes` : c.channel === "email" && r.sent ? `, ${Math.round((r.opened / r.sent) * 100)}% opened` : ""}
+              </p>
+            ) : null}
           </div>
         );
       },
@@ -474,7 +488,7 @@ export function CampaignsScreen({ preset }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> New campaign
+            <Plus className="h-4 w-4" /> New {preset?.noun || "campaign"}
           </Button>
         }
       />
@@ -483,6 +497,12 @@ export function CampaignsScreen({ preset }) {
         <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
           <p className="text-sm text-text-secondary">{preset.banner}</p>
+        </div>
+      ) : null}
+      {preset?.texting && setup.texting && !setup.texting.connected ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
+          <p className="text-sm text-text-secondary">Texts go out through your own Twilio account, which bills you directly. Connect it first.</p>
+          <Button size="sm" variant="outline" onClick={() => setTab("SMS & WhatsApp")}>Open SMS & WhatsApp</Button>
         </div>
       ) : null}
 

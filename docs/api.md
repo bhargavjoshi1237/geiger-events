@@ -217,6 +217,7 @@ app.listen(3000);
 | `order.paid` | A paid order's payment was confirmed. |
 | `order.refunded` | A refund was issued against an order, in full or in part. `data` is the order plus a `refund` object. |
 | `order.cancelled` | An order was cancelled; its tickets no longer admit. |
+| `order.transferred` | A ticket went to someone else. The order has a new id and buyer; `previous_order_id` is the old one. |
 | `registration.created` | Someone registered for an event, including paid buyers. `data` is an attendee. |
 | `registration.cancelled` | A registration was cancelled. |
 | `checkin.created` | A ticket or registration was admitted at a door or session. `data` is a check-in. |
@@ -229,4 +230,4 @@ Sample `data` for each type is on the Docs tab in the app.
 ## Operations
 
 - **Capture.** Events are captured by database triggers on orders, refunds, registrations, check-ins and events, so every write path (checkout, the dashboard, staff apps, imports) emits them. Capture never blocks the original write, and nothing is recorded for a project with no enabled endpoint subscribed to that type.
-- **Dispatch.** `/events/api/webhooks/dispatch` sends due deliveries. Vercel Cron calls it once a day (`vercel.json`, Hobby plan limit) with `Authorization: Bearer $CRON_SECRET`; it needs the `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` environment variables. For near-real-time delivery, call it every minute from Vercel Pro cron, Supabase pg_cron or an external pinger with the same header; retry delays are the earliest a retry can go. Manual sends from the dashboard (test, retry, replay) don't wait for it.
+- **Dispatch.** Due deliveries go out with the app's other background jobs (`lib/jobs/registry.js`). A pg_cron schedule in the database calls `/events/api/internal/jobs` every minute with `Authorization: Bearer $CRON_SECRET`, and Vercel Cron calls it once a day as a safety net. It needs the `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` environment variables, and `events_app_url` and `events_cron_secret` in the database vault. Retry delays are the earliest a retry can go. Manual sends from the dashboard (test, retry, replay) don't wait for it.

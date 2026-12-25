@@ -1,21 +1,33 @@
 import { after, NextResponse } from "next/server";
-import { toMinorUnits } from "@geiger/pay";
+import { fromMinorUnits, toMinorUnits } from "@geiger/pay";
 
-import { getEvent } from "@/lib/supabase/events";
 import { getDemoStripe, isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
 import { checkoutBranding } from "@/lib/stripe/branding";
-import { channelParam, getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
+import { channelParam, pay, saleChannel } from "@/lib/pay/server";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
 import { donationEnabled, donationProblem } from "@/lib/events/donation";
 import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
 import { eventBundles } from "@/lib/events/bundles";
-import { groupDiscountAmount, orderLimitMessage } from "@/lib/events/group";
+import { buyerCurrencies, convertMinor, eventCurrency } from "@/lib/events/currencies";
+import { earlybirdTakesCodes } from "@/lib/events/earlybird";
+import { groupConfig, groupDiscountAmount, isGroupQty, orderLimitMessage } from "@/lib/events/group";
+import { planFor } from "@/lib/events/payment_plan";
+import { bookingQuote, buildQuote, major, orderRecord, storedQuote, stripeLines } from "@/lib/events/quote";
+import { bookingRefusal } from "@/lib/events/page_access/server";
+import { getSaleEvent } from "@/lib/events/sale_event";
+import { checkSaleForm } from "@/lib/events/sale_form";
+import { ticketRulesProblem } from "@/lib/events/ticket_rules";
+import { memberAtCheckout } from "@/lib/memberships/at_checkout";
+import { noteVisitor } from "@/lib/advertising/attribution";
+import { recordAffiliateSale } from "@/lib/orders/affiliate";
+import { buyerLimitProblem } from "@/lib/orders/buyer_limit";
+import { groupApproval, recordGroupOrder } from "@/lib/orders/group_requests";
 import { expressConfig } from "@/lib/events/express_checkout";
 import { requiresApproval } from "@/lib/events/approval";
 import { ownReturnUrl } from "@/lib/net/return_url";
-import { accessProblem, hasStock, orderLimit, orderTotal, releaseProblem, salesClosed } from "@/lib/events/sale_checks";
+import { accessProblem, hasStock, orderLimit, releaseProblem, salesClosed } from "@/lib/events/sale_checks";
 import { eventLevels } from "@/lib/seating/levels";
 import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
 import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
@@ -25,11 +37,6 @@ import { packSeats } from "@/lib/stripe/line_metadata";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
 import { adminClient } from "@/lib/supabase/admin";
 import { buyTicket } from "@/lib/supabase/orders";
-
-const NOT_READY = {
-  error: "The organiser hasn't finished setting up payments, so tickets can't be bought online yet.",
-  status: 409,
-};
 
 // @geiger/pay silently drops app metadata past this many keys, and a dropped one could lose the buyer's seats or answers.
 const MAX_METADATA_KEYS = 44;
@@ -135,7 +142,7 @@ async function checkLoneSeats(event, chosenIds, token) {
 }
 
 // Nothing to pay: book the tickets here, so the browser never writes an order itself.
-async function bookFreeOrder({ event, order, registration, eventUrl }) {
+async function bookFreeOrder({ event, order, group, registration, eventUrl, affiliateRef }) {
   const res = await buyTicket(order, { client: adminClient() });
   if (!res.ok) {
     return NextResponse.json(
@@ -144,8 +151,9 @@ async function bookFreeOrder({ event, order, registration, eventUrl }) {
     );
   }
   if (res.created && res.orderId) {
-    after(() =>
-      sendNewOrderTickets({
+    after(async () => {
+      await recordAffiliateSale({ orderId: res.orderId, ref: affiliateRef, code: order.discountCode });
+      await sendNewOrderTickets({
         orderId: res.orderId,
         eventId: event.id,
         to: order.email,
@@ -154,28 +162,12 @@ async function bookFreeOrder({ event, order, registration, eventUrl }) {
         quantity: order.quantity,
         total: 0,
         eventUrl,
-      }),
-    );
+      });
+    });
   }
+  if (res.created && res.orderId && group) after(() => recordGroupOrder(event, { ...group, orderId: res.orderId }));
   const filed = registration ? await fileOrderRegistration({ event, ...registration }) : null;
   return NextResponse.json({ ...res, free: true, status: filed?.status || "Confirmed" });
-}
-
-// Demo mode charges Geiger's Stripe sandbox; otherwise the sale is a direct charge on the organization's connected account.
-async function checkoutChannel(event) {
-  if (await getDemoMode(event.projectId)) {
-    if (!isDemoConfigured()) return { error: "Demo checkout isn't available right now.", status: 503 };
-    return { channel: { kind: "demo" } };
-  }
-  const organizationId = await projectOrganization(event.projectId);
-  if (!organizationId || !pay.configured) return NOT_READY;
-  try {
-    const account = await pay.accounts.requireReady(organizationId);
-    return { channel: { kind: "connected", organizationId, stripeAccount: account.stripe_account_id } };
-  } catch (error) {
-    if (error?.code === "account_not_connected" || error?.code === "account_not_ready") return NOT_READY;
-    throw error;
-  }
 }
 
 async function createDemoSession({ coupon, items, currency, email, descriptor, successUrl, cancelUrl, metadata, expiresAt, extraParams }) {
@@ -191,7 +183,9 @@ async function createDemoSession({ coupon, items, currency, email, descriptor, s
     success_url: successUrl,
     cancel_url: cancelUrl,
     ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
-    ...(descriptor ? { payment_intent_data: { statement_descriptor_suffix: descriptor } } : {}),
+    ...(descriptor || extraParams.payment_intent_data
+      ? { payment_intent_data: { ...extraParams.payment_intent_data, ...(descriptor ? { statement_descriptor_suffix: descriptor } : {}) } }
+      : {}),
     metadata,
   });
   return session.url;
@@ -214,6 +208,14 @@ async function createConnectedSession({ channel, event, discount, items, currenc
     sessionParams: extraParams,
   });
   return result.url;
+}
+
+function discountName({ appliedCode, quote }) {
+  const { code, group, member } = quote.reductions;
+  const parts = [code > 0 ? `Code ${appliedCode}` : "", group > 0 ? "Group discount" : "", member > 0 ? "Member discount" : ""].filter(Boolean);
+  // Stripe allows 40 characters.
+  const name = parts.join(" + ");
+  return name && name.length <= 40 ? name : "Discount";
 }
 
 export async function POST(request) {
@@ -245,22 +247,43 @@ export async function POST(request) {
     bundleId = null,
     accessCode = null,
     answers = null,
-    formId = null,
+    formCode = "",
     clientRef = null,
     seatToken = null,
     boothToken = null,
     express = false,
     shownTotal = null,
     termsAcceptedAt = null,
+    payInParts = false,
+    payCurrency = null,
   } = body || {};
   const returnUrl = ownReturnUrl(request, body?.returnUrl);
+  // Whose link brought the buyer. It is only looked up once the order is complete.
+  const affiliateRef = typeof body?.affiliateRef === "string" ? body.affiliateRef.trim().slice(0, 100) : "";
 
   if (!eventId || !returnUrl) {
     return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
   }
-  const event = await getEvent(eventId, { client: adminClient() });
+  let event;
+  let member = null;
+  try {
+    event = await getSaleEvent(eventId);
+    if (event) member = await memberAtCheckout(event);
+  } catch (e) {
+    console.error("[checkout.rules]", e);
+    return NextResponse.json({ error: "Couldn't check this event's ticket rules. Please try again." }, { status: 503 });
+  }
   if (!event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
+
+  // The page's lock, blocked contacts and the form's own rules. Without an answer nothing is sold.
+  try {
+    const refusal = await bookingRefusal(request, eventId, { email, kind: "checkout" });
+    if (refusal) return NextResponse.json({ error: refusal.error, code: refusal.code }, { status: refusal.status });
+  } catch (e) {
+    console.error("[checkout.refusal]", e);
+    return NextResponse.json({ error: "Couldn't check whether you can book this event. Please try again." }, { status: 503 });
   }
 
   const closed = salesClosed(event);
@@ -282,7 +305,7 @@ export async function POST(request) {
   const pricing = priceCheckout(
     event,
     { ticketId: askedTicketId, seatTickets, bundleId, quantity, slotId, selections, purchasables, attendees },
-    { seats, booths, paint },
+    { seats, booths, paint, isMember: Boolean(member) },
   );
   if (!pricing.ok) {
     return NextResponse.json({ error: pricing.error }, { status: pricing.status });
@@ -314,12 +337,27 @@ export async function POST(request) {
   if (email && !email.includes("@")) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
-
   // buy_ticket compares one code, so a list of them would only fail after the buyer has paid.
   const locked = accessProblem(event, ticketIds, typeof accessCode === "string" ? accessCode : "");
   if (locked) return NextResponse.json({ error: locked }, { status: 403 });
 
   const needsApproval = requiresApproval(event);
+  // An approved guest answered the form when they asked for a place.
+  let formAnswers = null;
+  if (!needsApproval) {
+    try {
+      const form = await checkSaleForm(request, event, { answers, formCode });
+      if (form.error) return NextResponse.json({ error: form.error }, { status: form.status });
+      formAnswers = form.answers;
+    } catch (e) {
+      console.error("[checkout.form]", e);
+      return NextResponse.json({ error: "Couldn't check your answers. Please try again." }, { status: 503 });
+    }
+  }
+  const formId = event.registrationForm?.id || null;
+  // Ties the order that follows to the tracked link this visit came from. It never throws.
+  await noteVisitor(request, { eventId, email });
+
   if (needsApproval) {
     let approved;
     try {
@@ -336,9 +374,25 @@ export async function POST(request) {
     }
   }
 
+  // A ticket type's sales window holds inside a bundle too; its order limits only count for the ticket on its own.
+  const bundle = bundleId ? eventBundles(event).find((b) => String(b.id) === String(bundleId)) : null;
+  const ruled = bundle
+    ? bundle.items.map((item) => ({ ticketId: item.ticketId, qty: item.qty * qty }))
+    : lines || [{ ticketId, name: pricing.ticketName, qty }];
+  const ruleProblem = ticketRulesProblem(event, ruled, new Date(), { headStartHours: member?.headStartHours || 0, limits: !bundle && !booths });
+  if (ruleProblem) return NextResponse.json({ error: ruleProblem }, { status: 409 });
+
   const limit = bundleId ? 10 : orderLimit(event, ticketIds);
   if (!booths && qty > limit) {
     return NextResponse.json({ error: orderLimitMessage(limit) }, { status: 400 });
+  }
+  const places = ruled.reduce((sum, line) => sum + line.qty, 0);
+  try {
+    const overLimit = await buyerLimitProblem(event, { email, qty: places });
+    if (overLimit) return NextResponse.json({ error: overLimit }, { status: 409 });
+  } catch (e) {
+    console.error("[checkout.buyerLimit]", e);
+    return NextResponse.json({ error: "Couldn't check your earlier orders. Please try again." }, { status: 503 });
   }
   if (!hasStock(event, { ticketId, bundleId, qty, lines })) {
     return NextResponse.json({ error: "There aren't enough tickets left for this order." }, { status: 409 });
@@ -357,28 +411,38 @@ export async function POST(request) {
   if (waveClosed) return NextResponse.json({ error: waveClosed }, { status: 409 });
 
   let discountAmount = 0;
-  let appliedCode = null;
-  if (discountCode && !bundleId) {
+  let applied = null;
+  if (discountCode && !bundleId && earlybirdTakesCodes(event)) {
     const appliesTo = event.discountSettings?.appliesTo || "order";
     const base = discountBase({ price: effUnit, qty, addonUnit: addons }, appliesTo);
     // The database's own amount is charged, so Stripe takes exactly what buy_ticket records.
     const dres = await validateEventDiscount(eventId, discountCode, lines ? { lines, addonUnit: addons } : { ticketId, qty, base });
     if (dres.ok) {
       discountAmount = dres.amount;
-      if (discountAmount > 0) appliedCode = dres.code;
+      if (discountAmount > 0) {
+        applied = {
+          id: dres.id, code: dres.code, type: dres.discountType, value: dres.value,
+          applyPer: dres.applyPer, ruleId: dres.ruleId, rule: dres.ruleLabel, matched: dres.matched,
+        };
+      }
     }
   }
+  const appliedCode = applied?.code || null;
 
   const groupAmount = attendeeList ? groupDiscountAmount(event, effUnit * qty) : 0;
-  const { off: totalOff, total } = orderTotal({
+  const paymentsCfg = event.payments || {};
+  const currency = eventCurrency(event);
+  const quote = buildQuote(event, {
+    currency,
     ticketSubtotal,
     addonUnit: addons,
     qty,
-    discount: discountAmount,
-    group: groupAmount,
+    codeAmount: discountAmount,
+    groupAmount,
     donation: donationAmount,
-    mixed: Boolean(lines),
+    member,
   });
+  const total = major(quote, quote.total);
 
   // A code that ran out or an early-bird price that ended must never turn into a bigger charge than the buyer agreed to.
   // One cent is allowed for rounding, counted in whole cents because 20.02 - 20.01 is a little more than 0.01.
@@ -389,8 +453,35 @@ export async function POST(request) {
     );
   }
 
-  const paymentsCfg = event.payments || {};
-  const currency = String(paymentsCfg.currency || "usd").toLowerCase();
+  // The organiser looks at large group orders first, when the event asks for that.
+  const isGroupOrder = !bundleId && !lines && isGroupQty(event, ticketId, qty);
+  let groupRequestId = null;
+  if (isGroupOrder && groupConfig(event).requireApproval) {
+    try {
+      const approval = await groupApproval(event, { name, email, ticketName: pricing.ticketName, qty, total });
+      if (!approval.approved) return NextResponse.json({ pending: true, message: approval.message });
+      groupRequestId = approval.id;
+    } catch (e) {
+      console.error("[checkout.group]", e);
+      return NextResponse.json({ error: "Couldn't check your group order. Please try again." }, { status: 503 });
+    }
+  }
+
+  const record = orderRecord(quote, {
+    event,
+    qty,
+    unit: effUnit,
+    lines,
+    earlybird: pricing.earlybird,
+    discount: applied,
+    group: groupAmount > 0 ? { discountPercent: groupConfig(event).discountPercent } : null,
+    member,
+  });
+  const forBooking = {
+    unit: effUnit,
+    record,
+    bundle: bundle ? { id: bundle.id, name: bundle.name, items: bundle.items, pricingMode: "fixed", price } : null,
+  };
 
   if (total <= 0) {
     if (!email) return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
@@ -418,9 +509,12 @@ export async function POST(request) {
         seatToken,
         boothIds: booths?.map((booth) => booth.boothId) ?? null,
         boothToken,
+        quote: bookingQuote(storedQuote(quote, forBooking), attendeeList),
       },
-      registration: needsApproval ? null : { formId, name, email, quantity: qty, answers, clientRef },
+      group: isGroupOrder ? { id: groupRequestId, name, email, qty, total } : null,
+      registration: needsApproval ? null : { formId, name, email, quantity: qty, answers: formAnswers, clientRef },
       eventUrl: returnUrl.split(/[?#]/)[0],
+      affiliateRef,
     });
   }
 
@@ -436,7 +530,7 @@ export async function POST(request) {
 
   let route;
   try {
-    route = await checkoutChannel(event);
+    route = await saleChannel(event.projectId);
   } catch (e) {
     console.error("[checkout.channel]", e);
     return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
@@ -444,11 +538,22 @@ export async function POST(request) {
   if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
   const { channel } = route;
 
-  const items = [
-    ...(lines || [{ name: pricing.ticketName, unit: effUnit, qty }])
-      .map((line) => ({ name: `${line.name} — ${event.name}`, amount: toMinorUnits(line.unit, currency), quantity: line.qty }))
-      .filter((item) => item.amount > 0),
-    ...addonLineItems({
+  const plan = payInParts ? planFor(event, quote.total) : null;
+  if (payInParts && (!plan || attendeeList)) {
+    return NextResponse.json({ error: "This order can't be paid in parts. Please pay it in full." }, { status: 409 });
+  }
+  const other = payCurrency && payCurrency !== currency ? buyerCurrencies(event).find((c) => c.code === payCurrency) : null;
+  if (payCurrency && payCurrency !== currency && (!other || plan)) {
+    return NextResponse.json(
+      { error: plan ? "Payment plans are charged in the event's own currency." : "That currency isn't available any more. Please choose another." },
+      { status: 409 },
+    );
+  }
+
+  let items = stripeLines(quote, {
+    eventName: event.name,
+    tickets: lines || [{ name: pricing.ticketName, unit: effUnit, qty }],
+    addons: addonLineItems({
       currency,
       qty,
       addonUnit: addons,
@@ -456,13 +561,17 @@ export async function POST(request) {
       selections: pricing.selections,
       slot: pricing.slot,
     }),
-  ];
-  if (donationAmount > 0) {
-    items.push({
-      name: event.donation?.cause ? `Donation — ${event.donation.cause}` : "Donation",
-      amount: toMinorUnits(donationAmount, currency),
-      quantity: 1,
-    });
+    donationName: event.donation?.cause ? `Donation — ${event.donation.cause}` : "Donation",
+  });
+  // A deposit and a converted price are one line each, so no rounding can make the parts differ from the whole.
+  const orderName = `${pricing.ticketName}${qty > 1 && !lines ? ` × ${qty}` : ""} — ${event.name}`.slice(0, 220);
+  const chargeCurrency = other ? other.code : currency;
+  let charge = null;
+  if (plan) items = [{ name: `Deposit: ${orderName}`, amount: plan.deposit, quantity: 1 }];
+  if (other) {
+    const amount = convertMinor(quote.total, currency, other);
+    charge = { currency: other.code, amount: fromMinorUnits(amount, other.code), rate: other.rate };
+    items = [{ name: orderName, amount, quantity: 1 }];
   }
 
   const descriptor = (paymentsCfg.statementDescriptor || "")
@@ -474,32 +583,20 @@ export async function POST(request) {
     selections: pricing.selections,
     purchasables: pricing.purchasables,
     slot: pricing.slot,
-    answers,
+    answers: formAnswers,
     formId,
   });
   const attendeesMeta = packMetadata("attendees", attendeeList);
   // Exactly the places this price covers: the buyer can hold others on the same token before the payment is booked.
   const seatsMeta = packSeats(seats?.map((seat) => seat.seatId), lines);
   const boothsMeta = packMetadata("boothIds", booths?.map((booth) => booth.boothId));
-  if (!extraMeta || !attendeesMeta || !seatsMeta || !boothsMeta) {
+  const quoteMeta = packMetadata("quote", storedQuote(quote, { ...forBooking, plan, charge }));
+  if (!extraMeta || !attendeesMeta || !seatsMeta || !boothsMeta || !quoteMeta) {
     return NextResponse.json(TOO_LONG, { status: 400 });
   }
 
-  // Stripe has no negative items, so a time slot that lowers the price comes off with the discounts.
-  const amountOff = toMinorUnits(totalOff, currency) + (addons < 0 ? toMinorUnits(-addons, currency) * qty : 0);
-  const discount =
-    amountOff > 0
-      ? {
-          amountOff,
-          name: appliedCode
-            ? groupAmount > 0
-              ? `Code ${appliedCode} + group`
-              : `Code ${appliedCode}`
-            : groupAmount > 0
-              ? "Group discount"
-              : "Discount",
-        }
-      : null;
+  // Stripe has no negative items, so everything that lowers the price comes off as one discount.
+  const discount = quote.off > 0 && !plan && !other ? { amountOff: quote.off, name: discountName({ appliedCode, quote }) } : null;
 
   try {
     // Nothing after a '#' reaches the page's query, so the session id must come before any anchor.
@@ -527,10 +624,13 @@ export async function POST(request) {
       seatToken: seatToken || "",
       boothToken: boothToken || "",
       express: express ? "1" : "",
+      groupRequest: isGroupOrder ? groupRequestId || "new" : "",
       termsAck: termsAcceptedAt ? String(termsAcceptedAt).slice(0, 40) : "",
       ...attendeesMeta,
       ...extraMeta,
+      ...quoteMeta,
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
+      ...(affiliateRef ? { affiliateRef } : {}),
     };
     if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
     const checkout = {
@@ -538,7 +638,7 @@ export async function POST(request) {
       event,
       discount,
       items,
-      currency,
+      currency: chargeCurrency,
       email,
       descriptor,
       metadata,
@@ -546,10 +646,13 @@ export async function POST(request) {
       // The verify route reads `pay` to know which Stripe account holds the session.
       successUrl: `${returnBase}${separator}session_id={CHECKOUT_SESSION_ID}&pay=${channelParam(channel)}`,
       cancelUrl: `${returnBase}${separator}canceled=1`,
-      extraParams:
-        expressCfg?.collectName && !name
-          ? { name_collection: { individual: { enabled: true, optional: false } } }
-          : {},
+      extraParams: {
+        ...(expressCfg?.collectName && !name ? { name_collection: { individual: { enabled: true, optional: false } } } : {}),
+        // Later payments are charged to the card used now, so Stripe has to keep it and only cards will do.
+        ...(plan
+          ? { payment_method_types: ["card"], customer_creation: "always", payment_intent_data: { setup_future_usage: "off_session" } }
+          : {}),
+      },
     };
 
     let create = createConnectedSession;
@@ -557,7 +660,7 @@ export async function POST(request) {
       const coupon = discount
         ? await getDemoStripe().coupons.create({
             amount_off: discount.amountOff,
-            currency,
+            currency: chargeCurrency,
             duration: "once",
             name: discount.name,
           })

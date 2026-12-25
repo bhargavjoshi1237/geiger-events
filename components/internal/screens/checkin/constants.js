@@ -40,6 +40,7 @@ export const METHOD_MAP = {
 export const ATTENDANCE_STATUS_MAP = {
   live: { label: "Live", variant: "success", dotClass: "bg-emerald-400" },
   idle: { label: "No arrivals", variant: "neutral", dotClass: "bg-zinc-400" },
+  over: { label: "Everyone left", variant: "neutral", dotClass: "bg-zinc-400" },
 };
 
 export const ATTENDANCE_STATUS_FILTER_OPTIONS = [
@@ -53,12 +54,7 @@ export const ATTENDANCE_STATUS_FILTER_OPTIONS = [
 // nested objects aren't shared across reads.
 
 export const defaultQrTickets = () => ({
-  // No `enabled` — QR is turned on per event ("include QR on ticket"); this is
-  // the shared appearance/encoding config those tickets use.
-  size: "medium", // small | medium | large
   errorCorrection: "M", // L | M | Q | H
-  encode: "ticketCode", // ticketCode | orderId | url
-  dynamic: false, // rotating vs static code
   showLogo: true,
   brandColor: "",
 });
@@ -72,7 +68,7 @@ export const defaultCheckinApp = () => ({
 
 export const defaultDoorSales = () => ({
   enabled: false,
-  methods: { cash: true, card: true, comp: true },
+  methods: { cash: true, online: true, card: true, comp: true },
   autoCheckin: true,
   requireEmail: false,
 });
@@ -88,11 +84,8 @@ export const defaultSession = () => ({ enabled: false });
 
 export const defaultRfid = () => ({
   enabled: false,
-  medium: "wristband", // wristband | card | badge
   range: "short", // short (NFC/HF tap) | long (UHF)
-  checksum: true,
-  // Default currency preselected when creating a paid entry point. Points
-  // snapshot their own currency, so changing this never rewrites history.
+  // Preselected for a new entry point; each point keeps its own.
   billingCurrency: "usd",
 });
 
@@ -133,12 +126,6 @@ export const FEATURE_DEFAULTS = {
 
 // --- Select option lists -----------------------------------------------------
 
-export const QR_SIZE_OPTIONS = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-];
-
 export const QR_EC_OPTIONS = [
   { value: "L", label: "Low (7%)" },
   { value: "M", label: "Medium (15%)" },
@@ -146,22 +133,10 @@ export const QR_EC_OPTIONS = [
   { value: "H", label: "High (30%)" },
 ];
 
-export const QR_ENCODE_OPTIONS = [
-  { value: "ticketCode", label: "Ticket code" },
-  { value: "orderId", label: "Order ID" },
-  { value: "url", label: "Check-in URL" },
-];
-
 export const REENTRY_OPTIONS = [
   { value: "once", label: "Single entry" },
   { value: "multi", label: "Multiple re-entry" },
   { value: "none", label: "No re-entry tracking" },
-];
-
-export const RFID_MEDIUM_OPTIONS = [
-  { value: "wristband", label: "Wristbands" },
-  { value: "card", label: "Cards" },
-  { value: "badge", label: "NFC badges" },
 ];
 
 export const RFID_RANGE_OPTIONS = [
@@ -188,8 +163,8 @@ export const RFID_RANGE_SPECS = {
 };
 
 export const KIOSK_MODE_OPTIONS = [
-  { value: "kiosk", label: "Kiosk (scanner)" },
-  { value: "tablet", label: "Tablet (self-service)" },
+  { value: "kiosk", label: "Handheld scanner" },
+  { value: "tablet", label: "Camera" },
 ];
 
 // --- NFC paid entry (entry points + pass-based billing) --------------------
@@ -221,8 +196,8 @@ export const NFC_CURRENCY_OPTIONS = [
 ];
 
 export const NFC_TAP_STATUS_MAP = {
-  pending: { label: "Pending", variant: "warning", dotClass: "bg-amber-400" },
-  settled: { label: "Settled", variant: "success", dotClass: "bg-emerald-400" },
+  pending: { label: "Owed", variant: "warning", dotClass: "bg-amber-400" },
+  settled: { label: "Paid", variant: "success", dotClass: "bg-emerald-400" },
   void: { label: "Void", variant: "neutral", dotClass: "bg-zinc-400" },
   free: { label: "Free", variant: "info", dotClass: "bg-sky-400" },
 };
@@ -391,18 +366,3 @@ export const newPassTemplate = (preset = "classic", overrides = {}) => {
     ...overrides,
   };
 };
-
-// --- Per-event check-in config default (events.metadata.checkin) --------------
-
-export const defaultEventCheckin = () => ({
-  qrOnTicket: true,
-  doorSales: false,
-  kiosk: false,
-  session: false,
-  selfCheckin: false,
-  multiGate: false,
-  rfid: false,
-  gates: [],
-  zones: [],
-  sessions: [], // [{ id, name, startsAt }]
-});

@@ -2,13 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  Pause,
-  Play,
-  Plus,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { Copy, Link2Off, Loader2, Mail, Pause, Play, Plus, Trash2, Users } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -38,35 +32,37 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { LoadingArea } from "@/components/internal/workspace/workspace_states";
+import { linkAction } from "@/components/internal/screens/conference/personal_link";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
 import { useProject } from "@/context/project-context";
+import { sumText } from "@/lib/conference/affiliate_money";
+import { listLinks } from "@/lib/supabase/conference_links";
 import {
   createAffiliate,
   listAffiliates,
-  listAffiliateTotals,
+  listBalances,
   softDeleteAffiliate,
   updateAffiliate,
 } from "../lib/affiliates";
 import {
   AFFILIATE_STATUS_FILTER_OPTIONS,
   AFFILIATE_STATUS_MAP,
-  currency,
   formatDate,
   slugify,
 } from "../lib/constants";
 
-// The project-wide affiliate roster. One row per PERSON — their per-event
-// participation lives in each program's enrolment list, not here.
-//
-// Recruitment is invite-only: creating an affiliate sends them into the
-// `invited` state; they become `active` when they claim the invite in the
-// members portal.
-
+// Everyone who can earn commission. Each person has their own page, opened by a personal link; events are joined under Programs.
+// Everything that counts, less what refunds took back after it was paid.
+const earnedOf = (b) => b.pending + b.approved + b.paid - b.owedBack;
 const EMPTY_DRAFT = { name: "", email: "", slug: "", notes: "" };
+
+const pageState = (l) => (!l ? "Not sent" : l.revoked_at ? "Switched off" : l.opened_at ? `Opened ${formatDate(l.opened_at)}` : l.sent_at ? `Emailed ${formatDate(l.sent_at)}` : "Link copied");
 
 export function AffiliatesRosterScreen() {
   const { projectId } = useProject();
   const [rows, setRows] = useState([]);
-  const [totals, setTotals] = useState({});
+  const [balances, setBalances] = useState([]);
+  const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
@@ -74,23 +70,21 @@ export function AffiliatesRosterScreen() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
   const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
 
   useEffect(() => {
     if (!projectId) return undefined;
     let alive = true;
-    // State is only touched in the async continuation — a synchronous setState
-    // in an effect body cascades renders (and the lint rule rejects it).
-    Promise.all([listAffiliates(projectId), listAffiliateTotals(projectId)]).then(
-      ([affiliates, rollups]) => {
-        if (!alive) return;
-        setRows(affiliates ?? []);
-        setTotals(rollups ?? {});
-        setLoadFailed(Boolean(projectId) && !affiliates);
-        setLoading(false);
-      },
-    );
+    Promise.all([listAffiliates(projectId), listBalances(projectId), listLinks(projectId, "affiliate")]).then(([affiliates, money, sent]) => {
+      if (!alive) return;
+      setRows(affiliates ?? []);
+      setBalances(money ?? []);
+      setLinks(sent ?? []);
+      setLoadFailed(!affiliates || !money);
+      setLoading(false);
+    });
     return () => {
       alive = false;
     };
@@ -111,15 +105,13 @@ export function AffiliatesRosterScreen() {
 
   const stats = useMemo(() => {
     const active = rows.filter((r) => r.status === "active").length;
-    const lifetime = Object.values(totals).reduce((s, t) => s + t.earned, 0);
-    const pending = Object.values(totals).reduce((s, t) => s + t.pending, 0);
     return [
       { label: "Affiliates", value: String(rows.length) },
       { label: "Active", value: String(active) },
-      { label: "Lifetime earned", value: currency(lifetime) },
-      { label: "Awaiting approval", value: currency(pending) },
+      { label: "Lifetime earned", value: sumText(balances, earnedOf) },
+      { label: "Awaiting approval", value: sumText(balances, (b) => b.pending) },
     ];
-  }, [rows, totals]);
+  }, [rows, balances]);
 
   const handleInvite = async () => {
     const name = draft.name.trim();
@@ -149,14 +141,20 @@ export function AffiliatesRosterScreen() {
     setSaving(false);
 
     if (created) {
-      setRows((prev) => prev.map((r) => (r.id === created.id ? created : r)));
+      setRows((prev) => prev.map((r) => (r.id === optimistic.id ? created : r)));
       setDraft(EMPTY_DRAFT);
       setInviteOpen(false);
-      toast.success(`Invited ${created.name}`);
+      if (await linkAction("affiliate", created.id, "send")) refreshLinks();
     } else {
       setRows((prev) => prev.filter((r) => r.id !== optimistic.id));
       toast.error("Couldn't invite that affiliate.");
     }
+  };
+
+  const refreshLinks = () => listLinks(projectId, "affiliate").then((sent) => sent && setLinks(sent));
+  const link = (row, action) => async () => {
+    if (action === "revoke" && !(await confirm({ title: `Switch off ${row.name}'s page?`, description: "Their personal link stops opening. Their tracked links keep working; pause the affiliate to stop those too.", action: "Switch off" }))) return;
+    if (await linkAction("affiliate", row.id, action)) refreshLinks();
   };
 
   const handleStatus = async (row, status) => {
@@ -166,7 +164,7 @@ export function AffiliatesRosterScreen() {
     );
     const saved = await updateAffiliate(row.id, { status });
     if (saved) {
-      toast.success(status === "suspended" ? "Affiliate paused" : "Affiliate active");
+      toast.success(status === "suspended" ? "Paused. Their links stop earning from now on." : "Active again.");
     } else {
       setRows((prev) =>
         prev.map((r) => (r.id === row.id ? { ...r, status: previous } : r)),
@@ -176,6 +174,8 @@ export function AffiliatesRosterScreen() {
   };
 
   const handleDelete = async (row) => {
+    const owed = balances.filter((b) => b.affiliateId === row.id && b.approved + b.pending > 0);
+    if (!(await confirm({ title: `Remove ${row.name}?`, description: `Their links stop earning and their page closes.${owed.length ? ` You still owe them ${sumText(owed, (b) => b.approved + b.pending)}; pay that first, because it can't be paid out after this.` : ""}`, action: "Remove", destructive: true }))) return;
     const snapshot = rows;
     setRows((prev) => prev.filter((r) => r.id !== row.id));
     const ok = await softDeleteAffiliate(row.id);
@@ -213,33 +213,9 @@ export function AffiliatesRosterScreen() {
         <StatusPill status={row.status} map={AFFILIATE_STATUS_MAP} />
       ),
     },
-    {
-      key: "earned",
-      header: "Lifetime earned",
-      align: "right",
-      render: (row) => (
-        <span className="tabular-nums text-foreground">
-          {currency(totals[row.id]?.earned || 0)}
-        </span>
-      ),
-    },
-    {
-      key: "pending",
-      header: "Pending",
-      align: "right",
-      render: (row) => (
-        <span className="tabular-nums text-text-secondary">
-          {currency(totals[row.id]?.pending || 0)}
-        </span>
-      ),
-    },
-    {
-      key: "invited",
-      header: "Invited",
-      render: (row) => (
-        <span className="text-text-secondary">{formatDate(row.invitedAt)}</span>
-      ),
-    },
+    { key: "earned", header: "Earned", align: "right", render: (row) => <span className="tabular-nums text-foreground">{sumText(balances.filter((b) => b.affiliateId === row.id), earnedOf)}</span> },
+    { key: "pending", header: "To approve", align: "right", render: (row) => <span className="tabular-nums text-text-secondary">{sumText(balances.filter((b) => b.affiliateId === row.id), (b) => b.pending)}</span> },
+    { key: "page", header: "Their page", render: (row) => <span className="text-text-secondary">{pageState(links.find((l) => l.subject_id === row.id))}</span> },
     {
       key: "actions",
       header: "",
@@ -248,6 +224,10 @@ export function AffiliatesRosterScreen() {
         <ActionMenu
           label={`Actions for ${row.name}`}
           items={[
+            ...(row.status === "suspended" ? [] : [{ icon: Mail, label: links.some((l) => l.subject_id === row.id && l.sent_at) ? "Email their page again" : "Email their page", onSelect: link(row, "send") }]),
+            { icon: Copy, label: "Copy the link to their page", onSelect: link(row, "copy") },
+            ...(links.some((l) => l.subject_id === row.id && !l.revoked_at) ? [{ icon: Link2Off, label: "Switch off their page…", onSelect: link(row, "revoke") }] : []),
+            { separator: true },
             row.status === "suspended"
               ? { icon: Play, label: "Reactivate", onSelect: () => handleStatus(row, "active") }
               : {
@@ -282,7 +262,7 @@ export function AffiliatesRosterScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Affiliates"
-        description="Everyone who can earn commission on this project's ticket sales. Invite-only — an affiliate becomes active once they claim their invite in the members portal."
+        description="People who earn commission on tickets sold through their link. Each has their own page with their links, sales and payouts, opened from an email without signing in."
         actions={inviteButton}
       />
 
@@ -345,8 +325,8 @@ export function AffiliatesRosterScreen() {
           <DialogHeader>
             <DialogTitle>Invite an affiliate</DialogTitle>
             <DialogDescription>
-              They&apos;ll sign in through the members portal to see their links
-              and earnings. Enrol them in an event&apos;s program afterwards.
+              They get an email with a link to their own page. Add them to an
+              event under Programs so they have something to share.
             </DialogDescription>
           </DialogHeader>
 
@@ -394,11 +374,13 @@ export function AffiliatesRosterScreen() {
               disabled={saving}
               onClick={handleInvite}
             >
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Send invite
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialog}
     </MainScreenWrapper>
   );
 }

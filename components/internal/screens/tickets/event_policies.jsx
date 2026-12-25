@@ -20,12 +20,13 @@ import { listRecords } from "@/lib/supabase/ticketing";
 import { AllOrdersScreen } from "@/components/internal/screens/orders/all_orders";
 import { LoadingArea } from "@geiger/ui";
 import {
-  currency,
   formatDate,
   pricingRuleSummary,
   PRICING_RULE_KIND_LABELS,
   TRANSFER_POLICY_OPTIONS,
 } from "./constants";
+import { useProjectCurrency } from "../orders/use_project_currency";
+import { moneyTotals } from "@/lib/orders/money";
 
 // Per-event sections for the ticketing modules that used to share one long
 // "Ticketing" attach page. Each promotes a single module: a header, a stat strip,
@@ -61,8 +62,9 @@ function useModuleRecords(event, module, tab) {
 
   const selected = Array.isArray(attached?.[module]) ? attached[module] : [];
   const attachedRecords = records.filter((r) => selected.includes(r.id));
-  // Inactive records never reach the storefront, so summaries read active ones only.
-  const effective = attachedRecords.filter((r) => r.active);
+  // What checkout uses: the event's own active choice, else the project's (every currency, or the records set for every event).
+  const inherited = !selected.length;
+  const effective = (inherited ? records.filter((r) => module === "currency" || r.config?.isDefault) : attachedRecords).filter((r) => r.active);
 
   const toggle = (id) =>
     save({
@@ -78,6 +80,7 @@ function useModuleRecords(event, module, tab) {
     selected,
     attachedRecords,
     effective,
+    source: effective.length ? `In effect from “${effective[0].name}”${inherited ? ", which is set for every event" : ""}.` : "",
     toggle,
     manage: () => setTab(tab),
   };
@@ -126,7 +129,7 @@ function AttachCard({
           ? "Reading the records in your project…"
           : selected.length
             ? `${selected.length} attached to this event`
-            : "None attached — the project default applies."
+            : "None attached, so the project's own choice counts."
       }
       action={
         <Button
@@ -202,8 +205,7 @@ export function EventOrdersSection({ event, headerItem }) {
   const placed = orders ?? [];
   const open = placed.filter((o) => !o.cancelledAt);
   const tickets = open.reduce((n, o) => n + (o.quantity || 0), 0);
-  const gross = open.reduce((n, o) => n + (o.total || 0), 0);
-  const avg = open.length ? Math.round(gross / open.length) : 0;
+  const paid = open.filter((o) => o.total > 0);
 
   const has = mod.effective.length > 0;
   const policy = mod.effective[0]?.config || {};
@@ -231,15 +233,15 @@ export function EventOrdersSection({ event, headerItem }) {
     },
     {
       label: "Gross",
-      value: orders ? currency(gross) : "—",
+      value: orders ? moneyTotals(open, (o) => o.total) : "—",
       icon: Wallet,
       hint: "Before fees and refunds",
     },
     {
       label: "Avg order",
-      value: orders ? currency(avg) : "—",
+      value: orders ? moneyTotals(paid, (o) => o.total / paid.length) : "—",
       icon: Receipt,
-      hint: "Gross ÷ orders placed",
+      hint: "Across paid orders",
     },
   ];
 
@@ -289,8 +291,8 @@ export function EventOrdersSection({ event, headerItem }) {
         title="What buyers can do"
         description={
           has
-            ? `In effect from “${mod.effective[0].name}”.`
-            : "Attach an order policy to set these for this event."
+            ? mod.source
+            : "No order policy counts here, so the project's refund and transfer settings do."
         }
       >
         <FactGrid>
@@ -355,8 +357,8 @@ export function EventInvoicesSection({ event, headerItem }) {
 
   const stats = [
     {
-      label: "Profiles attached",
-      value: String(mod.selected.length),
+      label: "Profile",
+      value: has ? "In effect" : "None",
       icon: FileText,
       hint: has ? mod.effective[0].name : "None in effect",
     },
@@ -412,8 +414,8 @@ export function EventInvoicesSection({ event, headerItem }) {
         title="Documents in effect"
         description={
           has
-            ? `In effect from “${mod.effective[0].name}”.`
-            : "Attach an invoice profile to set these for this event."
+            ? mod.source
+            : "No invoice profile counts here, so invoices use your organisation's name and are sent when you send them."
         }
       >
         <FactGrid>
@@ -422,7 +424,7 @@ export function EventInvoicesSection({ event, headerItem }) {
             label="Invoices"
             value={
               !has
-                ? "Project default"
+                ? "Issued on request"
                 : profile.generation === "auto"
                   ? "Issued automatically"
                   : "Issued on request"
@@ -441,7 +443,7 @@ export function EventInvoicesSection({ event, headerItem }) {
           <FactRow
             icon={Receipt}
             label="Receipt footer"
-            value={!has ? "Project default" : profile.receiptFooter ? "Custom" : "Not set"}
+            value={has && profile.receiptFooter ? "Custom" : "From Order Settings"}
           />
         </FactGrid>
       </SectionCard>
@@ -456,7 +458,7 @@ export function EventInvoicesSection({ event, headerItem }) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary tabular-nums">
-                {profile.prefix || "INV"}-1042
+                {profile.prefix || "INV"}-0042
               </p>
               <p className="truncate text-sm font-semibold text-foreground">
                 {event?.name || "Your event"}
@@ -464,7 +466,7 @@ export function EventInvoicesSection({ event, headerItem }) {
             </div>
             <div className="shrink-0 text-right text-xs text-text-secondary">
               <p>{formatDate(new Date().toISOString())}</p>
-              <p>{profile.businessId || "No business ID set"}</p>
+              <p>{profile.businessId || "Tax number from Taxes"}</p>
             </div>
           </div>
           {profile.receiptFooter ? (
@@ -493,7 +495,6 @@ export function EventResaleSection({ event, headerItem }) {
   const has = mod.effective.length > 0;
 
   const maxPerBuyer = Number(rule.maxPerBuyer ?? 0) || 0;
-  const capped = rule.maxResalePrice === "face";
 
   const controls = [
     {
@@ -502,14 +503,14 @@ export function EventResaleSection({ event, headerItem }) {
       on: !!rule.nameLockRequired,
       value: rule.nameLockRequired
         ? "Each ticket tied to the buyer's name"
-        : "Tickets are freely transferable",
+        : "Names can change",
     },
     {
       icon: IdCard,
       label: "ID check at entry",
       on: !!rule.identityCheck,
       value: rule.identityCheck
-        ? "Staff verify a matching ID"
+        ? "Your staff check that the ID matches"
         : "No ID check",
     },
     {
@@ -517,12 +518,6 @@ export function EventResaleSection({ event, headerItem }) {
       label: "Transfers",
       on: !!rule.transferPolicy && rule.transferPolicy !== "off",
       value: transferLabel(rule.transferPolicy || "off"),
-    },
-    {
-      icon: ShieldAlert,
-      label: "Resale price cap",
-      on: capped,
-      value: capped ? "Capped at face value" : "No cap",
     },
     {
       icon: Users,
@@ -563,7 +558,7 @@ export function EventResaleSection({ event, headerItem }) {
         title={headerItem?.label || "Anti-scalping & Resale"}
         description={
           headerItem?.desc ||
-          "Rules that curb scalping — name locks, ID checks, transfer policy, and resale caps."
+          "Rules that curb scalping: name locks, ID checks, transfers and limits per buyer. Buyers can't resell tickets here."
         }
         action={
           <Button
@@ -595,8 +590,8 @@ export function EventResaleSection({ event, headerItem }) {
         title="Protections in effect"
         description={
           has
-            ? `In effect from “${mod.effective[0].name}”.`
-            : "Nothing attached — buyers face no resale restrictions."
+            ? mod.source
+            : "No rule counts here. The project's transfer settings do."
         }
       >
         <SettingsList>
@@ -624,27 +619,22 @@ export function EventResaleSection({ event, headerItem }) {
 export function EventCurrenciesSection({ event, headerItem }) {
   const mod = useModuleRecords(event, "currency", "Multi-currency");
   const rows = mod.effective;
-  const rates = rows.map((r) => Number(r.config?.rate ?? 1) || 0);
-  const base = rows.find((r) => (Number(r.config?.rate ?? 1) || 0) === 1);
+  const project = useProjectCurrency();
+  const base = String(event?.payments?.currency || project).toUpperCase();
+  const others = rows.filter((r) => r.config?.code !== base && Number(r.config?.rate) > 0);
 
   const stats = [
     {
-      label: "Accepted",
-      value: String(rows.length),
-      icon: Coins,
-      hint: rows.length ? "Currencies offered at checkout" : "Base currency only",
-    },
-    {
-      label: "Base",
-      value: base?.config?.code || "USD",
+      label: "Prices are in",
+      value: base,
       icon: Landmark,
-      hint: "Ticket prices are set in this currency",
+      hint: event?.payments?.currency ? "Chosen for this event" : "The project's currency",
     },
     {
-      label: "Widest rate",
-      value: rates.length ? Math.max(...rates).toFixed(2) : "1.00",
-      icon: TrendingUp,
-      hint: "Farthest conversion from base",
+      label: "Also accepted",
+      value: String(others.length),
+      icon: Coins,
+      hint: others.length ? "Buyers choose at checkout" : "Buyers pay in your currency",
     },
   ];
 
@@ -654,7 +644,7 @@ export function EventCurrenciesSection({ event, headerItem }) {
         title={headerItem?.label || "Multi-currency"}
         description={
           headerItem?.desc ||
-          "Currencies buyers can pay in, with their conversion rates and settlement accounts."
+          "Other currencies buyers can pay in for this event, at the rates you set."
         }
         action={
           <Button
@@ -668,7 +658,7 @@ export function EventCurrenciesSection({ event, headerItem }) {
         }
       />
 
-      <StatGrid columns={3} stats={stats} />
+      <StatGrid columns={2} stats={stats} />
 
       <AttachCard
         label="Currencies"
@@ -684,50 +674,22 @@ export function EventCurrenciesSection({ event, headerItem }) {
         bare
         className="pt-4"
         title="Exchange rates"
-        description="Offered at the Stripe payment stage, converted from your base currency."
+        description="Offered at checkout. The order keeps your own currency."
       >
-        {rows.length ? (
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
-            <div className="grid grid-cols-[1fr_4rem_8rem] gap-4 border-b border-border px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
-              <span>Currency</span>
-              <span className="text-right">Rate</span>
-              <span className="text-right">Settles to</span>
-            </div>
-            <div className="divide-y divide-border">
-              {rows.map((r) => {
-                const rate = Number(r.config?.rate ?? 1) || 0;
-                const isBase = rate === 1;
-                return (
-                  <div
-                    key={r.id}
-                    className="grid grid-cols-[1fr_4rem_8rem] items-center gap-4 px-4 py-3 text-sm"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="font-medium text-foreground">
-                        {r.config?.code || "—"}
-                      </span>
-                      <span className="text-text-tertiary">
-                        {r.config?.symbol || "?"}
-                      </span>
-                      {isBase ? <Badge variant="info">Base</Badge> : null}
-                      <span className="truncate text-xs text-text-tertiary">
-                        {r.name}
-                      </span>
-                    </span>
-                    <span className="text-right tabular-nums text-foreground">
-                      {rate.toFixed(2)}
-                    </span>
-                    <span className="truncate text-right text-xs text-text-tertiary">
-                      {r.config?.stripeAccount || "Default account"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        {others.length ? (
+          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-subtle">
+            {others.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                <span className="min-w-0 truncate font-medium text-foreground">{r.config.code}</span>
+                <span className="tabular-nums text-foreground">
+                  1 {base} = {Number(r.config.rate)} {r.config.code}
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-text-secondary">
-            Attach a currency to offer it at checkout.
+            Buyers can only pay in {base}.
           </p>
         )}
       </SectionCard>
@@ -834,26 +796,19 @@ function PriceCurve({ rules }) {
   );
 }
 
-// The summary lives with the config in constants.js so this list and the
-// Tickets screen's table always read the same.
-const ruleSummary = pricingRuleSummary;
-
-// Badge tone per rule kind: the three price-moving kinds read as violet/blue,
-// the resale cap as amber.
 const PRICING_KIND_VARIANT = {
   demand: "purple",
   time: "info",
   quantity: "info",
-  resale: "warning",
 };
 
 export function EventPricingSection({ event, headerItem }) {
   const mod = useModuleRecords(event, "pricing_rule", "Dynamic Pricing");
-  const rules = mod.effective;
+  const code = useProjectCurrency();
+  const rules = mod.effective.filter((r) => r.kind !== "resale");
   const demand = rules.filter((r) => (r.kind || "demand") === "demand");
   const time = rules.filter((r) => r.kind === "time");
   const quantity = rules.filter((r) => r.kind === "quantity");
-  const resale = rules.filter((r) => r.kind === "resale");
 
   const bumps = demand.map((r) => Number(r.config?.bump) || 0);
   const maxBump = bumps.length ? Math.max(...bumps) : 0;
@@ -864,14 +819,13 @@ export function EventPricingSection({ event, headerItem }) {
 
   const stats = [
     {
-      label: "Rules attached",
+      label: "Rules in effect",
       value: String(rules.length),
       icon: TrendingUp,
       hint: [
         `${demand.length} sell-through`,
         `${time.length} date`,
         `${quantity.length} quantity`,
-        `${resale.length} resale`,
       ].join(" · "),
     },
     {
@@ -935,7 +889,7 @@ export function EventPricingSection({ event, headerItem }) {
         title="Rules in effect"
         description={
           rules.length
-            ? `${rules.length} active rule${rules.length === 1 ? "" : "s"} attached to this event.`
+            ? `${rules.length} active rule${rules.length === 1 ? "" : "s"} in effect at this event.`
             : "Attach a pricing rule to price this event by demand."
         }
       >
@@ -949,7 +903,7 @@ export function EventPricingSection({ event, headerItem }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-foreground">{r.name}</p>
                   <p className="truncate text-xs text-text-secondary">
-                    {ruleSummary(r)}
+                    {pricingRuleSummary(r, code)}
                   </p>
                 </div>
                 <Badge variant={PRICING_KIND_VARIANT[r.kind || "demand"]}>

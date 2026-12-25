@@ -59,7 +59,7 @@ import {
   WIDTHS,
   COVER_OPTIONS,
   BASES,
-  BASE_PALETTES,
+  coloursOnBase,
   BUTTON_STYLES,
   ELEVATIONS,
   DENSITIES,
@@ -108,7 +108,7 @@ export function WallDesignSection({ wall, onWallChange }) {
   const setColors = (next) => patch({ colors: { ...resolved.colors, ...next } });
   const setFont = (next) => patch({ font: { ...resolved.font, ...next } });
   const onBase = (base) =>
-    patch({ base, colors: { ...resolved.colors, ...BASE_PALETTES[base] } });
+    patch({ base, colors: coloursOnBase(resolved.colors, base) });
 
   const setLayoutKey = (next) => setLayout({ ...layout, ...next });
   const setCardMeta = (key, v) =>

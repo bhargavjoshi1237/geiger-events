@@ -22,6 +22,8 @@ import { LoadingArea } from "@geiger/ui";
 // Pass `sections` ([{ key, label, icon, desc, render }]) instead of `Form` for
 // the event-editor layout — content on the left, section nav on the right.
 //
+// `validate(config)` returns why the config can't be saved, or "".
+//
 // `children` render below the form (for a settings screen that also hosts a list
 // — e.g. Refunds' request inbox), receiving the loaded config.
 export function SettingsScreen({
@@ -32,6 +34,7 @@ export function SettingsScreen({
   Form,
   sections,
   children,
+  validate,
 }) {
   const { projectId } = useProject();
   const [config, setConfig] = useState(() =>
@@ -67,6 +70,11 @@ export function SettingsScreen({
 
   const save = async (next) => {
     const payload = next === undefined ? config : next;
+    const problem = validate?.(payload);
+    if (problem) {
+      toast.error(problem);
+      return false;
+    }
     if (next !== undefined) setConfig(next);
     setSaving(true);
     const res = await upsertSetting(projectId, module, payload);

@@ -2,11 +2,9 @@
 
 import {
   SquarePen,
-  Video,
   PlayCircle,
   CalendarDays,
   CirclePlay,
-  Captions,
   ClipboardCheck,
 } from "lucide-react";
 
@@ -40,7 +38,7 @@ export const SIMULIVE_MODULE = {
   singular: "Broadcast",
   icon: CirclePlay,
   description:
-    "Pre-recorded content that plays as if it were live at a set premiere time, plus the on-demand library attendees can watch any time.",
+    "Recorded videos that play as if live from a set time, then stay available. They show on the event's Watch page.",
   createLabel: "Add broadcast",
   searchPlaceholder: "Search broadcasts, sessions, speakers…",
   search: (r) => `${r.name} ${r.config.session || ""} ${r.config.speaker || ""} ${r.config.mode || ""}`,
@@ -77,9 +75,9 @@ export const SIMULIVE_MODULE = {
     c("mode", "Mode", "select", { options: optionsFrom(["Simulive", "On-demand", "Encore"]) }),
     c("videoUrl", "Content", "text", {
       placeholder: "https://… (YouTube, Vimeo, or .mp4)",
-      hint: "Geiger streams the content from this link — it isn't re-hosted.",
+      hint: "It plays from this link; nothing is copied.",
     }),
-    c("access", "Access", "access", { hint: "Choose how attendees unlock this content." }),
+    c("access", "Who can watch", "access"),
   ],
   detail: {
     depth: "rich",
@@ -95,8 +93,8 @@ export const SIMULIVE_MODULE = {
           c("mode", "Mode", "select", { options: optionsFrom(["Simulive", "On-demand", "Encore"]) }),
           refField("sessionId", "Session", "session"),
           refField("speakerId", "Speaker", "speaker"),
-          dateTimeField("startsAt", "Premiere time", { hint: "When the pre-recorded content plays as-live." }),
-          c("duration", "Duration", "text", { placeholder: "e.g. 42:15" }),
+          dateTimeField("startsAt", "Premiere time", { hint: "Everyone who joins later starts at the same moment as the rest. Afterwards people can watch from the beginning." }),
+          c("duration", "Duration", "text", { placeholder: "e.g. 42:15", hint: "Tells us when the premiere is over." }),
           c("description", "Description", "textarea", { placeholder: "Shown alongside the player…" }),
         ],
       },
@@ -104,24 +102,24 @@ export const SIMULIVE_MODULE = {
         key: "video",
         label: "Video",
         icon: PlayCircle,
-        desc: "The external video link — Geiger plays it client-side and never hosts it.",
+        desc: "The link the video plays from.",
         render: ({ record, commit }) => <RecordingVideoField record={record} commit={commit} />,
       },
       {
         key: "access",
         label: "Access",
         icon: ClipboardCheck,
-        desc: "How attendees unlock this content — free, membership, purchase, or rental.",
+        desc: "Who can watch this broadcast.",
         fields: [
-          c("access", "Access model", "access"),
-          c("captionsOn", "Captions available", "switch", { hint: "Show closed captions on the player." }),
+          c("access", "Who can watch", "access"),
+          c("captionsOn", "Start with captions on", "switch", { hint: "For YouTube videos that have captions. For video files, add captions under Captions & Transcription." }),
         ],
       },
       {
         key: "event",
         label: "Event",
         icon: CalendarDays,
-        desc: "Link this broadcast to its event.",
+        desc: "The broadcast shows up on this event's Watch page.",
         render: ({ record, commit }) => (
           <EventLinkField record={record} commit={commit} />
         ),

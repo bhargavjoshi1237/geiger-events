@@ -5,23 +5,17 @@ import { toast } from "sonner";
 import {
   Award,
   Bell,
-  CalendarDays,
   CloudOff,
-  Download,
-  Handshake,
   HelpCircle,
   Home,
   Inbox,
-  Map as MapIcon,
   Menu,
   MessageSquare,
   MessagesSquare,
-  Mic,
   Play,
   Radio,
   ShoppingBag,
   Ticket,
-  Users,
 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -30,12 +24,11 @@ import {
   Field,
   ScreenHeader,
   SectionCard,
-  SegmentedTabs,
   SettingRow,
   SettingsList,
   StatusPill,
 } from "@/components/internal/shared/screen_kit";
-import { Button, Input, LogoLoading, Textarea, cn } from "@geiger/ui";
+import { Button, LogoLoading, Textarea, cn } from "@geiger/ui";
 import { useOptionalProject } from "@/context/project-context";
 import { getUser } from "@/lib/supabase/user";
 import { getAppConfig, saveAppConfig } from "@/lib/supabase/app_config";
@@ -52,15 +45,6 @@ const APP_SECTIONS = [
   { key: "qa", label: "Q&A", desc: "Session questions and upvotes.", icon: HelpCircle },
   { key: "messages", label: "Organiser messages", desc: "Attendee ↔ organiser support threads.", icon: MessageSquare },
   { key: "notifications", label: "Updates", desc: "Announcements you send.", icon: Bell },
-];
-
-const CONFERENCE_SECTIONS = [
-  { key: "agenda", label: "Agenda", desc: "The schedule and each attendee's picks.", icon: CalendarDays },
-  { key: "speakers", label: "Speakers", desc: "Speaker profiles and their sessions.", icon: Mic },
-  { key: "sponsors", label: "Sponsors", desc: "Sponsors and their resources.", icon: Handshake },
-  { key: "map", label: "Map", desc: "Venue map and the expo floor plan.", icon: MapIcon },
-  { key: "networking", label: "Networking", desc: "Attendee directory and meeting requests.", icon: Users },
-  { key: "discussions", label: "Discussions", desc: "Discussion boards.", icon: MessagesSquare },
 ];
 
 const SHORTCUT_META = {
@@ -80,22 +64,6 @@ const PREVIEW_TABS = [
   { key: "more", label: "More", icon: Menu },
 ];
 
-const THEME_TABS = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
-  { value: "system", label: "System" },
-];
-
-const ANDROID_FORMAT_TABS = [
-  { value: "apk", label: "APK" },
-  { value: "aab", label: "AAB" },
-];
-
-const IOS_METHOD_TABS = [
-  { value: "testflight", label: "TestFlight" },
-  { value: "store", label: "App Store" },
-];
-
 const SAVE_STATES = {
   saved: { label: "Saved", variant: "success", dotClass: "bg-emerald-400" },
   saving: { label: "Saving…", variant: "neutral", dotClass: "bg-[#737373]" },
@@ -104,18 +72,6 @@ const SAVE_STATES = {
 };
 
 const SAVE_DELAY_MS = 600;
-
-function downloadJson(filename, data) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 function PhonePreview({ config }) {
   const tabs = PREVIEW_TABS.filter((t) => t.key !== "memberships" || config.sections.memberships);
@@ -174,25 +130,6 @@ function PhonePreview({ config }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function TextField({ label, hint, value, placeholder, onChange }) {
-  return (
-    <Field label={label} hint={hint}>
-      <Input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  );
-}
-
-function ColorField({ label, hint, value, onChange }) {
-  return (
-    <Field label={label} hint={hint}>
-      <div className="flex items-center gap-2">
-        <span className="h-8 w-8 shrink-0 rounded-lg border border-border" style={{ background: value }} />
-        <Input value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" />
-      </div>
-    </Field>
   );
 }
 
@@ -286,7 +223,6 @@ export function BrandedAppScreen() {
       return { ...c, sections, home: { ...c.home, shortcuts: c.home.shortcuts.filter((s) => sections[s]) } };
     });
   const setHome = (partial) => update((c) => ({ ...c, home: { ...c.home, ...partial } }));
-  const setWhiteLabel = (partial) => update((c) => ({ ...c, whiteLabel: { ...c.whiteLabel, ...partial } }));
 
   const toggleShortcut = (key) => (on) => {
     const current = configRef.current.home.shortcuts;
@@ -333,7 +269,6 @@ export function BrandedAppScreen() {
     );
   }
 
-  const wl = config.whiteLabel;
   const shortcutOptions = SHORTCUT_KEYS.filter((key) => config.sections[key]);
 
   return (
@@ -344,18 +279,6 @@ export function BrandedAppScreen() {
         actions={
           <div className="flex items-center gap-2">
             {projectId ? <StatusPill status={saveState} map={SAVE_STATES} /> : null}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() =>
-                downloadJson(`${wl.slug || "geiger-app"}.app-config.json`, {
-                  $schema: "geiger.app-config/v1",
-                  ...normalizeAppConfig(config),
-                })
-              }
-            >
-              <Download className="mr-1.5 h-4 w-4" /> Export config
-            </Button>
           </div>
         }
       />
@@ -368,24 +291,6 @@ export function BrandedAppScreen() {
           >
             <SettingsList>
               {APP_SECTIONS.map((s) => (
-                <SettingRow
-                  key={s.key}
-                  icon={s.icon}
-                  title={s.label}
-                  description={s.desc}
-                  checked={config.sections[s.key]}
-                  onCheckedChange={setSection(s.key)}
-                />
-              ))}
-            </SettingsList>
-          </SectionCard>
-
-          <SectionCard
-            title="Conference sections"
-            description="Saved now; each one appears in the app as it ships."
-          >
-            <SettingsList>
-              {CONFERENCE_SECTIONS.map((s) => (
                 <SettingRow
                   key={s.key}
                   icon={s.icon}
@@ -446,60 +351,14 @@ export function BrandedAppScreen() {
             </div>
           </SectionCard>
 
-          <SectionCard
-            title="White-label build"
-            description="Only used when this organiser gets their own app in the stores. The shared Geiger Events app keeps Geiger's name and look."
-          >
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label="App name" value={wl.appName} placeholder="e.g. Acme Events" onChange={(v) => setWhiteLabel({ appName: v })} />
-                <TextField label="Organisation" value={wl.orgName} placeholder="e.g. Acme Organisation" onChange={(v) => setWhiteLabel({ orgName: v })} />
-              </div>
-              <TextField label="Tagline" value={wl.tagline} placeholder="A short welcome line" onChange={(v) => setWhiteLabel({ tagline: v })} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label="Slug" value={wl.slug} placeholder="acme-events" onChange={(v) => setWhiteLabel({ slug: v })} />
-                <TextField label="Deep-link scheme" hint="e.g. acmeevents://tickets/123." value={wl.scheme} placeholder="acmeevents" onChange={(v) => setWhiteLabel({ scheme: v })} />
-                <TextField label="iOS bundle id" value={wl.iosBundleId} placeholder="com.acme.events" onChange={(v) => setWhiteLabel({ iosBundleId: v })} />
-                <TextField label="Android package" value={wl.androidPackage} placeholder="com.acme.events" onChange={(v) => setWhiteLabel({ androidPackage: v })} />
-                <TextField label="Version" value={wl.version} placeholder="1.0.0" onChange={(v) => setWhiteLabel({ version: v })} />
-                <TextField label="EAS project id" value={wl.easProjectId} placeholder="xxxxxxxx-xxxx-…" onChange={(v) => setWhiteLabel({ easProjectId: v })} />
-              </div>
-              <Field label="Appearance">
-                <SegmentedTabs tabs={THEME_TABS} value={wl.themeMode} onChange={(v) => setWhiteLabel({ themeMode: v })} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ColorField label="Accent" value={wl.accent} onChange={(v) => setWhiteLabel({ accent: v })} />
-                <ColorField label="Background" value={wl.background} onChange={(v) => setWhiteLabel({ background: v })} />
-                <ColorField label="Card" value={wl.card} onChange={(v) => setWhiteLabel({ card: v })} />
-                <ColorField label="Active tab" value={wl.primary} onChange={(v) => setWhiteLabel({ primary: v })} />
-                <ColorField label="Splash background" value={wl.splashBackground} onChange={(v) => setWhiteLabel({ splashBackground: v })} />
-                <TextField label="Splash message" value={wl.splashMessage} placeholder="Shown on first launch…" onChange={(v) => setWhiteLabel({ splashMessage: v })} />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Android artifact">
-                  <SegmentedTabs tabs={ANDROID_FORMAT_TABS} value={wl.androidFormat} onChange={(v) => setWhiteLabel({ androidFormat: v })} />
-                </Field>
-                <Field label="iOS distribution">
-                  <SegmentedTabs tabs={IOS_METHOD_TABS} value={wl.iosMethod} onChange={(v) => setWhiteLabel({ iosMethod: v })} />
-                </Field>
-                <TextField label="Google Play / APK link" value={wl.androidUrl} placeholder="https://play.google.com/…" onChange={(v) => setWhiteLabel({ androidUrl: v })} />
-                <TextField label="App Store / TestFlight link" value={wl.iosUrl} placeholder="https://apps.apple.com/…" onChange={(v) => setWhiteLabel({ iosUrl: v })} />
-              </div>
-              <Field label="Release notes">
-                <Textarea
-                  rows={2}
-                  value={wl.releaseNotes}
-                  onChange={(e) => setWhiteLabel({ releaseNotes: e.target.value })}
-                  placeholder="What's new in this build…"
-                />
-              </Field>
-            </div>
-          </SectionCard>
+          <p className="max-w-prose text-sm text-text-secondary">
+            Agendas, speakers and sponsors open as web pages from the event; they don&apos;t have their own place in the app. Attendees use the shared Geiger Events app. Your own app in the App Store or Google Play isn&apos;t available.
+          </p>
         </div>
 
         <aside className="min-w-0">
           <div className="lg:sticky lg:top-0">
-            <p className="mb-3 text-center text-xs font-medium text-text-secondary">Preview</p>
+            <p className="mb-3 text-center text-xs font-medium text-text-secondary">Preview with sample content</p>
             <PhonePreview config={config} />
           </div>
         </aside>

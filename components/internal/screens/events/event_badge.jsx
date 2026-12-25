@@ -219,7 +219,7 @@ export function EventBadgeSection({ event, headerItem, onPatch }) {
         <SettingsList>
           <SettingRow
             title="Print badges for this event"
-            description="Adds this event to Badge Printing and shows its pass across the editor."
+            description="Lets your team print this event's passes in Badge Printing, and shows the pass across the editor."
             checked={Boolean(cfg.enabled)}
             onCheckedChange={setEnabled}
           />

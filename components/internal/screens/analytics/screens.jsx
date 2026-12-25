@@ -1,14 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { RecordsScreen } from "@/components/internal/shared/records/records_kit";
-import { analyticsApi } from "@/lib/supabase/analytics";
-import { MODULES } from "./modules";
+import { useProject } from "@/context/project-context";
+import { analyticsApi, listReportEvents, loadReportSchedule } from "@/lib/supabase/analytics";
+import { reportModule } from "./modules";
 
-// Thin per-module screen export over the shared RecordsScreen. Only Scheduled
-// Reports is a record set; the remaining Analytics items are ECharts dashboards
-// over frontend demo data (see demo_data.js) until the supabase views land.
+// Scheduled Reports is a record set; the other Analytics items are dashboards over the report functions (lib/supabase/analytics.js).
 
 export { SalesScreen as SalesDashboardScreen } from "./sales";
 export { AttendanceScreen as AttendanceDashboardScreen } from "./sales";
@@ -24,5 +23,33 @@ export { SurveysScreen as SurveysDashboardScreen } from "./value";
 export { DemographicsScreen as DemographicsDashboardScreen } from "./value";
 
 export function ScheduledReportsScreen() {
-  return <RecordsScreen mod={MODULES.report} api={analyticsApi} />;
+  const { projectId } = useProject();
+  const [events, setEvents] = useState([]);
+  const [schedule, setSchedule] = useState(() => new Map());
+  const [saves, setSaves] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    if (projectId) listReportEvents(projectId).then((rows) => alive && setEvents(rows));
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+  useEffect(() => {
+    let alive = true;
+    if (projectId) loadReportSchedule(projectId).then((map) => alive && setSchedule(map));
+    return () => {
+      alive = false;
+    };
+  }, [projectId, saves]);
+  // Saving changes who a report is sent for and when, so the server's view is read again after it.
+  const api = useMemo(() => {
+    const after = (run) => async (...args) => {
+      const result = await run(...args);
+      setSaves((n) => n + 1);
+      return result;
+    };
+    return { ...analyticsApi, create: after(analyticsApi.create), update: after(analyticsApi.update) };
+  }, []);
+  const mod = useMemo(() => reportModule({ events, schedule }), [events, schedule]);
+  return <RecordsScreen mod={mod} api={api} />;
 }

@@ -10,18 +10,18 @@ import {
   SheetTitle,
 } from "@geiger/ui/sheet";
 import { StatusPill } from "@/components/internal/shared/screen_kit";
+import { stripeFee } from "@/lib/orders/money";
 import { cn } from "@/lib/utils";
 
 import {
   REFUND_STATUS_MAP,
   TRANSACTION_TYPE_MAP,
   currency,
-  estFee,
   formatDateTime,
   methodLabel,
-  orderRef,
   reasonLabel,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 function DetailRow({ label, value, strong, muted, danger }) {
   return (
@@ -55,18 +55,19 @@ function Card({ title, children }) {
 }
 
 function TransactionSheetBody({ transaction, eventName }) {
+  const { ref } = useOrderSettings();
   const { order, refund } = transaction;
+  const money = (n) => currency(n, transaction.currency);
   const isRefund = transaction.type === "Refund";
   const amount = Math.abs(transaction.amount || 0);
-  // Fees only apply to money coming in; a refund returns what was charged.
-  const fee = isRefund ? 0 : estFee(amount);
-  const net = isRefund ? amount : amount - fee;
+  // Stripe's own figure, when it's known.
+  const fee = isRefund ? null : stripeFee(order);
 
   return (
     <>
       <SheetHeader className="border-b border-border p-5">
         <div className="flex items-center gap-2">
-          <SheetTitle className="text-base">{orderRef(transaction.orderId)}</SheetTitle>
+          <SheetTitle className="text-base">{ref(transaction.orderId)}</SheetTitle>
           <StatusPill status={transaction.type} map={TRANSACTION_TYPE_MAP} />
         </div>
         <SheetDescription>
@@ -78,22 +79,22 @@ function TransactionSheetBody({ transaction, eventName }) {
         <Card title="Money">
           <DetailRow
             label={isRefund ? "Refunded" : "Charged"}
-            value={isRefund ? `-${currency(amount)}` : currency(amount)}
+            value={money(isRefund ? -amount : amount)}
             strong
             danger={isRefund}
           />
           <DetailRow label="Method" value={methodLabel(transaction.method)} />
-          {isRefund ? null : (
+          {fee == null ? null : (
             <>
-              <DetailRow label="Est. fee" value={currency(fee)} muted />
-              <DetailRow label="Net" value={currency(net)} strong />
+              <DetailRow label="Stripe fee" value={money(fee)} muted />
+              <DetailRow label="Net" value={money(amount - fee)} strong />
             </>
           )}
           <DetailRow label="Date" value={formatDateTime(transaction.date)} muted />
         </Card>
 
         <Card title="Order">
-          <DetailRow label="Reference" value={orderRef(transaction.orderId)} muted />
+          <DetailRow label="Reference" value={ref(transaction.orderId)} muted />
           <DetailRow label="Event" value={eventName || "—"} muted />
           {order?.lines.length > 1 ? (
             order.lines.map((line) => (
@@ -108,10 +109,10 @@ function TransactionSheetBody({ transaction, eventName }) {
           )}
           <DetailRow label="Buyer" value={order?.name || transaction.name || "—"} muted />
           <DetailRow label="Email" value={order?.email || "—"} muted />
-          <DetailRow label="Order total" value={currency(order?.total || 0)} />
+          <DetailRow label="Order total" value={money(order?.total || 0)} />
           <DetailRow
             label="Refunded to date"
-            value={currency(order?.refundedTotal || 0)}
+            value={money(order?.refundedTotal || 0)}
             muted
           />
           {order?.stripePaymentIntentId ? (

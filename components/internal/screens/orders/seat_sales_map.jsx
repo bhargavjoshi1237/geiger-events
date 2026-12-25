@@ -18,7 +18,6 @@ import { isStanding } from "@/lib/seating/zones";
 import { getOrder } from "@/lib/supabase/orders";
 import { toCsv } from "@/lib/workspace/records/csv";
 
-import { orderRef } from "./constants";
 import { mainGroup, matchSales, matchText, mix, moneyTexts, seatList, seatSales, seatText, sectionListing, sectionText, soldOf, soldShare } from "./seat_sales";
 import { PriceKey, SectionKey, StatusKey } from "./seat_sales_key";
 
@@ -34,7 +33,7 @@ const HELP = {
 const everySeat = () => true;
 
 // What has sold on an event's seat map. `matching` is the orders a search left in, or null; `onOpen` can get an order newer than `orders`.
-export function SeatSalesMap({ event, orders, matching = null, onOpen }) {
+export function SeatSalesMap({ event, orders, matching = null, orderRef, onOpen }) {
   const { live, assignments, loading, refreshing, failed, reload } = useSeatingData(event.id, event.seating?.seatMapId);
 
   // A refund or a cancelled order puts its seats back on sale, so they are read again.

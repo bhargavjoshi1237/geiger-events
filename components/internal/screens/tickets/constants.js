@@ -2,20 +2,12 @@
 // Config only — never row data.
 
 import { defaultEntitlements } from "@/lib/memberships/entitlements";
+import { moneyText } from "@/lib/orders/money";
 
 // --- Formatters --------------------------------------------------------------
 
-// Money never renders with one decimal place: a price of 2015.3 was reaching
-// buyers as "$2,015.3". Whole amounts stay whole so dashboards don't fill up
-// with ".00", but anything with a fraction gets both digits.
-export const currency = (n) => {
-  const value = Number(n || 0);
-  const digits = Number.isInteger(value) ? 0 : 2;
-  return `$${value.toLocaleString("en-US", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })}`;
-};
+// currency(amount, code): "$20", "€2,015.30". US dollars when no code is given.
+export { moneyText as currency } from "@/lib/orders/money";
 
 export const formatDate = (iso) => {
   if (!iso) return "No date";
@@ -41,7 +33,6 @@ export const defaultTicketConfig = () => ({
   visibility: "public", // public | hidden | scheduled
   onSaleAt: "", // scheduled on-sale datetime (visibility === "scheduled")
   accessCode: { enabled: false, code: "" },
-  reservedSeating: false,
   questionIds: [], // ordered events.ticket_questions ids asked per attendee
 });
 
@@ -95,21 +86,30 @@ export const defaultBundleConfig = () => ({
 
 // One accepted currency, surfaced at the Stripe payment stage.
 export const defaultCurrencyConfig = () => ({
-  code: "USD",
-  symbol: "$",
-  rate: 1, // conversion rate from the base currency
-  stripeAccount: "", // Stripe account/id funds settle to
+  code: "EUR",
+  rate: 1, // how much of it one unit of the project's currency buys
 });
 
-// Common presets — picking a code auto-fills its symbol.
 export const CURRENCY_PRESETS = [
-  { code: "USD", symbol: "$" },
-  { code: "EUR", symbol: "€" },
-  { code: "GBP", symbol: "£" },
-  { code: "CAD", symbol: "$" },
-  { code: "AUD", symbol: "$" },
-  { code: "JPY", symbol: "¥" },
-  { code: "INR", symbol: "₹" },
+  { code: "USD", name: "US dollar" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "British pound" },
+  { code: "CAD", name: "Canadian dollar" },
+  { code: "AUD", name: "Australian dollar" },
+  { code: "NZD", name: "New Zealand dollar" },
+  { code: "CHF", name: "Swiss franc" },
+  { code: "SEK", name: "Swedish krona" },
+  { code: "NOK", name: "Norwegian krone" },
+  { code: "DKK", name: "Danish krone" },
+  { code: "PLN", name: "Polish zloty" },
+  { code: "SGD", name: "Singapore dollar" },
+  { code: "HKD", name: "Hong Kong dollar" },
+  { code: "JPY", name: "Japanese yen" },
+  { code: "INR", name: "Indian rupee" },
+  { code: "AED", name: "UAE dirham" },
+  { code: "ZAR", name: "South African rand" },
+  { code: "MXN", name: "Mexican peso" },
+  { code: "BRL", name: "Brazilian real" },
 ];
 
 // --- Anti-scalping & Resale (module "resale_rule") ---------------------------
@@ -207,12 +207,12 @@ export const defaultPricingResaleRuleConfig = () => ({
 
 const pricingSign = (direction) => (direction === "decrease" ? "−" : "+");
 
-const pricingValue = (c) =>
-  c.adjustment === "flat" ? currency(c.value ?? 0) : `${c.value ?? 0}%`;
+const pricingValue = (c, code) =>
+  c.adjustment === "flat" ? moneyText(c.value ?? 0, code) : `${c.value ?? 0}%`;
 
 // One line per kind, shared by the Tickets screen's table and the event
 // editor's "Rules in effect" list so the two never drift apart.
-export const pricingRuleSummary = (r) => {
+export const pricingRuleSummary = (r, code) => {
   const c = r.config || {};
   const kind = r.kind || "demand";
 
@@ -224,15 +224,15 @@ export const pricingRuleSummary = (r) => {
       c.trigger === "on_date"
         ? `from ${c.at ? formatDate(c.at) : "a date"}`
         : `in the final ${c.daysBefore ?? 14} days`;
-    return `${pricingSign(c.direction)}${pricingValue(c)} ${when}`;
+    return `${pricingSign(c.direction)}${pricingValue(c, code)} ${when}`;
   }
 
   if (kind === "quantity") {
     const per = c.applyPer === "order" ? "per order" : "a ticket";
-    return `${pricingSign(c.direction)}${pricingValue(c)} ${per} at ${c.minQty ?? 4}+ tickets`;
+    return `${pricingSign(c.direction)}${pricingValue(c, code)} ${per} at ${c.minQty ?? 4}+ tickets`;
   }
 
-  return `Resale ≤ ${c.maxPricePercent ?? 100}% of face · ${c.transferCap ?? 2} transfers`;
+  return "Does nothing: tickets can't be resold";
 };
 
 // --- Global settings (events.ticketing_settings, one row per project+module) --
@@ -268,17 +268,13 @@ export const defaultDonationConfig = () => ({
 
 // Access-code Tickets (module "access_code").
 export const defaultAccessCodeConfig = () => ({
-  enabled: false,
   promptText: "Have an access code?",
   caseSensitive: false,
 });
 
 // Reserved Seating (module "reserved_seating").
 export const defaultReservedSeatingConfig = () => ({
-  enabled: false,
-  allowPickYourSeat: true,
   holdMinutes: 10, // how long a seat is held during checkout
-  defaultMapName: "",
 });
 
 // Refunds (module "refund").
@@ -302,7 +298,6 @@ export const defaultPaymentPlanConfig = () => ({
 // Transfers (module "transfer").
 export const defaultTransferConfig = () => ({
   enabled: false,
-  allowResale: false,
   feeType: "none", // none | flat | percent
   feeAmount: 0,
   deadlineDays: 2, // transfers close this many days before the event

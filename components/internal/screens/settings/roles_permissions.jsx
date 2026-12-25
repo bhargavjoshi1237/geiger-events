@@ -171,7 +171,7 @@ export function RolesPermissionsScreen() {
       // geiger-rbac.config.js, so seeding them here keeps the catalog their
       // single source of truth. Idempotent per key, so this is a no-op once the
       // project has them all.
-      const rows = await ensureSystemRoles(projectId, null);
+      const rows = await ensureSystemRoles(projectId);
       if (!alive) return;
       setRoles(rows ?? []);
       setLoadFailed(Boolean(projectId) && !rows);

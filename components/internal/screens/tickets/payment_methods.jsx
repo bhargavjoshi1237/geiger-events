@@ -1,160 +1,68 @@
 "use client";
 
 import React from "react";
-import { CreditCard } from "lucide-react";
+import { CreditCard, ExternalLink } from "lucide-react";
+import { Badge } from "@geiger/ui/badge";
+import { Button } from "@geiger/ui/button";
 
-import { Field, SectionCard } from "@/components/internal/shared/screen_kit";
-import { Input } from "@geiger/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
-import { RecordsScreen } from "./records_kit";
+import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
+import { EmptyState, ScreenHeader, SectionCard } from "@/components/internal/shared/screen_kit";
 
-const KINDS = [
-  {
-    value: "stripe",
-    label: "Stripe",
-    defaultConfig: { currency: "usd", statementDescriptor: "", supportEmail: "" },
-  },
-  { value: "paypal", label: "PayPal", defaultConfig: { email: "" } },
-  {
-    value: "bank",
-    label: "Bank transfer",
-    defaultConfig: { accountName: "", accountNumber: "", reference: "" },
-  },
-];
+import { StripeOverview } from "./stripe_overview";
 
-const CURRENCIES = [
-  { value: "usd", label: "USD — US Dollar" },
-  { value: "eur", label: "EUR — Euro" },
-  { value: "gbp", label: "GBP — British Pound" },
-  { value: "cad", label: "CAD — Canadian Dollar" },
-  { value: "aud", label: "AUD — Australian Dollar" },
-];
+const STRIPE_METHODS = "https://dashboard.stripe.com/settings/payment_methods";
 
-function summarize(r) {
-  const c = r.config || {};
-  if (r.kind === "stripe") return `Stripe · ${(c.currency || "usd").toUpperCase()}`;
-  if (r.kind === "paypal") return `PayPal · ${c.email || "no email"}`;
-  if (r.kind === "bank") return `Bank · ${c.accountName || "no account"}`;
-  return "";
-}
-
-function MethodEditForm({ record, config, setConfig }) {
-  const set = (patch) => setConfig({ ...config, ...patch });
-
-  if (record.kind === "stripe") {
-    return (
-      <SectionCard title="Stripe checkout" description="Card payments via Stripe.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Currency">
-            <Select
-              value={config.currency || "usd"}
-              onValueChange={(v) => set({ currency: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCIES.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Support email" hint="Shown on receipts.">
-            <Input
-              type="email"
-              value={config.supportEmail || ""}
-              onChange={(e) => set({ supportEmail: e.target.value })}
-              placeholder="support@yourorg.com"
-            />
-          </Field>
-          <Field
-            label="Statement descriptor"
-            hint="Up to 22 characters, shown on the buyer's card statement."
-            className="sm:col-span-2"
-          >
-            <Input
-              maxLength={22}
-              value={config.statementDescriptor || ""}
-              onChange={(e) => set({ statementDescriptor: e.target.value })}
-              placeholder="YOUR EVENT"
-              className="max-w-xs"
-            />
-          </Field>
-        </div>
-      </SectionCard>
-    );
-  }
-
-  if (record.kind === "paypal") {
-    return (
-      <SectionCard title="PayPal" description="Where PayPal payments are received.">
-        <Field label="PayPal email">
-          <Input
-            type="email"
-            value={config.email || ""}
-            onChange={(e) => set({ email: e.target.value })}
-            placeholder="payments@yourorg.com"
-            className="max-w-sm"
-          />
-        </Field>
-      </SectionCard>
-    );
-  }
-
-  // bank
+function MethodList({ title, description, methods, badge, variant }) {
+  if (!methods.length) return null;
   return (
-    <SectionCard
-      title="Bank transfer"
-      description="Details buyers use to pay by transfer."
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Account name">
-          <Input
-            value={config.accountName || ""}
-            onChange={(e) => set({ accountName: e.target.value })}
-            placeholder="Your Org Ltd"
-          />
-        </Field>
-        <Field label="Account number / IBAN">
-          <Input
-            value={config.accountNumber || ""}
-            onChange={(e) => set({ accountNumber: e.target.value })}
-            placeholder="GB00 0000 0000 0000"
-          />
-        </Field>
-        <Field label="Payment reference" hint="What buyers put as the reference.">
-          <Input
-            value={config.reference || ""}
-            onChange={(e) => set({ reference: e.target.value })}
-            placeholder="Order number"
-          />
-        </Field>
-      </div>
+    <SectionCard title={title} description={description}>
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {methods.map((m) => (
+          <li key={m.key} className="flex items-center justify-between gap-3 border-b border-border py-3 text-sm text-foreground">
+            {m.name}
+            <Badge variant={variant}>{badge}</Badge>
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }
 
 export function PaymentMethodsScreen() {
   return (
-    <RecordsScreen
-      module="payment_method"
-      title="Payments & Methods"
-      description="Reusable ways buyers can pay. Create a method here, then attach it to any event."
-      singular="method"
-      icon={CreditCard}
-      kinds={KINDS}
-      summarize={summarize}
-      EditForm={MethodEditForm}
-    />
+    <MainScreenWrapper>
+      <ScreenHeader
+        title="Payments & Methods"
+        description="The ways buyers can pay at checkout. Your Stripe account decides these, so you switch them on and off there."
+        actions={
+          <Button asChild variant="outline">
+            <a href={STRIPE_METHODS} target="_blank" rel="noopener noreferrer">
+              Change in Stripe <ExternalLink className="h-4 w-4" />
+            </a>
+          </Button>
+        }
+      />
+      <StripeOverview view="methods" notConnected="Connect one to take cards and other payment methods at checkout.">
+        {({ methods }) =>
+          methods.length ? (
+            <>
+              <MethodList
+                title="Offered at checkout"
+                description="Stripe shows each buyer the ones that work for their country, currency and order. Payment plans only take cards."
+                methods={methods.filter((m) => m.on)}
+                badge="On"
+                variant="success"
+              />
+              <MethodList title="Not offered" description="Switched off, or not available to your account yet." methods={methods.filter((m) => !m.on)} badge="Off" variant="neutral" />
+            </>
+          ) : (
+            <div className="rounded-xl border border-border bg-surface-subtle">
+              <EmptyState icon={CreditCard} title="Stripe didn't list any methods" description="Open your Stripe dashboard to see what buyers can pay with." />
+            </div>
+          )
+        }
+      </StripeOverview>
+    </MainScreenWrapper>
   );
 }
 

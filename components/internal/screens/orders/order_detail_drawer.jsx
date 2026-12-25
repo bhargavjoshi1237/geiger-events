@@ -6,12 +6,15 @@ import {
   Ban,
   CreditCard,
   ExternalLink,
+  FileText,
   Loader2,
+  Mail,
   Plus,
   Receipt,
   RotateCcw,
   ShieldCheck,
   StickyNote,
+  Ticket,
 } from "lucide-react";
 
 import {
@@ -36,13 +39,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@geiger/ui/dropdown-menu";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { Field, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 
-import { listOrderEvents, addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
+import { fromMinorUnits } from "@geiger/pay";
+import { refundTax } from "@/lib/orders/money";
+import { listOrderEvents, addOrderEvent, openInvoice, resendTickets, sendReceipt } from "@/lib/supabase/order_events";
+import { listOrderInstallments } from "@/lib/supabase/order_installments";
 import { listAssignments } from "@/lib/supabase/seating";
 import { listRefundsForOrder, issueRefund } from "@/lib/supabase/order_refunds";
 import { cancelOrder } from "@/lib/supabase/orders";
@@ -50,26 +63,45 @@ import { LogoLoading } from "@geiger/ui";
 import {
   ORDER_STATUS_MAP,
   ORDER_EVENT_LABELS,
-  REFUND_REASON_OPTIONS,
-  REFUND_METHOD_OPTIONS,
   currency,
+  formatDate,
   formatDateTime,
-  orderRef,
   reasonLabel,
   methodLabel,
   refundDone,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
-export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, askedAmount = 0 }) {
-  const remaining = Math.max(0, (order?.total || 0) - (order?.refundedTotal || 0));
+const PLAN_STATUS = { paid: "Paid", charging: "Being taken", failed: "Card refused", cancelled: "Stopped" };
+
+// Money taken at the door outside Stripe is only written down, so the order says how it was paid.
+const DOOR_PAID = { cash: "Cash", card: "Other card terminal", comp: "Free of charge", free: "Free ticket" };
+function paidHow(order) {
+  if (order.stripePaymentIntentId) return "Card · Stripe";
+  const door = DOOR_PAID[order.door?.method];
+  return door ? `${door} · ${order.door.kiosk ? "Kiosk" : "Door"}` : "No payment ref";
+}
+
+// `paid` is what has reached you so far, when that's less than the order's total (a payment plan).
+export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, askedAmount = 0, paid = null }) {
+  const { ref, reasons, methods } = useOrderSettings();
+  const remaining = Math.max(0, Math.round(((paid ?? order?.total ?? 0) - (order?.refundedTotal || 0)) * 1000) / 1000);
+  const money = (n) => currency(n, order?.currency);
   const paidOnline = Boolean(order?.stripeSessionId);
   const [amount, setAmount] = useState(Math.min(askedAmount || remaining, remaining));
-  const [reasonCode, setReasonCode] = useState("requested_by_customer");
-  const [method, setMethod] = useState(paidOnline ? "original" : "manual");
+  const [pickedReason, setReasonCode] = useState("requested_by_customer");
+  const [pickedMethod, setMethod] = useState(paidOnline ? "original" : "manual");
   const [reason, setReason] = useState("");
 
+  // Order Settings may leave out the usual choice, so the first one allowed stands in for it.
+  const pickFrom = (options, value) => (options.some((o) => o.value === value) ? value : options[0]?.value);
+  const usable = methods.filter((m) => paidOnline || m.value !== "original");
+  const methodOptions = usable.length ? usable : [{ value: "manual", label: methodLabel("manual") }];
+  const reasonCode = pickFrom(reasons, pickedReason);
+  const method = pickFrom(methodOptions, pickedMethod);
   const toCard = method === "original";
   const value = Number(amount) || 0;
+  const tax = order?.tax && value > 0 && value <= remaining ? refundTax(order, value) : 0;
   const amountInvalid = value <= 0 || value > remaining;
 
   const submit = () => {
@@ -78,7 +110,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
       return;
     }
     if (value > remaining) {
-      toast.error(`You can refund at most ${currency(remaining)} on this order.`);
+      toast.error(`You can refund at most ${money(remaining)} on this order.`);
       return;
     }
     onConfirm({ amount: value, reasonCode, method, reason });
@@ -90,9 +122,9 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
         <DialogHeader>
           <DialogTitle>Refund order</DialogTitle>
           <DialogDescription>
-            {order ? `${order.name || "This buyer"} · ${orderRef(order.id)}` : ""}
+            {order ? `${order.name || "This buyer"} · ${ref(order.id)}` : ""}
             {" — "}
-            {currency(remaining)} refundable.{" "}
+            {money(remaining)} refundable.{" "}
             {toCard
               ? "The money goes from your Stripe balance back to the buyer's card. This can't be undone."
               : "This updates your records only, so return the money yourself."}
@@ -101,7 +133,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
 
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Amount">
+            <Field label="Amount" hint={tax > 0 ? `Includes ${money(tax)} of tax.` : undefined}>
               <Input
                 type="number"
                 min={0}
@@ -118,7 +150,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {REFUND_METHOD_OPTIONS.filter((m) => paidOnline || m.value !== "original").map((m) => (
+                  {methodOptions.map((m) => (
                     <SelectItem key={m.value} value={m.value}>
                       {m.label}
                     </SelectItem>
@@ -133,7 +165,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {REFUND_REASON_OPTIONS.map((r) => (
+                {reasons.map((r) => (
                   <SelectItem key={r.value} value={r.value}>
                     {r.label}
                   </SelectItem>
@@ -165,7 +197,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
             onClick={submit}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {toCard ? `Refund ${currency(value)}` : `Record ${currency(value)} refund`}
+            {toCard ? `Refund ${money(value)}` : `Record ${money(value)} refund`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -190,17 +222,7 @@ function LineRow({ label, value, muted, strong }) {
   );
 }
 
-function stripeMoney(amount, currencyCode) {
-  if (typeof amount !== "number") return "—";
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: String(currencyCode || "usd").toUpperCase(),
-    }).format(amount / 100);
-  } catch {
-    return `${String(currencyCode || "usd").toUpperCase()} ${(amount / 100).toFixed(2)}`;
-  }
-}
+const stripeMoney = (amount, code) => (typeof amount === "number" ? currency(fromMinorUnits(amount, code || "usd"), code) : "—");
 
 function StripeDetail({ label, value, mono = false }) {
   if (value == null || value === "") return null;
@@ -242,6 +264,11 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
   const [note, setNote] = useState("");
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [seats, setSeats] = useState([]);
+  const [plan, setPlan] = useState([]);
+  const [sending, setSending] = useState("");
+  const { ref } = useOrderSettings();
+  const money = (n) => currency(n, order.currency);
+  const onPlan = Boolean(order.plan);
 
   useEffect(() => {
     let alive = true;
@@ -249,51 +276,41 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
       listOrderEvents(order.id),
       listRefundsForOrder(order.id),
       order.eventId ? listAssignments(order.eventId) : Promise.resolve([]),
-    ]).then(([ev, rf, assignments]) => {
+      onPlan ? listOrderInstallments(order.id) : Promise.resolve([]),
+    ]).then(([ev, rf, assignments, payments]) => {
       if (!alive) return;
       setEvents(ev ?? []);
       setRefunds(rf ?? []);
       setSeats((assignments ?? []).filter((a) => a.orderId === order.id));
-      setLoadFailed(!ev || !rf);
+      setPlan(payments ?? []);
+      setLoadFailed(!ev || !rf || !payments);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [order.id, order.eventId, attempt, setLoadFailed]);
+  }, [order.id, order.eventId, onPlan, attempt, setLoadFailed]);
 
-  const remaining = Math.max(0, (order.total || 0) - (order.refundedTotal || 0));
+  // On a payment plan only what has been taken so far can go back.
+  const paid = plan.length ? plan.filter((p) => p.status === "paid").reduce((sum, p) => sum + p.amount, 0) : null;
+  const remaining = Math.max(0, (paid ?? order.total ?? 0) - (order.refundedTotal || 0));
   const canRefund = !order.cancelledAt && remaining > 0;
   const canCancel = !order.cancelledAt;
 
   const lineItems = useMemo(() => {
-    const rows =
-      order.lines.length > 1
-        ? order.lines.map((line) => ({ label: `${line.name} × ${line.qty}`, value: currency(line.unit * line.qty) }))
-        : [
-            {
-              label: `${order.ticket || "Ticket"} × ${order.quantity || 1}`,
-              value: currency((order.price || 0) * (order.quantity || 1)),
-            },
-          ];
-    if (seats.length) {
-      rows.push({
-        label: `Seats: ${seats.map((a) => a.label || a.seatLabel).filter(Boolean).join(", ")}`,
-        value: "assigned",
-        muted: true,
-      });
-    }
-    if (order.donation) {
-      rows.push({ label: "Donation", value: currency(Number(order.donation) || 0) });
-    }
-    if (order.discount) {
-      const d = order.discount;
-      const label =
-        typeof d === "object" ? `Discount${d.code ? ` (${d.code})` : ""}` : "Discount";
-      rows.push({ label, value: "applied", muted: true });
-    }
+    const rows = order.breakdown.items.map((item) => ({
+      label: item.qty ? `${item.label} × ${item.qty}` : item.label,
+      value: currency(item.amount, order.currency),
+    }));
+    const places = seats.map((a) => a.label || a.seatLabel).filter(Boolean).join(", ");
+    if (places) rows.push({ label: `Seats: ${places}`, value: "", muted: true });
+    const code = order.discount?.code;
+    // Older orders didn't keep what a code took off.
+    if (code && !rows.some((r) => r.label.includes(code))) rows.push({ label: `Discount code ${code}`, value: "Included", muted: true });
     return rows;
   }, [order, seats]);
+  const { tax } = order.breakdown;
+  const taxRows = (tax?.lines || []).map((line) => ({ label: `${tax.inclusive ? "Includes " : ""}${line.name} ${line.percent}%`, value: money(line.amount), muted: true }));
 
   const stripeDetails = useMemo(() => {
     const snapshot = order.stripePaymentDetails;
@@ -347,7 +364,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
       return;
     }
     setRefundOpen(false);
-    toast.success(refundDone(amount, res));
+    toast.success(refundDone(amount, res, order.currency));
     const [ev, rf] = await Promise.all([
       listOrderEvents(order.id),
       listRefundsForOrder(order.id),
@@ -370,15 +387,29 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     setEvents(ev ?? []);
   };
 
-  const handleReceipt = async () => {
-    if (!order) return;
-    const res = await resendReceipt(order);
+  const handleSend = async (kind) => {
+    setSending(kind);
+    const res = kind === "tickets" ? await resendTickets(order.id) : await sendReceipt(order, kind);
+    setSending("");
     if (!res.ok) {
-      toast.error(res.error || "Couldn't send the receipt.");
+      toast.error(res.error || "Couldn't send the email. Try again.");
       return;
     }
     if (res.event) setEvents((prev) => [res.event, ...prev]);
-    toast.success(`Receipt sent to ${order.email}.`);
+    toast.success(`${{ tickets: "Tickets", receipt: "Receipt", invoice: "Invoice" }[kind]} sent to ${res.to}.`);
+  };
+
+  // The tab opens first, as browsers block one opened after a wait.
+  const handleInvoice = async () => {
+    const tab = window.open("", "_blank");
+    const res = await openInvoice(order.id);
+    if (res.ok && tab) {
+      tab.opener = null;
+      tab.location = res.invoiceUrl;
+      return;
+    }
+    tab?.close();
+    toast.error(res.ok ? "Your browser blocked the new tab. Allow pop-ups and try again." : res.error || "Couldn't open the invoice.");
   };
 
   const handleNote = async () => {
@@ -402,7 +433,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     <>
       <SheetHeader className="border-b border-border p-5">
         <div className="flex items-center gap-2">
-          <SheetTitle className="text-base">{orderRef(order.id)}</SheetTitle>
+          <SheetTitle className="text-base">{ref(order.id)}</SheetTitle>
           <StatusPill status={order.displayStatus} map={ORDER_STATUS_MAP} />
         </div>
         <SheetDescription>
@@ -427,7 +458,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   </p>
                   <p className="mt-1 text-foreground">{formatDateTime(order.createdAt)}</p>
                   <p className="text-xs text-text-secondary">
-                    {order.stripePaymentIntentId ? "Card · Stripe" : "No payment ref"}
+                    {paidHow(order)}
                   </p>
                 </div>
               </div>
@@ -442,19 +473,44 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   ))}
                 </div>
                 <div className="mt-1 border-t border-border-strong pt-1">
-                  <LineRow label="Total" value={currency(order.total)} strong />
+                  {tax && !tax.inclusive ? taxRows.map((row) => <LineRow key={row.label} {...row} />) : null}
+                  <LineRow label="Total" value={money(order.total)} strong />
+                  {tax?.inclusive ? taxRows.map((row) => <LineRow key={row.label} {...row} />) : null}
+                  {order.charge ? <LineRow label="Charged to the card" value={currency(order.charge.amount, order.charge.currency)} muted /> : null}
                   {order.refundedTotal > 0 ? (
                     <>
                       <LineRow
                         label="Refunded"
-                        value={`-${currency(order.refundedTotal)}`}
+                        value={`-${money(order.refundedTotal)}`}
                         muted
                       />
-                      <LineRow label="Net" value={currency(remaining)} strong />
+                      <LineRow label="Net" value={money(order.total - order.refundedTotal)} strong />
                     </>
                   ) : null}
                 </div>
               </div>
+
+              {plan.length ? (
+                <div className="rounded-xl border border-border bg-surface-subtle p-4">
+                  <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-text-secondary">
+                    Payment plan
+                  </p>
+                  <div className="divide-y divide-border">
+                    {plan.map((p) => (
+                      <div key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <div className="min-w-0">
+                          <p className="text-foreground">{p.seq === 0 ? "Deposit" : `Payment ${p.seq}`}</p>
+                          <p className="text-xs text-text-secondary">
+                            {p.status === "paid" ? `Paid ${formatDate(p.paidAt)}` : p.status === "scheduled" ? `${p.attempts ? "Card refused, trying again" : "Due"} ${formatDate(p.nextAttemptAt || p.dueAt)}` : PLAN_STATUS[p.status] || p.status}
+                            {p.lateFee > 0 ? ` · ${currency(p.lateFee, p.currency)} late fee` : ""}
+                          </p>
+                        </div>
+                        <span className="tabular-nums text-foreground">{currency(p.amount, p.currency)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {stripeDetails ? (
                 <div className="rounded-xl border border-border bg-surface-subtle p-4">
@@ -624,13 +680,33 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                 >
                   <RotateCcw className="h-4 w-4" /> Refund
                 </Button>
-                <Button
-                  variant="outline"
-                  className="border-border bg-surface-card text-muted-foreground hover:bg-surface-active hover:text-foreground"
-                  onClick={handleReceipt}
-                >
-                  <Receipt className="h-4 w-4" /> Resend receipt
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="border-border bg-surface-card text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                      disabled={Boolean(sending)}
+                    >
+                      {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                      {sending ? "Sending…" : "Send"}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-44">
+                    <DropdownMenuItem disabled={!order.email || !canCancel} onSelect={() => handleSend("tickets")}>
+                      <Ticket className="h-4 w-4" /> Email tickets
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!order.email} onSelect={() => handleSend("receipt")}>
+                      <Receipt className="h-4 w-4" /> Email receipt
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!order.email || !(order.total > 0)} onSelect={() => handleSend("invoice")}>
+                      <FileText className="h-4 w-4" /> Email invoice
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem disabled={!(order.total > 0)} onSelect={handleInvoice}>
+                      <ExternalLink className="h-4 w-4" /> Open invoice
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button
                   variant="outline"
                   className="border-border bg-surface-card text-red-700 dark:text-red-300 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
@@ -656,7 +732,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                           {reasonLabel(r.reasonCode)} · {methodLabel(r.method)}
                         </span>
                         <span className="font-semibold tabular-nums text-red-700 dark:text-red-300">
-                          -{currency(r.amount)}
+                          -{money(r.amount)}
                         </span>
                       </div>
                     ))}
@@ -700,7 +776,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                         <div className="min-w-0">
                           <p className="text-sm text-foreground">
                             {ORDER_EVENT_LABELS[e.type] || e.type}
-                            {e.amount != null ? ` · ${currency(e.amount)}` : ""}
+                            {e.amount != null ? ` · ${money(e.amount)}` : ""}
                           </p>
                           {e.summary &&
                           e.summary !== (ORDER_EVENT_LABELS[e.type] || "") ? (
@@ -730,6 +806,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
         order={order}
         onConfirm={handleRefund}
         pending={pending}
+        paid={paid}
       />
 
       <Dialog
@@ -742,13 +819,13 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
             <DialogDescription>
               Cancel{" "}
               <span className="font-medium text-foreground">
-                {orderRef(order.id)}
+                {ref(order.id)}
               </span>{" "}
               from{" "}
               <span className="font-medium text-foreground">
                 {order.name || "this buyer"}
               </span>
-              ? The buyer loses their tickets, and no money is returned. To return it, refund the order first. This can&apos;t be undone.
+              ? The buyer loses their tickets{onPlan ? ", payments still due are stopped" : ""}, and no money is returned. To return it, refund the order first. This can&apos;t be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

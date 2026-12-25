@@ -31,7 +31,8 @@ const DEFAULT_SEATING = {
   seatMapId: "",
   mode: "map-first",
   sectionTiers: {},
-  holdMinutes: 10,
+  // Empty follows the project's hold time.
+  holdMinutes: null,
 };
 
 const NONE = "__none__";
@@ -189,14 +190,15 @@ export function EventSeatingSection({ event, headerItem }) {
                 </Select>
               </Field>
 
-              <Field label="Hold seats for" hint="Minutes a seat stays reserved while a buyer pays.">
+              <Field label="Hold seats for" hint="Minutes a seat stays reserved while a buyer pays. Empty uses the project's time, 10 unless you changed it.">
                 <Input
                   type="number"
                   min={1}
                   max={60}
                   inputMode="numeric"
-                  value={seating.holdMinutes ?? 10}
-                  onChange={(e) => setSeating({ ...seating, holdMinutes: Number(e.target.value) || 10 })}
+                  placeholder="Project default"
+                  value={seating.holdMinutes ?? ""}
+                  onChange={(e) => setSeating({ ...seating, holdMinutes: Number(e.target.value) || null })}
                   onBlur={() => saveSeating(seating)}
                   className="tabular-nums"
                 />

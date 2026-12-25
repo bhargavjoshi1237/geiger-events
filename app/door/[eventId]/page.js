@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Loader2, Minus, Plus, Ticket, WifiOff } from "lucide-react";
+import { CheckCircle2, Loader2, WifiOff } from "lucide-react";
 
+import { LogoLoading } from "@geiger/ui";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
@@ -16,267 +17,290 @@ import {
 } from "@geiger/ui/dialog";
 import { Field, SectionCard } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
-import { sellAtDoor } from "@/lib/checkin/door_sale";
+import { doorRequest, menuTotal, newSaleId, slotsFor, useDoorMenu } from "@/lib/checkin/door_sale";
 import { checkinStats } from "@/lib/supabase/checkin";
 import { describeOutcome } from "@/lib/checkin/offline/feedback";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
 import { useCheckinServiceWorker } from "@/lib/checkin/offline/sw_client";
 import { AccessGate } from "@/components/checkin_routes/access_gate";
-import { StaffEvent } from "@/components/checkin_routes/staff_event";
-import { RouteShell } from "@/components/checkin_routes/route_shell";
+import { CardPayment } from "@/components/checkin_routes/card_payment";
 import { OfflineBanner } from "@/components/checkin_routes/offline_banner";
+import { RouteShell } from "@/components/checkin_routes/route_shell";
+import { StaffEvent } from "@/components/checkin_routes/staff_event";
+import { QuantityStepper, SlotSelect, TicketChoice } from "@/components/checkin_routes/ticket_choice";
 
-const METHODS = [
-  { value: "cash", label: "Cash" },
-  { value: "card", label: "Card" },
-  { value: "comp", label: "Comp" },
-];
+const METHOD_HINT = {
+  cash: "Take the cash first. The order is saved as paid in cash.",
+  online: "The guest pays by card on their own phone. The money goes to the organiser's Stripe account.",
+  card: "Take the payment on your own card terminal first. This app doesn't charge the card; it saves the order as paid by card.",
+  comp: "The order is saved as free of charge.",
+};
+const PAID_BY = { cash: "paid in cash", online: "paid by card", card: "paid on another card terminal", comp: "free of charge" };
 
-const MAX_QTY = 10;
+const EMPTY = { ticketId: "", slotId: "", qty: 1, method: "" };
 
-const currency = (n) => `$${Number(n || 0).toLocaleString("en-US")}`;
+function Receipt({ receipt, money, onNext }) {
+  return (
+    <div className="mx-auto max-w-sm space-y-5 pt-8 text-center">
+      {receipt.error ? (
+        <div className="space-y-1" role="alert">
+          <p className="text-lg font-semibold text-red-700 dark:text-red-300">Not sold</p>
+          <p className="text-sm text-text-secondary">{receipt.error}</p>
+        </div>
+      ) : (
+        <>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-lg font-semibold text-foreground">{receipt.admitted ? "Sold and checked in" : "Sold"}</p>
+            <p className="text-sm text-text-secondary">
+              {receipt.quantity} × {receipt.ticket} · {receipt.total > 0 ? `${money(receipt.total)}, ${PAID_BY[receipt.method] || "paid"}` : "Free"} · {receipt.name || "Walk-in"}
+            </p>
+            {receipt.note ? <p className="text-xs text-amber-700 dark:text-amber-300">{receipt.note}</p> : null}
+          </div>
+        </>
+      )}
+      <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" onClick={onNext}>
+        New sale
+      </Button>
+    </div>
+  );
+}
 
 function DoorPos({ eventId, code, role, exit, event }) {
   const { engine, status } = useCheckinEngine({ eventId, code, role, route: "door" });
-  const tickets = useMemo(() => {
-    const list = Array.isArray(event?.tickets) ? event.tickets : [];
-    const mapped = list
-      .filter((t) => t && (t.name || t.id))
-      .map((t) => ({ id: t.id ?? null, name: t.name || "Ticket", price: Number(t.price) || 0 }));
-    return mapped.length ? mapped : [{ id: null, name: "General Admission", price: 0 }];
-  }, [event]);
-
-  const [ticketIdx, setTicketIdx] = useState(0);
-  const [qty, setQty] = useState(1);
-  const [method, setMethod] = useState("cash");
+  const { menu, error: menuError, money, reload } = useDoorMenu({ eventId, code, online: status.online });
+  const [choice, setChoice] = useState(EMPTY);
+  const [saleId, setSaleId] = useState(newSaleId);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [problem, setProblem] = useState("");
   const [confirmComp, setConfirmComp] = useState(false);
+  const [payment, setPayment] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [stats, setStats] = useState(null);
 
-  const ticket = tickets[ticketIdx] || tickets[0];
-  const isComp = method === "comp";
-  const unit = isComp ? 0 : ticket.price;
-  const total = unit * qty;
+  // The first ticket that can be sold is chosen until staff pick another.
+  const sellable = (menu?.tickets || []).filter((t) => !t.problem && t.left !== 0 && menuTotal(t, slotsFor(menu, t)[0], 1));
+  const ticket = sellable.find((t) => String(t.id) === choice.ticketId) || sellable[0] || null;
+  const slots = slotsFor(menu, ticket);
+  const slot = slots.find((s) => s.id === choice.slotId) || null;
+  const totals = ticket?.totals?.[String(slot?.delta || 0)] || ticket?.totals?.[String(slots[0]?.delta || 0)] || [];
+  const max = Math.max(1, Math.min(totals.length, ticket?.left ?? Infinity, slot?.left ?? Infinity));
+  const qty = Math.min(choice.qty, max);
+  const price = totals[qty - 1] || null;
+  const methods = menu?.methods || [];
+  const method = methods.some((m) => m.value === choice.method) ? choice.method : methods[0]?.value || "";
+  const comp = method === "comp";
+  const total = comp ? 0 : price?.total || 0;
+  const charges = (price?.total || 0) > 0;
 
   useEffect(() => {
     if (!status.online) return;
     checkinStats(eventId, code).then((s) => s && setStats(s));
   }, [eventId, code, receipt, status.online]);
 
-  const reset = () => {
-    setQty(1);
+  // A different choice is a different sale; pressing the button twice on the same one is not.
+  const choose = (patch) => {
+    setChoice((c) => ({ ...c, ...patch }));
+    setSaleId(newSaleId());
+    setProblem("");
+  };
+
+  const nextSale = () => {
+    setReceipt(null);
+    setChoice(EMPTY);
+    setSaleId(newSaleId());
     setName("");
     setEmail("");
-    setMethod("cash");
-    setTicketIdx(0);
+    setProblem("");
+    reload();
+  };
+
+  const finish = async (order, paidBy) => {
+    let outcome = null;
+    if (menu.autoCheckin) {
+      // The order is new, so it isn't in the cached guest list; if the line drops now the admission still queues.
+      outcome = await engine.admit({ orderId: order.orderId, name: order.name || "Walk-in" }, { method: "door", staff: role?.name || null, trustUnknown: true });
+    }
+    const admitted = outcome?.kind === "success";
+    setPayment(null);
+    setReceipt({
+      ...order,
+      method: paidBy,
+      admitted,
+      note: !outcome ? "" : admitted ? (outcome.offline ? "The check-in is saved on this device and is sent when the connection is back." : "") : `Not checked in: ${describeOutcome(outcome).title}`,
+    });
   };
 
   const sell = async () => {
     setSubmitting(true);
-    const res = await sellAtDoor({ eventId, code, ticketId: ticket.id, quantity: qty, method, name, email });
-    if (!res.ok) {
-      setSubmitting(false);
-      setReceipt({ error: res.error });
-      return;
+    setProblem("");
+    const res = await doorRequest("sell", { eventId, code, saleId, ticketId: ticket.id, slotId: slot?.id || null, quantity: qty, method, name, email, total });
+    if (res.state === "sold") await finish(res, method);
+    else if (res.state === "waiting") setPayment(res);
+    else {
+      setProblem(res.error || "Couldn't complete the sale.");
+      if (res.stale || res.closed) reload();
     }
-    // The order is new, so it isn't in the cached guest list; if the line drops now the admit still queues.
-    const admitted = await engine.admit(
-      { orderId: res.orderId, name: name || "Walk-in" },
-      { method: "door", staff: role?.name || null, trustUnknown: true },
-    );
     setSubmitting(false);
-    setReceipt({
-      ok: true,
-      name: name || "Walk-in",
-      ticket: ticket.name,
-      qty,
-      total: res.total,
-      method,
-      admitted: admitted?.kind === "success",
-      queued: admitted?.kind === "success" && !!admitted.offline,
-      // A sale into a full venue is still a sale; the guest just isn't admitted until there's room.
-      admitNote: admitted?.kind === "success" ? "" : describeOutcome(admitted).title,
-    });
-    reset();
   };
 
-  const requestSell = () => {
-    if (isComp) setConfirmComp(true);
-    else sell();
+  const paymentDone = (res) => {
+    if (res.state === "sold") return finish(res, "online");
+    setPayment(null);
+    setSaleId(newSaleId());
+    if (res.state === "cancelled") setProblem("The payment was cancelled. Nothing was charged.");
+    else setReceipt({ error: res.error });
+  };
+
+  const missing = !ticket
+    ? "Nothing to sell"
+    : slots.length && !slot
+      ? "Choose an entry time."
+      : charges && !method
+        ? "No way to pay is turned on."
+        : menu?.requireEmail && !email.trim()
+          ? "Enter the guest's email."
+          : "";
+  const shell = {
+    title: event?.name || status.eventMeta?.name || "Door sales",
+    subtitle: role?.name ? `Selling as ${role.name}` : "Door sales",
+    count: stats,
+    onExit: exit,
+    banner: <OfflineBanner status={status} onSync={() => engine.syncNow({ manual: true })} />,
   };
 
   if (receipt) {
     return (
-      <RouteShell
-        title={event?.name || status.eventMeta?.name || "Door sales"}
-        subtitle="Sale complete"
-        count={stats}
-        onExit={exit}
-        banner={<OfflineBanner status={status} onSync={() => engine.syncNow({ manual: true })} />}
-      >
-        <div className="mx-auto max-w-sm space-y-5 pt-8 text-center">
-          {receipt.ok ? (
-            <>
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-lg font-semibold text-foreground">
-                  {receipt.admitted ? "Sold & checked in" : "Sold — not checked in"}
-                </p>
-                <p className="text-sm text-text-secondary">
-                  {receipt.qty}× {receipt.ticket} · {currency(receipt.total)} ({receipt.method})
-                  {receipt.admitted ? ` — ${receipt.name} admitted.` : "."}
-                </p>
-                {receipt.admitNote ? (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">{receipt.admitNote}</p>
-                ) : null}
-                {receipt.queued ? (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">
-                    The check-in was saved on this device and will sync when the connection is back.
-                  </p>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <div className="space-y-1">
-              <p className="text-lg font-semibold text-red-700 dark:text-red-300">Sale failed</p>
-              <p className="text-sm text-text-secondary">{receipt.error}</p>
-            </div>
-          )}
-          <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" onClick={() => setReceipt(null)}>
-            New sale
-          </Button>
-        </div>
+      <RouteShell {...shell}>
+        <Receipt receipt={receipt} money={money} onNext={nextSale} />
+      </RouteShell>
+    );
+  }
+  if (payment) {
+    return (
+      <RouteShell {...shell} onExit={null}>
+        <CardPayment eventId={eventId} code={code} sale={payment} amount={money(payment.total)} test={menu?.test} onDone={paymentDone} />
       </RouteShell>
     );
   }
 
   return (
-    <RouteShell
-      title={event?.name || status.eventMeta?.name || "Door sales"}
-      subtitle={role?.name ? `Selling as ${role.name}` : "Door sales"}
-      count={stats}
-      onExit={exit}
-      banner={<OfflineBanner status={status} onSync={() => engine.syncNow({ manual: true })} />}
-    >
-      <div className="space-y-5">
-        {!status.online ? (
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
-            Door sales need a connection to take payment and issue the ticket. Scanning at /checkin keeps working offline.
-          </div>
-        ) : null}
-        <SectionCard title="Ticket">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {tickets.map((t, i) => (
-              <button
-                key={t.id || t.name}
-                type="button"
-                onClick={() => setTicketIdx(i)}
-                aria-pressed={i === ticketIdx}
-                className={cn(
-                  "flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors",
-                  i === ticketIdx ? "border-primary bg-primary/10" : "border-border bg-surface-card hover:border-border-strong",
-                )}
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Ticket className="h-4 w-4 text-text-secondary" /> {t.name}
-                </span>
-                <span className="text-sm tabular-nums text-text-secondary">{t.price ? currency(t.price) : "Free"}</span>
-              </button>
-            ))}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Quantity & payment">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="icon"
-                className="border-border bg-transparent"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                disabled={qty <= 1}
-                aria-label="Decrease quantity"
-              >
-                <Minus className="h-4 w-4" />
-              </Button>
-              <span className="w-8 text-center text-lg font-semibold tabular-nums text-foreground">{qty}</span>
-              <Button
-                variant="outline"
-                size="icon"
-                className="border-border bg-transparent"
-                onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-                disabled={qty >= MAX_QTY}
-                aria-label="Increase quantity"
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="inline-flex rounded-lg border border-border bg-surface-card p-0.5">
-              {METHODS.map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  onClick={() => setMethod(m.value)}
-                  aria-pressed={method === m.value}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                    method === m.value ? "bg-surface-hover text-foreground" : "text-text-secondary hover:text-foreground",
-                  )}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Buyer">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name">
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Walk-in name" />
-            </Field>
-            <Field label="Email" hint="For their receipt & ticket (optional).">
-              <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" />
-            </Field>
-          </div>
-        </SectionCard>
-
-        <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs text-text-secondary">{qty}× {ticket.name} ({method})</p>
-              <p className="text-xl font-bold tabular-nums text-foreground">{currency(total)}</p>
-            </div>
-            <Button className="h-12 shrink-0 bg-primary px-6 text-base text-primary-foreground hover:bg-primary/90" disabled={submitting || !status.online} onClick={requestSell}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              {submitting ? "Selling…" : "Sell & check in"}
-            </Button>
-          </div>
+    <RouteShell {...shell}>
+      {!status.online ? (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+          Door sales need a connection, so a ticket is never sold twice. The scanner keeps working without one.
         </div>
-      </div>
+      ) : null}
+      {!menu ? (
+        menuError ? (
+          <div className="space-y-4 py-10 text-center">
+            <p className="text-sm text-text-secondary">{menuError}</p>
+            <Button variant="outline" className="border-border bg-transparent" onClick={reload}>Try again</Button>
+          </div>
+        ) : status.online ? (
+          <div className="flex justify-center py-16">
+            <LogoLoading size={48} label="Loading tickets" />
+          </div>
+        ) : null
+      ) : (
+        <div className="space-y-5">
+          <SectionCard title="Ticket">
+            <TicketChoice menu={menu} money={money} value={ticket ? String(ticket.id) : ""} onChange={(ticketId) => choose({ ticketId, slotId: "", qty: 1 })} />
+            {slots.length ? (
+              <div className="mt-4">
+                <Field label="Entry time">
+                  <SlotSelect slots={slots} value={slot?.id || ""} onChange={(slotId) => choose({ slotId })} />
+                </Field>
+              </div>
+            ) : null}
+          </SectionCard>
+
+          {ticket ? (
+            <>
+              <SectionCard title="Quantity and payment">
+                <div className="space-y-4">
+                  <QuantityStepper value={qty} max={max} onChange={(next) => choose({ qty: next })} />
+                  {charges ? (
+                    methods.length ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {methods.map((m) => (
+                            <button
+                              key={m.value}
+                              type="button"
+                              onClick={() => choose({ method: m.value })}
+                              aria-pressed={method === m.value}
+                              className={cn(
+                                "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                                method === m.value ? "border-primary bg-primary/10 text-foreground" : "border-border bg-surface-card text-text-secondary hover:text-foreground",
+                              )}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-xs text-text-tertiary">{METHOD_HINT[method]}</p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-text-secondary">No way to pay is turned on. Turn one on in Check-in, Door Sales.</p>
+                    )
+                  ) : null}
+                  {charges && menu.cardNote ? <p className="text-xs text-text-tertiary">Card payments through Stripe are off: {menu.cardNote}</p> : null}
+                </div>
+              </SectionCard>
+
+              <SectionCard title="Guest">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Name">
+                    <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Walk-in" />
+                  </Field>
+                  <Field label="Email" hint={menu.requireEmail ? "The ticket is sent here." : "Optional. The ticket is sent here."}>
+                    <Input type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" />
+                  </Field>
+                </div>
+              </SectionCard>
+
+              {problem ? <p role="alert" className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-200">{problem}</p> : null}
+
+              <div className="sticky bottom-0 -mx-4 border-t border-border bg-background/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-text-secondary">{missing || `${qty} × ${ticket.name}`}</p>
+                    <p className="text-xl font-bold tabular-nums text-foreground">{total > 0 ? money(total) : "Free"}</p>
+                    {total > 0 && price.tax > 0 ? <p className="text-xs text-text-tertiary">{price.taxIncluded ? "Includes" : "With"} {money(price.tax)} tax</p> : null}
+                  </div>
+                  <Button
+                    className="h-12 shrink-0 bg-primary px-6 text-base text-primary-foreground hover:bg-primary/90"
+                    disabled={submitting || !status.online || Boolean(missing)}
+                    onClick={() => (comp && charges ? setConfirmComp(true) : sell())}
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {method === "online" && charges ? "Show payment code" : menu.autoCheckin ? "Sell and check in" : "Sell"}
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-center text-sm text-text-secondary">No ticket can be sold here right now.</p>
+          )}
+        </div>
+      )}
 
       <Dialog open={confirmComp} onOpenChange={setConfirmComp}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Issue comp admission?</DialogTitle>
+            <DialogTitle>Give {qty === 1 ? "this ticket" : `these ${qty} tickets`} away?</DialogTitle>
             <DialogDescription>
-              This issues {qty}× {ticket.name} free of charge — no payment will be
-              taken. Continue?
+              {qty} × {ticket?.name}, free of charge. No payment is taken.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              variant="outline"
-              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-              onClick={() => setConfirmComp(false)}
-              disabled={submitting}
-            >
+            <Button variant="outline" className="border-border bg-transparent" onClick={() => setConfirmComp(false)} disabled={submitting}>
               Cancel
             </Button>
             <Button
@@ -288,7 +312,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
               }}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Issue free admission
+              Give free of charge
             </Button>
           </DialogFooter>
         </DialogContent>

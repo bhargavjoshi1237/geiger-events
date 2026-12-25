@@ -414,7 +414,7 @@ export function OnDemandVideoSection({ event, headerItem }) {
       configKey="videos"
       idPrefix="vid"
       title="On-demand Video"
-      description="Recordings, trailers, or walkthroughs attendees can watch any time. Add a link — YouTube, Vimeo, or a direct video file — and it's ready to play."
+      description="Videos anyone who can open the event page can watch any time. They show on the event's Watch page, and the event page gets a “Watch online” button. For videos only some people may see, use Recordings & Replay."
       itemLabel="Video"
       itemDescription="A title and the link where it can be watched on demand."
       addLabel="Add video"

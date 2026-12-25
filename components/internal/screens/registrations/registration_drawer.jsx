@@ -31,10 +31,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { offerState } from "@/lib/registrations/waitlist_rules";
 import { SOURCE_MAP, formatDateTime, initials } from "./constants";
 
 export const STATUS_VALUES = [
   "Confirmed",
+  "Maybe",
   "Pending",
   "Waitlisted",
   "Checked-in",
@@ -63,6 +65,7 @@ export function RegistrationDrawer({
   onClose,
 }) {
   if (!reg) return null;
+  const offer = offerState(reg);
   const answers =
     reg.answers && typeof reg.answers === "object" ? reg.answers : {};
   const answerEntries = Object.entries(answers).filter(
@@ -96,10 +99,14 @@ export function RegistrationDrawer({
             </DetailItem>
             <DetailItem label="Registered" value={formatDateTime(reg.createdAt)} />
             <DetailItem label="Party size" value={String(reg.partySize)} />
+            {reg.attending ? <DetailItem label="Joining" value={reg.attending === "online" ? "Online" : "In person"} /> : null}
             {reg.phone ? <DetailItem label="Phone" value={reg.phone} /> : null}
             {reg.waitlistPosition ? (
               <DetailItem label="Waitlist #" value={String(reg.waitlistPosition)} />
             ) : null}
+            {offer ? <DetailItem label={offer === "held" ? "Can claim a place until" : "Offer ran out"} value={new Date(reg.claimExpiresAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} /> : null}
+            {reg.status === "Cancelled" && reg.response === "no" ? <DetailItem label="Answer" value="Can't go" /> : null}
+            {reg.status === "Cancelled" && reg.response === "expired" ? <DetailItem label="Answer" value="Didn't claim their place" /> : null}
           </div>
 
           <div>
@@ -197,6 +204,11 @@ export function RegistrationDrawer({
                   <Check className="h-4 w-4" /> Approve
                 </Button>
               </>
+            ) : null}
+            {reg.status === "Maybe" ? (
+              <Button size="sm" onClick={() => onStatusChange(reg, "Confirmed")}>
+                <Check className="h-4 w-4" /> Confirm
+              </Button>
             ) : null}
             {reg.status === "Confirmed" ? (
               <Button

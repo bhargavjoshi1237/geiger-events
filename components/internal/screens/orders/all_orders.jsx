@@ -46,8 +46,9 @@ import {
   ORDER_STATUS_FILTER_OPTIONS,
   currency,
   formatDate,
-  orderRef,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 const VIEWS = [
   { value: "list", label: "List", icon: List },
@@ -56,6 +57,7 @@ const VIEWS = [
 
 // Every order in the project, or with `event` just that event's, for its own editor. `onOrders` is told whenever they change.
 export function AllOrdersScreen({ event = null, onOrders }) {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
   const onlyId = event?.id;
   const onlyName = event?.name;
@@ -114,28 +116,25 @@ export function AllOrdersScreen({ event = null, onOrders }) {
       if (eventId !== "all" && o.eventId !== eventId) return false;
       if (
         q &&
-        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${orderRef(o.id)}`
+        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${ref(o.id)}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [orders, search, status, eventId, eventNames]);
+  }, [orders, search, status, eventId, eventNames, ref]);
 
   const stats = useMemo(() => {
     const live = orders.filter((o) => !o.cancelledAt);
     // Cancelling an order doesn't return money, so cancelled ones still count here; refunds are what lower the net.
-    const gross = orders.reduce((s, o) => s + o.total, 0);
-    const refunded = orders.reduce((s, o) => s + (o.refundedTotal || 0), 0);
-    const net = gross - refunded;
     const count = live.length;
-    const aov = count ? Math.round(net / count) : 0;
+    const refunded = orders.filter((o) => o.refundedTotal > 0).length;
     return [
-      { label: "Gross revenue", value: currency(gross), footer: "Before refunds" },
-      { label: "Net revenue", value: currency(net), footer: "After refunds" },
+      { label: "Gross revenue", value: totals(orders, (o) => o.total), footer: "Before refunds" },
+      { label: "Net revenue", value: totals(orders, (o) => o.total - o.refundedTotal), footer: "After refunds" },
       { label: "Orders", value: String(count), footer: `${orders.length} all-time` },
-      { label: "Refunded", value: currency(refunded), footer: `AOV ${currency(aov)}` },
+      { label: "Refunded", value: totals(orders, (o) => o.refundedTotal), footer: `${refunded} ${refunded === 1 ? "order" : "orders"}` },
     ];
   }, [orders]);
 
@@ -191,7 +190,7 @@ export function AllOrdersScreen({ event = null, onOrders }) {
     if (o.cancelledAt) return;
     const ok = await settle(cancelOrder(o.id), {
       success: "Order cancelled.",
-      error: `Couldn't cancel ${orderRef(o.id)}. Try again.`,
+      error: `Couldn't cancel ${ref(o.id)}. Try again.`,
     });
     if (ok) applyCancel(o.id);
   };
@@ -208,7 +207,7 @@ export function AllOrdersScreen({ event = null, onOrders }) {
           <div className="flex flex-col gap-1">
             <span className="font-medium text-foreground">{o.name || "Unnamed"}</span>
             <span className="text-xs text-text-secondary">
-              {orderRef(o.id)} · {o.email || "—"}
+              {ref(o.id)} · {o.email || "—"}
             </span>
           </div>
         </div>
@@ -244,10 +243,10 @@ export function AllOrdersScreen({ event = null, onOrders }) {
       className: "text-right font-semibold tabular-nums text-foreground dark:text-white",
       render: (o) => (
         <div>
-          {currency(o.total)}
+          {currency(o.total, o.currency)}
           {o.refundedTotal > 0 ? (
             <span className="block text-xs font-normal text-red-700 dark:text-red-300">
-              -{currency(o.refundedTotal)}
+              -{currency(o.refundedTotal, o.currency)}
             </span>
           ) : null}
         </div>
@@ -267,7 +266,7 @@ export function AllOrdersScreen({ event = null, onOrders }) {
       className: "text-right",
       render: (o) => (
         <ActionMenu
-          label={`Actions for order ${orderRef(o.id)}`}
+          label={`Actions for order ${ref(o.id)}`}
           items={[
             {
               icon: Pencil,
@@ -354,6 +353,7 @@ export function AllOrdersScreen({ event = null, onOrders }) {
           event={mapEvent}
           orders={orders}
           matching={search.trim() || status !== "all" ? filtered : null}
+          orderRef={ref}
           onOpen={(order) => {
             setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev : [order, ...prev]));
             setOpenId(order.id);
@@ -402,7 +402,7 @@ export function AllOrdersScreen({ event = null, onOrders }) {
             <DialogDescription>
               Cancel{" "}
               <span className="font-medium text-foreground">
-                {orderRef(cancelTarget?.id)}
+                {ref(cancelTarget?.id)}
               </span>{" "}
               from{" "}
               <span className="font-medium text-foreground">

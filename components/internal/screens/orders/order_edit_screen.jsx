@@ -21,7 +21,8 @@ import { Textarea } from "@geiger/ui/textarea";
 import { addOrderEvent } from "@/lib/supabase/order_events";
 import { updateOrder } from "@/lib/supabase/orders";
 
-import { ORDER_STATUS_MAP, currency, formatDateTime, orderRef } from "./constants";
+import { ORDER_STATUS_MAP, currency, formatDateTime } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 // Money is stored to the cent, so everything the editor computes rounds there.
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -70,7 +71,7 @@ function BuyerSection({ config, setConfig }) {
 }
 
 // An order that mixes tickets: each line belongs to its own seats and stock, so only the total can be corrected.
-function MixedTickets({ lines, total, onTotal }) {
+function MixedTickets({ lines, total, code, onTotal }) {
   return (
     <SectionCard bare>
       <SettingsList>
@@ -78,10 +79,10 @@ function MixedTickets({ lines, total, onTotal }) {
           <SettingRow
             key={line.ticketId}
             title={line.name}
-            description={`${line.qty} × ${currency(line.unit)}`}
+            description={`${line.qty} × ${currency(line.unit, code)}`}
             control={
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {currency(line.unit * line.qty)}
+                {currency(line.unit * line.qty, code)}
               </span>
             }
           />
@@ -97,7 +98,7 @@ function MixedTickets({ lines, total, onTotal }) {
           hint="Changing this changes the event's reported revenue."
           value={total}
           fullWidth
-          unit="USD"
+          unit={code.toUpperCase()}
           onChange={onTotal}
         />
       </div>
@@ -127,7 +128,7 @@ function TicketsSection({ record, config, setConfig }) {
 
   if (record.lines.length > 1) {
     return (
-      <MixedTickets lines={record.lines} total={Number(config.total) || 0} onTotal={(v) => set({ total: round2(v) })} />
+      <MixedTickets code={record.currency} lines={record.lines} total={Number(config.total) || 0} onTotal={(v) => set({ total: round2(v) })} />
     );
   }
 
@@ -148,7 +149,7 @@ function TicketsSection({ record, config, setConfig }) {
           label="Unit price"
           value={price}
           fullWidth
-          unit="USD"
+          unit={record.currency.toUpperCase()}
           onChange={setPrice}
         />
         <NumField
@@ -184,7 +185,7 @@ function TicketsSection({ record, config, setConfig }) {
           hint="Changing this changes the event's reported revenue."
           value={Number(config.total) || 0}
           fullWidth
-          unit="USD"
+          unit={record.currency.toUpperCase()}
           onChange={(v) => set({ total: round2(v) })}
         />
       </div>
@@ -229,7 +230,7 @@ function PaymentSection({ record, config, setConfig }) {
             description="Refunds are issued from the order drawer, so the ledger and timeline stay in step."
             control={
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {currency(record.refundedTotal || 0)}
+                {currency(record.refundedTotal || 0, record.currency)}
               </span>
             }
           />
@@ -300,6 +301,7 @@ const SECTIONS = [
 ];
 
 export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
+  const { ref } = useOrderSettings();
   const [config, setConfig] = useState(() => ({
     name: order.name || "",
     email: order.email || "",
@@ -355,11 +357,11 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
   return (
     <EditorShell
       back={{ label: "All Orders", onClick: onBack }}
-      title={orderRef(order.id)}
+      title={ref(order.id)}
       badges={
         <>
           <StatusPill status={order.displayStatus} map={ORDER_STATUS_MAP} />
-          <Badge variant="neutral">{currency(order.total)}</Badge>
+          <Badge variant="neutral">{currency(order.total, order.currency)}</Badge>
         </>
       }
       meta={`${order.name || "Unnamed buyer"} · ${eventName || "Unknown event"} · Placed ${formatDateTime(order.createdAt)}`}

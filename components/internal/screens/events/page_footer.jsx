@@ -154,7 +154,7 @@ export function PageFooter({
                   rel="noopener noreferrer"
                   aria-label={s.platform}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-card text-text-secondary transition-colors hover:text-foreground"
-                  style={accent ? { borderColor: `${accent.color}33` } : undefined}
+                  style={accent ? { borderColor: `color-mix(in srgb, ${accent.color} 20%, transparent)` } : undefined}
                 >
                   <Icon className="h-4 w-4" />
                 </a>

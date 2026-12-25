@@ -142,7 +142,7 @@ export default function DocsTab() {
       <SectionCard title="Webhooks" description="How Geiger sends events to your endpoints.">
         <Prose>
           <p>
-            Events are sent in a daily batch, so allow up to a day before one arrives; test sends, retries and
+            Events go out every minute, so allow a minute or two before one arrives; test sends, retries and
             replays from this screen go out immediately.
           </p>
           <p>

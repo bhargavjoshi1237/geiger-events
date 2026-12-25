@@ -113,7 +113,7 @@ export function WorkflowTemplatesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Workflow Templates"
-        description="Start from a proven automation. Pick a template to spin up a ready-made workflow, then tweak its conditions and actions in the builder."
+        description="Ready-made workflows. Each opens as a draft, so check the wording before you activate it."
       />
 
       <Toolbar>

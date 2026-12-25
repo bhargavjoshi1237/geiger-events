@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getEventNotes, saveEventNotes } from "@/lib/supabase/notes";
 import { settle } from "@/lib/settle";
+import { EVENT_ACCESS_HINT, useEventAccess } from "@/lib/events/use-event-access";
 import { EventDatePicker } from "./date_time_fields";
 import { PassBackdrop, useEventPass } from "./event_badge";
 import { LogoLoading } from "@geiger/ui";
@@ -297,6 +298,7 @@ export function OverviewSection({
   onViewLive,
 }) {
   const commit = onCommit || onPatch || (() => {});
+  const { canPublish } = useEventAccess(event?.id);
 
   // One resolve for both places the pass appears on this screen — the watermark
   // behind it and the panel within it.
@@ -350,11 +352,11 @@ export function OverviewSection({
         <SectionCard
           bare
           title="Status & sharing"
-          description="Control how this event is published and who can find it."
+          description={canPublish ? "Control how this event is published and who can find it." : EVENT_ACCESS_HINT.publish}
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Status">
-              <Select value={event.status} onValueChange={setStatus}>
+              <Select value={event.status} onValueChange={setStatus} disabled={!canPublish}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -376,7 +378,7 @@ export function OverviewSection({
               </Select>
             </Field>
             <Field label="Visibility">
-              <Select value={event.visibility} onValueChange={setVisibility}>
+              <Select value={event.visibility} onValueChange={setVisibility} disabled={!canPublish}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

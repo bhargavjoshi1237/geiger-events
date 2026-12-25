@@ -37,14 +37,15 @@ import { LoadingArea } from "@geiger/ui";
 import { listEvents, updateEventMeta } from "@/lib/supabase/events";
 import { changeStatus, restoreRows } from "@/lib/registrations/decide";
 import { listRegistrations } from "@/lib/supabase/registrations";
+import { takesRsvp } from "@/lib/events/rsvp/rules";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
+import { DEFAULT_WAITLIST_RULES, offerState } from "@/lib/registrations/waitlist_rules";
 import { countRegs, PipelineBar } from "./pipeline";
 import { formatDate, formatDateTime, initials } from "./constants";
 
 const PAGE_EVENTS = 60;
 const PAGE_ROWS = 100;
-const DEFAULT_RULES = { autoPromote: false, claimWindowHours: 24, notify: true };
 
 const SORT_OPTIONS = [
   { value: "waiting-desc", label: "Most waiting" },
@@ -56,10 +57,11 @@ const SORT_OPTIONS = [
 
 function RulesDialog({ event, open, onOpenChange, onSaved }) {
   const [rules, setRules] = useState({
-    ...DEFAULT_RULES,
+    ...DEFAULT_WAITLIST_RULES,
     ...(event?.waitlistRules || {}),
   });
   const [saving, setSaving] = useState(false);
+  const sells = !takesRsvp(event);
   const set = (key) => (value) => setRules((r) => ({ ...r, [key]: value }));
 
   const save = async () => {
@@ -90,29 +92,32 @@ function RulesDialog({ event, open, onOpenChange, onSaved }) {
           <SettingsList>
             <SettingRow
               title="Auto-promote"
-              description="Automatically promote the next person when a confirmed spot frees up."
+              description="When a place frees up, offer it to the next person in line. Checked every minute."
               checked={rules.autoPromote}
               onCheckedChange={set("autoPromote")}
             />
             <SettingRow
               title="Notify on promotion"
-              description="Email the promoted guest so they can claim their spot."
+              description="Email the guest a link to claim the place. Without the email, they get the place straight away and aren't told."
               checked={rules.notify}
               onCheckedChange={set("notify")}
             />
           </SettingsList>
           <Field
             label="Claim window (hours)"
-            hint="How long a promoted guest has to confirm before the spot passes on."
+            hint={rules.notify ? "How long they have to claim it before it goes to the next person. 0 gives them the place without asking." : "Not used while the email is off."}
           >
             <Input
               type="number"
-              min={1}
+              min={0}
+              max={720}
+              disabled={!rules.notify}
               value={rules.claimWindowHours}
               onChange={(e) => set("claimWindowHours")(Number(e.target.value))}
               className="w-32"
             />
           </Field>
+          {sells ? <p className="text-sm text-text-secondary">This event sells tickets, so the email asks the guest to book one. Tickets aren&apos;t held for them.</p> : null}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -175,11 +180,13 @@ export function WaitlistScreen() {
         const counts = countRegs(list);
         const event = eventsById[eventId] || { id: eventId, name: "Unknown event" };
         const cap = event.capacity || 0;
+        const held = takesRsvp(event) ? list.filter((r) => offerState(r) === "held").reduce((sum, r) => sum + (Number(r.partySize) || 1), 0) : 0;
         return {
           event,
           counts,
           cap,
-          open: cap > 0 ? Math.max(0, cap - counts.seats) : 0,
+          held,
+          open: cap > 0 ? Math.max(0, cap - counts.seats - held) : 0,
           queue: list
             .filter((r) => r.status === "Waitlisted")
             .sort(
@@ -205,7 +212,7 @@ export function WaitlistScreen() {
     if (!toPromote.length) return;
     const promotedIds = new Set(toPromote.map((p) => p.id));
     setRegs((prev) =>
-      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null } : r)),
+      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null, claimExpiresAt: null } : r)),
     );
     await changeStatus(toPromote, "Confirmed", {
       notify: group.event.waitlistRules?.notify !== false,
@@ -266,6 +273,7 @@ export function WaitlistScreen() {
                 ) : (
                   <span className="text-red-600 dark:text-red-400">full</span>
                 )}
+                {openGroup.held ? ` · ${openGroup.held} held for offers` : ""}
                 {" · "}
                 {openGroup.queue.length} waiting
               </span>
@@ -322,7 +330,8 @@ export function WaitlistScreen() {
                     <p className="truncate text-sm font-medium text-foreground">
                       {r.name}
                     </p>
-                    <p className="truncate text-xs text-text-secondary">{r.email}</p>
+                    <p className="truncate text-xs text-text-secondary">{r.email}{r.partySize > 1 ? ` · party of ${r.partySize}` : ""}</p>
+                    {offerState(r) === "held" ? <p className="text-xs text-text-secondary">Offered a place until {new Date(r.claimExpiresAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p> : null}
                   </div>
                   <span className="hidden items-center gap-1 text-xs text-text-tertiary sm:flex">
                     <Clock className="h-3.5 w-3.5" />
@@ -429,21 +438,24 @@ export function WaitlistScreen() {
           <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
             <div className="divide-y divide-border">
               {listShown.map((g) => (
-                <button
+                <div
                   key={g.event.id}
-                  type="button"
-                  onClick={() => {
-                    setOpenEventId(g.event.id);
-                    setDetailSearch("");
-                    setDetailLimit(PAGE_ROWS);
-                  }}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
+                  className="relative flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate font-medium text-foreground">
+                      {/* Stretched over the whole row, so Promote can sit beside it as its own button. */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenEventId(g.event.id);
+                          setDetailSearch("");
+                          setDetailLimit(PAGE_ROWS);
+                        }}
+                        className="truncate text-left font-medium text-foreground after:absolute after:inset-0"
+                      >
                         {g.event.name}
-                      </span>
+                      </button>
                       {g.event.waitlistRules?.autoPromote ? (
                         <span className="shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                           Auto
@@ -479,16 +491,13 @@ export function WaitlistScreen() {
                   <Button
                     size="sm"
                     disabled={g.open <= 0}
-                    className="hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePromote(g.event.id, 1);
-                    }}
+                    className="relative hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
+                    onClick={() => handlePromote(g.event.id, 1)}
                   >
                     <ArrowUp className="h-4 w-4" /> Promote
                   </Button>
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" />
-                </button>
+                </div>
               ))}
             </div>
           </div>

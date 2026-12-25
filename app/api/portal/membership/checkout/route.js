@@ -1,91 +1,42 @@
 import { NextResponse } from "next/server";
-import { getSessionMember } from "@/lib/portal/session";
-import {
-  getPlanForPurchase,
-  hasActiveMembership,
-  enrollMembership,
-} from "@/lib/portal/memberships";
+
+import { startMembershipCheckout } from "@/lib/memberships/checkout";
 import { ownReturnUrl } from "@/lib/net/return_url";
-import { getStripe, isStripeConfigured } from "@/lib/stripe/server";
+import { enrollMembership, getPlanForPurchase, membershipState } from "@/lib/portal/memberships";
+import { getSessionMember } from "@/lib/portal/session";
+import { isStripeConfigured } from "@/lib/stripe/server";
+
+const refuse = (error, status) => NextResponse.json({ error }, { status });
 
 export async function POST(request) {
   const member = await getSessionMember();
-  if (!member) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
-  }
+  if (!member) return refuse("Not signed in.", 401);
   const { planId, returnUrl } = await request.json().catch(() => ({}));
-  if (!planId) {
-    return NextResponse.json({ error: "Missing plan." }, { status: 400 });
-  }
-
-  const { plan, buyable } = await getPlanForPurchase(planId);
-  if (!plan || !buyable) {
-    return NextResponse.json(
-      { error: "This membership isn't available." },
-      { status: 404 },
-    );
-  }
-  if (await hasActiveMembership(member.email, plan.id)) {
-    return NextResponse.json(
-      { error: "You already hold this membership." },
-      { status: 409 },
-    );
-  }
-
-  if (plan.price <= 0) {
-    const res = await enrollMembership({
-      email: member.email,
-      name: member.name,
-      plan,
-    });
-    if (!res) {
-      return NextResponse.json({ error: "Couldn't enroll." }, { status: 500 });
-    }
-    return NextResponse.json({ enrolled: true, planName: plan.name });
-  }
-
-  if (!isStripeConfigured()) {
-    return NextResponse.json(
-      { error: "Online payments aren't configured." },
-      { status: 503 },
-    );
-  }
-  const base = ownReturnUrl(request, returnUrl);
-  if (!base) {
-    return NextResponse.json({ error: "Missing return URL." }, { status: 400 });
-  }
-  const sep = base.includes("?") ? "&" : "?";
+  if (!planId) return refuse("Missing plan.", 400);
 
   try {
-    const stripe = getStripe();
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: member.email,
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: `${plan.name} membership`,
-              ...(plan.description ? { description: plan.description.slice(0, 200) } : {}),
-            },
-            unit_amount: Math.round(plan.price * 100),
-          },
-          quantity: 1,
-        },
-      ],
-      success_url: `${base}${sep}membership_session={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${base}${sep}membership_canceled=1`,
-      metadata: {
-        kind: "membership",
-        planId: plan.id,
-        email: member.email,
-        name: member.name || "",
-      },
+    const { plan, buyable } = await getPlanForPurchase(planId);
+    if (!plan || !buyable) return refuse("This membership isn't available.", 404);
+    if ((await membershipState(member.email, plan.id)).held) return refuse("You already hold this membership.", 409);
+
+    if (plan.price <= 0) {
+      const res = await enrollMembership({ email: member.email, name: member.name, plan });
+      return res ? NextResponse.json({ enrolled: true, planName: plan.name }) : refuse("We couldn't start your membership. Please try again.", 500);
+    }
+
+    if (!isStripeConfigured()) return refuse("Online payments aren't configured.", 503);
+    const base = ownReturnUrl(request, returnUrl)?.split("#")[0];
+    if (!base) return refuse("Missing return URL.", 400);
+    const sep = base.includes("?") ? "&" : "?";
+    const started = await startMembershipCheckout({
+      plan,
+      member,
+      successUrl: `${base}${sep}membership_session={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${base}${sep}membership_canceled=1`,
     });
-    return NextResponse.json({ url: session.url });
+    return started.error ? refuse(started.error, started.status) : NextResponse.json({ url: started.url });
   } catch (e) {
     console.error("[portal.membership.checkout]", e);
-    return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
+    return refuse("Couldn't start checkout.", 502);
   }
 }

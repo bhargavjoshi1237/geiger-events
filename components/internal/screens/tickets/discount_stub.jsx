@@ -4,6 +4,7 @@ import React from "react";
 import { Tag } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { moneyText } from "@/lib/orders/money";
 
 // A discount code rendered as a coupon: a tinted value panel on the left, a
 // pinched "waist" (semicircle notches punched into the left and right edges at
@@ -15,6 +16,7 @@ export function DiscountStub({
   code,
   discountType,
   value,
+  currency = "usd",
   usageLimit,
   rules,
   active = true,
@@ -59,7 +61,7 @@ export function DiscountStub({
         )}
       >
         <span className="text-xl font-semibold leading-none tabular-nums">
-          {isFlat ? `$${amount}` : amount}
+          {isFlat ? moneyText(amount, currency) : amount}
           {isFlat ? null : <span className="text-sm">%</span>}
         </span>
         <span className="text-[10px] font-medium uppercase tracking-widest">off</span>

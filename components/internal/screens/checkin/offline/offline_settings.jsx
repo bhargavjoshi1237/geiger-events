@@ -129,6 +129,7 @@ export function OfflineSettings({ config, eventId, eventName, onSaved }) {
             <li>Open the scanner once on every device while it has signal. That caches the app and the guest list.</li>
             <li>Check each device shows up under Devices with a fresh guest list.</li>
             <li>If the network drops, keep scanning. Queued check-ins sync on their own when it returns; staff can also tap Sync now.</li>
+            <li>A device without signal works from its last guest list. It learns about a ticket that was passed on, cancelled or refunded at its next sync, so until then it still accepts the old code.</li>
           </ol>
         </div>
       </SectionCard>

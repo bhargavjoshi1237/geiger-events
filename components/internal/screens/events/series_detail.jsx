@@ -13,7 +13,9 @@ import {
   X,
   ExternalLink,
   CalendarPlus,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
 import {
@@ -27,7 +29,6 @@ import {
   Field,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
-import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import {
@@ -45,7 +46,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { cn } from "@/lib/utils";
+import { datesToCreate, seriesRule } from "@/lib/events/recurrence";
+import { useEventAccess } from "@/lib/events/use-event-access";
+import { postJson } from "@/lib/messaging/post_json";
 import {
   EVENT_STATUS_MAP,
   SERIES_CADENCE_OPTIONS,
@@ -55,6 +58,7 @@ import {
   formatDate,
 } from "./sample_data";
 import { EventDatePicker } from "./date_time_fields";
+import { RepeatEnds, RepeatOptions } from "./recurring_clone";
 
 const FORMAT_OPTIONS = [
   { value: "In-person", label: "In-person" },
@@ -85,13 +89,13 @@ const TABS = [
     key: "cadence",
     label: "Cadence",
     icon: Repeat,
-    desc: "How often the series repeats and when the next event lands.",
+    desc: "How often the series repeats. Coming dates are created as real events.",
   },
   {
     key: "publishing",
     label: "Publishing",
     icon: Send,
-    desc: "How the series appears publicly and when events go live.",
+    desc: "Where this series is in its life.",
   },
 ];
 
@@ -102,21 +106,6 @@ const todayISO = () => {
   ).padStart(2, "0")}`;
 };
 
-function upcomingDates(anchor, cadence, count = 5) {
-  if (!anchor) return [];
-  const start = new Date(`${anchor}T00:00:00`);
-  if (Number.isNaN(start.getTime())) return [];
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const d = new Date(start);
-    if (cadence === "Weekly") d.setDate(start.getDate() + i * 7);
-    else if (cadence === "Quarterly") d.setMonth(start.getMonth() + i * 3);
-    else d.setMonth(start.getMonth() + i);
-    out.push(d.toISOString().slice(0, 10));
-  }
-  return out;
-}
-
 export function SeriesDetailScreen({
   series,
   events,
@@ -125,6 +114,7 @@ export function SeriesDetailScreen({
   onMergeSettings,
   onSetEventSeries,
   onPatchEvent,
+  onScheduleSaved,
   onCreateEventInSeries,
   onOpenEvent,
 }) {
@@ -205,18 +195,10 @@ export function SeriesDetailScreen({
             />
           )}
           {active === "cadence" && (
-            <CadenceTab
-              series={series}
-              onPatchSeries={onPatchSeries}
-              onMergeSettings={onMergeSettings}
-            />
+            <CadenceTab series={series} members={members} onSaved={onScheduleSaved} />
           )}
           {active === "publishing" && (
-            <PublishingTab
-              series={series}
-              onPatchSeries={onPatchSeries}
-              onMergeSettings={onMergeSettings}
-            />
+            <PublishingTab series={series} onPatchSeries={onPatchSeries} />
           )}
         </>
       )}
@@ -602,107 +584,103 @@ function DefaultsTab({ series, members, onMergeSettings, onPatchEvent }) {
   );
 }
 
-function CadenceTab({ series, onPatchSeries, onMergeSettings }) {
-  const r = series.settings?.recurrence || {};
+const UNITS = [
+  { value: "daily", label: "Days" },
+  { value: "weekly", label: "Weeks" },
+  { value: "monthly", label: "Months" },
+];
+
+// The series' schedule: one event is the pattern, and each coming date becomes a copy of it.
+function CadenceTab({ series, members, onSaved }) {
+  const { canEdit, canPublish } = useEventAccess();
+  const saved = series.settings?.recurrence || {};
   const [cadence, setCadence] = useState(series.cadence);
-  const [anchor, setAnchor] = useState(r.anchorDate || "");
-  const [count, setCount] = useState(r.count ? String(r.count) : "6");
+  const [rule, setRule] = useState(() => ({ ...seriesRule(series.cadence, saved), anchorDate: saved.anchorDate || "", templateEventId: saved.templateEventId || "" }));
+  const [saving, setSaving] = useState(false);
+  const set = (key) => (value) => setRule((r) => ({ ...r, [key]: value }));
+  const pattern = members.find((e) => e.id === rule.templateEventId);
+  const next = rule.anchorDate ? datesToCreate({ ...seriesRule(cadence, rule), active: true }, rule.anchorDate, { timezone: pattern?.timezone, taken: members.map((e) => e.date) }).slice(0, 12) : [];
 
-  const preview = useMemo(
-    () => upcomingDates(anchor, cadence, Math.min(Number(count) || 0, 12)),
-    [anchor, cadence, count],
-  );
-
-  const save = () => {
-    if (cadence !== series.cadence) onPatchSeries({ cadence });
-    onMergeSettings({
-      recurrence: { anchorDate: anchor || null, count: Number(count) || 0 },
-    });
+  const save = async (active) => {
+    if (active && rule.ends === "on" && !rule.until) {
+      toast.error("Choose the last possible date.");
+      return;
+    }
+    setSaving(true);
+    const res = await postJson("/api/events/recurring", { seriesId: series.id, cadence, rule: { ...rule, active } });
+    setSaving(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    setRule((r) => ({ ...r, ...res.rule, anchorDate: res.rule.anchorDate || "", templateEventId: res.rule.templateEventId || "" }));
+    toast.success(!active ? "Schedule saved. No events are created while it's off." : res.created.length ? `${res.created.length} ${res.created.length === 1 ? "event" : "events"} created.` : "Schedule saved. No new dates are due yet.");
+    onSaved({ cadence, recurrence: res.rule, created: res.created.length });
   };
 
   return (
     <div className="space-y-6">
-      <SectionCard
-        title="Cadence"
-        description="How often events in this series recur. The anchor date seeds the preview below."
-      >
-        <div className="grid gap-4">
-          <div className="grid grid-cols-3 gap-4">
-            <Field label="Repeats">
-              <Select value={cadence} onValueChange={setCadence}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SERIES_CADENCE_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+      <SectionCard title="Schedule" description="Pick the event to copy. Each date becomes its own event in this series, with its own tickets and guests.">
+        <div className="grid gap-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Event to copy" hint={members.length ? undefined : "Add an event to this series first."}>
+              <Select value={rule.templateEventId} disabled={!canEdit || !members.length} onValueChange={set("templateEventId")}>
+                <SelectTrigger><SelectValue placeholder="Choose an event" /></SelectTrigger>
+                <SelectContent>{members.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}{e.date ? ` · ${formatDate(e.date)}` : ""}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
-            <Field label="Anchor date">
-              <EventDatePicker
-                value={anchor}
-                onChange={setAnchor}
-              />
+            <Field label="First date">
+              <EventDatePicker value={rule.anchorDate} onChange={set("anchorDate")} />
             </Field>
-            <Field label="Occurrences">
-              <Input
-                type="number"
-                min={1}
-                max={12}
-                value={count}
-                onChange={(e) => setCount(e.target.value)}
-              />
+            <Field label="Repeats">
+              <Select value={cadence} disabled={!canEdit} onValueChange={setCadence}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{SERIES_CADENCE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+              </Select>
             </Field>
+            {cadence === "Custom" ? (
+              <Field label="Every">
+                <div className="flex gap-2">
+                  <Input type="number" min={1} max={99} disabled={!canEdit} aria-label="How many" className="w-20" value={rule.interval} onChange={(e) => set("interval")(e.target.value)} />
+                  <Select value={rule.freq} disabled={!canEdit} onValueChange={set("freq")}>
+                    <SelectTrigger aria-label="Unit"><SelectValue /></SelectTrigger>
+                    <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </Field>
+            ) : null}
           </div>
-          <div className="flex justify-end">
-            <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={save}
-            >
-              Save cadence
-            </Button>
-          </div>
+          <RepeatEnds rule={rule} set={set} disabled={!canEdit} />
+          <RepeatOptions rule={rule} set={set} disabled={!canEdit} canPublish={canPublish} />
+          {canEdit ? (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+              <Button variant="outline" disabled={saving} onClick={() => save(false)}>{rule.active ? "Stop creating events" : "Save without creating"}</Button>
+              <Button disabled={saving || !rule.anchorDate || !rule.templateEventId} onClick={() => save(true)}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {rule.active ? "Save schedule" : "Create events"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </SectionCard>
 
-      <SectionCard
-        title="Upcoming dates"
-        description="A preview of when the next events would land at this cadence."
-        bodyPadding={false}
-      >
-        {preview.length === 0 ? (
-          <EmptyState
-            icon={Repeat}
-            title="Set an anchor date"
-            description="Choose an anchor date to preview the recurrence schedule."
-          />
-        ) : (
+      <SectionCard title="Next dates to create" bodyPadding={false}>
+        {next.length ? (
           <ul className="divide-y divide-border">
-            {preview.map((d, i) => (
-              <li
-                key={d}
-                className="flex items-center justify-between px-5 py-3 text-sm"
-              >
-                <span className="text-foreground">{formatDate(d)}</span>
-                <Badge variant="neutral">#{i + 1}</Badge>
-              </li>
-            ))}
+            {next.map((d) => <li key={d} className="px-5 py-3 text-sm text-foreground">{formatDate(d)}</li>)}
           </ul>
+        ) : (
+          <EmptyState icon={Repeat} title={rule.anchorDate ? "Every date is created" : "Choose a first date"} description={rule.anchorDate ? "New ones appear as time passes, unless the schedule has ended." : "The coming dates show here."} />
         )}
       </SectionCard>
     </div>
   );
 }
 
-function PublishingTab({ series, onPatchSeries, onMergeSettings }) {
+function PublishingTab({ series, onPatchSeries }) {
   return (
     <SectionCard
       title="Publishing"
-      description="Status, visibility, and the public follow page for this series."
+      description="For organizing your own list. Each event keeps its own status and visibility."
     >
       <SettingsList>
         <SettingRow
@@ -728,7 +706,7 @@ function PublishingTab({ series, onPatchSeries, onMergeSettings }) {
         />
         <SettingRow
           title="Visibility"
-          description="Who can find and follow this series."
+          description="The visibility you plan for this series. New events you add here start with it."
           control={
             <Select
               value={series.visibility}
@@ -746,12 +724,6 @@ function PublishingTab({ series, onPatchSeries, onMergeSettings }) {
               </SelectContent>
             </Select>
           }
-        />
-        <SettingRow
-          title="Public follow page"
-          description="Let attendees follow the whole series and get notified of new events."
-          checked={Boolean(series.settings?.followPage)}
-          onCheckedChange={(v) => onMergeSettings({ followPage: v })}
         />
       </SettingsList>
     </SectionCard>

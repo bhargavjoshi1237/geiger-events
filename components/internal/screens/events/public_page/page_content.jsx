@@ -12,7 +12,9 @@ import {
 import { cn } from "@/lib/utils";
 
 import { typeIconFor } from "./constants";
+import { LanguageMenu } from "./language_menu";
 import { usePageData } from "./use_page_data";
+import { usePageLanguage } from "./use_page_language";
 import { usePageTheme } from "./use_page_theme";
 import { BrandBar } from "./brand_bar";
 import { BannerHero, HeroRegion, HostsBlock, galleryStripOf } from "./hero";
@@ -24,7 +26,9 @@ import {
   GuidelinesCard,
 } from "./sidebar_cards";
 import { VenueDetailsDialog } from "./venue_dialog";
+import { CLOSED_LABELS, rsvpClosed, rsvpSettings, takesRsvp } from "@/lib/events/rsvp/rules";
 import { TicketCheckout } from "./checkout/ticket_checkout";
+import { RsvpDialog, useBookingGate } from "./rsvp/rsvp_dialog";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
 import { eventMoney } from "@/lib/events/money";
@@ -47,8 +51,8 @@ export function EventPublicPageContent({
   const data = usePageData({ event: loaded, live });
   const page = usePageTheme({ design, live, themeOverride });
 
+  const { event, languages, choose: chooseLanguage } = usePageLanguage(data.event, live);
   const {
-    event,
     gatedIds,
     codeInput,
     setCodeInput,
@@ -125,24 +129,36 @@ export function EventPublicPageContent({
         ? selectedTicket.releaseState.remaining
         : Infinity)
     : Infinity;
-  const remaining = Math.min(eventRemaining, tierRemaining, releaseRemaining);
+  // Nothing to buy: people answer an invitation, and places are counted from the answers.
+  const rsvp = takesRsvp(event);
+  const remaining = rsvp && Number.isFinite(event.placesLeft) ? event.placesLeft : Math.min(eventRemaining, tierRemaining, releaseRemaining);
   // The organiser's own preview of a draft keeps its working buttons.
-  const closed = (live || event.status !== "Draft") && Boolean(salesClosed(event));
-  const soldOut = closed || (Number.isFinite(remaining) && remaining <= 0);
+  const windowClosed = now ? rsvpClosed(event, now) : "";
+  const shut = ["early", "late"].includes(windowClosed) || (rsvp && Boolean(windowClosed));
+  const closed = (live || event.status !== "Draft") && (Boolean(salesClosed(event)) || shut);
+  const full = Number.isFinite(remaining) && remaining <= 0;
+  const soldOut = closed || (full && !(rsvp && rsvpSettings(event).waitlist !== false));
+  const closedText = shut ? CLOSED_LABELS[windowClosed] : rsvp && full ? "Fully booked" : closedLabel(event);
   const checkoutRemaining = Number.isFinite(remaining) ? remaining : 9999;
   const showRemaining = event.regSettings?.showRemaining !== false;
 
   // In "replace" placement a plain Get Tickets click on a paid ticket lands in Express Lane.
   const express = activeExpress(event, expressTickets(event, tickets));
   const [checkoutEntry, setCheckoutEntry] = useState(null);
-  const openCheckout = (entry) => {
+  const booking = useBookingGate({ event, live });
+  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const openCheckout = (entry) => booking.run(() => {
+    if (rsvp) {
+      setRsvpOpen(true);
+      return;
+    }
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
       expressTicketEligible(event, selectedTicket);
     setCheckoutEntry(viaExpress ? "express" : entry || null);
     setCheckoutOpen(true);
-  };
+  });
 
   const disclaimerSlot = makeDisclaimerSlot(event);
 
@@ -172,10 +188,7 @@ export function EventPublicPageContent({
         teamAvatars.get(name) ||
         "",
     }));
-  const language =
-    Array.isArray(event.languages) && event.languages.length
-      ? (event.languages.find((l) => l.isDefault) || event.languages[0]).name
-      : "English";
+  const language = languages.map((l) => l.native).join(", ");
 
   const sidebarCards = {
     register: (
@@ -200,6 +213,8 @@ export function EventPublicPageContent({
         note={getSectionNote(event, "register")}
         onCheckout={openCheckout}
         express={express}
+        rsvp={rsvp}
+        closedText={closedText}
       />
     ),
     goodtoknow: (
@@ -240,8 +255,14 @@ export function EventPublicPageContent({
     />
   );
 
+  // Sections with content of their own show even when the design was saved before they existed.
+  const placed = new Set([...orderedBlocks, ...sidebarBlocks].map((b) => b.type));
+  const filled = { speakers: event.speakers ?? event.speakerIds, ondemand: event.videos, stays: event.stays ?? event.stayIds };
   const contentBlocks = [
     ...orderedBlocks,
+    ...Object.entries(filled)
+      .filter(([type, items]) => Array.isArray(items) && items.length > 0 && !placed.has(type))
+      .map(([type]) => ({ id: type, type })),
     ...(Array.isArray(event.infographics) && event.infographics.length
       ? [{ id: "infographics", type: "infographics" }]
       : []),
@@ -307,7 +328,7 @@ export function EventPublicPageContent({
       setSelected,
       soldOut,
       closed,
-      closedLabel: closedLabel(event),
+      closedLabel: closedText,
       remaining,
       showRemaining,
       soldCount,
@@ -330,7 +351,9 @@ export function EventPublicPageContent({
         themed ? "ev-themed min-h-screen bg-background" : fontClass,
       )}
       style={wrapperStyle}
+      lang={event.locale}
     >
+      <LanguageMenu languages={languages} locale={event.locale} onChoose={chooseLanguage} />
       {webfonts.map((w) => (
         <link key={w.css} rel="stylesheet" href={w.css} precedence="default" />
       ))}
@@ -430,8 +453,11 @@ export function EventPublicPageContent({
         { maxWidth: contentWidth },
       )}
 
+      {booking.dialog}
+      <RsvpDialog open={rsvpOpen} onClose={() => setRsvpOpen(false)} event={event} live={live} accent={accent} daConfig={daConfig} known={booking.known} />
+
       <TicketCheckout
-        open={checkoutOpen}
+        open={checkoutOpen && !(rsvp && !resumeResult)}
         onClose={() => {
           setCheckoutOpen(false);
           setCheckoutEntry(null);

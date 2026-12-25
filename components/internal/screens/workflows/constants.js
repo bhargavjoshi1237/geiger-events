@@ -21,6 +21,8 @@ import {
   GitBranch,
 } from "lucide-react";
 
+import { CONTACT_FIELDS, TIMED } from "@/lib/workflows/check";
+
 export const CANVAS_FIT_VIEW = { padding: 0.35, maxZoom: 0.75 };
 
 export const SNAP_SIZES = [8, 16, 24];
@@ -49,21 +51,21 @@ export const TRIGGER_CATALOG = [
     label: "Ticket purchased",
     icon: Ticket,
     group: "Ticketing & registration",
-    description: "An attendee completes a ticket purchase.",
+    description: "Someone's order is confirmed, free ones included.",
   },
   {
     key: "registration.submitted",
     label: "Registration submitted",
     icon: ClipboardCheck,
     group: "Ticketing & registration",
-    description: "Someone submits a registration form.",
+    description: "Someone registers, whether or not they need approval.",
   },
   {
     key: "rsvp.confirmed",
     label: "RSVP confirmed",
     icon: UserCheck,
     group: "Ticketing & registration",
-    description: "A guest confirms their RSVP.",
+    description: "A guest's place is confirmed, by them or by your team.",
   },
   {
     key: "refund.issued",
@@ -77,7 +79,7 @@ export const TRIGGER_CATALOG = [
     label: "Payment failed",
     icon: CreditCard,
     group: "Ticketing & registration",
-    description: "A payment attempt fails.",
+    description: "A slow payment, like a bank debit, doesn't go through.",
   },
   {
     key: "attendee.checked_in",
@@ -98,21 +100,23 @@ export const TRIGGER_CATALOG = [
     label: "Event published",
     icon: Rocket,
     group: "Attendance & lifecycle",
-    description: "An event goes live / is published.",
+    description: "An event leaves draft. There's no guest, so use it to tell your team or another tool.",
   },
   {
     key: "event.starting_soon",
     label: "Event starting soon",
     icon: CalendarClock,
     group: "Attendance & lifecycle",
-    description: "A time-based trigger before an event begins.",
+    description: "Runs once for each guest who is going, a set time before the event.",
+    fields: [{ key: "hours", label: TIMED["event.starting_soon"].label, type: "number", default: String(TIMED["event.starting_soon"].hours) }],
   },
   {
     key: "attendee.no_show",
     label: "Attendee no-show",
     icon: UserX,
     group: "Attendance & lifecycle",
-    description: "A registered attendee did not check in.",
+    description: "Runs for each guest who never checked in. Needs at least one check-in at the event.",
+    fields: [{ key: "hours", label: TIMED["attendee.no_show"].label, type: "number", default: String(TIMED["attendee.no_show"].hours) }],
   },
 ];
 
@@ -121,7 +125,7 @@ export const CONDITION_CATALOG = [
     key: "if.buyer_attribute",
     label: "If buyer attribute",
     icon: GitBranch,
-    description: "Branch on a buyer attribute (VIP, returning, new…).",
+    description: "VIP means tagged VIP, or a ticket type with VIP in its name.",
     fields: [
       {
         key: "attribute",
@@ -136,7 +140,7 @@ export const CONDITION_CATALOG = [
     key: "if.order_amount",
     label: "If order amount",
     icon: GitBranch,
-    description: "Branch on the order total.",
+    description: "Looks at the order's total.",
     fields: [
       {
         key: "operator",
@@ -150,9 +154,9 @@ export const CONDITION_CATALOG = [
   },
   {
     key: "if.ticket_type",
-    label: "If ticket type",
+    label: "If ticket type contains",
     icon: GitBranch,
-    description: "Branch on the purchased ticket type.",
+    description: "Matches part of the ticket's name.",
     fields: [
       {
         key: "ticketType",
@@ -166,8 +170,8 @@ export const CONDITION_CATALOG = [
     key: "if.has_tag",
     label: "If has tag",
     icon: GitBranch,
-    description: "Branch on whether the contact has a tag.",
-    fields: [{ key: "tag", label: "Tag", type: "text", default: "" }],
+    description: "Looks at the tags on their contact card.",
+    fields: [{ key: "tag", label: "Tag", type: "tag", default: "" }],
   },
 ];
 
@@ -177,16 +181,11 @@ export const ACTION_CATALOG = [
     label: "Send email",
     icon: Mail,
     group: "Messaging & tagging",
-    description: "Send a templated email to the contact.",
+    description: "Send an email to the guest.",
     fields: [
-      { key: "subject", label: "Subject", type: "text", default: "" },
-      {
-        key: "template",
-        label: "Template",
-        type: "select",
-        options: ["Welcome", "Reminder", "Thank you", "Custom"],
-        default: "Welcome",
-      },
+      { key: "templateId", label: "Email", type: "template", default: "" },
+      { key: "subject", label: "Subject", type: "tagged", default: "" },
+      { key: "body", label: "Text", type: "tagged", rows: 5, default: "", hideWhen: (c) => Boolean(c.templateId) },
     ],
   },
   {
@@ -194,43 +193,40 @@ export const ACTION_CATALOG = [
     label: "Send SMS",
     icon: MessageSquare,
     group: "Messaging & tagging",
-    description: "Send a text message to the contact.",
-    fields: [{ key: "message", label: "Message", type: "textarea", default: "" }],
+    description: "Text the guest from your Twilio account, if they agreed to texts.",
+    fields: [{ key: "message", label: "Message", type: "tagged", rows: 3, default: "" }],
   },
   {
     key: "tag.add",
     label: "Add tag",
     icon: Tag,
     group: "Messaging & tagging",
-    description: "Add a tag to the contact.",
-    fields: [{ key: "tag", label: "Tag", type: "text", default: "" }],
+    description: "Tag the guest. A contact is made if they don't have one.",
+    fields: [{ key: "tag", label: "Tag", type: "tag", default: "" }],
   },
   {
     key: "tag.remove",
     label: "Remove tag",
     icon: Tag,
     group: "Messaging & tagging",
-    description: "Remove a tag from the contact.",
-    fields: [{ key: "tag", label: "Tag", type: "text", default: "" }],
+    description: "Take a tag off the guest's contact card.",
+    fields: [{ key: "tag", label: "Tag", type: "tag", default: "" }],
   },
   {
     key: "segment.add",
     label: "Add to segment",
     icon: ListChecks,
     group: "Messaging & tagging",
-    description: "Add the contact to a segment.",
-    fields: [{ key: "segment", label: "Segment", type: "text", default: "" }],
+    description: "Add the guest to one of your segments.",
+    fields: [{ key: "segmentId", label: "Segment", type: "segment", default: "" }],
   },
   {
     key: "staff.notify",
-    label: "Notify staff",
+    label: "Notify team",
     icon: Bell,
     group: "Messaging & tagging",
-    description: "Send an internal notification to your team.",
-    fields: [
-      { key: "channel", label: "Channel", type: "text", default: "#events" },
-      { key: "message", label: "Message", type: "textarea", default: "" },
-    ],
+    description: "A notification for your organization's owners, admins and managers.",
+    fields: [{ key: "message", label: "Message", type: "tagged", rows: 3, default: "" }],
   },
   {
     key: "flow.wait",
@@ -254,43 +250,37 @@ export const ACTION_CATALOG = [
     label: "Webhook",
     icon: Webhook,
     group: "Advanced",
-    description: "Make an HTTP request to an external URL.",
+    description: "Send the details as signed JSON to an address of yours.",
     fields: [
       {
         key: "method",
         label: "Method",
         type: "select",
-        options: ["POST", "GET", "PUT"],
+        options: ["POST", "PUT"],
         default: "POST",
       },
-      { key: "url", label: "URL", type: "text", default: "https://" },
+      { key: "url", label: "Address", type: "text", default: "https://" },
+      { key: "secret", label: "Signing secret", type: "secret", default: "" },
     ],
   },
   {
     key: "field.update",
-    label: "Update field",
+    label: "Update contact",
     icon: PencilLine,
     group: "Advanced",
-    description: "Update a field on the contact or order.",
+    description: "Fill in a detail on the guest's contact card.",
     fields: [
-      { key: "field", label: "Field", type: "text", default: "" },
-      { key: "value", label: "Value", type: "text", default: "" },
-    ],
-  },
-  {
-    key: "task.create",
-    label: "Create task",
-    icon: CheckSquare,
-    group: "Advanced",
-    description: "Create a follow-up task for your team.",
-    fields: [
-      { key: "title", label: "Task title", type: "text", default: "" },
-      { key: "assignee", label: "Assignee", type: "text", default: "" },
+      { key: "field", label: "Detail", type: "select", options: Object.keys(CONTACT_FIELDS), default: "Company" },
+      { key: "value", label: "New value", type: "tagged", default: "" },
     ],
   },
 ];
 
+// Steps that can't be added any more, kept so an older workflow still shows their name.
+const RETIRED = [{ key: "task.create", label: "Create task", icon: CheckSquare, description: "Not available. Remove this step." }];
+
 const ALL_ENTRIES = [
+  ...RETIRED,
   ...TRIGGER_CATALOG,
   ...CONDITION_CATALOG,
   ...ACTION_CATALOG,
@@ -320,10 +310,13 @@ export function groupByGroup(entries) {
   return groups;
 }
 
+// Signs what a webhook step sends, so the receiver can tell it's yours.
+export const newSecret = () => `whsec_${Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+
 export function defaultConfig(entry) {
   const config = {};
   for (const field of entry?.fields || []) {
-    config[field.key] = field.default ?? "";
+    config[field.key] = field.type === "secret" ? newSecret() : field.default ?? "";
   }
   return config;
 }
@@ -333,7 +326,8 @@ export function summarizeConfig(entry, config) {
   const parts = entry.fields
     .map((f) => {
       const v = config?.[f.key];
-      if (v === undefined || v === null || v === "") return null;
+      // A template or segment is stored by id and a secret stays out of sight, so neither says anything here.
+      if (v === undefined || v === null || v === "" || ["template", "segment", "secret"].includes(f.type)) return null;
       return `${f.label}: ${v}`;
     })
     .filter(Boolean);
@@ -373,7 +367,10 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.email",
-        config: { subject: "Welcome, VIP!", template: "Welcome" },
+        config: {
+          subject: "Welcome, {{first_name}}",
+          body: "Thank you for getting a VIP ticket to {{event_name}}. We're looking after you on {{event_date}}, so reply to this email if there's anything you need.\n\n{{event_link}}",
+        },
       },
     ],
   },
@@ -389,7 +386,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.email",
-        config: { subject: "Thanks for coming!", template: "Thank you" },
+        config: { subject: "Thanks for coming to {{event_name}}", body: "It's good to have you here. Enjoy {{event_name}}, and tell us how it was by replying to this email." },
       },
     ],
   },
@@ -397,7 +394,7 @@ export const WORKFLOW_TEMPLATES = [
     id: "tmpl_waitlist_notify",
     name: "Waitlist notification",
     description:
-      "Text someone as soon as they join the waitlist and tag them for follow-up.",
+      "Text someone as soon as they join the waitlist and tag them for follow-up. Needs Twilio.",
     category: "Operations",
     trigger: "waitlist.joined",
     steps: [
@@ -405,7 +402,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.sms",
-        config: { message: "You're on the waitlist — we'll be in touch soon." },
+        config: { message: "You're on the waitlist for {{event_name}}. We'll write to you if a place opens up." },
       },
       { kind: "action", type: "tag.add", config: { tag: "Waitlisted" } },
     ],
@@ -422,7 +419,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.email",
-        config: { subject: "Starting soon", template: "Reminder" },
+        config: { subject: "{{event_name}} is coming up", body: "See you on {{event_date}} at {{venue}}.\n\n{{event_link}}" },
       },
     ],
   },
@@ -438,12 +435,12 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.email",
-        config: { subject: "Payment didn't go through", template: "Custom" },
+        config: { subject: "Your payment for {{event_name}} didn't go through", body: "Your bank didn't complete the payment, so your tickets aren't booked yet. You can try again here: {{event_link}}" },
       },
       {
         kind: "action",
         type: "staff.notify",
-        config: { channel: "#payments", message: "A payment failed — check the order." },
+        config: { message: "A payment by {{full_name}} for {{event_name}} failed." },
       },
     ],
   },
@@ -464,7 +461,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "staff.notify",
-        config: { channel: "#events", message: "High-value order just came in." },
+        config: { message: "{{full_name}} just placed an order over 250 for {{event_name}}." },
       },
       { kind: "action", type: "tag.add", config: { tag: "High value" } },
     ],

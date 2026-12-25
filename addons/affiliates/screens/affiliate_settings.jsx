@@ -9,10 +9,7 @@ import {
   Field,
   ScreenHeader,
   SectionCard,
-  SettingRow,
-  SettingsList,
 } from "@/components/internal/shared/screen_kit";
-import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
   Select,
@@ -63,18 +60,18 @@ export function AffiliateSettingsScreen() {
     <SecondaryScreenWrapper>
       <ScreenHeader
         title="Affiliate settings"
-        description="Defaults applied to newly created programs. Existing programs keep their own settings — per-event programs are independent by design."
+        description="What a new program starts with. Programs you already have keep their own settings."
       />
 
       <div className="space-y-6">
         <SectionCard
           title="Attribution defaults"
-          description="How a new program credits a sale before you change it."
+          description="You can change these on each program."
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Attribution window (days)"
-              hint="How long a tracked-link click keeps earning. Last touch wins."
+              label="Remember a visit for (days)"
+              hint="The latest affiliate link a buyer opened gets the sale. Safari forgets it after 7 days whatever you set."
             >
               <Input
                 type="number"
@@ -107,7 +104,7 @@ export function AffiliateSettingsScreen() {
             </Field>
             <Field
               label="Discount handling"
-              hint="Post-discount is the safe default — you never pay commission on money you discounted away."
+              hint="After the discount means you never pay commission on money you gave away."
             >
               <Select
                 value={config.discountHandling}
@@ -129,37 +126,20 @@ export function AffiliateSettingsScreen() {
           </div>
         </SectionCard>
 
-        <SectionCard
-          title="Rails"
-          description="Enforced server-side at attribution time, not in the browser."
-        >
-          <SettingsList>
-            <SettingRow
-              title="Block self-referral"
-              description="An affiliate can't earn commission on an order placed with their own email address."
-              icon={ShieldCheck}
-              checked={Boolean(config.selfReferralBlocked)}
-              onCheckedChange={(v) => save({ selfReferralBlocked: v })}
-            />
-          </SettingsList>
+        <SectionCard title="Rules that always apply">
+          <ul className="space-y-2 text-sm leading-relaxed text-text-secondary">
+            <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> An affiliate never earns on an order they place with their own email address, including a group they book for others.</li>
+            <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> The server records the commission when an order is booked, once per order.</li>
+          </ul>
         </SectionCard>
 
-        <SectionCard
-          title="How clearance works"
-          description="This program family clears manually on purpose."
-        >
-          <p className="text-sm leading-relaxed text-text-secondary">
-            Attribution files every commission as <strong>pending</strong>.
-            Nothing auto-approves — you approve rows on the Commissions screen
-            once you&apos;re satisfied the order will stick, then settle approved
-            rows into a payout batch. A refunded order reverses its commission
-            automatically, unless it has already been paid.
-          </p>
-          <div className="mt-4">
-            <Button variant="ghost" disabled>
-              Stripe Connect payouts — not enabled
-            </Button>
-          </div>
+        <SectionCard title="From sale to payout">
+          <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-text-secondary">
+            <li>A booked order adds a commission that waits for your approval.</li>
+            <li>Approve it under Commissions when you&apos;re happy the order will stand.</li>
+            <li>Under Affiliate Payouts, collect what&apos;s approved, send the money yourself, and mark it as sent. Geiger doesn&apos;t send money to affiliates.</li>
+          </ol>
+          <p className="mt-3 text-sm leading-relaxed text-text-secondary">A refund takes back the same share of the commission. If you had already paid it, it comes off the affiliate&apos;s next payout in that currency.</p>
         </SectionCard>
       </div>
     </SecondaryScreenWrapper>

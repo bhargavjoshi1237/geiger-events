@@ -140,7 +140,7 @@ export function TicketCheckout(props) {
           ) : null}
 
           {wideForm ? (
-            <div className="w-full overflow-hidden">
+            <div className="w-full overflow-clip">
               <div
                 className="flex items-start transition-transform duration-300 ease-out"
                 style={{
@@ -166,7 +166,7 @@ export function TicketCheckout(props) {
                     ) : id === "addons" ? (
                       <AddonsStep checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     ) : (
-                      <ReviewStep event={event} checkout={checkout} accentStyle={accentStyle} />
+                      <ReviewStep event={event} checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     )}
                   </div>
                 ))}

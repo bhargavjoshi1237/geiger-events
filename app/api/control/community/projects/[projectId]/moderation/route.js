@@ -20,7 +20,7 @@ export async function GET(request, { params }) {
         .then((r) => must(r, "community.pendingTopics")),
       db
         .from("board_posts")
-        .select("*, topic:board_topics(*)")
+        .select("*, topic:board_topics!board_posts_topic_id_fkey(*)")
         .eq("project_id", projectId)
         .eq("status", "pending")
         .is("deleted_at", null)

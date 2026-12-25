@@ -17,5 +17,6 @@ export default async function LoginPage({ searchParams }) {
   const member = await getSessionMember();
   if (member) redirect("/members");
   const setupToken = typeof sp?.setup === "string" ? sp.setup : null;
-  return <LoginScreen setupToken={setupToken} />;
+  const email = typeof sp?.email === "string" ? sp.email.slice(0, 254) : "";
+  return <LoginScreen setupToken={setupToken} email={email} />;
 }

@@ -21,6 +21,7 @@ import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ import { listEvents } from "@/lib/supabase/events";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { putBack, settle } from "@/lib/settle";
+import { workflowProblems } from "@/lib/workflows/check";
 import { useProject } from "@/context/project-context";
 
 import {
@@ -58,6 +60,7 @@ import {
   TRIGGER_FILTER_OPTIONS,
   TRIGGER_CATALOG,
   catalogEntry,
+  defaultConfig,
   formatRelativeDate,
 } from "./constants";
 import { WorkflowBuilderScreen } from "./workflow_builder";
@@ -266,7 +269,7 @@ export function AllWorkflowsScreen() {
       id: stepId(),
       kind: "trigger",
       type: draft.trigger,
-      config: {},
+      config: defaultConfig(catalogEntry(draft.trigger)),
       position: { x: 0, y: 0 },
     };
     const workflow = {
@@ -300,6 +303,11 @@ export function AllWorkflowsScreen() {
 
   const handleToggleStatus = (workflow) => {
     const next = workflow.status === "Active" ? "Paused" : "Active";
+    const [problem] = next === "Active" ? workflowProblems(workflow) : [];
+    if (problem) {
+      toast.error(`"${workflow.name}" can't be activated yet. ${problem}`);
+      return;
+    }
     setWorkflows((prev) =>
       prev.map((w) => (w.id === workflow.id ? { ...w, status: next } : w)),
     );
@@ -436,7 +444,7 @@ export function AllWorkflowsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Workflows"
-        description="Automate what happens when something happens — when a ticket is bought, someone checks in, and more. Build flows of conditions and actions."
+        description="When something happens, like an order or a check-in, do the next things by itself. Workflows run within a minute or two."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
