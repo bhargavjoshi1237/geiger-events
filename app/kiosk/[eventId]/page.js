@@ -20,13 +20,13 @@ import { Input } from "@geiger/ui/input";
 import { IconInput } from "@/components/internal/shared/icon_input";
 import { Field } from "@/components/internal/shared/screen_kit";
 import { cn } from "@/lib/utils";
-import { getEvent } from "@/lib/supabase/events";
 import { registerForEvent } from "@/lib/supabase/registrations";
 import { sellAtDoor } from "@/lib/checkin/door_sale";
 import { blockedMessage, rowKey, scanQuery } from "@/lib/checkin/scan";
 import { useCheckinEngine } from "@/lib/checkin/offline/use_checkin_engine";
 import { useCheckinServiceWorker } from "@/lib/checkin/offline/sw_client";
 import { AccessGate } from "@/components/checkin_routes/access_gate";
+import { StaffEvent } from "@/components/checkin_routes/staff_event";
 import { QrScanner } from "@/components/checkin_routes/qr_scanner";
 import { OfflineBanner } from "@/components/checkin_routes/offline_banner";
 
@@ -363,20 +363,15 @@ function Kiosk({ eventId, code, role, exit, event }) {
 export default function KioskPage() {
   const params = useParams();
   const eventId = Array.isArray(params?.eventId) ? params.eventId[0] : params?.eventId;
-  const [event, setEvent] = useState(null);
   useCheckinServiceWorker("kiosk");
-
-  useEffect(() => {
-    let alive = true;
-    getEvent(eventId).then((row) => alive && setEvent(row));
-    return () => {
-      alive = false;
-    };
-  }, [eventId]);
 
   return (
     <AccessGate eventId={eventId} title="Kiosk setup" subtitle="Enter the kiosk access code to start kiosk mode." require="canScan" codeType="kiosk">
-      {({ code, role, exit }) => <Kiosk eventId={eventId} code={code} role={role} exit={exit} event={event} />}
+      {({ code, role, exit }) => (
+        <StaffEvent eventId={eventId} code={code}>
+          {(event) => <Kiosk eventId={eventId} code={code} role={role} exit={exit} event={event} />}
+        </StaffEvent>
+      )}
     </AccessGate>
   );
 }

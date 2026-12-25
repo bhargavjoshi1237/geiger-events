@@ -19,7 +19,7 @@ import { accessProblem, hasStock, orderLimit, orderTotal, releaseProblem, salesC
 import { eventLevels } from "@/lib/seating/levels";
 import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
 import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
-import { fileOrderRegistration, sendTicketConfirmation } from "@/lib/stripe/fulfill-checkout";
+import { fileOrderRegistration, sendNewOrderTickets } from "@/lib/stripe/fulfill-checkout";
 import { emailPattern } from "@/lib/portal/email_pattern";
 import { packSeats } from "@/lib/stripe/line_metadata";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
@@ -145,7 +145,7 @@ async function bookFreeOrder({ event, order, registration, eventUrl }) {
   }
   if (res.created && res.orderId) {
     after(() =>
-      sendTicketConfirmation({
+      sendNewOrderTickets({
         orderId: res.orderId,
         eventId: event.id,
         to: order.email,
@@ -258,7 +258,7 @@ export async function POST(request) {
   if (!eventId || !returnUrl) {
     return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
   }
-  const event = await getEvent(eventId);
+  const event = await getEvent(eventId, { client: adminClient() });
   if (!event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }

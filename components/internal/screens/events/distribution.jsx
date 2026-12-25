@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   CalendarCheck,
@@ -51,7 +51,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { eventSlug, formatDate } from "./sample_data";
+import { formatDate } from "./sample_data";
+import { publicEventCalendarUrl, publicEventUrl, publicWallCalendarUrl } from "@/lib/events/public_url";
+import { JOIN_LINK_PLACEHOLDER, joinLink } from "@/lib/guest_emails/copy";
+import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
+import { getWallByProject } from "@/lib/supabase/event_wall";
 import { useEventConfig } from "@/lib/events/use-event-config";
 
 function ProgressFill({ value }) {
@@ -94,88 +98,83 @@ function CodeBlock({ code }) {
   );
 }
 
-const CAL_PROVIDERS = [
-  { key: "google", title: "Google Calendar", icon: Calendar },
-  { key: "apple", title: "Apple Calendar", icon: Apple },
-  { key: "outlook", title: "Outlook", icon: Mail },
-  { key: "ics", title: "Download .ics file", icon: Download },
-];
-
 export function AddToCalendarSection({ event }) {
-  const [enabled, , saveEnabled] = useEventConfig(event, "calendar", {
-    google: true,
-    apple: true,
-    outlook: true,
-    ics: true,
-  });
+  const entry = eventCalendarEntry(event || {});
+  const [wall, setWall] = useState(undefined);
+  const projectId = event?.projectId;
+  useEffect(() => {
+    let alive = true;
+    getWallByProject(projectId).then((row) => alive && setWall(row));
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SectionCard title="Providers">
-          <SettingsList>
-            {CAL_PROVIDERS.map((p) => (
-              <SettingRow
-                key={p.key}
-                icon={p.icon}
-                title={p.title}
-                checked={enabled[p.key]}
-                onCheckedChange={(v) => saveEnabled({ ...enabled, [p.key]: v })}
-              />
-            ))}
-          </SettingsList>
-        </SectionCard>
-
-        <SectionCard title="Button preview">
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-background p-8">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-              <CalendarCheck className="h-4 w-4" /> Add to calendar
-            </Button>
-            <div className="flex flex-wrap justify-center gap-2">
-              {CAL_PROVIDERS.filter((p) => enabled[p.key]).map((p) => (
-                <Badge key={p.key} variant="neutral">
-                  {p.title}
-                </Badge>
-              ))}
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            className="mt-4 w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => toast.success("Downloading event.ics…")}
-          >
-            <Download className="h-4 w-4" /> Download .ics
-          </Button>
-        </SectionCard>
-      </div>
-
       <SectionCard
-        title="Subscribe link"
-        description="Add an organizer-wide calendar feed so followers get every new event."
+        title="Add to calendar"
+        description="Guests see this button on the event page and after booking. The file opens in Google, Apple and Outlook calendars."
       >
-        <CodeBlock code={`https://geiger.events/e/${event?.id || ""}.ics`} />
+        <Button
+          variant="outline"
+          className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+          disabled={!buildEventICS(entry)}
+          onClick={() => downloadICS(entry)}
+        >
+          <Download className="h-4 w-4" /> Download .ics
+        </Button>
+        {event?.date ? null : <p className="mt-2 text-xs text-text-secondary">Set the event date first.</p>}
+      </SectionCard>
+
+      <SectionCard title="Calendar link" description="Link to the calendar file from your own website or emails. It works while the event is published and not private.">
+        <CodeBlock code={publicEventCalendarUrl(event?.id || "")} />
+      </SectionCard>
+
+      <SectionCard title="Subscribe link" description="A calendar feed of every public event on your Event Wall, so followers get new ones automatically.">
+        {wall?.slug ? (
+          <CodeBlock code={publicWallCalendarUrl(wall.slug)} />
+        ) : wall === undefined ? (
+          <p className="text-sm text-text-secondary">Checking your Event Wall…</p>
+        ) : (
+          <p className="text-sm text-text-secondary">Set up your Event Wall under Events → Event Wall to get this link.</p>
+        )}
       </SectionCard>
     </div>
   );
+}
+
+const EMBED_THEMES = {
+  dark: { bg: "#171717", text: "#ffffff", sub: "#a3a3a3", button: "#ffffff", label: "#171717" },
+  light: { bg: "#ffffff", text: "#171717", sub: "#525252", button: "#171717", label: "#ffffff" },
+};
+
+const escapeHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Plain HTML that links to the event page, so it works on any site without a script.
+function embedCode({ event, type, theme }) {
+  const t = EMBED_THEMES[theme] || EMBED_THEMES.dark;
+  const url = publicEventUrl(event?.id || "");
+  const button = `<a href="${url}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border-radius:8px;background:${type === "card" ? t.button : t.bg};color:${type === "card" ? t.label : t.text};font:600 14px system-ui,sans-serif;text-decoration:none">Get tickets</a>`;
+  if (type !== "card") return button;
+  const sub = [formatDate(event?.date), event?.venue, event?.city].filter(Boolean).join(" · ");
+  return `<div style="max-width:320px;padding:20px;border-radius:12px;background:${t.bg};color:${t.text};font-family:system-ui,sans-serif">
+  <p style="margin:0 0 4px;font-size:16px;font-weight:600">${escapeHtml(event?.name || "Your event")}</p>
+  <p style="margin:0 0 16px;font-size:13px;color:${t.sub}">${escapeHtml(sub)}</p>
+  ${button}
+</div>`;
 }
 
 export function EmbeddableWidgetSection({ event }) {
   const [cfg, , saveCfg] = useEventConfig(event, "embed", {
     type: "button",
     theme: "dark",
-    width: "100%",
   });
-  const type = cfg.type;
-  const theme = cfg.theme;
+  const type = cfg.type === "card" ? "card" : "button";
+  const theme = cfg.theme === "light" ? "light" : "dark";
   const setType = (v) => saveCfg({ ...cfg, type: v });
   const setTheme = (v) => saveCfg({ ...cfg, theme: v });
-  const slug = eventSlug(event);
-
-  const code = `<script src="https://geiger.events/embed.js"
-  data-event="${slug}"
-  data-type="${type}"
-  data-theme="${theme}">
-</script>`;
+  const code = embedCode({ event, type, theme });
 
   return (
     <div className="space-y-6">
@@ -188,10 +187,8 @@ export function EmbeddableWidgetSection({ event }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="button">Register button</SelectItem>
+                  <SelectItem value="button">Ticket button</SelectItem>
                   <SelectItem value="card">Event card</SelectItem>
-                  <SelectItem value="inline">Inline checkout</SelectItem>
-                  <SelectItem value="calendar">Calendar list</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -203,44 +200,21 @@ export function EmbeddableWidgetSection({ event }) {
                 <SelectContent>
                   <SelectItem value="dark">Dark</SelectItem>
                   <SelectItem value="light">Light</SelectItem>
-                  <SelectItem value="auto">Match site</SelectItem>
                 </SelectContent>
               </Select>
-            </Field>
-            <Field label="Width">
-              <Input
-                value={cfg.width || ""}
-                onChange={(e) => saveCfg({ ...cfg, width: e.target.value })}
-              />
             </Field>
           </div>
         </SectionCard>
 
         <div className="space-y-6">
           <SectionCard title="Preview">
-            <div className="flex items-center justify-center rounded-xl border border-dashed border-border bg-background p-10">
-              {type === "button" ? (
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-                  Get Tickets
-                </Button>
-              ) : (
-                <div className="w-64 rounded-xl border border-border bg-surface-subtle p-4">
-                  <div className="mb-3 aspect-video rounded-lg bg-surface-card" />
-                  <p className="text-sm font-semibold text-foreground">
-                    {event?.name || "Your event"}
-                  </p>
-                  <p className="text-xs text-text-secondary">
-                    {event ? `${formatDate(event.date)} · ${event.city}` : ""}
-                  </p>
-                  <Button className="mt-3 w-full bg-primary text-primary-foreground hover:bg-primary/90">
-                    Register
-                  </Button>
-                </div>
-              )}
-            </div>
+            <div
+              className="flex items-center justify-center rounded-xl border border-dashed border-border bg-background p-10"
+              dangerouslySetInnerHTML={{ __html: code }}
+            />
           </SectionCard>
 
-          <SectionCard title="Embed code">
+          <SectionCard title="Embed code" description="Paste this into your website. The button opens the event page, where guests book.">
             <CodeBlock code={code} />
           </SectionCard>
         </div>
@@ -275,7 +249,7 @@ const SHARE_NETWORKS = [
 ];
 
 export function SeoSharingSection({ event }) {
-  const slug = eventSlug(event);
+  const pageUrl = publicEventUrl(event?.id || "");
   const [seo, setSeo, saveSeo, saving] = useEventConfig(event, "seo", {
     title: `${event?.name || "Event"} — Geiger Events`,
     description:
@@ -329,12 +303,15 @@ export function SeoSharingSection({ event }) {
 
         <SectionCard title="Social preview">
           <div className="overflow-hidden rounded-xl border border-border bg-background">
-            <div className="flex aspect-[1.91/1] items-center justify-center bg-surface-card text-text-tertiary">
-              <MapPin className="h-7 w-7" />
+            <div
+              className="flex aspect-[1.91/1] items-center justify-center bg-surface-card bg-cover bg-center text-text-tertiary"
+              style={event?.coverUrl ? { backgroundImage: `url("${event.coverUrl}")` } : undefined}
+            >
+              {event?.coverUrl ? null : <MapPin className="h-7 w-7" />}
             </div>
             <div className="space-y-1 p-4">
-              <p className="text-[11px] uppercase tracking-wide text-text-tertiary">
-                geiger.events/{slug}
+              <p className="truncate text-[11px] tracking-wide text-text-tertiary">
+                {pageUrl.replace(/^https?:\/\//, "")}
               </p>
               <p className="line-clamp-1 text-sm font-semibold text-foreground">
                 {title}
@@ -351,16 +328,12 @@ export function SeoSharingSection({ event }) {
         <div className="mb-4">
           <h3 className="text-base font-semibold text-foreground">Sharing</h3>
           <p className="mt-0.5 text-sm text-text-secondary">
-            Quick-share buttons shown on the event page.
+            Share the event page now.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {SHARE_NETWORKS.map((n) => {
             const Icon = n.icon;
-            const pageUrl =
-              typeof window !== "undefined"
-                ? `${window.location.origin}${window.location.pathname}`
-                : `https://geiger.events/e/${event?.id || ""}`;
             const share = () => {
               if (n.key === "copy") {
                 if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -397,12 +370,7 @@ export function SeoSharingSection({ event }) {
   );
 }
 
-const LANGUAGES = [
-  { id: "en", name: "English", locale: "en-GB", progress: 100, isDefault: true },
-  { id: "fr", name: "French", locale: "fr-FR", progress: 86, isDefault: false },
-  { id: "de", name: "German", locale: "de-DE", progress: 72, isDefault: false },
-  { id: "es", name: "Spanish", locale: "es-ES", progress: 40, isDefault: false },
-];
+const LANGUAGES = [{ id: "en", name: "English", locale: "en-GB", isDefault: true }];
 
 const ADDABLE_LANGUAGES = [
   { value: "it-IT", name: "Italian" },
@@ -436,31 +404,6 @@ export function LocalizationSection({ event, headerItem }) {
         </code>
       ),
     },
-    {
-      key: "progress",
-      header: "Translated",
-      render: (l) => (
-        <div className="w-[140px] space-y-1.5">
-          <ProgressFill value={l.progress} />
-          <p className="text-xs text-text-secondary">{l.progress}%</p>
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      className: "text-right",
-      render: () => (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
-        >
-          Edit
-        </Button>
-      ),
-    },
   ];
 
   return (
@@ -488,7 +431,7 @@ export function LocalizationSection({ event, headerItem }) {
           <DialogHeader>
             <DialogTitle>Add language</DialogTitle>
             <DialogDescription>
-              Create a new translation for this event.
+              Add a language this event is held in. The page itself isn&apos;t translated.
             </DialogDescription>
           </DialogHeader>
           <Field label="Language">
@@ -526,7 +469,6 @@ export function LocalizationSection({ event, headerItem }) {
                       id: `l${Date.now()}`,
                       name: picked.name,
                       locale: picked.value,
-                      progress: 0,
                       isDefault: false,
                     },
                   ],
@@ -560,13 +502,12 @@ export function HybridModeSection({ event, headerItem, onPatch, onCommit }) {
   const [format, setFormat] = useState(
     TYPE_TO_FORMAT[event?.type] || "hybrid",
   );
-  const slug = eventSlug(event);
   const [hybrid, setHybrid, saveHybrid, saving] = useEventConfig(
     event,
     "hybrid",
     {
       provider: "geiger",
-      joinLink: `https://geiger.events/live/${slug}`,
+      joinLink: "",
       inPerson: 400,
       online: 2000,
     },
@@ -639,9 +580,11 @@ export function HybridModeSection({ event, headerItem, onPatch, onCommit }) {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Join link" hint="Shared with online attendees only.">
+            <Field label="Join link" hint="Emailed to guests with their ticket, in the reminder, and whenever you change it.">
               <Input
-                value={hybrid.joinLink || ""}
+                type="url"
+                placeholder="https://"
+                value={joinLink({ type: "Online", hybrid }) || (hybrid.joinLink?.includes(JOIN_LINK_PLACEHOLDER) ? "" : hybrid.joinLink || "")}
                 onChange={(e) => setHybridField("joinLink")(e.target.value)}
               />
             </Field>
