@@ -102,6 +102,7 @@ export async function createAffiliate(projectId, input) {
       invited_at: input.invitedAt || new Date().toISOString(),
       created_by: user?.id ?? null,
     };
+    if (input.id) payload.id = input.id; // honour the optimistic UUID
     const { data, error } = await sb
       .from(TABLE)
       .insert(payload)
