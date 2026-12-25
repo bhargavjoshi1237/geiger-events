@@ -41,6 +41,8 @@ export function buildTickets(event, resolved) {
         note: t.description || "",
         ticketTypeId: t.ticketTypeId ?? null,
         groupId: t.groupId ?? groupById.get(t.id) ?? null,
+        // The checkout offers a code box only on a ticket that lists codes.
+        discountIds: Array.isArray(t.discountIds) ? t.discountIds : [],
         // Batched releases ride on the ticket entry; the RPC already merges
         // them (ord.t || rules), but buildTickets must not drop them — the
         // storefront resolves on-sale tranches from this array.
