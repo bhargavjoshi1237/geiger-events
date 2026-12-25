@@ -102,7 +102,7 @@ export async function exportPassesZip({
   try {
     for (let i = 0; i < attendees.length; i += 1) {
       const attendee = attendees[i];
-      const template = resolveTemplate(templates, attendee.tier, attendee.role);
+      const template = resolveTemplate(templates, attendee.tier, attendee.role, event?.badge?.templateId);
       if (!template) continue;
       const images = assets.get(template.id) || {};
 
