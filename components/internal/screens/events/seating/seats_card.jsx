@@ -411,6 +411,10 @@ export function SeatsCard({ event, seating, patch, tickets, data }) {
         onOpenChange={(open) => !open && setOrder(null)}
         onRefunded={orderChanged}
         onCancelled={orderChanged}
+        onReissued={() => {
+          setOrder(null);
+          reload();
+        }}
       />
       {actions.dialog}
     </SectionCard>

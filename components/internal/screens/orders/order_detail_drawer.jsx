@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   Plus,
+  QrCode,
   Receipt,
   RotateCcw,
   ShieldCheck,
@@ -54,7 +55,7 @@ import { flagField } from "@/components/internal/shared/flag_field";
 
 import { fromMinorUnits } from "@geiger/pay";
 import { refundTax } from "@/lib/orders/money";
-import { listOrderEvents, addOrderEvent, openInvoice, resendTickets, sendReceipt } from "@/lib/supabase/order_events";
+import { listOrderEvents, addOrderEvent, openInvoice, reissueTicket, resendTickets, sendReceipt } from "@/lib/supabase/order_events";
 import { listOrderInstallments } from "@/lib/supabase/order_installments";
 import { listAssignments } from "@/lib/supabase/seating";
 import { listRefundsForOrder, issueRefund } from "@/lib/supabase/order_refunds";
@@ -254,7 +255,7 @@ function addressText(address) {
     .join(", ");
 }
 
-function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
+function OrderDrawerBody({ order, eventName, onRefunded, onCancelled, onReissued }) {
   const [events, setEvents] = useState([]);
   const [refunds, setRefunds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -263,6 +264,8 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState("");
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [reissueOpen, setReissueOpen] = useState(false);
+  const [reissuing, setReissuing] = useState(false);
   const [seats, setSeats] = useState([]);
   const [plan, setPlan] = useState([]);
   const [sending, setSending] = useState("");
@@ -397,6 +400,21 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     }
     if (res.event) setEvents((prev) => [res.event, ...prev]);
     toast.success(`${{ tickets: "Tickets", receipt: "Receipt", invoice: "Invoice" }[kind]} sent to ${res.to}.`);
+  };
+
+  // The order comes back under a new id, so the screen behind has to swap it.
+  const handleReissue = async () => {
+    setReissuing(true);
+    const res = await reissueTicket(order.id);
+    setReissuing(false);
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't replace the code. Try again.");
+      return;
+    }
+    setReissueOpen(false);
+    if (res.emailed) toast.success(`The old code no longer works. The new ticket is on its way to ${res.to}.`);
+    else toast.warning("The old code no longer works, but the new ticket wasn't emailed. Use Send, then Email tickets.");
+    onReissued(order.id, res.orderId);
   };
 
   // The tab opens first, as browsers block one opened after a wait.
@@ -705,6 +723,11 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                     <DropdownMenuItem disabled={!(order.total > 0)} onSelect={handleInvoice}>
                       <ExternalLink className="h-4 w-4" /> Open invoice
                     </DropdownMenuItem>
+                    {onReissued ? (
+                      <DropdownMenuItem disabled={!canCancel} onSelect={() => setReissueOpen(true)}>
+                        <QrCode className="h-4 w-4" /> Replace ticket code
+                      </DropdownMenuItem>
+                    ) : null}
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <Button
@@ -809,6 +832,26 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
         paid={paid}
       />
 
+      <Dialog open={reissueOpen} onOpenChange={(open) => !reissuing && setReissueOpen(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Replace Ticket Code</DialogTitle>
+            <DialogDescription>
+              Use this when a ticket was lost or shared. The code {order.name || "this buyer"} has now stops working at the door, on paper and in phone wallets too
+              {order.email ? `, and we email a new one to ${order.email}.` : ". This order has no email address, so give them the new code yourself."} The order number changes as well.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" disabled={reissuing} onClick={() => setReissueOpen(false)}>
+              Cancel
+            </Button>
+            <Button disabled={reissuing} onClick={handleReissue}>
+              {reissuing ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />} Replace Code
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog
         open={cancelConfirmOpen}
         onOpenChange={setCancelConfirmOpen}
@@ -854,6 +897,7 @@ export function OrderDetailDrawer({
   onOpenChange,
   onRefunded,
   onCancelled,
+  onReissued,
 }) {
   return (
     <Sheet open={!!order} onOpenChange={(o) => !o && onOpenChange?.(false)}>
@@ -865,6 +909,7 @@ export function OrderDetailDrawer({
             eventName={eventName}
             onRefunded={onRefunded}
             onCancelled={onCancelled}
+            onReissued={onReissued}
           />
         ) : null}
       </SheetContent>

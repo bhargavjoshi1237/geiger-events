@@ -390,6 +390,10 @@ export function AllOrdersScreen({ event = null, onOrders }) {
         onOpenChange={(o) => !o && setOpenId(null)}
         onRefunded={applyRefund}
         onCancelled={applyCancel}
+        onReissued={(id, newId) => {
+          setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, id: newId } : o)));
+          setOpenId(newId);
+        }}
       />
 
       <Dialog
