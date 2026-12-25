@@ -4,8 +4,8 @@ import {
   Space_Grotesk,
   Poppins,
   Playfair_Display,
-  Merriweather,
 } from "next/font/google";
+import "./fonts/merriweather/merriweather.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SystemFavicon } from "@/components/system-favicon";
@@ -44,13 +44,6 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-const merriweather = Merriweather({
-  variable: "--font-merriweather",
-  weight: ["400", "700", "900"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata = {
   title: "Geiger Events",
   description: "Event pages, ticketing and check-in by Geiger Studios.",
@@ -61,7 +54,7 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${poppins.variable} ${playfair.variable} ${merriweather.variable} antialiased fx`}
+        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${poppins.variable} ${playfair.variable} antialiased fx`}
       >
         {/* First in the body so its inline script is running before the async
             chunks in <head> have had time to fail. */}
