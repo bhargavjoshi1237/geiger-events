@@ -25,10 +25,10 @@ const chunk = (list, size) => {
 };
 
 // [{ template, attendees }] in template order, skipping templates nobody uses.
-export function groupByTemplate(templates, attendees) {
+export function groupByTemplate(templates, attendees, eventTemplateId) {
   const groups = new Map();
   for (const attendee of attendees) {
-    const template = resolveTemplate(templates, attendee.tier, attendee.role);
+    const template = resolveTemplate(templates, attendee.tier, attendee.role, eventTemplateId);
     if (!template) continue;
     if (!groups.has(template.id)) groups.set(template.id, { template, attendees: [] });
     groups.get(template.id).attendees.push(attendee);
@@ -47,7 +47,7 @@ const CROP_MARKS =
   '<span class="cm v" style="right:-0.1mm;bottom:-4mm"></span>';
 
 export function buildPrintDocument({ templates, event, attendees, qrSettings }) {
-  const groups = groupByTemplate(templates, attendees);
+  const groups = groupByTemplate(templates, attendees, event?.badge?.templateId);
   const pageRules = [];
   const sheets = [];
 

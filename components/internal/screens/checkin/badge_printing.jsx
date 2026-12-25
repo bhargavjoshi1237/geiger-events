@@ -112,7 +112,9 @@ export function BadgePrintingScreen() {
         const next = { ...merged, templates };
         setSlice(next);
         setSaved(next);
-        setSelectedId(templates.find((t) => t.isDefault)?.id || templates[0].id);
+        // Coming from an event, open the design that event prints on.
+        const picked = upcoming.find((e) => e.id === handedOff)?.badge?.templateId;
+        setSelectedId(resolveTemplate(templates, "", "", picked).id);
         setQrSettings(withDefaults(config, "qrTickets"));
         setLoadFailed(Boolean(projectId) && (!rows || !settings));
         setLoading(false);
@@ -162,11 +164,11 @@ export function BadgePrintingScreen() {
   const counts = useMemo(() => {
     const out = {};
     for (const attendee of attendees) {
-      const template = resolveTemplate(templates, attendee.tier, attendee.role);
+      const template = resolveTemplate(templates, attendee.tier, attendee.role, event?.badge?.templateId);
       if (template) out[template.id] = (out[template.id] || 0) + 1;
     }
     return out;
-  }, [attendees, templates]);
+  }, [attendees, templates, event?.badge?.templateId]);
 
   const dirty = useMemo(() => JSON.stringify(slice) !== JSON.stringify(saved), [slice, saved]);
   useUnsavedGuard(dirty);
