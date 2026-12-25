@@ -63,12 +63,12 @@ export function SeatSalesMap({ event, orders, matching = null, orderRef, onOpen 
           </Button>
         </div>
       ) : null}
-      <SalesMap event={event} live={live} assignments={assignments} orders={orders} matching={matching} onOpen={onOpen} />
+      <SalesMap event={event} live={live} assignments={assignments} orders={orders} matching={matching} orderRef={orderRef} onOpen={onOpen} />
     </div>
   );
 }
 
-function SalesMap({ event, live, assignments, orders, matching, onOpen }) {
+function SalesMap({ event, live, assignments, orders, matching, orderRef, onOpen }) {
   const chartRef = useRef(null);
   const chairsShown = useRef(false);
   const [view, setView] = useState("price");
