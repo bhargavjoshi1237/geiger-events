@@ -254,7 +254,7 @@ export async function POST(request) {
 
   // The page's lock, blocked contacts and the form's own rules. Without an answer nothing is sold.
   try {
-    const refusal = await bookingRefusal(request, eventId, { email, kind: "checkout" });
+    const refusal = await bookingRefusal(request, eventId, { email, guests: Array.isArray(attendees) ? attendees.map((a) => a?.email) : [], kind: "checkout" });
     if (refusal) return NextResponse.json({ error: refusal.error, code: refusal.code }, { status: refusal.status });
   } catch (e) {
     console.error("[checkout.refusal]", e);
