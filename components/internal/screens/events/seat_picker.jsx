@@ -144,9 +144,16 @@ export function SeatPicker({
   }, [tickets]);
   const limitFor = (id) => Math.min(maxOrderQty(event, id), MAX_HELD_SEATS);
 
+  // A buyer who may only take a chair sees standing sections as not on sale.
+  const onSale = useMemo(() => {
+    if (!seatsOnly || !data?.sections) return seating;
+    const standing = new Set(data.sections.filter(isStanding).map((section) => section.id));
+    return { ...seating, sectionTiers: Object.fromEntries(Object.entries(seating?.sectionTiers || {}).filter(([id]) => !standing.has(id))) };
+  }, [seatsOnly, data, seating]);
+
   const { sections, seats, seatsById, sectionTiers, offered, saleOf, closedSectionIds, tiers, openings, zones } = useSeatSales({
     event,
-    seating,
+    seating: onSale,
     data,
     taken,
     tickets,
@@ -400,7 +407,7 @@ export function SeatPicker({
   );
 
   // Standing zones have no accessible spaces to show.
-  const visibleZones = accessibleOnly || seatsOnly
+  const visibleZones = accessibleOnly
     ? []
     : zones.filter((zone) => maxPrice === null || maxPrice >= range.max || zone.price <= maxPrice);
 

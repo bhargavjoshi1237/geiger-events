@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { Armchair, ArrowRight, CreditCard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -180,11 +180,57 @@ function SeatChangeDialog({ orderId, options, onClose, onDone }) {
   );
 }
 
+const CHECK_MS = 2_000;
+const CHECKS = 30;
+const paidChange = () => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("seatChange") || "");
+
+// Back from paying: Stripe tells the server a moment later, so this waits for the seats to move and says how it went.
+function useSettling(orderId, onSettled) {
+  const [change, setChange] = useState(paidChange);
+  const [late, setLate] = useState(false);
+  const settled = useEffectEvent(onSettled);
+
+  useEffect(() => {
+    if (!change) return undefined;
+    let timer;
+    let alive = true;
+    const finish = (status) => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("seatChange");
+      window.history.replaceState(window.history.state, "", url);
+      setChange("");
+      settled(status);
+    };
+    const check = async (left) => {
+      const res = await portalFetch(`/api/portal/seats?orderId=${encodeURIComponent(orderId)}&change=${encodeURIComponent(change)}`).catch(() => null);
+      const data = res?.ok ? await res.json().catch(() => null) : null;
+      if (!alive) return;
+      if (res?.status === 404 || res?.status === 400) return void setChange("");
+      if (data?.status === "done" || data?.status === "failed") return void finish(data.status);
+      if (left > 0) timer = setTimeout(() => check(left - 1), CHECK_MS);
+      else setLate(true);
+    };
+    check(CHECKS);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [change, orderId]);
+
+  return { settling: Boolean(change), late };
+}
+
 // The buyer's way to other seats, on an order whose organiser allows it. Shows nothing when there is nothing to offer or explain.
 export function SeatChange({ orderId, className, onChanged }) {
   const [options, setOptions] = useState(null);
   const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
+  const { settling, late } = useSettling(orderId, (status) => {
+    if (status === "done") toast.success("Your seats are changed. We've emailed you the new ones.");
+    else toast.error("We couldn't change your seats, so your payment is on its way back. Your ticket still works with the seats you had.");
+    setVersion((v) => v + 1);
+    onChanged?.();
+  });
 
   useEffect(() => {
     let alive = true;
@@ -197,6 +243,14 @@ export function SeatChange({ orderId, className, onChanged }) {
     };
   }, [orderId, version]);
 
+  if (settling) {
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
+        {late ? null : <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+        {late ? "Your payment went through, but moving your seats is taking longer than usual. We'll email you as soon as it's done." : "Payment received. Moving your seats…"}
+      </p>
+    );
+  }
   if (!options) return null;
   if (!options.allowed) return options.reason ? <p className="text-xs text-text-secondary">{options.reason}</p> : null;
   return (

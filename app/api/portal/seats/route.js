@@ -1,20 +1,22 @@
 import { NextResponse } from "next/server";
 
 import { ownReturnUrl } from "@/lib/net/return_url";
-import { quoteSeatChange, seatChangeOptions, startSeatChange } from "@/lib/orders/seat_changes";
+import { quoteSeatChange, seatChangeOptions, seatChangeStatus, startSeatChange } from "@/lib/orders/seat_changes";
 import { getSessionMember } from "@/lib/portal/session";
 import { UUID_RE } from "@/lib/sourcing/server";
 
 const refuse = (error, status) => NextResponse.json({ error }, { status });
 
-// The seats on one of the signed-in buyer's orders, and whether they may change them.
+// The seats on one of the signed-in buyer's orders, and whether they may change them; with `change`, how that paid change is getting on.
 export async function GET(request) {
   const member = await getSessionMember();
   if (!member) return refuse("Not signed in.", 401);
-  const orderId = new URL(request.url).searchParams.get("orderId") || "";
-  if (!UUID_RE.test(orderId)) return refuse("Missing order.", 400);
+  const params = new URL(request.url).searchParams;
+  const orderId = params.get("orderId") || "";
+  const changeId = params.get("change") || "";
+  if (!UUID_RE.test(orderId) || (changeId && !UUID_RE.test(changeId))) return refuse("Missing order.", 400);
   try {
-    const options = await seatChangeOptions(member.email, orderId);
+    const options = changeId ? await seatChangeStatus(member.email, orderId, changeId) : await seatChangeOptions(member.email, orderId);
     return options ? NextResponse.json(options) : refuse("Order not found.", 404);
   } catch (e) {
     console.error("[portal.seats.options]", e);
