@@ -12,7 +12,7 @@ Design: [`docs/superpowers/specs/2026-11-14-workspace-foundation-design.md`](../
    - `20261114120000_workspace_command.sql` — `events.workspace_command`, `events.workspace_query`, `events.workspace_purge`.
    - `20261120100000_workspace_board_order.sql` — `workspace_records.rank` (manual board order) and the `rank` sort in `events.workspace_query`. Boards ask for this sort, so they fail to load until it's pushed.
 2. Environment: `SUPABASE_SERVICE_ROLE_KEY` (already required) and `CRON_SECRET` (already set).
-3. `vercel.json` runs `/events/api/internal/workspace/maintenance` daily: empties trash older than 30 days (and orphaned files) and resumes stalled copies.
+3. The `workspace.maintenance` job (`lib/jobs/registry.js`) runs daily: empties trash older than 30 days (and orphaned files) and resumes stalled copies.
 4. geiger-dash: `'/events/operations/'` was removed from `PUBLIC_PREFIXES` in `utils/supabase/middleware.js`.
 
 ## How it fits together
@@ -89,7 +89,7 @@ Rules worth knowing:
 
 - Every record change lands in `workspace_changes`; a trigger queues it when the event has an enabled record-triggered automation. Undo and deletes are never queued.
 - Automations write through `events.workspace_system_command` as the automation (approvals as themselves, API keys as the key). Each write carries a depth; at depth 3 the run is skipped as "Stopped a loop".
-- Instant triggers run right after the request (`after()`); delays, schedules and date triggers wait for the next request, the daily maintenance cron, or anyone pinging `/events/api/internal/workspace/automations` with the cron secret.
+- Instant triggers run right after the request (`after()`); delays, schedules and date triggers run with the background jobs, which are called every minute.
 - Stage rules are enforced on the server for staff, portal, automations and the API. A refused move is `409 move_not_allowed`; staff who can configure may resend with `force: true` ("Move anyway"). Missing "required to enter" fields are `422 invalid_input` per field.
 - Queue items are claimed with a lease (`for update skip locked`) and tried 3 times with back-off; runs are unique per automation, queue item and record, so retries never double-apply.
 - Incoming webhook addresses keep only a sha256 of the token; making a new address retires the old one.

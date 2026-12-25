@@ -144,11 +144,6 @@ export default defineNavConfig({
     { screen: "Drip Sequences", requires: ["Email Invites"] },
     { screen: "Deliverability", requires: ["Email Invites"] },
 
-    {
-      screen: "Ad Campaigns",
-      requires: ["Connections"],
-      reason: "Ad campaigns run on a connected ad platform.",
-    },
     { screen: "Budgets", requires: ["Ad Campaigns"] },
     { screen: "Insights", requires: ["Ad Campaigns"] },
 
