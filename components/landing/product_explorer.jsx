@@ -119,7 +119,7 @@ function Showcase({ id, items, title, description }) {
       <Link href="/org" className={styles.textLink}>Create an event<ArrowRight size={14} /></Link>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${selected}`} tabIndex={0} className={styles.showcaseStage}>
         <div key={item.demo} className={styles.showcaseScene} data-demo={item.demo}>
-          <AutoplayPreview demo={item.demo} controls="chip" progressRef={progressRef} onComplete={next} />
+          <AutoplayPreview demo={item.demo} controls="caption" progressRef={progressRef} onComplete={next} />
         </div>
       </div>
     </div>
@@ -175,7 +175,7 @@ function CapabilityShowcase({ title, description }) {
       </div>
       <div role="tabpanel" id="capabilities-panel" aria-labelledby={`capabilities-tab-${item.categoryIndex}`} tabIndex={0} className={styles.showcaseStage}>
         <div key={item.demo} className={styles.showcaseScene} data-demo={item.demo}>
-          <AutoplayPreview demo={item.demo} controls="chip" progressRef={progressRef} onComplete={next} />
+          <AutoplayPreview demo={item.demo} controls="caption" progressRef={progressRef} onComplete={next} />
         </div>
       </div>
     </div>

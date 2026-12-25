@@ -93,13 +93,10 @@ export default function AutoplayPreview({ demo, onComplete, controls = "classic"
   const onCompleteRef = useRef(onComplete);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { if (time.loops > 0) onCompleteRef.current?.(); }, [time.loops]);
-  useEffect(() => {
-    const el = progressRef?.current;
-    if (!el) return;
-    const totals = script.map((s) => timing(s).total);
-    const done = totals.slice(0, time.step).reduce((sum, t) => sum + t, 0) + Math.min(time.ms, totals[time.step]);
-    el.style.setProperty("--p", Math.min(1, done / totals.reduce((sum, t) => sum + t, 0)).toFixed(4));
-  }, [progressRef, script, time]);
+  const totals = script.map((s) => timing(s).total);
+  const elapsed = totals.slice(0, time.step).reduce((sum, t) => sum + t, 0) + Math.min(time.ms, totals[time.step]);
+  const progress = Math.min(1, elapsed / totals.reduce((sum, t) => sum + t, 0)).toFixed(4);
+  useEffect(() => { progressRef?.current?.style.setProperty("--p", progress); }, [progressRef, progress]);
   const entry = script[time.step];
   const frame = frameAt(script, time.step, time.ms);
   const usesCursor = script.some((s) => s.cursor);
@@ -151,13 +148,16 @@ export default function AutoplayPreview({ demo, onComplete, controls = "classic"
           </div>
         ) : null}
       </div>
-      {controls === "chip" ? (
-        <div className={styles.sceneChip}>
-          <span className={styles.sceneChipDot} aria-hidden="true" />
-          <p aria-live="polite">{entry.caption}</p>
+      {controls === "caption" ? (
+        <div className={styles.sceneCaption}>
           <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play preview" : "Pause preview"}>
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="17" />
+              <circle cx="18" cy="18" r="17" pathLength="1" style={{ strokeDashoffset: 1 - progress }} />
+            </svg>
+            {paused ? <Play className="ml-0.5 size-3 fill-current" /> : <Pause className="size-3 fill-current" />}
           </button>
+          <p aria-live="polite">{entry.caption}</p>
         </div>
       ) : <div className="w-full">
         <div className="flex items-start gap-3">
