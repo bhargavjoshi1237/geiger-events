@@ -54,7 +54,7 @@ import {
   WIDTHS,
   COVER_OPTIONS,
   BASES,
-  BASE_PALETTES,
+  coloursOnBase,
   BUTTON_STYLES,
   ELEVATIONS,
   DENSITIES,
@@ -766,7 +766,7 @@ export function PageDesignSection({
   const setColors = (patch) => setTheme({ colors: { ...theme.colors, ...patch } });
   const setFont = (patch) => setTheme({ font: { ...theme.font, ...patch } });
   const onBase = (base) =>
-    setTheme({ base, colors: { ...theme.colors, ...BASE_PALETTES[base] } });
+    setTheme({ base, colors: coloursOnBase(theme.colors, base) });
   const applyPreset = (preset) => set({ theme: preset.theme });
 
   const onBgFile = async (e) => {

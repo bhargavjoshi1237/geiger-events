@@ -21,6 +21,8 @@ import { useCustomCode } from "@/lib/events/custom_code";
 
 import { defaultPageDesign, defaultSidebarBlocks, resolveFont } from "../page_design";
 
+const STANDARD_ACCENT = { color: "var(--primary)", text: "var(--primary-foreground)" };
+
 export function usePageTheme({ design, live, themeOverride }) {
   const defaults = defaultPageDesign();
   const cfg = design ? { ...defaults, ...design } : defaults;
@@ -35,7 +37,8 @@ export function usePageTheme({ design, live, themeOverride }) {
   const built = effective.mode === "custom" && shouldRenderTree(effective);
 
   const theme = themeOverride || resolveTheme(effective);
-  const accent = themeAccent(theme);
+  // A standard page follows the visitor's light or dark mode, so its buttons take the app's own colours, which switch with it.
+  const accent = themed ? themeAccent(theme) : STANDARD_ACCENT;
   const fontClass = resolveFont(effective.font).className;
   const accentStyle = { backgroundColor: accent.color, color: accent.text };
   const wrapperStyle = themed ? themeStyle(theme) : undefined;
@@ -49,7 +52,7 @@ export function usePageTheme({ design, live, themeOverride }) {
   } else if (theme.cover === "accent") {
     coverClass = "";
     coverStyle = {
-      backgroundImage: `linear-gradient(135deg, ${accent.color}33, ${theme.colors.surface})`,
+      backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${accent.color} 20%, transparent), ${theme.colors.surface})`,
     };
   }
 
