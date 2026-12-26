@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@geiger/ui/button";
 import { Card, CardContent } from "@geiger/ui/card";
 import {
@@ -9,7 +8,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChevronDown,
-  ChevronRight,
   Clock,
   FileText,
   Flame,
@@ -67,7 +65,7 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { EVENT_STATUS_MAP } from "@/components/internal/screens/events/sample_data";
 import FilterDropdown from "./filter_dropdown";
-import { tabToSlug } from "@/lib/workspace/tabs";
+import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { cn } from "@/lib/utils";
 import { useOptionalProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
@@ -151,16 +149,18 @@ const MOMENTUM_META = {
 };
 
 const DEMO_ATTENTION_ITEMS = [
-  { key: "refunds", label: "Refund requests", hint: "Awaiting your decision", value: "3", count: 3, cta: "Process", icon: RotateCcw, urgency: "urgent" },
-  { key: "disputes", label: "Disputes needing response", hint: "Evidence due soon", value: "1", count: 1, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
-  { key: "waitlist", label: "Waitlist approvals", hint: "Across 3 events", value: "12", count: 12, cta: "Review", icon: Clock, urgency: "soon" },
-  { key: "capacity", label: "Events near capacity", hint: "Over 90% sold", value: "4", count: 4, cta: "Manage", icon: Gauge, urgency: "soon" },
-  { key: "drafts", label: "Unpublished drafts", hint: "Ready to go live", value: "2", count: 2, cta: "Publish", icon: FileText, urgency: "routine" },
+  { key: "refunds", label: "Refunds", hint: "To decide", value: "3", count: 3, cta: "Process", icon: RotateCcw, urgency: "urgent" },
+  { key: "disputes", label: "Disputes", hint: "Evidence due soon", value: "1", count: 1, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
+  { key: "waitlist", label: "Waitlist", hint: "Across 3 events", value: "12", count: 12, cta: "Review", icon: Clock, urgency: "soon" },
+  { key: "capacity", label: "Nearly full", hint: "Over 90% sold", value: "4", count: 4, cta: "Manage", icon: Gauge, urgency: "soon" },
+  { key: "drafts", label: "Drafts", hint: "Ready to go live", value: "2", count: 2, cta: "Publish", icon: FileText, urgency: "routine" },
 ];
 
 const URGENCY_ORDER = ["urgent", "soon", "routine"];
 
 const URGENCY_LABELS = { urgent: "Urgent", soon: "Soon", routine: "Routine" };
+// A dot on the icon marks what needs attention; routine items get none.
+const URGENCY_DOTS = { urgent: "bg-red-400", soon: "bg-amber-400" };
 
 const ATTENTION_TAB_TITLES = {
   refunds: "Refunds & Cancellations",
@@ -287,14 +287,17 @@ function WidgetShell({ children, className, contentClassName }) {
   );
 }
 
-function WidgetHeader({ title, subtitle, action }) {
+// The action stays top right and shrinks to fit; it only drops down when actionClassName asks for more room than is left.
+function WidgetHeader({ title, subtitle, action, actionClassName = "basis-12" }) {
   return (
-    <div className="flex w-full items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+    <div className="@container w-full">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex max-w-full flex-col">
+          <h3 className="text-base font-semibold text-foreground">{title}</h3>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+        {action ? <div className={cn("flex min-w-0 flex-1 justify-end", actionClassName)}>{action}</div> : null}
       </div>
-      {action}
     </div>
   );
 }
@@ -346,6 +349,7 @@ function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], reg
           title="Registrations Over Time"
           subtitle={`${selected.label} across your events.`}
           action={headerAction}
+        actionClassName="basis-[200px]"
         />
         <div className="mt-4 flex min-h-0 flex-1 items-center justify-center">
           <EmptyState
@@ -364,6 +368,7 @@ function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], reg
         title="Registrations Over Time"
         subtitle={`${selected.label} across your events.`}
         action={headerAction}
+        actionClassName="basis-[200px]"
       />
       <div className="mt-4 flex min-h-0 flex-1 items-center justify-center">
         <ChartContainer
@@ -487,16 +492,14 @@ function TicketMixWidget({ demo, pending, events = [], orders = [] }) {
     <WidgetShell contentClassName="flex flex-col">
       <WidgetHeader
         title="Ticket Type Mix"
-        subtitle="Distribution across ticket types."
+        subtitle={`${total.toLocaleString("en-US")} sold`}
         action={
-          <div className="flex items-center gap-2">
-            <FilterDropdown
-              value={activeType}
-              onValueChange={setSelectedType}
-              options={typeOptions}
-              height="h-9"
-            />
-          </div>
+          <FilterDropdown
+            value={activeType}
+            onValueChange={setSelectedType}
+            options={typeOptions}
+            height="h-9"
+          />
         }
       />
       <div className="relative mt-4 flex min-h-0 w-full flex-1 items-center justify-center">
@@ -526,10 +529,16 @@ function TicketMixWidget({ demo, pending, events = [], orders = [] }) {
           </span>
         </div>
       </div>
-      <p className="mt-2 text-center text-xs text-text-secondary">
-        {selectedItem?.value.toLocaleString("en-US")} of {total.toLocaleString("en-US")} tickets sold
-      </p>
     </WidgetShell>
+  );
+}
+
+// Labels sit centred above or below their point, so narrow cards never cut them off.
+function FunnelTick({ x, y, cy, payload }) {
+  return (
+    <text x={x} y={y > cy ? y + 12 : y - 2} textAnchor="middle" fontSize={11} fill="var(--ov-tick)">
+      {payload?.value}
+    </text>
   );
 }
 
@@ -554,9 +563,7 @@ function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
     share: { label: "Share of top stage", color: CHART_COLORS.primary },
   };
 
-  const subtitle = demo
-    ? "Share of page views reaching each step toward a ticket."
-    : "Share of sign-ups reaching each step, from registration to check-in.";
+  const subtitle = demo ? "Page view to ticket" : "Sign-up to check-in";
 
   return (
     <WidgetShell contentClassName="flex flex-col">
@@ -564,16 +571,11 @@ function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
         title="Registration Funnel"
         subtitle={subtitle}
         action={
-          <div className="flex shrink-0 flex-col items-end">
-            <span className="text-3xl font-bold leading-none text-foreground dark:text-white">{overall}%</span>
-            <span className="mt-1 text-[11px] text-text-secondary">
-              {demo ? "view → ticket" : "registered → checked-in"}
-            </span>
-          </div>
+          <span className="text-2xl font-bold leading-6 text-foreground dark:text-white">{overall}%</span>
         }
       />
       <div className="mt-1 flex min-h-0 flex-1 items-center justify-center">
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square h-full max-h-[210px]">
+        <ChartContainer config={chartConfig} className="mx-auto aspect-auto h-full max-h-[210px] w-full">
           <RadarChart data={chartData} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <ChartTooltip
               cursor={false}
@@ -593,7 +595,7 @@ function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
               }
             />
             <PolarGrid stroke="var(--ov-grid)" />
-            <PolarAngleAxis dataKey="short" tick={{ fill: "var(--ov-tick)", fontSize: 11 }} />
+            <PolarAngleAxis dataKey="short" tick={<FunnelTick />} />
             <Radar
               dataKey="share"
               stroke={CHART_COLORS.primary}
@@ -631,14 +633,8 @@ function GaugeWidget({ title, subtitle, caption, events = [], demo, demoValue, d
     <WidgetShell contentClassName="flex flex-col">
       <WidgetHeader
         title={title}
-        subtitle={subtitle}
-        action={
-          <EventScopeSelect
-            events={events}
-            selected={eventScope}
-            onChange={setEventScope}
-          />
-        }
+        subtitle={footnote || subtitle}
+        action={<EventScopeSelect events={events} selected={eventScope} onChange={setEventScope} />}
       />
       <div className="mt-1 flex min-h-0 flex-1 items-center justify-center">
         <ChartContainer
@@ -694,9 +690,6 @@ function GaugeWidget({ title, subtitle, caption, events = [], demo, demoValue, d
           </RadialBarChart>
         </ChartContainer>
       </div>
-      {footnote ? (
-        <p className="mt-1 text-center text-xs text-text-secondary">{footnote}</p>
-      ) : null}
     </WidgetShell>
   );
 }
@@ -709,12 +702,12 @@ const TOP_EVENTS_SORT_OPTIONS = [
 function TopEventsTable({ demo, pending, events = [] }) {
   const [sortBy, setSortBy] = useState("revenue");
   const [eventScope, setEventScope] = useState([]);
-  const router = useRouter();
+  const { openEventInTab } = useWorkspaceUrl();
   const projectId = useOptionalProject()?.projectId ?? null;
   const canOpenEvent = !demo && Boolean(projectId);
 
   const openEvent = (eventId) =>
-    projectId && router.push(`/project/${projectId}/allevents?event=${eventId}`);
+    projectId && openEventInTab(eventId, "All Events");
 
   const rows = useMemo(() => {
     if (demo) return DEMO_TOP_EVENTS;
@@ -842,67 +835,52 @@ function TopEventsTable({ demo, pending, events = [] }) {
 }
 
 function GeneralStatsCard({ items }) {
-  const router = useRouter();
+  const { setTab } = useWorkspaceUrl();
   const projectId = useOptionalProject()?.projectId ?? null;
   const sorted = [...items].sort(
     (a, b) => URGENCY_ORDER.indexOf(a.urgency) - URGENCY_ORDER.indexOf(b.urgency),
   );
-  const total = items.length;
 
-  const hrefFor = (item) => {
-    const title = ATTENTION_TAB_TITLES[item.key];
-    return title && projectId
-      ? `/project/${projectId}/${tabToSlug(title)}`
-      : null;
-  };
+  const tabFor = (item) => (projectId ? ATTENTION_TAB_TITLES[item.key] ?? null : null);
 
   return (
     <WidgetShell contentClassName="flex flex-col">
       <WidgetHeader
         title="Overall Stats"
         subtitle="A quick snapshot of key numbers across your events."
-        action={
-          <span className="shrink-0 rounded-md border border-border bg-surface-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {total} Legends
-          </span>
-        }
       />
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
         {sorted.map((item) => {
           const Icon = item.icon;
-          const href = hrefFor(item);
-          const rowProps = href
-            ? { type: "button", onClick: () => router.push(href), tabIndex: 0 }
+          const tab = tabFor(item);
+          const rowProps = tab
+            ? { type: "button", onClick: () => setTab(tab), tabIndex: 0 }
             : {};
-          const RowTag = href ? "button" : "div";
+          const RowTag = tab ? "button" : "div";
           return (
             <RowTag
               key={item.key}
               {...rowProps}
               className={cn(
-                "group flex items-center gap-3.5 rounded-xl p-3.5 text-left transition-colors",
-                href && "cursor-pointer hover:bg-surface-card",
+                "flex flex-col items-center rounded-xl p-3.5 text-center transition-colors max-md:last:odd:col-span-2",
+                tab && "cursor-pointer hover:bg-surface-card",
               )}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-card text-muted-foreground">
+              <div
+                title={URGENCY_LABELS[item.urgency]}
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-card text-muted-foreground"
+              >
                 <Icon className="h-[18px] w-[18px]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-foreground">{item.label}</span>
-                  <span className="shrink-0 rounded-md border border-border bg-surface-card px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
-                    {URGENCY_LABELS[item.urgency]}
+                {item.count > 0 && URGENCY_DOTS[item.urgency] ? (
+                  <span className={cn("absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full ring-2 ring-surface-subtle", URGENCY_DOTS[item.urgency])}>
+                    <span className="sr-only">{URGENCY_LABELS[item.urgency]}</span>
                   </span>
-                </div>
-                <p className="mt-0.5 truncate text-xs text-text-secondary">{item.hint}</p>
+                ) : null}
               </div>
-              <span className="shrink-0 text-xl font-bold tabular-nums text-foreground dark:text-white">{item.value}</span>
-              {href ? (
-                <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-medium text-text-secondary transition-colors group-hover:text-foreground">
-                  <ChevronRight className="h-3 w-3" />
-                </span>
-              ) : null}
+              <span className="mt-3 text-2xl font-bold leading-none tabular-nums text-foreground dark:text-white">{item.value}</span>
+              <span className="mt-2 text-sm font-semibold text-foreground">{item.label}</span>
+              <span className="mt-0.5 text-xs text-text-secondary">{item.hint}</span>
             </RowTag>
           );
         })}
@@ -932,10 +910,10 @@ function EventScopeSelect({ events, selected, onChange }) {
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-9 gap-2 border-border bg-surface-card text-foreground hover:bg-surface-active"
+          className="h-9 min-w-0 shrink gap-2 border-border bg-surface-card @max-[280px]:gap-1 @max-[280px]:px-2 @max-[280px]:has-[>svg]:px-2 text-foreground hover:bg-surface-active"
           disabled={!events.length}
         >
-          <CalendarDays className="h-4 w-4 text-muted-foreground" />
+          <CalendarDays className="h-4 w-4 text-muted-foreground @max-[280px]:hidden" />
           <span className="max-w-[160px] truncate">{label}</span>
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
         </Button>
@@ -1082,7 +1060,7 @@ export function EventsOverviewScreen({ demo = false }) {
       const pct = capacity > 0 ? Math.round((sold / capacity) * 100) : 0;
       return {
         pct,
-        footnote: `${sold.toLocaleString("en-US")} of ${capacity.toLocaleString("en-US")} Seats`,
+        footnote: `${sold.toLocaleString("en-US")} of ${capacity.toLocaleString("en-US")} seats`,
       };
     },
     [events],
@@ -1100,7 +1078,7 @@ export function EventsOverviewScreen({ demo = false }) {
       const pct = confirmed > 0 ? Math.min(100, Math.round((checkedIn / confirmed) * 100)) : 0;
       return {
         pct,
-        footnote: `${checkedIn.toLocaleString("en-US")} of ${confirmed.toLocaleString("en-US")} Showed Up`,
+        footnote: `${checkedIn.toLocaleString("en-US")} of ${confirmed.toLocaleString("en-US")} guests`,
       };
     },
     [confirmedOrders, registrations, attendance],
@@ -1114,11 +1092,11 @@ export function EventsOverviewScreen({ demo = false }) {
     const drafts = events.filter((e) => e.status === "Draft");
     const openDisputes = disputes.filter((d) => d.status === "Needs response");
     return [
-      { key: "refunds", label: "Refund requests", hint: "Awaiting your decision", value: String(refundRequests.length), count: refundRequests.length, cta: "Process", icon: RotateCcw, urgency: "urgent" },
-      { key: "disputes", label: "Disputes needing response", hint: "Evidence due soon", value: String(openDisputes.length), count: openDisputes.length, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
-      { key: "waitlist", label: "Waitlist approvals", hint: waitlistedEvents ? `Across ${waitlistedEvents} event${waitlistedEvents === 1 ? "" : "s"}` : "None pending", value: String(waitlisted.length), count: waitlisted.length, cta: "Review", icon: Clock, urgency: "soon" },
-      { key: "capacity", label: "Events near capacity", hint: "Over 90% sold", value: String(nearCapacity.length), count: nearCapacity.length, cta: "Manage", icon: Gauge, urgency: "soon" },
-      { key: "drafts", label: "Unpublished drafts", hint: "Ready to go live", value: String(drafts.length), count: drafts.length, cta: "Publish", icon: FileText, urgency: "routine" },
+      { key: "refunds", label: "Refunds", hint: "To decide", value: String(refundRequests.length), count: refundRequests.length, cta: "Process", icon: RotateCcw, urgency: "urgent" },
+      { key: "disputes", label: "Disputes", hint: "Evidence due soon", value: String(openDisputes.length), count: openDisputes.length, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
+      { key: "waitlist", label: "Waitlist", hint: waitlistedEvents ? `Across ${waitlistedEvents} event${waitlistedEvents === 1 ? "" : "s"}` : "None pending", value: String(waitlisted.length), count: waitlisted.length, cta: "Review", icon: Clock, urgency: "soon" },
+      { key: "capacity", label: "Nearly full", hint: "Over 90% sold", value: String(nearCapacity.length), count: nearCapacity.length, cta: "Manage", icon: Gauge, urgency: "soon" },
+      { key: "drafts", label: "Drafts", hint: "Ready to go live", value: String(drafts.length), count: drafts.length, cta: "Publish", icon: FileText, urgency: "routine" },
     ];
   }, [refunds, registrations, events, disputes]);
 
@@ -1207,7 +1185,7 @@ export function EventsOverviewScreen({ demo = false }) {
             events={events}
             demo={demo}
             demoValue={DEMO_SELL_THROUGH.value}
-            demoFootnote={`${DEMO_SELL_THROUGH.sold.toLocaleString("en-US")} of ${DEMO_SELL_THROUGH.capacity.toLocaleString("en-US")} Seats`}
+            demoFootnote={`${DEMO_SELL_THROUGH.sold.toLocaleString("en-US")} of ${DEMO_SELL_THROUGH.capacity.toLocaleString("en-US")} seats`}
             computeLive={sellThroughCompute}
           />
         </div>
@@ -1219,7 +1197,7 @@ export function EventsOverviewScreen({ demo = false }) {
             events={events}
             demo={demo}
             demoValue={DEMO_ATTENDANCE.value}
-            demoFootnote={`${DEMO_ATTENDANCE.attended.toLocaleString("en-US")} of ${DEMO_ATTENDANCE.registered.toLocaleString("en-US")} Showed Up`}
+            demoFootnote={`${DEMO_ATTENDANCE.attended.toLocaleString("en-US")} of ${DEMO_ATTENDANCE.registered.toLocaleString("en-US")} guests`}
             computeLive={attendanceCompute}
           />
         </div>

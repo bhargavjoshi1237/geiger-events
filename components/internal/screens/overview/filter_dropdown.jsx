@@ -43,18 +43,18 @@ export default function FilterDropdown({
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex min-w-0 items-center gap-4">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
             className={cn(
-              "rounded-lg border-border bg-surface-card px-3 text-xs font-medium text-foreground hover:bg-surface-subtle",
+              "min-w-0 max-w-full shrink rounded-lg border-border bg-surface-card px-3 @max-[280px]:gap-0 @max-[280px]:px-2 @max-[280px]:has-[>svg]:px-2 text-xs font-medium text-foreground hover:bg-surface-subtle",
               height,
             )}
           >
-            {getFilterLabel(filter)}{" "}
-            <ChevronDown className="w-3.5 h-3.5 ml-2 text-text-secondary" />
+            <span className="truncate">{getFilterLabel(filter)}</span>
+            <ChevronDown className="ml-1 h-3.5 w-3.5 shrink-0 text-text-secondary" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="bg-surface-subtle border-border text-foreground">

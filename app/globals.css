@@ -215,7 +215,7 @@
   }
 }
 
-/* Popovers sit on the lightest dark surface, so the faintest text level steps up there to stay readable. */
+/* The faintest text level steps up inside popups to stay readable. */
 .dark :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   --text-tertiary: #999999;
 }
@@ -767,4 +767,19 @@ html[data-desktop] :is(a, img, svg) {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
+}
+
+/* Dark popups share the page surface, like the profile menu; dialogs keep the raised one. */
+.dark
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="select-content"],
+    [data-slot="hover-card-content"]
+  ) {
+  --surface-dialog: var(--background);
+  --popover: var(--background);
 }

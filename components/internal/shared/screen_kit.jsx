@@ -341,7 +341,7 @@ export function StatsBar({
                 <span className="text-[11px] font-medium uppercase tracking-wider text-text-secondary">
                   {stat.label}
                 </span>
-                <div className="mt-1 flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:gap-2">
+                <div className="mt-1 flex h-7 items-center">
                   <RollingNumber
                     value={stat.value}
                     className="text-2xl font-bold leading-none text-foreground dark:text-white"
@@ -349,22 +349,24 @@ export function StatsBar({
                     compactThreshold={stat.compactThreshold ?? compactThreshold}
                     compactValue={stat.compactValue}
                   />
-                  {stat.delta ? (
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-0.5 text-xs font-medium sm:mb-0.5",
-                        up ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400",
-                      )}
-                    >
-                      <TrendIcon className="h-3 w-3" />
-                      {stat.delta}
-                    </span>
-                  ) : null}
                 </div>
-                {stat.footer ? (
-                  <span className="mt-1 block text-[11px] text-text-tertiary capitalize">
-                    {stat.footer}
-                  </span>
+                {stat.delta || stat.footer ? (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5">
+                    {stat.delta ? (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-0.5 text-xs font-medium",
+                          up ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400",
+                        )}
+                      >
+                        <TrendIcon className="h-3 w-3" />
+                        {stat.delta}
+                      </span>
+                    ) : null}
+                    {stat.footer ? (
+                      <span className="text-[11px] text-text-tertiary capitalize">{stat.footer}</span>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             );
