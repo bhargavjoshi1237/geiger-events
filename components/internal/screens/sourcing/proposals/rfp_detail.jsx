@@ -54,6 +54,7 @@ import {
 } from "@/lib/supabase/rfps";
 import { formatDay, isEmail, validateRfpForSend } from "@/lib/sourcing/rfp_model";
 import { buildCandidates, recipientHistory, venueDraftFromRecipient } from "@/lib/sourcing/suggest";
+import { openPath } from "@/lib/workspace/navigate";
 
 import { AwardDialog, AwardSection } from "./award_section";
 import { BriefSection } from "./brief_section";
@@ -384,7 +385,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
         sendingNotices={sendingNotices}
         onAward={openAward}
         onResendNotices={notify}
-        onOpenVenue={(id) => router.push(`/project/${projectId}/venues?venue=${id}`)}
+        onOpenVenue={(id) => openPath(router, `/project/${projectId}/venues?venue=${id}`)}
       />
     );
   };

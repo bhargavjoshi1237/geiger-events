@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { NotificationBell, defaultNavigate } from "@geiger/notify/react";
 import { createClient } from "@/lib/supabase/client";
+import { openPath } from "@/lib/workspace/navigate";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -24,7 +25,7 @@ export function NotificationsBell() {
   // Links inside Events stay client-side; other suite apps load through the shared origin.
   const navigate = (url) => {
     if (BASE_PATH && (url === BASE_PATH || url.startsWith(`${BASE_PATH}/`) || url.startsWith(`${BASE_PATH}?`))) {
-      router.push(url.slice(BASE_PATH.length) || "/");
+      openPath(router, url.slice(BASE_PATH.length) || "/");
     } else {
       defaultNavigate(url);
     }

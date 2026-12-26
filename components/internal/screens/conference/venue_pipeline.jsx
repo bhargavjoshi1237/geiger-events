@@ -27,6 +27,7 @@ import { createVenue, getVenue, listVenues } from "@/lib/supabase/venues";
 import { getUser } from "@/lib/supabase/user";
 import { isEmail } from "@/lib/sourcing/rfp_model";
 import { leadToVenue, matchVenueForLead } from "@/lib/venues/discovery";
+import { followPath, openPath } from "@/lib/workspace/navigate";
 import { tabToSlug } from "@/lib/workspace/tabs";
 import { MODULES } from "./modules";
 import { VENUE_LEAD_STATUS_MAP } from "./constants";
@@ -46,6 +47,7 @@ const outlineClass =
   "border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground";
 
 function InVenuesCell({ record }) {
+  const router = useRouter();
   const projectId = useOptionalProject()?.projectId;
   const venueId = record.config?.venueId;
   if (!venueId) return <span className="text-text-tertiary">—</span>;
@@ -53,7 +55,10 @@ function InVenuesCell({ record }) {
   return (
     <Link
       href={venuePath(projectId, venueId)}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        followPath(e, router, venuePath(projectId, venueId));
+      }}
       className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-foreground"
     >
       <Building2 className="h-3.5 w-3.5" /> In Venues
@@ -148,7 +153,7 @@ function LeadVenuePanel({ record, commit }) {
             </div>
             {projectId ? (
               <Button asChild variant="outline" className={outlineClass}>
-                <Link href={venuePath(projectId, venueId)}>
+                <Link href={venuePath(projectId, venueId)} onClick={(e) => followPath(e, router, venuePath(projectId, venueId))}>
                   <ArrowUpRight className="h-4 w-4" /> Open venue
                 </Link>
               </Button>
@@ -185,7 +190,7 @@ function LeadVenuePanel({ record, commit }) {
             variant="outline"
             className={outlineClass}
             disabled={!projectId}
-            onClick={() => router.push(proposalsPath(projectId, [record.id]))}
+            onClick={() => openPath(router, proposalsPath(projectId, [record.id]))}
           >
             <FileText className="h-4 w-4" /> Request proposal
           </Button>
@@ -222,7 +227,7 @@ function RequestProposalsAction({ api, projectId }) {
   const submit = () => {
     if (!picked.size || !projectId) return;
     setOpen(false);
-    router.push(proposalsPath(projectId, [...picked]));
+    openPath(router, proposalsPath(projectId, [...picked]));
   };
 
   return (

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, ChevronDown, FileSignature } from "lucide-react";
 
 import { EmptyState, SectionCard } from "@/components/internal/shared/screen_kit";
@@ -11,6 +12,7 @@ import { LogoLoading } from "@geiger/ui";
 import { listVenueContracts } from "@/lib/supabase/venues";
 import { cn } from "@/lib/utils";
 import { useOptionalProject } from "@/context/project-context";
+import { followPath } from "@/lib/workspace/navigate";
 import { tabToSlug } from "@/lib/workspace/tabs";
 import {
   formatDateRange,
@@ -28,6 +30,7 @@ const proposalsPath = (projectId, rfpId) =>
   `/project/${projectId}/${tabToSlug(PROPOSALS_TAB)}${rfpId ? `?record=${encodeURIComponent(rfpId)}` : ""}`;
 
 function ContractRow({ contract, projectId, defaultOpen }) {
+  const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
   const items = normalizeLineItems(contract.lineItems);
   const categories = [...new Set(items.map((l) => lineCategoryLabel(l.category)))];
@@ -74,7 +77,7 @@ function ContractRow({ contract, projectId, defaultOpen }) {
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Link href={proposalsPath(projectId, contract.rfpId)}>
+              <Link href={proposalsPath(projectId, contract.rfpId)} onClick={(e) => followPath(e, router, proposalsPath(projectId, contract.rfpId))}>
                 <ArrowUpRight className="h-4 w-4" /> Open RFP
               </Link>
             </Button>
@@ -100,6 +103,7 @@ function ContractRow({ contract, projectId, defaultOpen }) {
 }
 
 export function VenueContractsSection({ venue }) {
+  const router = useRouter();
   const projectId = useOptionalProject()?.projectId ?? venue?.projectId ?? null;
   const venueId = venue?.id ?? null;
   // Contracts live in the member-only events.venue_contracts (newest first, one per RFP), not on the public venue row.
@@ -149,7 +153,7 @@ export function VenueContractsSection({ venue }) {
                 variant="outline"
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <Link href={proposalsPath(projectId)}>Open Smart Custom Proposals</Link>
+                <Link href={proposalsPath(projectId)} onClick={(e) => followPath(e, router, proposalsPath(projectId))}>Open Smart Custom Proposals</Link>
               </Button>
             ) : null
           }

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Button, SectionCard } from "@geiger/ui";
 import { API_BASE_URL } from "@/lib/api_webhooks/catalog";
 import { useProject } from "@/context/project-context";
+import { followPath } from "@/lib/workspace/navigate";
 
 // How other systems reach this workspace: the public API with a workspace-scoped key, and workspace webhook events.
 export function ApiSection({ eventId, ws }) {
+  const router = useRouter();
   const { project } = useProject();
   const list = [...ws.objects].sort((a, b) => a.position - b.position)[0];
   const base = `${API_BASE_URL}/workspace/${eventId}`;
@@ -35,7 +38,7 @@ export function ApiSection({ eventId, ws }) {
           Send an Idempotency-Key header to make a write safe to retry. Webhook endpoints can subscribe to workspace.record.created, .updated, .deleted and workspace.status.changed.
         </p>
         {project?.id ? (
-          <Button asChild variant="outline" size="sm"><Link href={`/project/${project.id}/apiwebhooks`}><ExternalLink className="h-4 w-4" />Keys and webhook endpoints</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href={`/project/${project.id}/apiwebhooks`} onClick={(e) => followPath(e, router, `/project/${project.id}/apiwebhooks`)}><ExternalLink className="h-4 w-4" />Keys and webhook endpoints</Link></Button>
         ) : null}
       </div>
     </SectionCard>

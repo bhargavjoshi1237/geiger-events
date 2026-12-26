@@ -11,6 +11,7 @@ import { Badge, Button, LogoLoading } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { openPath } from "@/lib/workspace/navigate";
 import { tabToSlug } from "@/lib/workspace/tabs";
 import { getFloorPlan, listFloorPlans } from "@/lib/supabase/floor_plans";
 import {
@@ -240,7 +241,7 @@ export function Walkthrough3DScreen() {
 
   const editPlan = (plan) => {
     const tab = plan.kind === "template" ? "Room Templates" : plan.kind === "library" ? "Venue Diagram Library" : "Floor Plans";
-    router.push(`/project/${projectId}/${tabToSlug(tab)}?record=${plan.id}`);
+    openPath(router, `/project/${projectId}/${tabToSlug(tab)}?record=${plan.id}`);
   };
 
   const list = useMemo(() => plans || [], [plans]);
@@ -355,7 +356,7 @@ export function Walkthrough3DScreen() {
               ) : !list.length ? (
                 <Button
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
-                  onClick={() => router.push(`/project/${projectId}/${tabToSlug("Floor Plans")}`)}
+                  onClick={() => openPath(router, `/project/${projectId}/${tabToSlug("Floor Plans")}`)}
                 >
                   <MapIcon className="h-4 w-4" /> Go to Floor Plans
                 </Button>
