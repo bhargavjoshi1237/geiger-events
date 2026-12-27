@@ -7,6 +7,7 @@ import { ArrowLeft, CalendarOff, DoorOpen, Loader2, Plus, Trash2 } from "lucide-
 import {
   EmptyState,
   Field,
+  EditorSectionHeader,
   SectionCard,
   StatusPill,
   LoadError,
@@ -585,7 +586,7 @@ function spaceMeta(space) {
     .join(" · ");
 }
 
-export function VenueSpacesSection({ venue }) {
+export function VenueSpacesSection({ venue, headerItem }) {
   const projectId = useOptionalProject()?.projectId ?? venue?.projectId ?? null;
   const [spaces, setSpaces] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -663,12 +664,38 @@ export function VenueSpacesSection({ venue }) {
     toast.success("Space deleted.");
   };
 
-  if (loadFailed) return <LoadError what="your spaces" onRetry={retryLoad} />;
+  const header = (
+    <EditorSectionHeader
+      title={headerItem?.label || "Spaces & booking"}
+      description={headerItem?.desc}
+      action={
+        <Button
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
+          disabled={loadFailed || (loading && !!projectId)}
+          onClick={() => setCreateOpen(true)}
+        >
+          <Plus className="h-4 w-4" /> New space
+        </Button>
+      }
+    />
+  );
+
+  if (loadFailed) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <LoadError what="your spaces" onRetry={retryLoad} />
+      </div>
+    );
+  }
 
   if (loading && projectId) {
     return (
-      <div className="flex h-40 items-center justify-center text-text-secondary">
-        <LogoLoading size={40} />
+      <div className="space-y-6">
+        {header}
+        <div className="flex h-40 items-center justify-center text-text-secondary">
+          <LogoLoading size={40} />
+        </div>
       </div>
     );
   }
@@ -685,53 +712,48 @@ export function VenueSpacesSection({ venue }) {
           onDelete={setDeleteTarget}
         />
       ) : (
-        <SectionCard
-          title="Spaces & booking"
-          description="The rooms inside this venue, their capacity per setup, and the rates Instant Book books against."
-          action={
-            <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" /> New space
-            </Button>
-          }
-        >
-          {spaces.length === 0 ? (
-            <EmptyState
-              icon={DoorOpen}
-              title="No spaces yet"
-              description="Add the ballroom, breakout rooms or terrace so they can be planned and booked."
-              action={
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-                  <Plus className="h-4 w-4" /> New space
-                </Button>
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {spaces.map((space) => (
-                <li key={space.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <button type="button" onClick={() => setOpenId(space.id)} className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-sm font-medium text-foreground">{space.name || "Untitled space"}</span>
-                    <span className="mt-0.5 block truncate text-xs text-text-secondary">
-                      {[spaceMeta(space), space.bookable ? rateSummary(space) : ""].filter(Boolean).join(" · ") || "Add size, capacity and rates"}
-                    </span>
-                  </button>
-                  <StatusPill status={space.bookable ? "Bookable" : "Off"} map={BOOKABLE_MAP} />
-                  <ActionMenu
-                    label={`Actions for ${space.name}`}
-                    items={[
-                      { label: "Edit space", onSelect: () => setOpenId(space.id) },
-                      space.bookable
-                        ? { label: "Turn off Instant Book", onSelect: () => handleBookable(space, false) }
-                        : { label: "Turn on Instant Book", onSelect: () => handleBookable(space, true) },
-                      { separator: true },
-                      { label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(space) },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
+        <div className="space-y-6">
+          {header}
+          <SectionCard>
+            {spaces.length === 0 ? (
+              <EmptyState
+                icon={DoorOpen}
+                title="No spaces yet"
+                description="Add the ballroom, breakout rooms or terrace so they can be planned and booked."
+                action={
+                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
+                    <Plus className="h-4 w-4" /> New space
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {spaces.map((space) => (
+                  <li key={space.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <button type="button" onClick={() => setOpenId(space.id)} className="min-w-0 flex-1 text-left">
+                      <span className="block truncate text-sm font-medium text-foreground">{space.name || "Untitled space"}</span>
+                      <span className="mt-0.5 block truncate text-xs text-text-secondary">
+                        {[spaceMeta(space), space.bookable ? rateSummary(space) : ""].filter(Boolean).join(" · ") || "Add size, capacity and rates"}
+                      </span>
+                    </button>
+                    <StatusPill status={space.bookable ? "Bookable" : "Off"} map={BOOKABLE_MAP} />
+                    <ActionMenu
+                      label={`Actions for ${space.name}`}
+                      items={[
+                        { label: "Edit space", onSelect: () => setOpenId(space.id) },
+                        space.bookable
+                          ? { label: "Turn off Instant Book", onSelect: () => handleBookable(space, false) }
+                          : { label: "Turn on Instant Book", onSelect: () => handleBookable(space, true) },
+                        { separator: true },
+                        { label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(space) },
+                      ]}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
       )}
 
       <NewSpaceDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={handleCreate} />

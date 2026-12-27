@@ -252,10 +252,7 @@ function AccessSection({ settings, setSetting }) {
 function ConfirmationSection({ settings, setConfirmation }) {
   return (
     <div className="space-y-4">
-      <SectionCard
-        title="Confirmation page"
-        description="What registrants see right after they sign up."
-      >
+      <SectionCard>
         <div className="space-y-4">
           <Field label="Heading">
             <Input

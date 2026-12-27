@@ -250,7 +250,6 @@ export function GatesZonesSection({ event, headerItem }) {
         description={headerItem?.desc || "Create the entrances and restricted areas for this event, turn them on or off, or remove them."}
       />
       <SectionCard
-        title="Gates & zones"
         description="These apply to this event only."
         action={
           <Button
@@ -337,7 +336,6 @@ export function SessionsSection({ event, headerItem }) {
         description={headerItem?.desc || "Break this event into sessions staff can check attendees into separately."}
       />
       <SectionCard
-        title="Sessions"
         description="Each session gets its own live count in Real-time Attendance."
         action={
           <Button

@@ -122,10 +122,7 @@ export function VenueContractsSection({ venue }) {
   const contracts = loading ? [] : loaded.contracts;
 
   return (
-    <SectionCard
-      title="Contracts"
-      description="Rates and terms agreed with this venue through Smart Custom Proposals. Awarding an RFP saves the winning bid here."
-    >
+    <SectionCard>
       {loading ? (
         <div className="flex justify-center py-10">
           <LogoLoading size={44} />

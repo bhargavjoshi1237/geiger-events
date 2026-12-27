@@ -23,6 +23,7 @@ import {
 
 import {
   Field,
+  EditorSectionHeader,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
 import { GuidelineListEditor } from "@/components/internal/shared/guideline_editor";
@@ -75,12 +76,12 @@ export const VENUE_NAV = [
   { key: "details", label: "Details", icon: SquarePen, desc: "Name, type, status, and a short description." },
   { key: "location", label: "Location", icon: MapPin, desc: "Address, region, timezone, and how to get there." },
   { key: "capacity", label: "Capacity & amenities", icon: Gauge, desc: "How many it holds and what it offers." },
-  { key: "seatmaps", label: "Seat maps", icon: Armchair, desc: "Section, row and seat layouts events can sell from." },
-  { key: "spaces", label: "Spaces & booking", icon: DoorOpen, desc: "Rooms, capacity per setup, and Instant Book rates and hours." },
-  { key: "contracts", label: "Contracts", icon: FileSignature, desc: "Rates and terms agreed through Smart Custom Proposals." },
-  { key: "hallmaps", label: "Exhibitor halls", icon: Store, desc: "Booth floor plans events can sell exhibitor space from." },
+  { key: "seatmaps", label: "Seat maps", icon: Armchair, desc: "Build the room once, then attach a configuration to any event held here.", ownHeader: true },
+  { key: "spaces", label: "Spaces & booking", icon: DoorOpen, desc: "Rooms, capacity per setup, and Instant Book rates and hours.", ownHeader: true },
+  { key: "contracts", label: "Contracts", icon: FileSignature, desc: "Rates and terms agreed with this venue through Smart Custom Proposals. Awarding an RFP saves the winning bid here." },
+  { key: "hallmaps", label: "Exhibitor halls", icon: Store, desc: "Expo floors at this venue. They're drawn under Sponsors & Expo → Floor Plan & Booths and sold from an event's Exhibitor Floor tab.", ownHeader: true },
   { key: "contact", label: "Contact", icon: Contact, desc: "Who to reach and where to find them online." },
-  { key: "guidelines", label: "Dietary & Accessibility", icon: Accessibility, desc: "Guidelines shown on every event held here." },
+  { key: "guidelines", label: "Dietary & Accessibility", icon: Accessibility, desc: "Notes shown on the public page of every event at this venue — e.g. step-free access, allergen policy. Events can add their own on top.", ownHeader: true },
   { key: "media", label: "Media", icon: ImageIcon, desc: "The cover image and photo gallery for this venue." },
 ];
 
@@ -89,7 +90,7 @@ export const VENUE_NAV = [
 function DetailsSection({ venue, patch }) {
   return (
     <div className="space-y-6">
-      <SectionCard title="Venue details">
+      <SectionCard>
         <div className="grid gap-4">
           <Field label="Venue name">
             <Input
@@ -487,7 +488,7 @@ function CapacitySection({ venue, patch, commit }) {
 function ContactSection({ venue, patch }) {
   return (
     <div className="space-y-6">
-      <SectionCard title="Contact">
+      <SectionCard>
         <div className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Contact name">
@@ -711,7 +712,7 @@ function MediaSection({ venue, commit }) {
 
 // --- Dietary & Accessibility guidelines --------------------------------------
 
-function GuidelinesSection({ venue, patch }) {
+function GuidelinesSection({ venue, patch, headerItem }) {
   const [items, setItems] = useState(
     Array.isArray(venue.guidelines) ? venue.guidelines : [],
   );
@@ -729,23 +730,25 @@ function GuidelinesSection({ venue, patch }) {
   };
 
   return (
-    <SectionCard
-      title="Dietary & Accessibility guidelines"
-      description="Informational notes shown on the public page of every event at this venue — e.g. step-free access, allergen policy. Events can add their own on top."
-      action={
-        <Button
-          size="sm"
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-          disabled={saving}
-          onClick={save}
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {saving ? "Saving…" : "Save guidelines"}
-        </Button>
-      }
-    >
-      <GuidelineListEditor items={items} onChange={setItems} />
-    </SectionCard>
+    <div className="space-y-6">
+      <EditorSectionHeader
+        title={headerItem?.label || "Dietary & Accessibility"}
+        description={headerItem?.desc}
+        action={
+          <Button
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={saving}
+            onClick={save}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? "Saving…" : "Save guidelines"}
+          </Button>
+        }
+      />
+      <SectionCard>
+        <GuidelineListEditor items={items} onChange={setItems} />
+      </SectionCard>
+    </div>
   );
 }
 

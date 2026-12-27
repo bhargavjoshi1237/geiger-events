@@ -910,7 +910,7 @@ export function RichDescriptionsSection({ event, headerItem, onPatch }) {
           </>
         }
       />
-      <SectionCard title="Description" bodyPadding={false}>
+      <SectionCard bodyPadding={false}>
         <div className="flex items-center gap-1 border-b border-border px-3 py-2">
           <Button
             variant="ghost"

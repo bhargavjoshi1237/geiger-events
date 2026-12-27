@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link2 } from "lucide-react";
 
-import { Field, EditorSectionHeader } from "@/components/internal/shared/screen_kit";
+import { Field } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { useProject } from "@/context/project-context";
@@ -35,10 +35,6 @@ export function WallCustomUrlSection({ wall }) {
 
   return (
     <div className="space-y-6">
-      <EditorSectionHeader
-        title="Public link"
-        description="Where visitors reach your events page."
-      />
       <Field label="URL slug">
         <div className="flex items-center gap-2">
           <span className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface-card px-3 text-sm text-text-secondary">

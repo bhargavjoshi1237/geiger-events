@@ -7,6 +7,7 @@ import { Armchair, LucideFlag, LucidePencil, LucideTrash, Pen, Plus } from "luci
 import {
   EmptyState,
   Field,
+  EditorSectionHeader,
   SectionCard,
   StatusPill,
   LoadError,
@@ -139,7 +140,7 @@ function CreateDialog({ open, onOpenChange, onCreate }) {
   );
 }
 
-export function SeatMapsSection({ venue }) {
+export function SeatMapsSection({ venue, headerItem }) {
   const projectId = useOptionalProject()?.projectId ?? null;
   const [maps, setMaps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -214,91 +215,108 @@ export function SeatMapsSection({ venue }) {
     return <SeatMapEditor mapId={openMap.id} onBack={() => setOpenId(null)} />;
   }
 
-  if (loadFailed) return <LoadError what="your seat maps" onRetry={retryLoad} />;
-
-  if (loading) {
-    return (
-      <div className="flex h-40 items-center justify-center text-text-secondary">
-        <LogoLoading size={40} />
-      </div>
-    );
-  }
-
-  return (
-    <SectionCard
-      title="Seat map configurations"
-      description="Build the room once, then attach a configuration to any event held here."
+  const header = (
+    <EditorSectionHeader
+      title={headerItem?.label || "Seat maps"}
+      description={headerItem?.desc}
       action={
         <Button
-          size="sm"
           className="bg-primary text-primary-foreground hover:bg-primary/90"
+          disabled={loadFailed || loading}
           onClick={() => setCreateOpen(true)}
         >
           <Plus className="h-4 w-4" /> New configuration
         </Button>
       }
-    >
-      {maps.length === 0 ? (
-        <EmptyState
-          icon={Armchair}
-          title="No seat maps yet"
-          description="Add a configuration to lay out sections, rows and seats for this venue."
-          action={
-            <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus className="h-4 w-4" /> New configuration
-            </Button>
-          }
-        />
-      ) : (
-        <ul className="divide-y divide-border">
-          {maps.map((map) => (
-            <li key={map.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <button
-                type="button"
-                onClick={() => setOpenId(map.id)}
-                className="min-w-0 flex-1 text-left"
-              >
-                <span className="block truncate text-sm font-medium text-foreground">
-                  {map.name || "Untitled configuration"}
-                </span>
-                <span className="mt-0.5 block text-xs text-text-secondary">
-                  Open the floor editor
-                </span>
-              </button>
-              <StatusPill status={map.status} map={SEAT_MAP_STATUS_MAP} />
-              <ActionMenu
-                label={`Actions for ${map.name}`}
-                items={[
-                  {
-                    icon: LucidePencil,
-                    label: "Open Editor",
-                    onSelect: () => setOpenId(map.id),
-                  },
-                  ...STATUS_OPTIONS.filter((s) => s !== map.status).map((s) => ({
-                    key: s,
-                    icon: LucideFlag,
-                    label: `Mark ${s.toLowerCase()}`,
-                    onSelect: () => handleStatus(map, s),
-                  })),
-                  { separator: true },
-                  {
-                    icon: LucideTrash,
-                    label: "Delete",
-                    variant: "destructive",
-                    onSelect: () => handleDelete(map),
-                  },
-                ]}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+    />
+  );
 
-      <CreateDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={handleCreate} />
-    </SectionCard>
+  if (loadFailed) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <LoadError what="your seat maps" onRetry={retryLoad} />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <div className="flex h-40 items-center justify-center text-text-secondary">
+          <LogoLoading size={40} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {header}
+      <SectionCard>
+        {maps.length === 0 ? (
+          <EmptyState
+            icon={Armchair}
+            title="No seat maps yet"
+            description="Add a configuration to lay out sections, rows and seats for this venue."
+            action={
+              <Button
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={() => setCreateOpen(true)}
+              >
+                <Plus className="h-4 w-4" /> New configuration
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-border">
+            {maps.map((map) => (
+              <li key={map.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenId(map.id)}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {map.name || "Untitled configuration"}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-text-secondary">
+                    Open the floor editor
+                  </span>
+                </button>
+                <StatusPill status={map.status} map={SEAT_MAP_STATUS_MAP} />
+                <ActionMenu
+                  label={`Actions for ${map.name}`}
+                  items={[
+                    {
+                      icon: LucidePencil,
+                      label: "Open Editor",
+                      onSelect: () => setOpenId(map.id),
+                    },
+                    ...STATUS_OPTIONS.filter((s) => s !== map.status).map((s) => ({
+                      key: s,
+                      icon: LucideFlag,
+                      label: `Mark ${s.toLowerCase()}`,
+                      onSelect: () => handleStatus(map, s),
+                    })),
+                    { separator: true },
+                    {
+                      icon: LucideTrash,
+                      label: "Delete",
+                      variant: "destructive",
+                      onSelect: () => handleDelete(map),
+                    },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <CreateDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={handleCreate} />
+      </SectionCard>
+    </div>
   );
 }
 

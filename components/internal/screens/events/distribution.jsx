@@ -113,7 +113,7 @@ export function AddToCalendarSection({ event }) {
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Add to calendar"
+        title="Calendar button"
         description="Guests see this button on the event page and after booking. The file opens in Google, Apple and Outlook calendars."
       >
         <Button

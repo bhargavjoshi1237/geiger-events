@@ -346,12 +346,14 @@ export const NAV_GROUPS = [
         label: "Call to action",
         icon: MousePointerClick,
         desc: "The buttons on your tickets card — Get Tickets is always there; add your own beneath it for waitlists, enquiries, or sponsor packs.",
+        ownHeader: true,
       },
       {
         key: "ticketselection",
         label: "Ticket Selection",
         icon: Armchair,
         desc: "Offer two routes on the tickets card — seat selection via the seating plan, or selection by price.",
+        ownHeader: true,
       },
       {
         key: "express",

@@ -17,6 +17,7 @@ import {
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
 import {
+  EditorSectionHeader,
   SectionCard,
   StatGrid,
   DataTable,
@@ -73,13 +74,14 @@ const TABS = [
     key: "events",
     label: "Events",
     icon: CalendarDays,
-    desc: "The events in this series and the order they run in.",
+    desc: "Add existing events or spin up a new one. Reorder with the arrows — that's the order attendees follow.",
+    ownHeader: true,
   },
   {
     key: "defaults",
     label: "Shared Defaults",
     icon: SlidersHorizontal,
-    desc: "Settings every event in the series inherits.",
+    desc: "New events created in this series inherit these. Optionally push them onto every existing event too.",
   },
   {
     key: "cadence",
@@ -91,7 +93,7 @@ const TABS = [
     key: "publishing",
     label: "Publishing",
     icon: Send,
-    desc: "How the series appears publicly and when events go live.",
+    desc: "Status, visibility, and the public follow page for this series.",
   },
 ];
 
@@ -175,7 +177,7 @@ export function SeriesDetailScreen({
         />
       }
     >
-      {({ active }) => (
+      {({ active, activeItem }) => (
         <>
           {active === "overview" && (
             <OverviewTab
@@ -186,6 +188,7 @@ export function SeriesDetailScreen({
           )}
           {active === "events" && (
             <EventsTab
+              headerItem={activeItem}
               series={series}
               members={members}
               available={available}
@@ -280,6 +283,7 @@ function OverviewTab({ series, members, onPatchSeries }) {
 }
 
 function EventsTab({
+  headerItem,
   series,
   members,
   available,
@@ -375,38 +379,32 @@ function EventsTab({
   ];
 
   return (
-    <SectionCard
-      title="Events in this series"
-      // Centres the header's buttons against the title and description.
-      className="[&>div:first-child]:items-center"
-      description="Add existing events or spin up a new one. Reorder with the arrows — that's the order attendees follow."
-      action={
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={onAdd}
-            disabled={available.length === 0}
-          >
-            <Plus className="h-4 w-4" /> Add existing
-          </Button>
-          <Button
-            size="sm"
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={onCreate}
-          >
-            <CalendarPlus className="h-4 w-4" /> New event
-          </Button>
-        </div>
-      }
-      bodyPadding={false}
-    >
+    <div className="space-y-6">
+      <EditorSectionHeader
+        title={headerItem?.label || "Events"}
+        description={headerItem?.desc}
+        action={
+          <>
+            <Button
+              variant="outline"
+              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={onAdd}
+              disabled={available.length === 0}
+            >
+              <Plus className="h-4 w-4" /> Add existing
+            </Button>
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={onCreate}
+            >
+              <CalendarPlus className="h-4 w-4" /> New event
+            </Button>
+          </>
+        }
+      />
       <DataTable
         columns={columns}
         data={members}
-        // Sits flush in the card; the card header already draws the divider above it.
-        className="rounded-none border-0 bg-transparent"
         getRowKey={(e) => e.id}
         onRowClick={(e) => onOpen(e.id)}
         empty={
@@ -426,7 +424,7 @@ function EventsTab({
           />
         }
       />
-    </SectionCard>
+    </div>
   );
 }
 
@@ -521,10 +519,7 @@ function DefaultsTab({ series, members, onMergeSettings, onPatchEvent }) {
   };
 
   return (
-    <SectionCard
-      title="Shared defaults"
-      description="New events created in this series inherit these. Optionally push them onto every existing event too."
-    >
+    <SectionCard>
       <div className="grid gap-4">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Format">
@@ -623,7 +618,7 @@ function CadenceTab({ series, onPatchSeries, onMergeSettings }) {
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Cadence"
+        title="Repeat schedule"
         description="How often events in this series recur. The anchor date seeds the preview below."
       >
         <div className="grid gap-4">
@@ -700,10 +695,7 @@ function CadenceTab({ series, onPatchSeries, onMergeSettings }) {
 
 function PublishingTab({ series, onPatchSeries, onMergeSettings }) {
   return (
-    <SectionCard
-      title="Publishing"
-      description="Status, visibility, and the public follow page for this series."
-    >
+    <SectionCard>
       <SettingsList>
         <SettingRow
           title="Status"

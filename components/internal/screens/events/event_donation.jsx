@@ -44,7 +44,7 @@ export function EventDonationSection({ event, headerItem }) {
       />
 
       <SectionCard
-        title="Donations"
+        title="Giving options"
         description="How buyers can give when they check out for this event."
       >
         <SettingsList>

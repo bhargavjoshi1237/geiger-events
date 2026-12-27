@@ -2,7 +2,6 @@
 
 import { toast } from "sonner";
 
-import { EditorSectionHeader } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { useWallConfig } from "@/lib/events/use-wall-config";
 import { FooterEditor, DEFAULT_FOOTER } from "../page_footer";
@@ -26,10 +25,6 @@ export function WallFooterSection({ wall, onWallChange }) {
 
   return (
     <div className="space-y-6">
-      <EditorSectionHeader
-        title="Footer"
-        description="Social buttons, links, and a closing line at the bottom of your public events page."
-      />
       <FooterEditor value={footer} onChange={setFooter} />
 
       <div className="flex justify-end">
