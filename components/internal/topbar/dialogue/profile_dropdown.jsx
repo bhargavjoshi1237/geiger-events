@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +31,7 @@ import { getUser, invalidateUserCache } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/client";
 import { isPlaygroundActive } from "@/lib/playground/mode";
 import { useOptionalProject } from "@/context/project-context";
+import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { Button } from "@geiger/ui/button";
 
 const itemBaseStyle =
@@ -44,6 +44,7 @@ export function ProfileDropdown({ children }) {
   const [user, setUser] = useState(null);
   const { theme, setTheme } = useTheme();
   const project = useOptionalProject()?.project ?? null;
+  const { setTab } = useWorkspaceUrl();
 
   useEffect(() => {
     getUser().then((u) => {
@@ -65,9 +66,7 @@ export function ProfileDropdown({ children }) {
     .toUpperCase()
     .slice(0, 2);
 
-  const orgBase = project?.organization_id
-    ? `/org/${project.organization_id}`
-    : "/org";
+  // Profile, organization and billing pages belong to Dash, so they are plain links: next/link would prefix them with /events.
   const profileHref = user?.id ? `/profile/${user.id}` : "/profile";
 
   const handleSignOut = async () => {
@@ -133,46 +132,52 @@ export function ProfileDropdown({ children }) {
         <div className="p-1.5">
           <DropdownMenuGroup>
             <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>
-              <Link href={profileHref}>
+              <a href={profileHref}>
                 <CircleUserRound className="size-4 text-muted-foreground" />
                 <span>Profile</span>
-              </Link>
+              </a>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>
-              <Link href={`${orgBase}/`}>
+              <a href="/org">
                 <UsersRound className="size-4 text-muted-foreground" />
                 <span>Organization Settings</span>
-              </Link>
+              </a>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>
-              <Link href="/billing">
+              <a href="/billing">
                 <Wallet className="size-4 text-muted-foreground" />
                 <span>Billing &amp; Plans</span>
-              </Link>
+              </a>
             </DropdownMenuItem>
           </DropdownMenuGroup>
 
           <DropdownMenuSeparator className="bg-surface-hover my-1" />
 
-          <DropdownMenuGroup>
-            <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>
-              <Link href={`${orgBase}/settings`}>
-                <Settings className="size-4 text-muted-foreground" />
-                <span>Settings</span>
-              </Link>
-            </DropdownMenuItem>
+          {project ? (
+            <>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onSelect={() => setTab("Team & Members")}
+                  className={`${itemBaseStyle} ${itemHoverStyle}`}
+                >
+                  <Settings className="size-4 text-muted-foreground" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
 
-            <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>
-              <Link href={`${orgBase}/security`}>
-                <ShieldCheck className="size-4 text-muted-foreground" />
-                <span>Security</span>
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+                <DropdownMenuItem
+                  onSelect={() => setTab("Roles & Permissions")}
+                  className={`${itemBaseStyle} ${itemHoverStyle}`}
+                >
+                  <ShieldCheck className="size-4 text-muted-foreground" />
+                  <span>Security</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
 
-          <DropdownMenuSeparator className="bg-surface-hover my-1" />
+              <DropdownMenuSeparator className="bg-surface-hover my-1" />
+            </>
+          ) : null}
 
           <DropdownMenuGroup>
             <DropdownMenuItem asChild className={`${itemBaseStyle} ${itemHoverStyle}`}>

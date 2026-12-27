@@ -220,8 +220,8 @@
   --text-tertiary: #999999;
 }
 
-/* Keyboard focus: one visible ring for every control, unlayered so it also beats a stray outline-none utility. */
-:where(a, button, summary, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]):focus-visible {
+/* Keyboard focus: one visible ring for every control, unlayered so it also beats a stray outline-none utility. Menu items take focus on hover and already show a highlight, so they are left out. */
+:where(a, button, summary, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"]):not(:where([role^="menuitem"], [role="option"])):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
