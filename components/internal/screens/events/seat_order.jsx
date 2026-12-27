@@ -191,7 +191,7 @@ export function SeatOrder({
                     disabled={busy}
                     className={cn("mt-1 text-xs text-text-tertiary underline-offset-4 transition-colors hover:text-foreground hover:underline", FOCUS)}
                   >
-                    Remove all
+                    Remove All
                   </button>
                 ) : null}
               </>

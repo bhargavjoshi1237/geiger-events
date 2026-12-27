@@ -161,7 +161,7 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
               options={gates}
               selected={perms.gates || []}
               onToggle={(id) => toggleIn("gates", id)}
-              emptyHint="No gates defined yet — add them under Multi-gate & Zones."
+              emptyHint="No gates defined yet. Add them under Multi-gate & Zones."
             />
           </div>
           <div className="space-y-2">
@@ -170,7 +170,7 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
               options={zones}
               selected={perms.zones || []}
               onToggle={(id) => toggleIn("zones", id)}
-              emptyHint="No zones defined yet — add them under Multi-gate & Zones."
+              emptyHint="No zones defined yet. Add them under Multi-gate & Zones."
             />
           </div>
         </div>
@@ -200,7 +200,7 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={copyCode}
           >
-            <Copy className="h-4 w-4" /> Copy code
+            <Copy className="h-4 w-4" /> Copy Code
           </Button>
         </div>
       </SectionCard>
@@ -252,7 +252,7 @@ function RoleEditPage({ role, gates, zones, onBack, onSave }) {
       await navigator.clipboard.writeText(code);
       toast.success("Code copied.");
     } catch {
-      toast.error("Couldn't copy — select and copy manually.");
+      toast.error("Couldn't copy. Select and copy manually.");
     }
   };
 
@@ -483,7 +483,7 @@ export function StaffScanningRolesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Staff Scanning Roles"
-        description="Define what door staff and kiosk devices can do, and the access codes they use to unlock their routes — staff and kiosk codes are managed and validated separately."
+        description="Define what door staff and kiosk devices can do, and the access codes they use to unlock their routes. Staff and kiosk codes are managed and validated separately."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -492,7 +492,7 @@ export function StaffScanningRolesScreen() {
               setCreateOpen(true);
             }}
           >
-            <Plus className="h-4 w-4" /> New role
+            <Plus className="h-4 w-4" /> New Role
           </Button>
         }
       />
@@ -543,14 +543,14 @@ export function StaffScanningRolesScreen() {
                           setType("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : (
                       <Button
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => setCreateOpen(true)}
                       >
-                        <Plus className="h-4 w-4" /> New role
+                        <Plus className="h-4 w-4" /> New Role
                       </Button>
                     )
                   }
@@ -567,7 +567,7 @@ export function StaffScanningRolesScreen() {
           <DialogHeader>
             <DialogTitle>New role</DialogTitle>
             <DialogDescription>
-              Name it and pick a type — you&apos;ll set abilities, scope, and the
+              Name it and pick a type. You&apos;ll set abilities, scope, and the
               access code on its edit page.
             </DialogDescription>
           </DialogHeader>

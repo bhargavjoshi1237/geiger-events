@@ -28,7 +28,7 @@ export const PACKAGE_MODULE = {
   singular: "Package",
   icon: Package,
   description:
-    "Reusable sponsorship tiers you sell — price, available slots, and the benefits each includes.",
+    "Reusable sponsorship tiers you sell: price, available slots, and the benefits each includes.",
   createLabel: "Add package",
   searchPlaceholder: "Search packages…",
   search: (r) => `${r.name} ${r.config.tier || ""}`,

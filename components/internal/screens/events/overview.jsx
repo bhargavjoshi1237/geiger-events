@@ -280,7 +280,7 @@ function PreLaunchNotes({ eventId, className }) {
         </ScrollArea>
       ) : (
         <p className="py-6 text-center text-sm text-text-secondary">
-          No items yet — add your first pre-launch step.
+          No items yet. Add your first pre-launch step.
         </p>
       )}
 

@@ -72,7 +72,7 @@ export function TicketSelectionSection({ event, headerItem }) {
         title={headerItem?.label || "Ticket Selection"}
         description={
           headerItem?.desc ||
-          "Give buyers two routes on the tickets card — pick seats via the plan, or pick a ticket by price — with feature highlights and booking notes."
+          "Give buyers two routes on the tickets card: pick seats via the plan, or pick a ticket by price, with feature highlights and booking notes."
         }
         action={
           <Button

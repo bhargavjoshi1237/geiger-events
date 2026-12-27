@@ -63,7 +63,7 @@ function Consent({ onAccept, onCancel }) {
           onClick={onAccept}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
-          <ShieldCheck className="h-4 w-4" /> I understand
+          <ShieldCheck className="h-4 w-4" /> I Understand
         </Button>
       </DialogFooter>
     </>

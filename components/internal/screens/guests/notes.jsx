@@ -284,7 +284,7 @@ export function NotesScreen() {
             description={
               search.trim()
                 ? "Try a different search."
-                : "Open a contact from the Contact Book or Guest List to leave your first note — it'll show up here."
+                : "Open a contact from the Contact Book or Guest List to leave your first note. It'll show up here."
             }
             action={
               search.trim() ? (
@@ -293,7 +293,7 @@ export function NotesScreen() {
                   className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   onClick={() => setSearch("")}
                 >
-                  Clear search
+                  Clear Search
                 </Button>
               ) : null
             }
@@ -402,7 +402,7 @@ export function NotesScreen() {
                 setDeleteAllTarget(null);
               }}
             >
-              <Trash2 className="h-4 w-4" /> Delete all
+              <Trash2 className="h-4 w-4" /> Delete All
             </Button>
           </DialogFooter>
         </DialogContent>

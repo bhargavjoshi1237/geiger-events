@@ -15,7 +15,7 @@ import {
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
@@ -136,7 +136,7 @@ function InclusionRows({ items, onChange }) {
         onClick={() => onChange([...items, newInclusion()])}
         className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
       >
-        <Plus className="h-3.5 w-3.5" /> Add inclusion
+        <Plus className="h-3.5 w-3.5" /> Add Inclusion
       </Button>
     </div>
   );
@@ -167,7 +167,7 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
     const res = await uploadEventImage(eventId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add images.");
+      toast.error("Upload failed. Only the event's creator can add images.");
       return;
     }
     const old = draft.image;
@@ -345,7 +345,7 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
                 <SelectContent>
                   {PACKAGE_MODES.map((m) => (
                     <SelectItem key={m.key} value={m.key}>
-                      {m.label} — {m.hint}
+                      {m.label}: {m.hint}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -378,7 +378,7 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
             onClick={submit}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            {initial ? "Save package" : "Add package"}
+            {initial ? "Save Package" : "Add Package"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -422,7 +422,7 @@ export function EventPackagesSection({ event, headerItem }) {
         title={headerItem?.label || "Packages"}
         description={
           headerItem?.desc ||
-          "Premium bundles sold from this event's own packages page — not from its live page."
+          "Premium bundles sold from this event's own packages page, not from its live page."
         }
         action={
           <Button
@@ -431,7 +431,7 @@ export function EventPackagesSection({ event, headerItem }) {
             onClick={() => saveCfg(undefined, { successMsg: "Packages saved." })}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save packages"}
+            {saving ? "Saving…" : "Save Packages"}
           </Button>
         }
       />
@@ -461,7 +461,7 @@ export function EventPackagesSection({ event, headerItem }) {
             }}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add package
+            <Plus className="h-4 w-4" /> Add Package
           </Button>
         }
       >
@@ -557,10 +557,11 @@ export function EventPackagesSection({ event, headerItem }) {
             ))}
           </div>
         ) : (
-          <EmptyState
+          <SectionEmpty
+            compact
             icon={Gem}
             title="No packages yet"
-            description="Add a tier — a name, what's included, and a price. Three tiers is the usual shape: good, better, best."
+            description="Add a tier: a name, what's included, and a price. Three tiers is the usual shape: good, better, best."
           />
         )}
       </SectionCard>

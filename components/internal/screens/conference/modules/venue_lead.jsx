@@ -25,7 +25,7 @@ export const VENUE_LEAD_MODULE = {
   singular: "Venue lead",
   icon: MapPin,
   description:
-    "Prospective venues under evaluation — track the pipeline from shortlist to booked, with quotes and contacts.",
+    "Prospective venues under evaluation: track the pipeline from shortlist to booked, with quotes and contacts.",
   createLabel: "Add Venue lead",
   searchPlaceholder: "Search venues, cities, contacts…",
   search: (r) => `${r.name} ${r.config.city || ""} ${r.config.contactName || ""}`,

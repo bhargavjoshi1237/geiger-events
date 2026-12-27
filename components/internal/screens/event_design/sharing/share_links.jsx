@@ -133,7 +133,7 @@ export function ShareLinkForm({ onCreate, compact }) {
       <div className={compact ? "flex justify-end" : "flex justify-end sm:col-span-3"}>
         <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
-          Create link
+          Create Link
         </Button>
       </div>
     </div>
@@ -146,7 +146,7 @@ export function FreshLink({ link }) {
   if (!url) return null;
   return (
     <div className="space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3">
-      <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{link.copied ? "Link ready — copied to your clipboard." : "Link ready — copy it now."}</p>
+      <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{link.copied ? "Link ready, copied to your clipboard." : "Link ready. Copy it now."}</p>
       <div className="flex items-center gap-2">
         <Input aria-label="Share link" readOnly value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 font-mono text-xs" />
         <Button
@@ -154,7 +154,7 @@ export function FreshLink({ link }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={async () => {
             if (await copyText(url)) toast.success("Link copied.");
-            else toast.error("Couldn't copy — select the address and copy it.");
+            else toast.error("Couldn't copy. Select the address and copy it.");
           }}
         >
           <Copy className="h-4 w-4" /> Copy
@@ -203,7 +203,7 @@ export function useShareActions({ onChanged, onRemoved }) {
     rememberToken(res.share.id, res.token);
     const copied = await copyText(shareLinkFor(res.token));
     onChanged?.(res.share);
-    toast.success(copied ? "New link copied — the old address no longer works." : "New address created.");
+    toast.success(copied ? "New link copied. The old address no longer works." : "New address created.");
     setReissueTarget(null);
     return true;
   };
@@ -220,7 +220,7 @@ export function useShareActions({ onChanged, onRemoved }) {
 
   const revoke = async (share) => {
     const user = await getUser();
-    await patch(share, { revokedAt: new Date().toISOString(), revokedBy: user?.id ?? null }, "Link revoked — it stops working right away.");
+    await patch(share, { revokedAt: new Date().toISOString(), revokedBy: user?.id ?? null }, "Link revoked. It stops working right away.");
   };
 
   const remove = async (share) => {
@@ -262,7 +262,7 @@ export function useShareActions({ onChanged, onRemoved }) {
           <DialogTitle>Get a new link address?</DialogTitle>
           <DialogDescription>
             For security a link&apos;s address is only shown when it&apos;s created, and this browser doesn&apos;t have a copy.
-            A new address replaces it — the old one stops working, so send the new one to{" "}
+            A new address replaces it. The old one stops working, so send the new one to{" "}
             {reissueTarget?.label ? <span className="font-medium text-foreground">{reissueTarget.label}</span> : "whoever had it"}.
           </DialogDescription>
         </DialogHeader>
@@ -276,7 +276,7 @@ export function useShareActions({ onChanged, onRemoved }) {
             onClick={() => reissue(reissueTarget)}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            New address
+            New Address
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -349,7 +349,7 @@ export function ShareDialog({ open, onOpenChange, plan, dirty, shares, onSharesC
           <DialogHeader>
             <DialogTitle>Share &ldquo;{plan?.name || "Untitled plan"}&rdquo;</DialogTitle>
             <DialogDescription>
-              Anyone with a link can open this plan in a browser — no account needed. Links show the last saved
+              Anyone with a link can open this plan in a browser. No account needed. Links show the last saved
               version, in 2D and 3D.
             </DialogDescription>
           </DialogHeader>
@@ -357,7 +357,7 @@ export function ShareDialog({ open, onOpenChange, plan, dirty, shares, onSharesC
           {dirty ? (
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              You have unsaved changes — save the plan so guests see them.
+              You have unsaved changes. Save the plan so guests see them.
             </div>
           ) : null}
 
@@ -385,7 +385,7 @@ export function ShareDialog({ open, onOpenChange, plan, dirty, shares, onSharesC
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-center text-sm text-text-secondary">No links yet — create one above.</p>
+              <p className="py-6 text-center text-sm text-text-secondary">No links yet. Create one above.</p>
             )}
           </div>
         </DialogContent>

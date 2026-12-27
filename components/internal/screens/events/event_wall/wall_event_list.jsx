@@ -162,7 +162,7 @@ export function WallEventList({
   meta,
   accent,
   featuredIds,
-  emptyMessage = "No events to show right now — check back soon.",
+  emptyMessage = "No events to show right now. Check back soon.",
 }) {
   const groups = groupByDate(events);
   if (!groups.length) return <EmptyState message={emptyMessage} />;

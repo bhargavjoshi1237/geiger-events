@@ -67,7 +67,7 @@ export function ChartCanvas({ plan, blocks, index, occ, selection, hint, onSeat,
                 const isHover = hover === s.key;
                 return (
                   <g key={s.key} data-seat-key={s.key} className="cursor-pointer">
-                    <title>{`${b.label} · Seat ${s.seatNo}${g ? ` — ${g.name}` : " — empty"}`}</title>
+                    <title>{`${b.label} · Seat ${s.seatNo}${g ? ` · ${g.name}` : ", empty"}`}</title>
                     <circle
                       cx={s.x}
                       cy={s.y}

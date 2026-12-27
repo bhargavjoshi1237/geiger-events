@@ -107,7 +107,7 @@ function WalkthroughViewer({ planId, ctx, onBack, onEdit }) {
           description="It may have been deleted, or you no longer have access to it."
           action={
             <Button variant="ghost" onClick={onBack}>
-              Back to 3D Walkthrough
+              Back To 3D Walkthrough
             </Button>
           }
         />
@@ -144,7 +144,7 @@ function WalkthroughViewer({ planId, ctx, onBack, onEdit }) {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => onEdit(plan)}
           >
-            <PencilRuler className="h-4 w-4" /> Edit plan
+            <PencilRuler className="h-4 w-4" /> Edit Plan
           </Button>
         }
       />
@@ -197,7 +197,7 @@ function WalkthroughViewer({ planId, ctx, onBack, onEdit }) {
                       className="text-xs font-medium text-text-secondary hover:text-foreground"
                       onClick={() => setAllTables((a) => !a)}
                     >
-                      {allTables ? "Show fewer" : `Show all ${tableViews.length} tables`}
+                      {allTables ? "Show Fewer" : `Show All ${tableViews.length} tables`}
                     </button>
                   ) : null}
                 </>
@@ -313,7 +313,7 @@ export function Walkthrough3DScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="3D Walkthrough"
-        description="Step inside any saved plan — orbit the room like a dollhouse, or walk it at eye level and sit at any table to see the stage."
+        description="Step inside any saved plan: orbit the room like a dollhouse, or walk it at eye level and sit at any table to see the stage."
       />
 
       <StatsBar stats={stats} />
@@ -339,7 +339,7 @@ export function Walkthrough3DScreen() {
             description={
               ofKind.length
                 ? "Try clearing the search or filters."
-                : "Draw a floor plan first — every saved plan can be explored here in 3D."
+                : "Draw a floor plan first. Every saved plan can be explored here in 3D."
             }
             action={
               ofKind.length && hasFilters ? (
@@ -351,14 +351,14 @@ export function Walkthrough3DScreen() {
                     setEventFilter("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : !list.length ? (
                 <Button
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => openPath(router, `/project/${projectId}/${tabToSlug("Floor Plans")}`)}
                 >
-                  <MapIcon className="h-4 w-4" /> Go to Floor Plans
+                  <MapIcon className="h-4 w-4" /> Go To Floor Plans
                 </Button>
               ) : null
             }

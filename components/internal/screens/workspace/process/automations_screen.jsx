@@ -30,7 +30,7 @@ export function AutomationsScreen({ eventId, ws }) {
   const canConfigure = Boolean(ws.can?.configure);
   const bar = (
     <PageBar icon={Workflow} title="Automations" note="When something happens, check a condition and do the steps"
-      actions={canConfigure ? <Button size="sm" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New automation</Button> : null} />
+      actions={canConfigure ? <Button size="sm" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New Automation</Button> : null} />
   );
 
   if (!process.data) {
@@ -38,7 +38,7 @@ export function AutomationsScreen({ eventId, ws }) {
       <WorkspacePage>
         {bar}
         {process.status === "error" ? (
-          <EmptyState title="Couldn't load automations" description={process.error?.message} action={<Button variant="outline" onClick={process.reload}>Try again</Button>} />
+          <EmptyState title="Couldn't load automations" description={process.error?.message} action={<Button variant="outline" onClick={process.reload}>Try Again</Button>} />
         ) : <LoadingArea size={56} label="Loading automations" />}
       </WorkspacePage>
     );
@@ -56,7 +56,7 @@ export function AutomationsScreen({ eventId, ws }) {
   const remove = (automation) => process.run("automation.delete", { id: automation.id }, { success: `“${automation.name}” deleted` });
   const duplicate = async (automation) => {
     const result = await process.run("automation.save", { automation: { ...automation, name: `${automation.name} (copy)`, enabled: false } }, { handle: ["invalid_automation"] });
-    if (result.error) toast.error(result.error.message); else toast.success("Duplicated — it starts off");
+    if (result.error) toast.error(result.error.message); else toast.success("Duplicated. It starts off");
   };
 
   const columns = [
@@ -161,7 +161,7 @@ export function AutomationsScreen({ eventId, ws }) {
               <div className="rounded-xl border border-border bg-surface-subtle">
                 <EmptyState icon={Workflow} title={term ? "No automations match" : "No automations yet"}
                   description={term ? "Try another search." : "Start with something small: email authors when their paper is accepted, or remind reviewers two days before reviews are due."}
-                  action={canConfigure && !term ? <Button onClick={() => setEditing({})}><Plus className="h-4 w-4" />New automation</Button> : null} />
+                  action={canConfigure && !term ? <Button onClick={() => setEditing({})}><Plus className="h-4 w-4" />New Automation</Button> : null} />
               </div>
             )} />
         )}

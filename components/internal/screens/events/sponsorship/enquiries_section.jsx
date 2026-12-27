@@ -81,7 +81,7 @@ function EnquiryCard({ row, onStatus, onFill, onRemove }) {
           ) : null}
           {!converted ? (
             <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onFill}>
-              <UserPlus className="h-4 w-4" /> Fill spot
+              <UserPlus className="h-4 w-4" /> Fill Spot
             </Button>
           ) : null}
           <ActionMenu
@@ -196,7 +196,7 @@ export function EventSponsorEnquiriesSection({ event, headerItem, onPatch, onNav
                 onClick={() => onNavigate("sponsorpage")}
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                Set up the sponsorship page
+                Set Up The Sponsorship Page
               </Button>
             ) : null
           }

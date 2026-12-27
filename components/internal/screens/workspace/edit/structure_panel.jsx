@@ -86,8 +86,8 @@ function StagesTab({ eventId, object, onSettings, onRules }) {
         {rules?.enforce ? `Stage rules are on: ${rules.moves?.length ?? 0} allowed move${rules.moves?.length === 1 ? "" : "s"}.` : "Stage rules are off, so any status change is allowed."}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={onSettings}><Pencil className="h-4 w-4" />Edit statuses</Button>
-        {statuses.length ? <Button variant="outline" size="sm" onClick={onRules}>Stage rules</Button> : null}
+        <Button variant="outline" size="sm" onClick={onSettings}><Pencil className="h-4 w-4" />Edit Statuses</Button>
+        {statuses.length ? <Button variant="outline" size="sm" onClick={onRules}>Stage Rules</Button> : null}
       </div>
     </div>
   );
@@ -120,7 +120,7 @@ export function StructurePanel({ eventId, data, object, fields, run, onClose, on
       </div>
       {tab === "fields" ? (
         <div className="shrink-0 border-t border-border/70 px-4 py-3">
-          <Button size="sm" className="w-full" onClick={onAddField}><Plus className="h-4 w-4" />Add field</Button>
+          <Button size="sm" className="w-full" onClick={onAddField}><Plus className="h-4 w-4" />Add Field</Button>
         </div>
       ) : null}
     </div>

@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Armchair } from "lucide-react";
+import { Armchair, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   LoadError,
   SectionCard,
@@ -13,6 +14,7 @@ import {
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import {
+  Button,
   Input,
   LogoLoading,
   Select,
@@ -23,7 +25,11 @@ import {
 } from "@geiger/ui";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { focusChoices } from "@/lib/seating/seat_view";
+import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listSeatMaps, listSections } from "@/lib/supabase/seat_maps";
+import { getUser } from "@/lib/supabase/user";
+import { createVenue, listVenues } from "@/lib/supabase/venues";
+import { eventToVenue, eventVenueName, matchVenueForEvent } from "@/lib/venues/discovery";
 
 import { SeatsCard } from "./seating/seats_card";
 import { SectionTicketsCard } from "./seating/section_tickets_card";
@@ -40,7 +46,89 @@ const NONE = "__none__";
 const NO_TICKETS = [];
 const NO_PLAN = { mapId: "", sections: null };
 
-export function EventSeatingSection({ event, headerItem }) {
+// Seat maps hang off a saved venue, so a location that was only typed or searched is linked to one (or saved as one) here.
+function NoVenue({ event, headerItem, onCommit, onPatch, onNavigate }) {
+  const [busy, setBusy] = useState(false);
+  const name = eventVenueName(event);
+  const online = event?.city === "Remote";
+
+  const linkVenue = async () => {
+    setBusy(true);
+    try {
+      const venues = await listVenues(event.projectId);
+      if (!venues) {
+        toast.error("Couldn't check your saved venues. Try again.");
+        return;
+      }
+      const existing = matchVenueForEvent(venues, event);
+      let target = existing;
+      if (!target) {
+        const user = await getUser();
+        target = await createVenue({
+          id: crypto.randomUUID(),
+          ...eventToVenue(event),
+          projectId: event.projectId,
+          createdBy: user?.id || null,
+        });
+      }
+      if (!target) {
+        toast.error("Couldn't save this location as a venue. Try again.");
+        return;
+      }
+      if (!(await onCommit?.({ venueId: target.id }))) {
+        onPatch?.({ venueId: null });
+        return;
+      }
+      toast.success(existing ? `Linked to "${target.name}" in your Venues.` : `"${target.name}" saved to your Venues.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = online
+    ? { title: "This is an online event", description: "Assigned seats need a physical venue." }
+    : name
+      ? {
+          title: `Set up seating at ${name}`,
+          description: "Seat maps are kept with a saved venue, so this location is linked to the one in your Venues, or added if it's new.",
+        }
+      : { title: "Set a location first", description: "Seat maps belong to a venue. Add where this event is held, then come back here." };
+
+  return (
+    <>
+      {headerItem ? (
+        <EditorSectionHeader title={headerItem.label} description={headerItem.desc} />
+      ) : null}
+      <SectionEmpty
+        icon={Armchair}
+        title={copy.title}
+        description={copy.description}
+        action={
+          online ? null : name ? (
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              disabled={busy}
+              onClick={linkVenue}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Use This Location
+            </Button>
+          ) : (
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => onNavigate?.("location")}
+            >
+              Set Location
+            </Button>
+          )
+        }
+      />
+    </>
+  );
+}
+
+export function EventSeatingSection({ event, headerItem, onCommit, onPatch, onNavigate, onLeave }) {
+  const { openVenueInTab } = useWorkspaceUrl();
   const [seating, setSeating, saveSeating] = useEventConfig(
     event,
     "seating",
@@ -98,16 +186,7 @@ export function EventSeatingSection({ event, headerItem }) {
 
   if (!event?.venueId) {
     return (
-      <>
-        {headerItem ? (
-          <EditorSectionHeader title={headerItem.label} description={headerItem.desc} />
-        ) : null}
-        <EmptyState
-          icon={Armchair}
-          title="Pick a venue first"
-          description="Seat maps belong to a venue. Set this event's venue on the Location tab, then build or choose a configuration here."
-        />
-      </>
+      <NoVenue event={event} headerItem={headerItem} onCommit={onCommit} onPatch={onPatch} onNavigate={onNavigate} />
     );
   }
 
@@ -136,10 +215,22 @@ export function EventSeatingSection({ event, headerItem }) {
         {headerItem ? (
           <EditorSectionHeader title={headerItem.label} description={headerItem.desc} />
         ) : null}
-        <EmptyState
+        <SectionEmpty
           icon={Armchair}
           title="This venue has no seat maps"
-          description="Open the venue and build a seat map configuration — sections, rows and seats — then come back to attach it to this event."
+          description="Build a seat map configuration on the venue (sections, rows and seats) then come back to attach it to this event."
+          action={
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => {
+                const open = () => openVenueInTab?.(event.venueId, "Venues", "seatmaps");
+                if (onLeave) onLeave(open);
+                else open();
+              }}
+            >
+              Build A Seat Map
+            </Button>
+          }
         />
       </>
     );
@@ -168,7 +259,7 @@ export function EventSeatingSection({ event, headerItem }) {
               onValueChange={(v) => patch({ seatMapId: v === NONE ? "" : v })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="No seating — sell general admission" />
+                <SelectValue placeholder="No seating: sell general admission" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>No seating (general admission)</SelectItem>
@@ -193,7 +284,7 @@ export function EventSeatingSection({ event, headerItem }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="map-first">
-                      Map first — the section sets the price
+                      Map first: the section sets the price
                     </SelectItem>
                     <SelectItem value="type-first">
                       Ticket and quantity first, then pick seats

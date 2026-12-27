@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Pencil } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
+import { Button } from "@geiger/ui/button";
+import { Input } from "@geiger/ui/input";
 
-import { InlineTitleInput } from "@/components/internal/shared/screen_kit";
+import { InlineTitleInput, SectionCard, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
   SECTION_TITLE_DEFAULTS,
   SECTION_TITLE_MAX,
   withSectionTitle,
 } from "@/lib/events/section_titles";
-import { cn } from "@/lib/utils";
+
+// A settings row whose control drops under its text on a phone.
+export const STACKED_ROW = "flex-col items-stretch gap-3 sm:flex-row sm:items-center";
 
 // Auto-sized heading input: Enter or blur hands back the draft, Escape hands back null.
 export function HeadingInput({ initial, fallback, onDone, className }) {
@@ -42,44 +47,9 @@ export function HeadingInput({ initial, fallback, onDone, className }) {
   );
 }
 
-// Reads as plain text with a small pencil; click to rename in place.
-export function HeadingRename({ value, fallback, onCommit, className }) {
-  const [editing, setEditing] = useState(false);
-
-  if (editing) {
-    return (
-      <HeadingInput
-        initial={value}
-        fallback={fallback}
-        className={cn("font-medium text-foreground", className)}
-        onDone={(next) => {
-          setEditing(false);
-          if (next !== null && next.trim() !== value) onCommit(next);
-        }}
-      />
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => setEditing(true)}
-      title="Rename"
-      aria-label={`Rename heading: ${value}`}
-      className={cn(
-        "group inline-flex min-w-0 max-w-full items-center gap-1 rounded-sm font-medium text-text-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        className,
-      )}
-    >
-      <span className="truncate">{value}</span>
-      <Pencil className="h-3 w-3 shrink-0 text-text-tertiary transition-colors group-hover:text-text-secondary" />
-    </button>
-  );
-}
-
-// Quiet line for an editor header's description: names the section's heading on the public page and lets it be renamed.
-export function PageHeadingLine({ event, section, onPatch }) {
-  const [titles, setTitles, saveTitles] = useEventConfig(
+// Settings row that names a section's heading on the event page, with its own Save and Reset.
+export function PageHeadingRow({ event, section, onPatch }) {
+  const [titles, setTitles, saveTitles, saving] = useEventConfig(
     event,
     "sectionTitles",
     {},
@@ -87,35 +57,71 @@ export function PageHeadingLine({ event, section, onPatch }) {
   );
   const fallback = SECTION_TITLE_DEFAULTS[section];
   const custom = String(titles?.[section] || "").trim();
+  const shown = custom || fallback;
+  const [draft, setDraft] = useState(null);
+  const dirty = draft !== null && (draft.trim() || fallback) !== shown;
+  useUnsavedGuard(dirty);
 
-  const commit = async (value, successMsg) => {
-    const prev = titles;
-    const ok = await saveTitles(withSectionTitle(titles, section, value), {
-      successMsg,
-    });
-    if (!ok) setTitles(prev);
+  const save = async (next, successMsg) => {
+    // A failed save keeps what was typed, so it can be tried again.
+    if (await saveTitles(withSectionTitle(titles, section, next), { successMsg })) setDraft(null);
+    else setTitles(titles);
   };
 
   return (
-    <span className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-tertiary">
-      Shown on your page as
-      <HeadingRename
-        value={custom || fallback}
-        fallback={fallback}
-        onCommit={(v) => commit(v, "Section heading saved.")}
-      />
-      {custom ? (
-        <>
-          <span aria-hidden>·</span>
-          <button
-            type="button"
-            onClick={() => commit("", "Section heading reset.")}
-            className="rounded-sm transition-colors hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            Reset to “{fallback}”
-          </button>
-        </>
-      ) : null}
-    </span>
+    <SettingRow
+      className="flex-col items-stretch gap-3 lg:flex-row lg:items-center"
+      title="Heading on your page"
+      description={`What guests see above this section. The default is “${fallback}”.`}
+      control={
+        <form
+          className="flex flex-wrap items-stretch gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (dirty && !saving) save(draft, "Section heading saved.");
+          }}
+        >
+          <Input
+            aria-label="Heading on your page"
+            value={draft ?? shown}
+            maxLength={SECTION_TITLE_MAX}
+            placeholder={fallback}
+            disabled={saving}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setDraft(null);
+            }}
+            className="min-w-48 flex-1 lg:w-64 lg:flex-none"
+          />
+          <Button type="submit" disabled={!dirty || saving} className="h-auto">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          {custom ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              title={`Go back to “${fallback}”`}
+              onClick={() => save("", "Section heading reset.")}
+              className="h-auto"
+            >
+              <RotateCcw className="h-4 w-4" /> Reset
+            </Button>
+          ) : null}
+        </form>
+      }
+    />
+  );
+}
+
+// The same row in a card of its own, for sections with no other page settings.
+export function PageHeadingCard(props) {
+  return (
+    <SectionCard>
+      <SettingsList>
+        <PageHeadingRow {...props} />
+      </SettingsList>
+    </SectionCard>
   );
 }

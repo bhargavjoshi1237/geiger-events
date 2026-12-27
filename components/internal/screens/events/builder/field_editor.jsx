@@ -357,7 +357,7 @@ function CloneAssetsControl({ field, value, onChange }) {
             <p className="text-[11px] text-text-tertiary">
               {enabled
                 ? "Loaded on your public page."
-                : "Off — loaded only while switched on."}
+                : "Off, loaded only while switched on."}
             </p>
             <div className="space-y-1">
               {assets.slice(0, 6).map((a, i) => (
@@ -387,7 +387,7 @@ function CloneAssetsControl({ field, value, onChange }) {
           </div>
         ) : enabled ? (
           <p className="text-[11px] text-text-tertiary">
-            Switched on but no assets yet — fetch them from the page URL above.
+            Switched on but no assets yet. Fetch them from the page URL above.
           </p>
         ) : null}
       </div>

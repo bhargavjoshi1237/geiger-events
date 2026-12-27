@@ -606,7 +606,8 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
   }
 }
 
-.leaflet-container {
+/* "body" outranks leaflet.css, whose light grey otherwise shows wherever the map has not drawn yet. */
+body .leaflet-container {
   background: var(--surface-card);
   font-family: inherit;
 }

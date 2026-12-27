@@ -488,7 +488,7 @@ export function CaptionSettings({ api, projectId }) {
               onClick={handleSave}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save settings
+              Save Settings
             </Button>
           </DialogFooter>
         </DialogContent>

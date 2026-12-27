@@ -125,7 +125,7 @@ export function PeriodEditor({ value, onChange }) {
               onClick={addWindow}
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Plus className="h-4 w-4" /> Add window
+              <Plus className="h-4 w-4" /> Add Window
             </Button>
           </div>
         </Field>
@@ -152,7 +152,7 @@ export function SessionPicker({ sessions, selected, onToggle }) {
   if (!sessions.length) {
     return (
       <p className="rounded-lg border border-border bg-surface-card px-3 py-2 text-xs text-text-tertiary">
-        No sessions yet — build the schedule under Conference → Agenda Builder.
+        No sessions yet. Build the schedule under Conference → Agenda Builder.
       </p>
     );
   }
@@ -290,8 +290,7 @@ export function SellAddonDialog({
 
           {capWarning ? (
             <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-              That cap is higher than the {qty(available)} you can currently promise —
-              you may oversell unless you receive more stock.
+              That cap is higher than the {qty(available)} you can currently promise. You may oversell unless you receive more stock.
             </p>
           ) : null}
 
@@ -326,7 +325,7 @@ export function SellAddonDialog({
               onClick={onUnpublish}
               disabled={pending}
             >
-              Remove from checkout
+              Remove From Checkout
             </Button>
           ) : (
             <span />

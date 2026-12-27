@@ -44,7 +44,7 @@ export function AddPlaceMenu({ onAdd, full }) {
           title={full ? `A map can have up to ${MAX_PLACES} places.` : undefined}
           className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <MapPinPlus className="h-4 w-4" /> Add place
+          <MapPinPlus className="h-4 w-4" /> Add Place
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">

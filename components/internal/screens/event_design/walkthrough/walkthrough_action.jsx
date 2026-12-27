@@ -54,7 +54,7 @@ export function Walkthrough3DAction({ plan, doc, space, dirty }) {
             <DialogDescription>
               {dirty ? "Showing your unsaved changes live. " : ""}
               Ceiling {formatLength(ceiling, view.unit)}
-              {space?.heightM ? " from the venue space" : " (assumed — set the space's height for accuracy)"}.
+              {space?.heightM ? " from the venue space" : " (assumed. Set the space's height for accuracy)"}.
             </DialogDescription>
           </DialogHeader>
           <ViewerToggles value={options} onChange={setOptions} />

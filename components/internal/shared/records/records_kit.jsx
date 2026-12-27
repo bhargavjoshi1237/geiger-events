@@ -93,7 +93,7 @@ function CreateRecordDialog({ mod, projectId, open, onOpenChange, onCreate }) {
           <div className="min-w-0 space-y-0.5">
             <DialogTitle className="text-base">{mod.createLabel}</DialogTitle>
             <DialogDescription className="text-xs">
-              Set the essentials now — you can fill in the rest in the editor.
+              Set the essentials now. You can fill in the rest in the editor.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -626,7 +626,7 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
                         );
                       }}
                     >
-                      Clear filters
+                      Clear Filters
                     </Button>
                   ) : (
                     <Button

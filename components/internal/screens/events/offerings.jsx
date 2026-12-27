@@ -4,19 +4,16 @@ import React, { useState } from "react";
 import {
   Plus,
   Trash2,
-  Pencil,
-  ArrowUp,
-  ArrowDown,
   Package,
   Check,
   CircleDot,
   ListChecks,
+  Ticket,
 } from "lucide-react";
 
-import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, Field, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
-import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { Switch } from "@geiger/ui/switch";
@@ -36,6 +33,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
+import { ItemCard } from "./item_card";
 import { useEventConfig } from "@/lib/events/use-event-config";
 
 const EMPTY_OFFERING = {
@@ -214,7 +212,7 @@ function OfferingDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
                     : "border-border bg-surface-card text-muted-foreground hover:bg-surface-active",
                 )}
               >
-                All tickets
+                All Tickets
               </button>
               {ticketTypes.map((name) => {
                 const active =
@@ -281,7 +279,7 @@ function OfferingDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
               onClick={addOption}
               className="mt-2 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Plus className="h-4 w-4" /> Add option
+              <Plus className="h-4 w-4" /> Add Option
             </Button>
           </Field>
         </div>
@@ -298,7 +296,7 @@ function OfferingDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save offering" : "Add offering"}
+            {initial ? "Save Offering" : "Add Offering"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -351,14 +349,14 @@ export function OfferingsSection({ event, headerItem }) {
         title={headerItem?.label || "Offerings"}
         description={
           headerItem?.desc ||
-          "Add-ons and choices buyers pick at checkout — optionally priced and limited to certain tickets."
+          "Add-ons and choices buyers pick at checkout, optionally priced and limited to certain tickets."
         }
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setAddOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Add offering
+            <Plus className="h-4 w-4" /> Add Offering
           </Button>
         }
       />
@@ -368,124 +366,50 @@ export function OfferingsSection({ event, headerItem }) {
           {offerings.map((o, i) => {
             const SelIcon = o.selectionType === "multiple" ? ListChecks : CircleDot;
             return (
-              <div
+              <ItemCard
                 key={o.id || i}
-                className={cn(
-                  "rounded-xl border border-border bg-surface-card p-4 transition-opacity",
-                  o.enabled ? "" : "opacity-60",
-                )}
+                icon={SelIcon}
+                noun="offering"
+                title={o.name}
+                description={o.description}
+                meta={[
+                  { icon: Ticket, label: appliesSummary(o.appliesTo) },
+                  { icon: SelIcon, label: o.selectionType === "multiple" ? "Pick several" : "Pick one" },
+                  o.required && { icon: Check, label: "Required" },
+                ]}
+                enabled={Boolean(o.enabled)}
+                onToggle={() => toggleEnabled(i)}
+                onEdit={() => setEditing({ index: i, offering: o })}
+                onMove={(dir) => move(i, dir)}
+                isFirst={i === 0}
+                isLast={i === offerings.length - 1}
+                onDelete={() => setDeleteTarget(i)}
               >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-muted-foreground">
-                    <SelIcon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">
-                      {o.name}
-                    </p>
-                    {o.description ? (
-                      <p className="mt-0.5 text-xs text-text-secondary">
-                        {o.description}
-                      </p>
-                    ) : null}
-                    <p className="mt-1 text-xs text-text-tertiary">
-                      {appliesSummary(o.appliesTo)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2 self-stretch">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Badge variant="neutral">
-                        {o.selectionType === "multiple" ? "Multiple" : "Single"}
-                      </Badge>
-                      {o.required ? (
-                        <Badge variant="warning">Required</Badge>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-1 items-center">
-                      <Switch
-                        checked={o.enabled}
-                        onCheckedChange={() => toggleEnabled(i)}
-                        aria-label={o.enabled ? "Disable offering" : "Enable offering"}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-                  <div className="flex min-w-0 flex-wrap gap-2">
-                    {(o.options || []).map((opt) => (
+                {o.options?.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {o.options.map((opt) => (
                       <span
                         key={opt.id}
                         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-1 text-xs text-muted-foreground"
                       >
                         {opt.label}
-                        <span
-                          className={cn(
-                            "tabular-nums",
-                            Number(opt.price) > 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-text-tertiary",
-                          )}
-                        >
-                          {priceLabel(opt.price)}
-                        </span>
+                        <span className="tabular-nums text-text-tertiary">{priceLabel(opt.price)}</span>
                       </span>
                     ))}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={i === 0}
-                      onClick={() => move(i, -1)}
-                      aria-label="Move up"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={i === offerings.length - 1}
-                      onClick={() => move(i, 1)}
-                      aria-label="Move down"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setEditing({ index: i, offering: o })}
-                      aria-label="Edit offering"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setDeleteTarget(i)}
-                      aria-label="Delete offering"
-                      className="text-text-secondary hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+                ) : null}
+              </ItemCard>
             );
           })}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <Package className="h-6 w-6" />
-          <p className="text-sm">Create your first offering</p>
-        </button>
+        <SectionEmpty
+          icon={Package}
+          title="No offerings yet"
+          description="Add extras and choices buyers pick at checkout."
+          actionLabel="Create Offering"
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <OfferingDialog

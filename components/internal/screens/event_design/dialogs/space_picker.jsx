@@ -80,7 +80,7 @@ export function NewSpaceDialog({ open, onOpenChange, projectId, venues, defaultV
         <DialogHeader>
           <DialogTitle>New space</DialogTitle>
           <DialogDescription>
-            A room inside the venue — plans drawn against it start at its real size.
+            A room inside the venue. Plans drawn against it start at its real size.
           </DialogDescription>
         </DialogHeader>
         {draft ? (
@@ -128,7 +128,7 @@ export function NewSpaceDialog({ open, onOpenChange, projectId, venues, defaultV
             onClick={submit}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Add space
+            Add Space
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -155,7 +155,7 @@ export function SpacePicker({ ctx, projectId, venueId, spaceId, onChange, requir
   if (!ctx.venues.length) {
     return (
       <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-text-secondary">
-        No venues yet — add one under Venues to link plans to a real room.
+        No venues yet. Add one under Venues to link plans to a real room.
       </p>
     );
   }

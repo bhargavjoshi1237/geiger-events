@@ -175,7 +175,7 @@ export function PlanningRulesForm({ rules, customised, sampleSpace, saving, onSa
             onClick={() => setDraft(normalisePlanningRules(DEFAULT_PLANNING_RULES))}
             className="text-muted-foreground"
           >
-            <RotateCcw className="h-4 w-4" /> Reset to defaults
+            <RotateCcw className="h-4 w-4" /> Reset To Defaults
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -183,7 +183,7 @@ export function PlanningRulesForm({ rules, customised, sampleSpace, saving, onSa
             onClick={() => onSave(normalisePlanningRules(draft))}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Save rules
+            Save Rules
           </Button>
         </div>
         <p className="text-right text-xs text-text-tertiary">

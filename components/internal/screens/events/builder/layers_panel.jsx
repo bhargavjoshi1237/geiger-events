@@ -74,7 +74,7 @@ function LayerRow({
       </span>
       {hasOffset(node) ? (
         <span
-          title="Nudged out of position — check it on tablet and mobile"
+          title="Nudged out of position. Check it on tablet and mobile"
           className="shrink-0 rounded bg-primary/15 px-1 text-[11px] font-medium text-primary"
         >
           nudged

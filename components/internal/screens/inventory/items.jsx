@@ -207,7 +207,7 @@ function CreateItemDialog({ open, onOpenChange, onCreate, pending }) {
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Create item
+            Create Item
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -239,7 +239,7 @@ function AddVariantDialog({ open, onOpenChange, parent, onCreate, pending }) {
         </DialogHeader>
 
         <div className="grid gap-4">
-          <Field label="Photo" hint="Optional — falls back to the group photo">
+          <Field label="Photo" hint="Optional. Falls back to the group photo">
             <ItemImagePicker
               file={draft.imageFile}
               onFile={set("imageFile")}
@@ -302,7 +302,7 @@ function AddVariantDialog({ open, onOpenChange, parent, onCreate, pending }) {
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Add variant
+            Add Variant
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -693,7 +693,7 @@ export function InventoryItemsScreen() {
             className="bg-primary gap-2 text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreating(true)}
           >
-            <Plus className="h-4 w-4" /> New item
+            <Plus className="h-4 w-4" /> New Item
           </Button>
         }
       />
@@ -753,14 +753,14 @@ export function InventoryItemsScreen() {
                           setStock("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : (
                       <Button
                         className="bg-primary gap-2 text-primary-foreground hover:bg-primary/90"
                         onClick={() => setCreating(true)}
                       >
-                        <Plus className="h-4 w-4" /> New item
+                        <Plus className="h-4 w-4" /> New Item
                       </Button>
                     )
                   }

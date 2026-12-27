@@ -42,7 +42,7 @@ export function DocumentsScreen({ eventId, ws }) {
       <WorkspacePage>
         <PageBar icon={FileText} title="Documents" />
         {documents.status === "error" ? (
-          <EmptyState title="Couldn't load documents" description={documents.error?.message} action={<Button variant="outline" onClick={documents.reload}>Try again</Button>} />
+          <EmptyState title="Couldn't load documents" description={documents.error?.message} action={<Button variant="outline" onClick={documents.reload}>Try Again</Button>} />
         ) : <LoadingArea size={56} label="Loading documents" />}
       </WorkspacePage>
     );

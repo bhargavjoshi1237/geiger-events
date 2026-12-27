@@ -74,7 +74,7 @@ export function AppShellLayout({ ctx }) {
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get tickets"}
+          {cta.soldOut ? cta.closedLabel : "Get Tickets"}
         </Button>
         <p className="mt-2 text-center text-xs text-text-secondary">
           {priceLabel(cta)}

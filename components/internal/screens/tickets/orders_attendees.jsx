@@ -335,7 +335,7 @@ export function OrdersAttendeesScreen() {
     <RecordsScreen
       module="order_policy"
       title="Orders & Attendees"
-      description="Reusable order policies — refunds, transfers, and self-service — that you attach to events."
+      description="Reusable order policies (refunds, transfers, and self-service) that you attach to events."
       singular="policy"
       icon={ShoppingBag}
       kinds={KINDS}

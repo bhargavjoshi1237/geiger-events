@@ -117,7 +117,7 @@ function EventPicker({ events, loading, selected, onToggle }) {
   if (!events.length) {
     return (
       <p className="py-3 text-xs text-text-secondary">
-        No events in this project yet — create one to target it here.
+        No events in this project yet. Create one to target it here.
       </p>
     );
   }
@@ -250,7 +250,7 @@ function RichTargeting({ entitlement, patch, events, loadingEvents, series }) {
               choices={seriesChoices}
               selected={match.seriesIds}
               onToggle={setMatch("seriesIds")}
-              empty="No event series yet — create one under Event Series."
+              empty="No event series yet. Create one under Event Series."
             />
           </div>
           <div className="space-y-2">

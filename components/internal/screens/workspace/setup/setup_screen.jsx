@@ -60,14 +60,14 @@ export function SetupScreen({ eventId, ws }) {
           <div className="grid gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">Set up this event&apos;s workspace</h1>
             <p className="max-w-[620px] text-sm leading-relaxed text-muted-foreground">
-              Build the back office this event needs: your own lists, fields and views for anything you track — papers, reviewers, exhibitors, volunteers, shifts.
+              Build the back office this event needs: your own lists, fields and views for anything you track: papers, reviewers, exhibitors, volunteers, shifts.
             </p>
           </div>
           {canBuild ? (
             <>
               <div className="grid gap-3 md:grid-cols-3">
                 <Choice icon={Plus} title="Start empty" description="Create your first list and add fields as you go." onClick={startEmpty} busy={busy} disabled={busy} />
-                <Choice icon={LayoutTemplate} title="Use a template" description="A complete setup for a conference, hackathon, exhibitors, volunteers or awards — or one your team saved." onClick={() => setGallery(true)} disabled={busy} />
+                <Choice icon={LayoutTemplate} title="Use a template" description="A complete setup for a conference, hackathon, exhibitors, volunteers or awards, or one your team saved." onClick={() => setGallery(true)} disabled={busy} />
                 <Choice icon={Copy} title="Copy from another event" description="Reuse lists, and optionally records, from an earlier event." onClick={() => setWizard({ startWith: "event", chosen: "" })} disabled={busy} />
               </div>
               {sources.templates.length ? (
@@ -76,7 +76,7 @@ export function SetupScreen({ eventId, ws }) {
                     {sources.templates.map((template) => (
                       <SettingRow key={template.id} icon={LayoutTemplate} title={template.name}
                         description={`${template.lists.join(", ")} · saved ${formatDate(template.updatedAt)}`}
-                        control={<Button variant="outline" size="sm" onClick={() => setWizard({ startWith: "template", chosen: template.id })}>Use template</Button>} />
+                        control={<Button variant="outline" size="sm" onClick={() => setWizard({ startWith: "template", chosen: template.id })}>Use Template</Button>} />
                     ))}
                   </SettingsList>
                 </SectionCard>

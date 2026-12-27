@@ -83,7 +83,7 @@ export default function SecretDialog({ endpoint, canManage, onOpenChange, onReve
                 </Button>
                 <Button size="sm" className="bg-primary text-primary-foreground" onClick={rotate} disabled={!!busy}>
                   {busy === "rotate" ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                  Rotate secret
+                  Rotate Secret
                 </Button>
               </div>
             </div>

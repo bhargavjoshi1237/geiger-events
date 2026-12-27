@@ -42,7 +42,7 @@ export function AwardDialog({ target, rfp, eventName, venueName, losers, onOpenC
         <DialogHeader>
           <DialogTitle>Award to {recipient?.name}?</DialogTitle>
           <DialogDescription>
-            {bid ? `${formatMoney(bid.total, bid.currency)} · revision ${bid.revision}. ` : ""}This closes the RFP — the other
+            {bid ? `${formatMoney(bid.total, bid.currency)} · revision ${bid.revision}. ` : ""}This closes the RFP. The other
             bids are marked rejected and the RFP stops taking proposals.
           </DialogDescription>
         </DialogHeader>
@@ -118,7 +118,7 @@ export function AwardSection({ form, recipients, bids, venuesById, now, canAward
             </div>
             {form.awardedVenueId ? (
               <Button variant="outline" onClick={() => onOpenVenue(form.awardedVenueId)}>
-                <Building2 className="h-4 w-4" /> Open venue
+                <Building2 className="h-4 w-4" /> Open Venue
               </Button>
             ) : null}
           </div>
@@ -135,7 +135,7 @@ export function AwardSection({ form, recipients, bids, venuesById, now, canAward
             failed.length ? (
               <Button size="sm" variant="outline" disabled={sendingNotices} onClick={onResendNotices}>
                 {sendingNotices ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                Send {failed.length} unsent
+                Send {failed.length} Unsent
               </Button>
             ) : null
           }

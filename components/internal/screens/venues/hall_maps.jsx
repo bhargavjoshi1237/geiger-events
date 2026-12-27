@@ -57,7 +57,7 @@ export function HallMapsSection({ venue, headerItem }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={() => openRecordInTab?.(null, HALLS_TAB)}
         >
-          <Plus className="h-4 w-4" /> New hall
+          <Plus className="h-4 w-4" /> New Hall
         </Button>
       }
     />
@@ -82,7 +82,7 @@ export function HallMapsSection({ venue, headerItem }) {
           <EmptyState
             icon={Store}
             title="No exhibitor halls yet"
-            description="Draw one under Floor Plan & Booths and set this venue on it — it shows up here."
+            description="Draw one under Floor Plan & Booths and set this venue on it. It shows up here."
           />
         ) : (
           <ul className="divide-y divide-border">
@@ -96,7 +96,7 @@ export function HallMapsSection({ venue, headerItem }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{h.plan?.name || h.map?.name || "Untitled hall"}</p>
                     <p className="truncate text-xs text-text-secondary">
-                      {h.plan ? `${summary.count} booth${summary.count === 1 ? "" : "s"}` : "Older layout — opens in the floor plan editor"}
+                      {h.plan ? `${summary.count} booth${summary.count === 1 ? "" : "s"}` : "Older layout, opens in the floor plan editor"}
                     </p>
                   </div>
                   <Button

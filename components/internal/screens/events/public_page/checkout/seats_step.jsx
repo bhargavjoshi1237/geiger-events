@@ -41,7 +41,7 @@ export function SeatsStep({ event, checkout, accent }) {
       requiredQty={seatMode === "type-first" ? qty : 0}
       accent={accent}
       onConfirm={confirmSeats}
-      confirmLabel={seatMode === "type-first" ? "Confirm seats" : "Reserve seats"}
+      confirmLabel={seatMode === "type-first" ? "Confirm Seats" : "Reserve Seats"}
       onBack={seatMode === "type-first" ? () => !busy && setStep("details") : undefined}
       initialSelection={seatSel}
       onChange={(sel) => {

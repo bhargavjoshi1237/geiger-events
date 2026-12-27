@@ -28,7 +28,7 @@ export function ProjectSwitcher() {
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /> : null}
             <span className="truncate max-w-[140px] md:max-w-[200px]">
-              {loading ? "Loading…" : project?.name || "Select project"}
+              {loading ? "Loading…" : project?.name || "Select Project"}
             </span>
             {!loading ? (
               <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -50,7 +50,7 @@ export function ProjectSwitcher() {
                 onClick={() => setCreateOpen(true)}
                 className="mt-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-surface-active hover:text-foreground"
               >
-                <Plus className="h-3.5 w-3.5" /> New project
+                <Plus className="h-3.5 w-3.5" /> New Project
               </button>
             </div>
           ) : (

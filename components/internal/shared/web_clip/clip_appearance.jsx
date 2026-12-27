@@ -122,9 +122,9 @@ function BackgroundChoices({ value, onChange }) {
             onClick={() => onChange(option.key)}
             title={
               option.key === ""
-                ? "Original — whatever the page had behind it"
+                ? "Original: whatever the page had behind it"
                 : transparent
-                  ? "None — let the event page show through"
+                  ? "None. Let the event page show through"
                   : option.label
             }
             style={

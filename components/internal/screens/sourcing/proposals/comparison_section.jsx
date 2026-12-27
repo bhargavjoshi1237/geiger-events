@@ -119,7 +119,7 @@ function RecommendationCard({ recommendation, canAward, onAward, onView }) {
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant="outline" onClick={onView}>
-            <Eye className="h-4 w-4" /> View bid
+            <Eye className="h-4 w-4" /> View Bid
           </Button>
           {canAward ? (
             <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onAward}>
@@ -542,7 +542,7 @@ export function ComparisonSection({ form, recipients, bids, weightsLocked, canAc
 
       {declinedWithBids.length ? (
         <p className="text-xs text-text-secondary">
-          Left out: {declinedWithBids.map((r) => r.name).join(", ")} — declined after bidding.
+          Left out: {declinedWithBids.map((r) => r.name).join(", ")}, declined after bidding.
         </p>
       ) : null}
 

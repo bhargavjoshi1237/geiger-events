@@ -82,7 +82,7 @@ export function TemplateGallery({ open, onOpenChange, eventId, onInstalled, onSa
               ))}
               {state.saved.length && onSaved ? (
                 <button type="button" onClick={() => { onOpenChange(false); onSaved(); }} className="mt-2 rounded-lg px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-subtle">
-                  Your saved templates ({state.saved.length})…
+                  Your Saved Templates ({state.saved.length})…
                 </button>
               ) : null}
             </div>
@@ -98,7 +98,7 @@ export function TemplateGallery({ open, onOpenChange, eventId, onInstalled, onSa
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => { setNotes(null); onOpenChange(false); }}>{notes ? "Done" : "Cancel"}</Button>
-          {!notes ? <Button onClick={install} disabled={busy || !template}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Use {template?.name ?? "template"}</Button> : null}
+          {!notes ? <Button onClick={install} disabled={busy || !template}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Use {template?.name ?? "Template"}</Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

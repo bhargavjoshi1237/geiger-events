@@ -29,11 +29,11 @@ const KINDS = [
 ];
 
 const CURRENCIES = [
-  { value: "usd", label: "USD — US Dollar" },
-  { value: "eur", label: "EUR — Euro" },
-  { value: "gbp", label: "GBP — British Pound" },
-  { value: "cad", label: "CAD — Canadian Dollar" },
-  { value: "aud", label: "AUD — Australian Dollar" },
+  { value: "usd", label: "USD: US Dollar" },
+  { value: "eur", label: "EUR: Euro" },
+  { value: "gbp", label: "GBP: British Pound" },
+  { value: "cad", label: "CAD: Canadian Dollar" },
+  { value: "aud", label: "AUD: Australian Dollar" },
 ];
 
 function summarize(r) {

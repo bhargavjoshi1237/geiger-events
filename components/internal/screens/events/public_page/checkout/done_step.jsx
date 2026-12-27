@@ -76,12 +76,12 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
           {regStatus === "Pending"
             ? `Your registration for ${event.name} is pending approval.`
             : regStatus === "Waitlisted"
-              ? `${event.name} is full — we've saved your place in line.`
+              ? `${event.name} is full. We've saved your place in line.`
               : `You're all set for ${event.name}.`}
         </p>
         {order?.preview ? (
           <div className="pt-1">
-            <Badge variant="neutral">Preview — nothing saved</Badge>
+            <Badge variant="neutral">Preview, nothing saved</Badge>
           </div>
         ) : null}
       </div>
@@ -150,7 +150,7 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
               className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => downloadICS(calendarEntry)}
             >
-              <CalendarCheck className="h-4 w-4" /> Add to calendar
+              <CalendarCheck className="h-4 w-4" /> Add To Calendar
             </Button>
           ) : null}
           <Button

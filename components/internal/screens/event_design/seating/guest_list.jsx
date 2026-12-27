@@ -170,7 +170,7 @@ export function GuestList({ guests, index, selectedKey, onSelect, onAddGuest }) 
           className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={onAddGuest}
         >
-          <UserPlus className="h-4 w-4" /> Add a guest
+          <UserPlus className="h-4 w-4" /> Add A Guest
         </Button>
       </div>
     </div>

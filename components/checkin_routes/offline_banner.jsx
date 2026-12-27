@@ -46,10 +46,10 @@ export function OfflineBanner({ status, onSync, className }) {
     : online
       ? "Online"
       : ready
-        ? "Offline — scanning from this device's guest list"
+        ? "Offline: scanning from this device's guest list"
         : enabled === false
-          ? "Offline — offline mode is off for this event"
-          : "Offline — no guest list on this device";
+          ? "Offline: offline mode is off for this event"
+          : "Offline: no guest list on this device";
 
   const parts = [];
   if (ready) {
@@ -61,7 +61,7 @@ export function OfflineBanner({ status, onSync, className }) {
   if (failed > 0) parts.push(`${failed} couldn't sync`);
   parts.push(status.lastSyncAt ? `Synced ${ago(status.lastSyncAt, now)}` : queued > 0 ? "Not synced yet" : "");
   if (status.conflicts > 0) parts.push(`${status.conflicts} sent for review`);
-  if (!status.storage) parts.push("This browser can't store scans — keep this tab open");
+  if (!status.storage) parts.push("This browser can't store scans. Keep this tab open");
 
   return (
     <div
@@ -89,7 +89,7 @@ export function OfflineBanner({ status, onSync, className }) {
           className="inline-flex items-center gap-1 rounded-md border border-current/20 px-2 py-1 font-medium transition-colors hover:bg-black/5 disabled:opacity-60 dark:hover:bg-white/5"
         >
           {syncing || refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-          Sync now
+          Sync Now
         </button>
       ) : null}
     </div>

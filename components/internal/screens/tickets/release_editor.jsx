@@ -132,7 +132,7 @@ export function gateShort(r, idx, list) {
 // both block saving for the same reasons. Returns an error string or null.
 export function validateReleases(releases) {
   const list = (Array.isArray(releases) ? releases : []).map((r, i) => normalizeRelease(r, i));
-  if (!list.length) return "Split the ticket into at least one wave — or use Remove waves below.";
+  if (!list.length) return "Split the ticket into at least one wave, or use Remove waves below.";
   for (const r of list) {
     if (!(Number(r.qty) > 0)) return "Every wave needs at least 1 ticket.";
     if (r.startMode === "date" && !(r.startAt || "").trim())
@@ -164,7 +164,7 @@ function SplitBar({ list }) {
       {list.map((r, i) => (
         <span
           key={r.id}
-          title={`${r.name || `Wave ${i + 1}`} — ${Number(r.qty) || 0} tickets`}
+          title={`${r.name || `Wave ${i + 1}`} · ${Number(r.qty) || 0} tickets`}
           style={{ width: `${(Number(r.qty) / total) * 100}%` }}
           className={cn("h-full border-l border-background/50 first:border-l-0", fades[Math.min(i, fades.length - 1)])}
         />
@@ -203,7 +203,7 @@ function GatePicker({ r, idx, onPick }) {
                   ? "Stays hidden until you open it"
                   : m === "date"
                     ? "Opens automatically on the date you pick"
-                    : "No gate — buyers reach it with the wave above"
+                    : "No gate. Buyers reach it with the wave above"
             }
             onClick={() => onPick(m)}
             className={cn(
@@ -223,11 +223,11 @@ function GatePicker({ r, idx, onPick }) {
 }
 
 function waitingNote(per, r, list) {
-  if (per.status === "paused") return "Paused — buyers can't see this wave.";
+  if (per.status === "paused") return "Paused. Buyers can't see this wave.";
   if (per.status === "manual_hold") return "Hidden until you open it.";
   if (per.status === "scheduled") return `Opens automatically ${formatReleaseDate(per.unlocksAt)}.`;
   if (per.status === "waiting_delay")
-    return `Opens ${formatReleaseDate(per.unlocksAt)} — ${Number(r.delayDays) || 0} day${
+    return `Opens ${formatReleaseDate(per.unlocksAt)}, ${Number(r.delayDays) || 0} day${
       Number(r.delayDays) === 1 ? "" : "s"
     } after the sell-out.`;
   if (per.status === "waiting_stockout") {
@@ -287,7 +287,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
           <Input
             value={r.name}
             onChange={(e) => patchRelease(r.id, { name: e.target.value })}
-            placeholder={`Wave ${idx + 1} — e.g. Early birds`}
+            placeholder={`Wave ${idx + 1}, e.g. Early birds`}
             aria-label={`Wave ${idx + 1} name`}
             className="h-8 min-w-[9rem] flex-1 bg-surface-card"
           />
@@ -370,7 +370,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
                 onChange={(e) => patchRelease(r.id, { delayDays: Math.max(0, Number(e.target.value) || 0) })}
               />
               <span className="text-[11px] text-text-secondary">
-                {Number(r.delayDays) > 0 ? "days" : "days — 0 opens it right away"}
+                {Number(r.delayDays) > 0 ? "days" : "days: 0 opens it right away"}
               </span>
             </div>
           ) : null}
@@ -379,7 +379,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-card px-3 py-2">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-foreground">
-                  {r.released ? "Open — buyers can buy this wave" : "Held — buyers can't see it"}
+                  {r.released ? "Open. Buyers can buy this wave" : "Held. Buyers can't see it"}
                 </p>
                 <p className="text-[11px] text-text-secondary">
                   {r.released ? "Switch off to hide it again." : "Switch on when you're ready."}
@@ -429,7 +429,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
               className="h-6 px-2 text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400"
               title="Open this wave to buyers right now"
             >
-              Open now
+              Open Now
             </Button>
           ) : null}
           <Button
@@ -446,7 +446,7 @@ function WaveNode({ r, idx, list, per, total, patchRelease, removeRelease, moveR
             size="icon-xs"
             variant="ghost"
             aria-label={`Delete wave ${idx + 1}`}
-            title="Remove this wave — applies when you save"
+            title="Remove this wave, applies when you save"
             onClick={() => removeRelease(r.id)}
             className="ml-auto text-text-secondary hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
           >
@@ -558,7 +558,7 @@ export function WaveChainEditor({ releases, setReleases, sold, soldOutAtMap }) {
           onClick={addWave}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-2.5 text-xs font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-foreground"
         >
-          <Plus className="h-4 w-4" /> Add another wave
+          <Plus className="h-4 w-4" /> Add Another Wave
         </button>
       </div>
     </div>

@@ -208,9 +208,9 @@ export function NewPlanDialog({
               onChange={(e) => set("name")(e.target.value)}
               placeholder={
                 kind === "template"
-                  ? "e.g. Gala dinner — 20 rounds"
+                  ? "e.g. Gala dinner: 20 rounds"
                   : kind === "expo"
-                    ? "e.g. Hall A — main expo floor"
+                    ? "e.g. Hall A: main expo floor"
                     : "e.g. Awards dinner layout"
               }
             />
@@ -311,7 +311,7 @@ export function NewPlanDialog({
           {sourcePlan && outsideCount > 0 ? (
             <p className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-400">
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Objects keep their positions — {outsideCount} would fall outside this room and are flagged in the
+              Objects keep their positions: {outsideCount} would fall outside this room and are flagged in the
               editor.
             </p>
           ) : null}

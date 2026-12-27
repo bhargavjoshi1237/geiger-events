@@ -38,7 +38,7 @@ const qty = (n) => {
   return Number.isInteger(v) ? String(v) : v.toFixed(2);
 };
 
-const label = (v) => (v?.variantLabel ? `${v.name} — ${v.variantLabel}` : v?.name || "Item");
+const label = (v) => (v?.variantLabel ? `${v.name} · ${v.variantLabel}` : v?.name || "Item");
 
 const timeAgo = (iso) => {
   if (!iso) return "";
@@ -103,7 +103,7 @@ function FindView({ onPick, onWalkup, canWalkup, lookup, recent, onUndo, canRetu
     setBusy(false);
     setRows(results || []);
     if (results?.length === 1) onPick(results[0]);
-    else if (!results?.length) setMsg("No match — try a name or email.");
+    else if (!results?.length) setMsg("No match. Try a name or email.");
   };
 
   const onScan = (text) => {
@@ -169,7 +169,7 @@ function FindView({ onPick, onWalkup, canWalkup, lookup, recent, onUndo, canRetu
           onClick={onWalkup}
           className="h-11 w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <Boxes className="h-4 w-4" /> Walk-up issue (no attendee)
+          <Boxes className="h-4 w-4" /> Walk-up Issue (No Attendee)
         </Button>
       ) : null}
 
@@ -249,7 +249,7 @@ function EntitlementsView({ subject, entitlements, loading, onIssue, onBack, can
               <Thumb url={ent.imageUrl} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-foreground">
-                  {ent.variantLabel ? `${ent.itemName} — ${ent.variantLabel}` : ent.itemName}
+                  {ent.variantLabel ? `${ent.itemName} · ${ent.variantLabel}` : ent.itemName}
                 </p>
                 <p className="truncate text-xs text-text-secondary">
                   {qty(ent.redeemedQty)} of {qty(ent.entitledQty)} collected
@@ -394,7 +394,7 @@ function ConfirmView({
           <Notice tone="warning">
             <span className="inline-flex items-center gap-1.5">
               <ShieldAlert className="h-3.5 w-3.5" />
-              {blockLabel(entitlement.blockedReason)} — this will be logged as an override.
+              {blockLabel(entitlement.blockedReason)}, this will be logged as an override.
             </span>
           </Notice>
           <Input
@@ -415,7 +415,7 @@ function ConfirmView({
         className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
-        {busy ? "Issuing…" : `Hand over${count > 1 ? ` ${count}` : ""}`}
+        {busy ? "Issuing…" : `Hand Over${count > 1 ? ` ${count}` : ""}`}
       </Button>
     </div>
   );
@@ -443,7 +443,7 @@ function DoneView({ result, onDone, onUndo, canReturn }) {
           onClick={onDone}
           className="h-12 bg-primary text-base text-primary-foreground hover:bg-primary/90"
         >
-          Next attendee
+          Next Attendee
         </Button>
         {canReturn ? (
           <Button
@@ -451,7 +451,7 @@ function DoneView({ result, onDone, onUndo, canReturn }) {
             onClick={onUndo}
             className="h-11 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Undo2 className="h-4 w-4" /> Undo this
+            <Undo2 className="h-4 w-4" /> Undo This
           </Button>
         ) : null}
       </div>
@@ -471,7 +471,7 @@ function WalkupView({ allocations, loading, onPick, onBack }) {
       </button>
       <h2 className="text-lg font-semibold text-foreground">Walk-up issue</h2>
       <p className="text-sm text-text-secondary">
-        Stock handed out with no attendee attached — logged against the allocation only.
+        Stock handed out with no attendee attached. Logged against the allocation only.
       </p>
 
       {loading ? (
@@ -491,7 +491,7 @@ function WalkupView({ allocations, loading, onPick, onBack }) {
             <Thumb url={a.imageUrl} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-foreground">
-                {a.variantLabel ? `${a.itemName} — ${a.variantLabel}` : a.itemName}
+                {a.variantLabel ? `${a.itemName} · ${a.variantLabel}` : a.itemName}
               </p>
               <p className="truncate text-xs text-text-secondary">
                 {qty(a.issuedQty)} of {qty(a.plannedQty)} issued
@@ -588,7 +588,7 @@ export function IssueDesk({ eventId, code, role, exit, event }) {
     setBusy(false);
 
     if (!res?.ok) {
-      setError(res ? redeemLabel(res.reason) : "Couldn't reach the server — try again.");
+      setError(res ? redeemLabel(res.reason) : "Couldn't reach the server. Try again.");
       return;
     }
 

@@ -149,7 +149,7 @@ const systemRoles = [
   defineRole({
     key: "admin",
     name: "Admin",
-    description: "Manage the workspace, team and roles — no billing control.",
+    description: "Manage the workspace, team and roles, no billing control.",
     color: "blue",
     permissions: [
       ...viewKeys,

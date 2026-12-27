@@ -22,6 +22,32 @@
   }
 }
 
+@keyframes seat-view-open {
+  from {
+    opacity: 0;
+    clip-path: circle(0% at 50% 50%);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
+@keyframes seat-view-close {
+  from {
+    clip-path: circle(75% at 50% 50%);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    clip-path: circle(0% at 50% 50%);
+  }
+}
+
 /* Everything sits behind no-preference so reduced-motion users get the stock UI. */
 @media (prefers-reduced-motion: no-preference) {
   /* Screen enter: a screen's top-level sections settle in, cascading top to bottom. Fill is `backwards` so no transform lingers once settled. */
@@ -59,6 +85,14 @@
   }
   .fx [data-slot="button"]:not(:disabled):active {
     transform: scale(0.98);
+  }
+
+  /* View from a seat: the map zooms to the seat first, then the view opens out of it; closing goes back into it. */
+  .seat-view-in {
+    animation: seat-view-open 520ms var(--fx-ease) 260ms backwards;
+  }
+  .seat-view-out {
+    animation: seat-view-close 300ms var(--fx-ease-exit) forwards;
   }
 
   /* Overlays: eased in, quicker out. */

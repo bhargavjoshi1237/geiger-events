@@ -16,13 +16,13 @@ export function ClosedScreen({ error, onRetry }) {
   if (error) {
     return (
       <FullScreen icon={RotateCw} title="Couldn't load this portal" text={error.message ?? "Check your connection and try again."}>
-        {onRetry ? <Button onClick={onRetry}><RotateCw className="h-4 w-4" />Try again</Button> : null}
+        {onRetry ? <Button onClick={onRetry}><RotateCw className="h-4 w-4" />Try Again</Button> : null}
       </FullScreen>
     );
   }
   return (
     <FullScreen icon={Lock} title="This portal isn't open" text="The organisers haven't opened it yet. Check back later or contact them.">
-      {onRetry ? <Button variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Check again</Button> : null}
+      {onRetry ? <Button variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Check Again</Button> : null}
     </FullScreen>
   );
 }
@@ -41,13 +41,13 @@ export function NotFound() {
   if (!session?.member) {
     return (
       <Notice icon={Lock} title="Sign in to see this page" text="This page may only be open to people the organisers have invited.">
-        <Button asChild><Link href={`${href("sign-in")}?next=${encodeURIComponent(pathname ?? "")}`}>Sign in</Link></Button>
+        <Button asChild><Link href={`${href("sign-in")}?next=${encodeURIComponent(pathname ?? "")}`}>Sign In</Link></Button>
       </Notice>
     );
   }
   return (
     <Notice title="Page not found" text="It doesn't exist or isn't open to you.">
-      <Button asChild variant="outline"><Link href={href()}>Go to the start</Link></Button>
+      <Button asChild variant="outline"><Link href={href()}>Go To The Start</Link></Button>
     </Notice>
   );
 }
@@ -58,7 +58,7 @@ export function NoAccess() {
   return (
     <Notice icon={Lock} title="Nothing here for you yet"
       text={`You're signed in as ${session?.member?.email ?? "you"}, but the organisers haven't shared any pages with this email.`}>
-      {contact ? <Button asChild variant="outline"><a href={`mailto:${contact}`}>Contact the organisers</a></Button> : null}
+      {contact ? <Button asChild variant="outline"><a href={`mailto:${contact}`}>Contact The Organisers</a></Button> : null}
     </Notice>
   );
 }
@@ -84,7 +84,7 @@ export function SignInScreen({ next }) {
     <div className="mx-auto grid w-full max-w-sm gap-6 py-6 sm:py-12">
       <div className="grid gap-2">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
-        <p className="whitespace-pre-line text-sm text-text-secondary">{welcome || `Use your email to open your space for ${event?.name ?? "this event"}. We'll send you a code — no password needed.`}</p>
+        <p className="whitespace-pre-line text-sm text-text-secondary">{welcome || `Use your email to open your space for ${event?.name ?? "this event"}. We'll send you a code, no password needed.`}</p>
       </div>
       <Card className="gap-0 p-5 shadow-none">
         {done ? (
@@ -130,11 +130,11 @@ export function InviteScreen({ token }) {
         <Card className="gap-4 p-5 shadow-none">
           <p className="text-sm text-foreground">{state.error.message}</p>
           <p className="text-sm text-text-secondary">You can still sign in with a code sent to your email.</p>
-          <Button asChild variant="outline"><Link href={href("sign-in")}>Sign in with email</Link></Button>
+          <Button asChild variant="outline"><Link href={href("sign-in")}>Sign In With Email</Link></Button>
         </Card>
       ) : (
         <Button size="lg" onClick={accept} disabled={state.busy}>
-          {state.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Continue to {event?.name ?? "the portal"}
+          {state.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Continue To {event?.name ?? "The Portal"}
         </Button>
       )}
     </div>

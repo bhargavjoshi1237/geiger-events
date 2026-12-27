@@ -162,7 +162,7 @@ export function CampaignEditor({
           onClick={() => persist("scheduled")}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
-          Schedule send
+          Schedule Send
         </Button>
       ) : (
         <Button
@@ -171,7 +171,7 @@ export function CampaignEditor({
           onClick={() => persist("sent")}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Send now
+          Send Now
         </Button>
       );
     }
@@ -192,7 +192,7 @@ export function CampaignEditor({
             onClick={() => persist("sent")}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Mark as sent
+            Mark As Sent
           </Button>
         </div>
       );
@@ -204,7 +204,7 @@ export function CampaignEditor({
         disabled={saving}
         onClick={() => persist("draft")}
       >
-        <Undo2 className="h-4 w-4" /> Back to draft
+        <Undo2 className="h-4 w-4" /> Back To Draft
       </Button>
     );
   };
@@ -265,7 +265,7 @@ export function CampaignEditor({
                 onClick={() => persist(null)}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Save draft
+                Save Draft
               </Button>
             ) : null}
             {primaryAction()}

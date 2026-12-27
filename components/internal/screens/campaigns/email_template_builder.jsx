@@ -145,7 +145,7 @@ const SECTIONS = [
     key: "merge-tags",
     label: "Merge tags",
     icon: Tags,
-    desc: "Drop these into the subject or body — they're replaced per recipient at send time.",
+    desc: "Drop these into the subject or body. They're replaced per recipient at send time.",
     render: TemplateMergeTagsSection,
   },
 ];

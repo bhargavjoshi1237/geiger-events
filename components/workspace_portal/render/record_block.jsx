@@ -227,7 +227,7 @@ export function RecordDetails({ record: initial, comments, config, activity = []
           <span className="text-sm text-text-secondary">You have unsaved changes.</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={saving} onClick={() => { setValues(null); setStatus(undefined); setErrors({}); }}>Discard</Button>
-            <Button size="sm" disabled={saving} onClick={save}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save changes</Button>
+            <Button size="sm" disabled={saving} onClick={save}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Changes</Button>
           </div>
         </div>
       ) : null}

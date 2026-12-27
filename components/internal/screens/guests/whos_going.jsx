@@ -253,7 +253,7 @@ export function WhosGoingScreen() {
                       setSearch("");
                     }}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 ) : null
               }

@@ -92,7 +92,7 @@ export function CommentsTab({ tabs, comments, plansById, placeOf, now, youId, on
                     className="h-8 shrink-0 px-2 text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => onOpenPlan(t.plan.id, t)}
                   >
-                    Open on plan <ArrowUpRight className="h-4 w-4" />
+                    Open On Plan <ArrowUpRight className="h-4 w-4" />
                   </Button>
                 ) : null}
               </div>
@@ -119,7 +119,7 @@ export function CommentsTab({ tabs, comments, plansById, placeOf, now, youId, on
             description={
               threads.length
                 ? "Try a different status, plan or search."
-                : "Pins dropped on a plan — by your team in the editor or by guests through a comment link — collect here."
+                : "Pins dropped on a plan, by your team in the editor or by guests through a comment link, collect here."
             }
           />
         </div>

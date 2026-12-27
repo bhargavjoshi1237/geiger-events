@@ -114,7 +114,7 @@ export function TicketQuestionsEditor({ config, setConfig }) {
           className="bg-primary text-primary-foreground hover:bg-primary/90"
           onClick={add}
         >
-          <Plus className="h-4 w-4" /> Add question
+          <Plus className="h-4 w-4" /> Add Question
         </Button>
       }
     >
@@ -231,7 +231,7 @@ export function TicketQuestionsEditor({ config, setConfig }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={add}
             >
-              <Plus className="h-4 w-4" /> Add question
+              <Plus className="h-4 w-4" /> Add Question
             </Button>
           }
         />

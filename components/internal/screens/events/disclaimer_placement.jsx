@@ -10,7 +10,7 @@ import { DISCLAIMER_POSITIONS } from "./public_page/disclaimer";
 const SLOTS = {
   top: { at: 8, hint: "Before everything, above the hero" },
   hero: { at: 32, hint: "Straight after the hero" },
-  content: { at: 58, hint: "After the page body — standard layouts only" },
+  content: { at: 58, hint: "After the page body, standard layouts only" },
   "above-footer": { at: 76, hint: "Just before the footer" },
   "below-footer": { at: 90, hint: "The last thing on the page" },
   "checkout-top": { at: 8, hint: "On every step of checkout" },

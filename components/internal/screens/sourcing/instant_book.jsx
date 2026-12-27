@@ -396,7 +396,7 @@ export function InstantBookScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Instant Book"
-        description="Book your own venues' spaces at their published rates — live availability, holds and confirmations, with the venue emailed automatically."
+        description="Book your own venues' spaces at their published rates: live availability, holds and confirmations, with the venue emailed automatically."
       />
 
       <StatsBar stats={stats} />

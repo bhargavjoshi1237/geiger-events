@@ -49,7 +49,7 @@ export async function GET(request) {
       {
         error: {
           code: "not_html",
-          message: "That URL isn't a web page — point it at a page you can open in a browser.",
+          message: "That URL isn't a web page. Point it at a page you can open in a browser.",
         },
       },
       { status: 415 },

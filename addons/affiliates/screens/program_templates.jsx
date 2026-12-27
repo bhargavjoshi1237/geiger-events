@@ -156,7 +156,7 @@ export function ProgramTemplatesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Program templates"
-        description="A saved tier ladder and rule set. Creating a program from one copies it — the program then evolves on its own."
+        description="A saved tier ladder and rule set. Creating a program from one copies it. The program then evolves on its own."
         actions={createButton}
       />
 
@@ -230,7 +230,7 @@ export function ProgramTemplatesScreen() {
             >
               {template.tiers.length === 0 ? (
                 <p className="text-sm text-text-secondary">
-                  No tiers yet — a program made from this template would pay
+                  No tiers yet. A program made from this template would pay
                   nothing until you add one.
                 </p>
               ) : (

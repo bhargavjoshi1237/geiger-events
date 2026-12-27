@@ -16,37 +16,22 @@ export const EVENT_TEAM_ROLES = [
   {
     value: "Owner",
     description: "Full access, including billing and deletion.",
-    icon: "Crown",
-    variant: "warning",
-    avatar: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   },
   {
     value: "Admin",
-    description: "Manage events, tickets, and team — no billing.",
-    icon: "ShieldCheck",
-    variant: "purple",
-    avatar: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+    description: "Manage events, tickets, and team, no billing.",
   },
   {
     value: "Co-host",
     description: "Edit event details and message attendees.",
-    icon: "Users",
-    variant: "info",
-    avatar: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
   },
   {
     value: "Check-in staff",
     description: "Scan tickets and view the guest list only.",
-    icon: "ScanLine",
-    variant: "success",
-    avatar: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   },
   {
     value: "Viewer",
     description: "Read-only access to analytics and lists.",
-    icon: "Eye",
-    variant: "neutral",
-    avatar: "border-border bg-surface-card text-muted-foreground",
   },
 ];
 
@@ -77,7 +62,7 @@ export const EVENTS = [
     visibility: "Public",
     organizer: "Ava Mitchell",
     summary:
-      "An evening unveiling our biggest release yet — talks, live demos, and drinks.",
+      "An evening unveiling our biggest release yet: talks, live demos, and drinks.",
   },
   {
     id: "a2d4f6e8-1b3c-4d5e-8f90-2a3b4c5d6e02",
@@ -100,13 +85,13 @@ export const EVENTS = [
   },
   {
     id: "c3e5079b-2c4d-4e6f-9a01-3b4c5d6e7f03",
-    name: "Founder AMA — Live",
+    name: "Founder AMA: Live",
     status: "On Sale",
     type: "Online",
     date: "2026-06-20",
     time: "16:00",
     venue: "Zoom Webinar",
-    address: "Online — link sent on registration",
+    address: "Online. Link sent on registration",
     city: "Remote",
     timezone: "Europe/London",
     capacity: 150,
@@ -115,7 +100,7 @@ export const EVENTS = [
     visibility: "Unlisted",
     organizer: "Ava Mitchell",
     summary:
-      "Ask our founders anything — product, fundraising, and lessons learned.",
+      "Ask our founders anything: product, fundraising, and lessons learned.",
     seriesId: "22222222-2222-4222-8222-000000000001",
   },
   {
@@ -174,7 +159,7 @@ export const EVENTS = [
     visibility: "Public",
     organizer: "Priya Shah",
     summary:
-      "Founders, operators, and investors over brunch — relaxed, no pitches.",
+      "Founders, operators, and investors over brunch, relaxed, no pitches.",
   },
   {
     id: "072941df-6081-42a3-de45-7f8091a2b307",
@@ -184,7 +169,7 @@ export const EVENTS = [
     date: "2026-05-22",
     time: "15:00",
     venue: "Geiger Live",
-    address: "Online — link sent on registration",
+    address: "Online. Link sent on registration",
     city: "Remote",
     timezone: "Europe/London",
     capacity: 500,
@@ -213,7 +198,7 @@ export const EVENTS = [
     visibility: "Public",
     organizer: "Lena Okafor",
     summary:
-      "A beginner-friendly afternoon at the wheel — clay, glaze, and a piece to take home.",
+      "A beginner-friendly afternoon at the wheel: clay, glaze, and a piece to take home.",
     seriesId: "22222222-2222-4222-8222-000000000002",
   },
 ];
@@ -232,7 +217,7 @@ export const VENUES = [
   "The Ritzy",
   "Caravan King's Cross",
   "Turning Earth",
-  "Online — Geiger Live",
+  "Online: Geiger Live",
 ];
 
 export function formatDate(iso) {
@@ -317,7 +302,7 @@ export const EVENT_TEMPLATES = [
     category: "Music",
     icon: "Music",
     uses: 28,
-    blueprint: { type: "In-person", capacity: 300, visibility: "Public", timezone: "Europe/London", summary: "A live night out — doors, support, and a headline set." },
+    blueprint: { type: "In-person", capacity: 300, visibility: "Public", timezone: "Europe/London", summary: "A live night out: doors, support, and a headline set." },
   },
   {
     id: "11111111-1111-4111-8111-000000000003",
@@ -335,7 +320,7 @@ export const EVENT_TEMPLATES = [
     category: "Online",
     icon: "Video",
     uses: 51,
-    blueprint: { type: "Online", capacity: 500, visibility: "Public", timezone: "Europe/London", summary: "A live online session — register to get the join link." },
+    blueprint: { type: "Online", capacity: 500, visibility: "Public", timezone: "Europe/London", summary: "A live online session. Register to get the join link." },
   },
   {
     id: "11111111-1111-4111-8111-000000000005",

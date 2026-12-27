@@ -5,19 +5,15 @@ import { toast } from "sonner";
 import {
   Plus,
   Trash2,
-  Pencil,
-  ArrowUp,
-  ArrowDown,
   CalendarClock,
   Clock,
   MapPin,
   Users,
 } from "lucide-react";
 
-import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, Field, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
-import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { Switch } from "@geiger/ui/switch";
@@ -37,6 +33,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
+import { ItemCard } from "./item_card";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { TIME_BANDS, bandLabel, bandFromTime, EMPTY_SLOT } from "@/lib/events/slots";
 import { EventDatePicker, EventTimeField } from "./date_time_fields";
@@ -289,7 +286,7 @@ function SlotDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
                     : "border-border bg-surface-card text-muted-foreground hover:bg-surface-active",
                 )}
               >
-                All tickets
+                All Tickets
               </button>
               {ticketTypes.map((t) => {
                 const active =
@@ -335,7 +332,7 @@ function SlotDialog({ open, onOpenChange, ticketTypes, initial, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save slot" : "Add slot"}
+            {initial ? "Save Slot" : "Add Slot"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -384,7 +381,7 @@ export function SlotsSection({ event, headerItem }) {
         title={headerItem?.label || "Slots"}
         description={
           headerItem?.desc ||
-          "Let buyers book a time slot at checkout — each with its own capacity, price, and rules."
+          "Let buyers book a time slot at checkout. Each with its own capacity, price, and rules."
         }
         action={
           <Button
@@ -392,7 +389,7 @@ export function SlotsSection({ event, headerItem }) {
             onClick={() => setAddOpen(true)}
             disabled={!cfg.enabled}
           >
-            <Plus className="h-4 w-4" /> Add slot
+            <Plus className="h-4 w-4" /> Add Slot
           </Button>
         }
       />
@@ -443,112 +440,39 @@ export function SlotsSection({ event, headerItem }) {
             const enabled = s.enabled !== false;
             const cap = Number(s.capacity) || 0;
             const sold = Number(slotsSold[s.id]) || 0;
+            const delta = Number(s.priceDelta) || 0;
             return (
-              <div
+              <ItemCard
                 key={s.id || i}
-                className={cn(
-                  "rounded-xl border border-border bg-surface-card p-4 transition-opacity",
-                  enabled ? "" : "opacity-60",
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-muted-foreground">
-                    <CalendarClock className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">{s.label}</p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {fmtRange(s)}
-                      </span>
-                      {s.location ? (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {s.location}
-                        </span>
-                      ) : null}
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Users className="h-3 w-3" />
-                        {cap > 0 ? `${sold}/${cap}` : "Unlimited"}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2 self-stretch">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Badge variant="neutral">{bandLabel(s.band)}</Badge>
-                      {Number(s.priceDelta) ? (
-                        <Badge variant="success">
-                          {Number(s.priceDelta) > 0 ? `+$${Number(s.priceDelta)}` : `-$${Math.abs(Number(s.priceDelta))}`}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-1 items-center">
-                      <Switch
-                        checked={enabled}
-                        onCheckedChange={() => toggleEnabled(i)}
-                        aria-label={enabled ? "Disable slot" : "Enable slot"}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-                  <p className="min-w-0 truncate text-xs text-text-tertiary">
-                    {s.description || " "}
-                  </p>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={i === 0}
-                      onClick={() => move(i, -1)}
-                      aria-label="Move up"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={i === slots.length - 1}
-                      onClick={() => move(i, 1)}
-                      aria-label="Move down"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setEditing({ index: i, slot: s })}
-                      aria-label="Edit slot"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setDeleteTarget(i)}
-                      aria-label="Delete slot"
-                      className="text-text-secondary hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+                icon={CalendarClock}
+                noun="slot"
+                title={s.label}
+                description={s.description}
+                price={delta ? `${delta > 0 ? "+" : "-"}$${Math.abs(delta)}` : null}
+                meta={[
+                  { icon: Clock, label: [bandLabel(s.band), fmtRange(s)].filter(Boolean).join(" · ") },
+                  s.location && { icon: MapPin, label: s.location },
+                  { icon: Users, label: cap > 0 ? `${sold} of ${cap} booked` : "Unlimited" },
+                ]}
+                enabled={enabled}
+                onToggle={() => toggleEnabled(i)}
+                onEdit={() => setEditing({ index: i, slot: s })}
+                onMove={(dir) => move(i, dir)}
+                isFirst={i === 0}
+                isLast={i === slots.length - 1}
+                onDelete={() => setDeleteTarget(i)}
+              />
             );
           })}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <CalendarClock className="h-6 w-6" />
-          <p className="text-sm">Create your first slot</p>
-        </button>
+        <SectionEmpty
+          icon={CalendarClock}
+          title="No slots yet"
+          description="Let buyers book a time, each with its own capacity and price."
+          actionLabel="Create Slot"
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <SlotDialog

@@ -21,7 +21,7 @@ import {
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
@@ -333,7 +333,7 @@ export function AlertsSection({ event, headerItem }) {
           })}
         </div>
       ) : (
-        <EmptyState
+        <SectionEmpty
           icon={BellRing}
           title="No alerts yet"
           description="Create an alert to get an email when registration is closing, tickets are running low, or your event hits a milestone."
@@ -551,7 +551,7 @@ function AlertDialog({ open, onOpenChange, projectId, eventId, initial, onSave }
             onClick={submit}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            {initial ? "Save alert" : "Add alert"}
+            {initial ? "Save Alert" : "Add Alert"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -566,26 +566,23 @@ function ParamField({ draft, set }) {
   if (t.param === "offset") {
     return (
       <Field label="How far ahead">
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
           <Input
             type="number"
             min={1}
+            aria-label="How many"
             value={draft.offsetValue}
             onChange={(e) => set("offsetValue")(e.target.value)}
-            className="w-24"
           />
           <Select value={draft.offsetUnit} onValueChange={set("offsetUnit")}>
-            <SelectTrigger className="w-28">
+            <SelectTrigger aria-label="Hours or days">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="hours">hours</SelectItem>
-              <SelectItem value="days">days</SelectItem>
+              <SelectItem value="hours">{`hours ${t.direction} ${t.milestone}`}</SelectItem>
+              <SelectItem value="days">{`days ${t.direction} ${t.milestone}`}</SelectItem>
             </SelectContent>
           </Select>
-          <span className="text-sm text-text-secondary">
-            {t.direction} {t.milestone}
-          </span>
         </div>
       </Field>
     );

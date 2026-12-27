@@ -82,7 +82,7 @@ function NewJobDialog({ open, onOpenChange, recordings, jobOptions, onStart }) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-lg gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
             <AudioLines className="h-5 w-5" />
@@ -119,7 +119,7 @@ function NewJobDialog({ open, onOpenChange, recordings, jobOptions, onStart }) {
               </Select>
             ) : (
               <div className="rounded-lg border border-dashed border-border bg-surface-subtle/40 px-3 py-4 text-center text-xs text-text-secondary">
-                No recordings yet — add one in Recordings &amp; Replay first.
+                No recordings yet. Add one in Recordings &amp; Replay first.
               </div>
             )}
           </Field>
@@ -170,7 +170,7 @@ function NewJobDialog({ open, onOpenChange, recordings, jobOptions, onStart }) {
               disabled={!hasRecordings}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <AudioLines className="h-4 w-4" /> Start conversion
+              <AudioLines className="h-4 w-4" /> Start Conversion
             </Button>
           </DialogFooter>
         </form>
@@ -405,7 +405,7 @@ export function CaptionsTranscriptionScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Captions & Transcription"
-        description="Run Whisper transcription over your recordings — pick a recording and model, start the job, and download the finished transcript."
+        description="Run Whisper transcription over your recordings. Pick a recording and model, start the job, and download the finished transcript."
         actions={
           <div className="flex items-center gap-2">
             <CaptionSettings api={conferenceApi} projectId={projectId} />
@@ -413,7 +413,7 @@ export function CaptionsTranscriptionScreen() {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => setCreateOpen(true)}
             >
-              <Plus className="h-4 w-4" /> Add caption job
+              <Plus className="h-4 w-4" /> Add Caption Job
             </Button>
           </div>
         }
@@ -466,14 +466,14 @@ export function CaptionsTranscriptionScreen() {
                         setStatusFilter("all");
                       }}
                     >
-                      Clear filters
+                      Clear Filters
                     </Button>
                   ) : (
                     <Button
                       className="bg-primary text-primary-foreground hover:bg-primary/90"
                       onClick={() => setCreateOpen(true)}
                     >
-                      <Plus className="h-4 w-4" /> Add caption job
+                      <Plus className="h-4 w-4" /> Add Caption Job
                     </Button>
                   )
                 }
@@ -517,7 +517,7 @@ export function CaptionsTranscriptionScreen() {
                 setClearTarget(null);
               }}
             >
-              <Trash2 className="h-4 w-4" /> Clear job
+              <Trash2 className="h-4 w-4" /> Clear Job
             </Button>
           </DialogFooter>
         </DialogContent>

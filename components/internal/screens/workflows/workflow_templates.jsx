@@ -189,7 +189,7 @@ export function WorkflowTemplatesScreen() {
                       </>
                     ) : (
                       <>
-                        Use template <ArrowUpRight className="h-3.5 w-3.5" />
+                        Use Template <ArrowUpRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </Button>

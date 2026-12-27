@@ -217,7 +217,7 @@ export function SetupStylesCapacityScreen() {
       return;
     }
     primePlanningRules(projectId, saved.rules);
-    toast.success("Planning rules saved — every estimate and check now uses them.");
+    toast.success("Planning rules saved. Every estimate and check now uses them.");
   };
 
   if (recordId) {
@@ -240,7 +240,7 @@ export function SetupStylesCapacityScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Setup Styles & Capacity"
-        description="What each room holds in every setup — from your planning rules — and whether each floor plan keeps its aisles and exits clear."
+        description="What each room holds in every setup, from your planning rules, and whether each floor plan keeps its aisles and exits clear."
         actions={
           tab === "matrix" ? (
             <Button
@@ -249,7 +249,7 @@ export function SetupStylesCapacityScreen() {
               onClick={() => setApplyAll(true)}
             >
               {busyId ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />}
-              Apply estimates
+              Apply Estimates
             </Button>
           ) : null
         }
@@ -359,7 +359,7 @@ export function SetupStylesCapacityScreen() {
                 applyEstimates(measuredRows);
               }}
             >
-              <ArrowDownToLine className="h-4 w-4" /> Apply to {measuredRows.length}
+              <ArrowDownToLine className="h-4 w-4" /> Apply To {measuredRows.length}
             </Button>
           </DialogFooter>
         </DialogContent>

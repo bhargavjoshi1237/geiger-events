@@ -44,7 +44,7 @@ function GlobalOffHint({ feature }) {
       <Info className="h-4 w-4 shrink-0 text-text-tertiary" />
       <p className="min-w-0 flex-1 text-sm text-text-secondary">
         Turn on <span className="font-medium text-foreground">{feature}</span> for
-        the whole project first — under the Check-in sidebar — then enable it here
+        the whole project first, under the Check-in sidebar, then enable it here
         for this event.
       </p>
       <Button

@@ -90,8 +90,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
         <DialogHeader>
           <DialogTitle>Refund order</DialogTitle>
           <DialogDescription>
-            {order ? `${order.name || "This buyer"} · ${orderRef(order.id)}` : ""}
-            {" — "}
+            {order ? `${order.name || "This buyer"} · ${orderRef(order.id)}. ` : ""}
             {currency(remaining)} refundable.{" "}
             {toCard
               ? "The money goes from your Stripe balance back to the buyer's card. This can't be undone."
@@ -141,7 +140,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Note" hint="Optional — shown on the order timeline.">
+          <Field label="Note" hint="Optional: shown on the order timeline.">
             <Textarea
               rows={2}
               value={reason}
@@ -165,7 +164,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
             onClick={submit}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {toCard ? `Refund ${currency(value)}` : `Record ${currency(value)} refund`}
+            {toCard ? `Refund ${currency(value)}` : `Record ${currency(value)} Refund`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -629,7 +628,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   className="border-border bg-surface-card text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   onClick={handleReceipt}
                 >
-                  <Receipt className="h-4 w-4" /> Resend receipt
+                  <Receipt className="h-4 w-4" /> Resend Receipt
                 </Button>
                 <Button
                   variant="outline"

@@ -163,7 +163,7 @@ function CopyWizardBody({ onOpenChange, eventId, ws, startWith, chosen }) {
                         ) : null}
                         <Popover>
                           <PopoverTrigger asChild>
-                            <Button size="sm" variant="ghost"><SlidersHorizontal className="h-4 w-4" />{fields.length - excluded.size} of {fields.length} fields</Button>
+                            <Button size="sm" variant="ghost"><SlidersHorizontal className="h-4 w-4" />{fields.length - excluded.size} of {fields.length} Fields</Button>
                           </PopoverTrigger>
                           <PopoverContent align="start" className="max-h-72 w-64 overflow-y-auto p-1">
                             {fields.map((field) => (

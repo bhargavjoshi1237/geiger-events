@@ -84,7 +84,7 @@ function DrawerBody({ object, readOnly, onSave, onDuplicate, onClose }) {
         <SheetTitle className="text-base">{object ? (readOnly ? object.name : "Edit object") : "New object"}</SheetTitle>
         <SheetDescription>
           {readOnly
-            ? `Standard ${categoryLabel(object.category).toLowerCase()} — duplicate it to change sizes or seats.`
+            ? `Standard ${categoryLabel(object.category).toLowerCase()}. Duplicate it to change sizes or seats.`
             : "Real dimensions and seats, so every plan it lands on counts correctly."}
         </SheetDescription>
       </SheetHeader>
@@ -195,13 +195,13 @@ function DrawerBody({ object, readOnly, onSave, onDuplicate, onClose }) {
           </label>
         ) : null}
 
-        <Field label="Description" hint={readOnly ? undefined : "Optional — shown in the library."}>
+        <Field label="Description" hint={readOnly ? undefined : "Optional: shown in the library."}>
           <Textarea rows={2} value={draft.description} disabled={readOnly} onChange={(e) => set("description")(e.target.value)} />
         </Field>
 
         {!readOnly && object ? (
           <p className="text-xs text-text-tertiary">
-            Changes apply to new placements — objects already on plans keep the size they were placed at.
+            Changes apply to new placements. Objects already on plans keep the size they were placed at.
           </p>
         ) : null}
       </div>
@@ -212,12 +212,12 @@ function DrawerBody({ object, readOnly, onSave, onDuplicate, onClose }) {
         </span>
         {readOnly ? (
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => onDuplicate(object)}>
-            <Copy className="h-4 w-4" /> Duplicate to customise
+            <Copy className="h-4 w-4" /> Duplicate To Customise
           </Button>
         ) : (
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {object ? "Save object" : "Create object"}
+            {object ? "Save Object" : "Create Object"}
           </Button>
         )}
       </div>

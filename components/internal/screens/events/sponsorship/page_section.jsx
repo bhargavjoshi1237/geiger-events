@@ -60,18 +60,18 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
                 onClick={() => window.open(ctaHref(publicPath), "_blank", "noopener")}
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <ExternalLink className="h-4 w-4" /> View page
+                <ExternalLink className="h-4 w-4" /> View Page
               </Button>
             ) : null}
             <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving} onClick={save}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save page"}
+              {saving ? "Saving…" : "Save Page"}
             </Button>
           </div>
         }
       />
 
-      <SectionCard title="Publish" description="Until this is on, the sponsorship page shows nothing — even to someone with the link.">
+      <SectionCard title="Publish" description="Until this is on, the sponsorship page shows nothing, even to someone with the link.">
         <SettingsList>
           <SettingRow
             title="Sponsorship page is live"
@@ -119,7 +119,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
             />
             <SettingRow
               title="Show taken spots"
-              description="Keep full spots on the page, marked as taken — useful social proof."
+              description="Keep full spots on the page, marked as taken, useful social proof."
               checked={data.showFilled}
               onCheckedChange={set("showFilled")}
             />
@@ -179,7 +179,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
             onChange={set("bookingLabel")}
             placeholder="Book a call"
           />
-          <Field label="Note" hint="Optional — e.g. who to ask for, office hours" htmlFor="sponsorpage-note">
+          <Field label="Note" hint="Optional, e.g. who to ask for, office hours" htmlFor="sponsorpage-note">
             <Textarea
               id="sponsorpage-note"
               rows={2}
@@ -217,7 +217,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
                   hint="Blank uses a standard message"
                   value={data.successMessage}
                   onChange={set("successMessage")}
-                  placeholder="Thanks — we'll be in touch within a day."
+                  placeholder="Thanks. We'll be in touch within a day."
                 />
               </div>
               <TextField
@@ -228,7 +228,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
                 onChange={set("formIntro")}
                 placeholder="Tell us a little about you and we'll send the full prospectus."
               />
-              <Field label="Consent text" hint="Optional — adds a required checkbox" htmlFor="sponsorpage-consent">
+              <Field label="Consent text" hint="Optional: adds a required checkbox" htmlFor="sponsorpage-consent">
                 <Textarea
                   id="sponsorpage-consent"
                   rows={2}
@@ -248,7 +248,7 @@ export function EventSponsorPageSection({ event, headerItem, onPatch }) {
           setFields={setFields}
           lockedFields={FIXED_ENQUIRY_FIELDS}
           title="Form questions"
-          description="Company, name and email are always asked — they're what a sponsor record needs. Add anything else you want to know."
+          description="Company, name and email are always asked. They're what a sponsor record needs. Add anything else you want to know."
         />
       ) : null}
     </div>

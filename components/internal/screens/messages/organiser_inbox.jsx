@@ -83,7 +83,7 @@ function ThreadRow({ t, onOpen }) {
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">
           <span className="text-text-tertiary">{who}</span>
-          {t.preview ? ` — ${t.preview}` : ""}
+          {t.preview ? `: ${t.preview}` : ""}
         </p>
         {context ? (
           <p className="mt-0.5 truncate text-[11px] text-text-tertiary">{context}</p>
@@ -226,7 +226,7 @@ function ThreadDetail({ threadId, onBack, onChanged }) {
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-4 w-4" /> Mark resolved
+                <CheckCircle2 className="h-4 w-4" /> Mark Resolved
               </>
             )}
           </Button>
@@ -313,7 +313,7 @@ function BroadcastDialog({ open, onOpenChange, projectId, onSent }) {
       onOpenChange(false);
       onSent?.();
     } else {
-      toast.error("No one received this — matched buyers may not have a portal account yet.");
+      toast.error("No one received this. Matched buyers may not have a portal account yet.");
     }
   };
 
@@ -335,7 +335,7 @@ function BroadcastDialog({ open, onOpenChange, projectId, onSent }) {
         </DialogHeader>
 
         <div className="grid gap-4">
-          <Field label="Subject" hint="Optional — shown as the thread title.">
+          <Field label="Subject" hint="Optional: shown as the thread title.">
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -372,7 +372,7 @@ function BroadcastDialog({ open, onOpenChange, projectId, onSent }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Send broadcast
+            Send Broadcast
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -442,13 +442,13 @@ export function OrganiserInboxScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Messages"
-        description="Conversations your attendees started from their tickets and orders. Reply directly — they'll see it in their members portal."
+        description="Conversations your attendees started from their tickets and orders. Reply directly. They'll see it in their members portal."
         actions={
           <Button
             onClick={() => setBroadcastOpen(true)}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Megaphone className="h-4 w-4" /> New broadcast
+            <Megaphone className="h-4 w-4" /> New Broadcast
           </Button>
         }
       />

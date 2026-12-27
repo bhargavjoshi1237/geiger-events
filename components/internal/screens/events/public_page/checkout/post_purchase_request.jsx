@@ -43,7 +43,7 @@ export function PostPurchaseRequest({ event, name, email, prompt, accentStyle, l
   if (sent) {
     return (
       <div className="w-full rounded-xl border border-border bg-surface-card p-3 text-left text-sm text-text-secondary">
-        Thanks — we&apos;ve shared your request with the organizer.
+        Thanks. We&apos;ve shared your request with the organizer.
       </div>
     );
   }
@@ -67,7 +67,7 @@ export function PostPurchaseRequest({ event, name, email, prompt, accentStyle, l
         onClick={submit}
       >
         {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {sending ? "Sending…" : "Send request"}
+        {sending ? "Sending…" : "Send Request"}
       </Button>
     </div>
   );

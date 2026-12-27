@@ -98,7 +98,7 @@ export function RoomInspector({ doc, meta, ctx, projectId, space, onDoc, onMeta 
             className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => onDoc((d) => ({ ...d, widthM: space.widthM, lengthM: space.lengthM }))}
           >
-            Use space size · {formatDimensions(space.widthM, space.lengthM, doc.unit)}
+            Use Space Size · {formatDimensions(space.widthM, space.lengthM, doc.unit)}
           </Button>
         ) : null}
         {capacity ? (
@@ -153,7 +153,7 @@ export function ObjectInspector({ instance, catalogObject, unit, onPatch, onDupl
           label={instance.category === "expo" ? "Booth number" : "Label"}
           hint={
             instance.category === "tables"
-              ? "Table number or name — seating charts use it."
+              ? "Table number or name. Seating charts use it."
               : instance.category === "expo"
                 ? "What exhibitors pick and what's printed on the floor."
                 : undefined
@@ -217,7 +217,7 @@ export function ObjectInspector({ instance, catalogObject, unit, onPatch, onDupl
             className="text-xs font-medium text-text-secondary underline-offset-2 hover:text-foreground hover:underline"
             onClick={() => onPatch({ width_m: catalogObject.widthM, depth_m: catalogObject.depthM })}
           >
-            Reset to catalog size · {formatDimensions(catalogObject.widthM, catalogObject.depthM, unit)}
+            Reset To Catalog Size · {formatDimensions(catalogObject.widthM, catalogObject.depthM, unit)}
           </button>
         ) : null}
       </Section>
@@ -275,7 +275,7 @@ export function ObjectInspector({ instance, catalogObject, unit, onPatch, onDupl
           onClick={() => onArray({ rows: grid.rows, cols: grid.cols, gapX: grid.gap, gapY: grid.gap })}
           className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <LayoutGrid className="h-4 w-4" /> Lay out {grid.rows * grid.cols}
+          <LayoutGrid className="h-4 w-4" /> Lay Out {grid.rows * grid.cols}
         </Button>
       </Section>
 
@@ -339,13 +339,13 @@ export function MultiInspector({ objects, onAlign, onDistribute, onRotate, onLoc
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => onLock(!allLocked)} className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
             {allLocked ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-            {allLocked ? "Unlock all" : "Lock all"}
+            {allLocked ? "Unlock All" : "Lock All"}
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={onDuplicate} className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
             <Copy className="h-4 w-4" /> Duplicate
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={onDelete} className="col-span-2 border-border bg-transparent text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400 dark:hover:text-red-400">
-            <Trash2 className="h-4 w-4" /> Delete selected
+            <Trash2 className="h-4 w-4" /> Delete Selected
           </Button>
         </div>
       </Section>

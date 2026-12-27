@@ -146,7 +146,7 @@ function DemoModeCard({ settings, onChange }) {
             </Button>
             <Button className="bg-primary text-primary-foreground" onClick={() => save(true)} disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              Turn on demo mode
+              Turn On Demo Mode
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -236,7 +236,7 @@ export function PaymentsSettingsScreen() {
         action={
           <Button variant="outline" size="sm" onClick={retry}>
             <RefreshCw className="size-3.5" />
-            Try again
+            Try Again
           </Button>
         }
       />

@@ -42,7 +42,7 @@ function ListExtras({ ctx, config, set, cards = false }) {
     <>
       <Toggle label="Search box" checked={config.search} onChange={(search) => set({ ...config, search })} />
       <Row label="Filters people can use" hint="Up to four. Only fields every one of their roles can see are offered.">
-        <FieldList ws={ctx.ws} objectId={objectId} value={config.filters ?? []} max={4} allowStatus addLabel="Add filter"
+        <FieldList ws={ctx.ws} objectId={objectId} value={config.filters ?? []} max={4} allowStatus addLabel="Add Filter"
           test={(field) => EXPOSABLE.has(field.type)} onChange={(filters) => set({ ...config, filters })} />
       </Row>
       <Row label="Per page">
@@ -315,7 +315,7 @@ function Sections({ ctx, objectId, sections, onChange, form = false }) {
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...sections, { title: "", fields: [] }])}>
-        <Plus className="h-4 w-4" />Add section
+        <Plus className="h-4 w-4" />Add Section
       </Button>
     </div>
   );
@@ -327,7 +327,7 @@ function FormFields({ ctx, objectId, items, onChange, test = editable }) {
   const ids = items.map((item) => item.fieldId).filter((id) => byId.has(id));
   return (
     <div className="grid gap-1.5">
-      <FieldList ws={ctx.ws} objectId={objectId} value={ids} test={test} addLabel="Add question"
+      <FieldList ws={ctx.ws} objectId={objectId} value={ids} test={test} addLabel="Add Question"
         onChange={(next) => onChange(next.map((id) => items.find((item) => item.fieldId === id) ?? { fieldId: id, required: byId.get(id)?.required ?? false, help: "" }))} />
       {ids.length ? (
         <details className="rounded-md border border-border px-2.5 py-1.5 text-xs">
@@ -459,7 +459,7 @@ function FormSettings({ ctx, config, set }) {
         <Row label="Closes"><Input type="datetime-local" value={utcToLocalInput(config.closesAt, ctx.timeZone)} onChange={(e) => set({ ...config, closesAt: localInputToUtc(e.target.value, ctx.timeZone) })} /></Row>
       </div>
       <Row label="Button"><TextInput value={config.submitLabel} maxLength={40} placeholder="Submit" onChange={(submitLabel) => set({ ...config, submitLabel })} /></Row>
-      <Row label="After sending"><Textarea rows={2} maxLength={1000} value={config.success?.message ?? ""} placeholder="Thanks — we've received it." onChange={(e) => set({ ...config, success: { ...config.success, message: e.target.value } })} /></Row>
+      <Row label="After sending"><Textarea rows={2} maxLength={1000} value={config.success?.message ?? ""} placeholder="Thanks. We've received it." onChange={(e) => set({ ...config, success: { ...config.success, message: e.target.value } })} /></Row>
       <Row label="Then offer"><Choice value={config.success?.page ?? null} allowNone noneLabel="Nothing else" options={pages.map((page) => ({ value: page.slug, label: page.title }))} onChange={(page) => set({ ...config, success: { ...config.success, page } })} /></Row>
       {config.mode !== "edit" && ctx.page.audience?.public ? (
         <div className="grid gap-2 rounded-lg border border-border p-2.5">
@@ -498,7 +498,7 @@ function StatsSettings({ ctx, config, set }) {
       ))}
       {tiles.length < 4 ? (
         <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => set({ ...config, tiles: [...tiles, { label: "", objectId: tiles[0]?.objectId ?? ctx.ws.objects[0]?.id, fn: "count" }] })}>
-          <Plus className="h-4 w-4" />Add number
+          <Plus className="h-4 w-4" />Add Number
         </Button>
       ) : null}
     </div>

@@ -107,7 +107,7 @@ export function AuthFlow({ initialSetupToken = null }) {
         {step === "email" && (
           <>
             <p className="mt-4 max-w-[21rem] text-[15px] leading-relaxed text-text-secondary">
-              Sign in with the email you bought with — your account already exists.
+              Sign in with the email you bought with. Your account already exists.
             </p>
             <form onSubmit={submitEmail} className="mt-7 space-y-5">
               <div className="relative">
@@ -155,7 +155,7 @@ export function AuthFlow({ initialSetupToken = null }) {
                 className={FIELD_CLASS}
               />
               <Button type="submit" disabled={busy} className={CTA_CLASS}>
-                Log in
+                Log In
                 {busy ? (
                   <Loader2 className="size-[18px] animate-spin" />
                 ) : (
@@ -167,7 +167,7 @@ export function AuthFlow({ initialSetupToken = null }) {
                 onClick={sendSetup}
                 className="w-full pt-1 text-center text-xs text-text-tertiary transition-colors hover:text-foreground"
               >
-                Forgot password?
+                Forgot Password?
               </button>
             </form>
           </>
@@ -180,7 +180,7 @@ export function AuthFlow({ initialSetupToken = null }) {
               password. We&apos;ll email you a secure link to set one.
             </p>
             <Button onClick={sendSetup} disabled={busy} className={CTA_CLASS}>
-              Email me a set-up link
+              Email Me A Set-up Link
               {busy ? (
                 <Loader2 className="size-[18px] animate-spin" />
               ) : (
@@ -213,7 +213,7 @@ export function AuthFlow({ initialSetupToken = null }) {
               onClick={() => setStep("email")}
               className="h-11 w-full rounded-[14px] border-border bg-transparent text-sm font-medium text-foreground hover:bg-surface-hover"
             >
-              Try another email
+              Try Another Email
             </Button>
           </div>
         )}
@@ -237,7 +237,7 @@ export function AuthFlow({ initialSetupToken = null }) {
               />
               <p className="text-xs text-text-tertiary">At least 8 characters.</p>
               <Button type="submit" disabled={busy} className={CTA_CLASS}>
-                Set password &amp; sign in
+                Set Password &amp; Sign In
                 {busy ? (
                   <Loader2 className="size-[18px] animate-spin" />
                 ) : (

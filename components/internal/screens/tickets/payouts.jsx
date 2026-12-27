@@ -160,7 +160,7 @@ export function PayoutsScreen() {
     <RecordsScreen
       module="payout"
       title="Payouts"
-      description="Reusable payout accounts — where ticket revenue lands, and when. Attach one to an event."
+      description="Reusable payout accounts, where ticket revenue lands, and when. Attach one to an event."
       singular="payout account"
       icon={Banknote}
       kinds={KINDS}

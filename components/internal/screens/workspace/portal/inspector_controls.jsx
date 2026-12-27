@@ -119,7 +119,7 @@ export function RuleField({ ws, objectId, value, onChange, eventId, tokens, labe
       <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) setDraft(value ?? null); else onChange(cleanRule(draft)); }}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" className={cn("justify-start", !value && "text-text-secondary")}>
-            <Filter className="h-4 w-4" />{value ? ruleSummary(value) : "Every record they can see"}
+            <Filter className="h-4 w-4" />{value ? ruleSummary(value) : "Every Record They Can See"}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" side="left" className="max-h-[70vh] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto p-3">

@@ -114,7 +114,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg bg-background">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col overflow-hidden bg-background">
         <DialogHeader>
           <DialogTitle>Edit ticket</DialogTitle>
           <DialogDescription>
@@ -123,7 +123,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
+        <div className="-mx-6 -my-1 grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-6 py-1">
           <Field label="Ticket name">
             <Input
               value={draft.name || ""}
@@ -166,29 +166,29 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
             />
           </Field>
 
-          {groups.length ? (
-            <Field label="Group" hint="Which tier this ticket belongs to.">
-              <Select
-                value={draft.groupId || "none"}
-                onValueChange={(v) => set({ groupId: v === "none" ? null : v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Ungrouped" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Ungrouped</SelectItem>
-                  {groups.map((g) => (
-                    <SelectItem key={g.tierId} value={g.tierId}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          ) : null}
+          <div className={cn("grid gap-4", groups.length && "sm:grid-cols-2")}>
+            {groups.length ? (
+              <Field label="Group" hint="Which tier this ticket belongs to.">
+                <Select
+                  value={draft.groupId || "none"}
+                  onValueChange={(v) => set({ groupId: v === "none" ? null : v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Ungrouped" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Ungrouped</SelectItem>
+                    {groups.map((g) => (
+                      <SelectItem key={g.tierId} value={g.tierId}>
+                        {g.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
 
-          <Field label="Apply ticket type" hint="Optional — provides rules & questions.">
-            <div className="py-1.5">
+            <Field label="Apply ticket type" hint={draft.ticketTypeId ? typeSummary(type) : "Optional. Adds rules and questions."}>
               <Select
                 value={draft.ticketTypeId || "none"}
                 onValueChange={(v) =>
@@ -207,15 +207,12 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="mt-2 text-xs text-text-secondary">
-                {draft.ticketTypeId ? typeSummary(type) : "No Rules Applied"}
-              </p>
-            </div>
-          </Field>
+            </Field>
+          </div>
 
           <Field
             label="Discount codes"
-            hint="Only the codes you tick work on this ticket — a code never spills onto a ticket it is not on."
+            hint="Only the codes you tick work on this ticket. A code never spills onto a ticket it is not on."
           >
             <div className="py-1.5">
               <DiscountCodePicker
@@ -561,7 +558,7 @@ export function EventTicketsSection({ event, headerItem }) {
             onClick={() => setTab("Ticket Tiers")}
           >
             <Plus className="h-4 w-4" />
-            {tiers.length ? "All tiers added — manage" : "Create a tier first"}
+            {tiers.length ? "All tiers added. Manage" : "Create a tier first"}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -576,7 +573,7 @@ export function EventTicketsSection({ event, headerItem }) {
         title={headerItem?.label || "Tickets"}
         description={
           headerItem?.desc ||
-          "The tickets buyers can purchase for this event, optionally organised into tier groups. Pricing and rules live on each ticket — create tiers under Tickets → Ticket Tiers."
+          "The tickets buyers can purchase for this event, optionally organised into tier groups. Pricing and rules live on each ticket. Create tiers under Tickets → Ticket Tiers."
         }
         action={
           <div className="flex items-center gap-2">
@@ -680,7 +677,7 @@ export function EventTicketsSection({ event, headerItem }) {
                   onClick={() => setTab("Ticket Tiers")}
                   className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 >
-                  Manage tiers
+                  Manage Tiers
                 </Button>
               </div>
             }

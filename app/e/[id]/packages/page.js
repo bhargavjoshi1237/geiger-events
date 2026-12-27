@@ -72,7 +72,7 @@ export default function PublishedPackagesPage() {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             <Link href={`/e/${id}`}>
-              <ArrowLeft className="h-4 w-4" /> Back to the event
+              <ArrowLeft className="h-4 w-4" /> Back To The Event
             </Link>
           </Button>
         ) : null}

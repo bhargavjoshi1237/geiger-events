@@ -225,7 +225,7 @@ export function VenueDetailsDialog({ open, onClose, venueId, fallback, accent })
               style={{ backgroundColor: accent.color, color: accent.text }}
             >
               <a href={mapHref} target="_blank" rel="noopener noreferrer">
-                <Navigation className="h-4 w-4" /> Get directions
+                <Navigation className="h-4 w-4" /> Get Directions
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </Button>

@@ -82,7 +82,7 @@ export function AttachPlanDialog({ open, onOpenChange, plans, eventName, onAttac
             <SimpleSelect value={planId || options[0].value} onChange={setPlanId} options={options} label="Floor plan" />
           </Field>
         ) : (
-          <p className="text-sm text-text-secondary">No floor plans yet — draw one under Floor Plans first.</p>
+          <p className="text-sm text-text-secondary">No floor plans yet. Draw one under Floor Plans first.</p>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -202,7 +202,7 @@ const RULE_HELP = {
   together: "These guests are always seated at the same table.",
   apart: "No two of these guests share a table.",
   vip_table: "Only VIP guests and their parties are auto-seated here.",
-  reserved_table: "Held back from auto-seating — optionally for the guests you pick.",
+  reserved_table: "Held back from auto-seating, optionally for the guests you pick.",
 };
 
 function RuleBody({ rule, guests, blocks, onSave, onDelete, onClose }) {
@@ -257,7 +257,7 @@ function RuleBody({ rule, guests, blocks, onSave, onDelete, onClose }) {
             className="text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400"
             onClick={() => run(async () => (await onDelete(rule)) && onClose())}
           >
-            <Trash2 className="h-4 w-4" /> Delete rule
+            <Trash2 className="h-4 w-4" /> Delete Rule
           </Button>
         ) : (
           <span />
@@ -282,7 +282,7 @@ function RuleBody({ rule, guests, blocks, onSave, onDelete, onClose }) {
             }
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-            Save rule
+            Save Rule
           </Button>
         </div>
       </DialogFooter>
@@ -362,7 +362,7 @@ function MenuBody({ meals, onSave, onClose }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-text-secondary">No choices yet — add each dish guests can pick.</p>
+          <p className="text-sm text-text-secondary">No choices yet. Add each dish guests can pick.</p>
         )}
         <p className="text-xs text-text-tertiary">Guests keep their choice if you rename or remove a dish; it still counts in the tallies.</p>
       </div>
@@ -372,7 +372,7 @@ function MenuBody({ meals, onSave, onClose }) {
         </Button>
         <Button className={PRIMARY} disabled={busy} onClick={() => run(async () => (await onSave(list)) && onClose())}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-          Save menu
+          Save Menu
         </Button>
       </DialogFooter>
     </>
@@ -385,7 +385,7 @@ export function MenuDialog({ open, onOpenChange, meals, onSave }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Menu choices</DialogTitle>
-          <DialogDescription>The dishes guests choose between on this chart — tallied per table for the caterer.</DialogDescription>
+          <DialogDescription>The dishes guests choose between on this chart, tallied per table for the caterer.</DialogDescription>
         </DialogHeader>
         {open ? <MenuBody meals={meals} onSave={onSave} onClose={() => onOpenChange(false)} /> : null}
       </DialogContent>
@@ -424,7 +424,7 @@ function AddGuestBody({ onSave, onClose }) {
           onClick={() => run(async () => (await onSave(draft)) && onClose())}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          Add guest
+          Add Guest
         </Button>
       </DialogFooter>
     </>
@@ -438,7 +438,7 @@ export function AddGuestDialog({ open, onOpenChange, onSave }) {
         <DialogHeader>
           <DialogTitle>Add a guest</DialogTitle>
           <DialogDescription>
-            For people without a ticket or registration — a speaker&apos;s partner, the band, staff at a table.
+            For people without a ticket or registration: a speaker&apos;s partner, the band, staff at a table.
           </DialogDescription>
         </DialogHeader>
         {open ? <AddGuestBody onSave={onSave} onClose={() => onOpenChange(false)} /> : null}
@@ -451,7 +451,7 @@ export function AddGuestDialog({ open, onOpenChange, onSave }) {
 
 export const PRINT_KINDS = {
   list: { title: "Seating list", description: "Every table with its guests, then an alphabetical find-your-table list." },
-  cards: { title: "Place cards", description: "Folded tent cards, four to a sheet — cut on the dashed lines, fold on the dotted one." },
+  cards: { title: "Place cards", description: "Folded tent cards, four to a sheet. Cut on the dashed lines, fold on the dotted one." },
   signs: { title: "Table signs", description: "One folded tent sign per table." },
   caterer: { title: "Caterer summary", description: "Meals per table with dietary and access notes, plus totals." },
 };

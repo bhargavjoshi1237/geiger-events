@@ -147,7 +147,7 @@ export function TeamMembersScreen() {
       className="bg-primary text-primary-foreground"
       disabled={seatsFull}
     >
-      <UserPlus className="h-4 w-4" /> Invite people
+      <UserPlus className="h-4 w-4" /> Invite People
     </Button>
   ) : null;
 
@@ -312,7 +312,7 @@ export function TeamMembersScreen() {
               className="bg-red-500/90 text-white hover:bg-red-500"
               onClick={confirmRemove}
             >
-              Remove member
+              Remove Member
             </Button>
           </DialogFooter>
         </DialogContent>

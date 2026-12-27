@@ -83,7 +83,7 @@ export function ValuesEditor({ data, eventId, timeZone, objectId, subjectId, pay
         );
       })}
       {fields.some((field) => !used.has(field.id)) ? (
-        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="h-4 w-4" />Set a field</Button>
+        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="h-4 w-4" />Set A Field</Button>
       ) : null}
     </div>
   );

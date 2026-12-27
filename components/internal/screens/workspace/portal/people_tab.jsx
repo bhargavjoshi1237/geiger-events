@@ -62,7 +62,7 @@ function Settings({ eventId, ws, portal }) {
                 {ws.objects.map((object) => <SelectItem key={object.id} value={object.id}>{object.plural}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-xs text-text-tertiary">Reviewers, authors, volunteers — whoever signs in.</p>
+            <p className="text-xs text-text-tertiary">Reviewers, authors, volunteers: whoever signs in.</p>
           </div>
           <div className="grid gap-1.5">
             <Label>Email field</Label>
@@ -109,7 +109,7 @@ function Settings({ eventId, ws, portal }) {
             <Input id="wp-contact" type="email" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="programme@example.org" />
           </div>
           {dirtyText ? (
-            <Button className="justify-self-start" onClick={() => update({ settings: { welcome, contact } }, "Saved")}>Save text</Button>
+            <Button className="justify-self-start" onClick={() => update({ settings: { welcome, contact } }, "Saved")}>Save Text</Button>
           ) : null}
         </div>
         <div className="grid gap-1.5 border-t border-border pt-4">

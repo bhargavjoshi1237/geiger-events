@@ -43,7 +43,7 @@ export function PackagesSettingsScreen() {
   const header = (
     <ScreenHeader
       title="Packages"
-      description="Sell premium hospitality bundles against an event — tiered experiences with their own inclusions, pricing and sales page."
+      description="Sell premium hospitality bundles against an event: tiered experiences with their own inclusions, pricing and sales page."
     />
   );
 
@@ -102,7 +102,7 @@ export function PackagesSettingsScreen() {
               </p>
               <p className="text-xs text-text-tertiary">
                 Packages sell from their own page, not from the event&apos;s live
-                page — that page keeps selling tickets.
+                page. That page keeps selling tickets.
               </p>
             </div>
           </div>

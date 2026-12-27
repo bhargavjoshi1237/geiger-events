@@ -239,7 +239,7 @@ export function CommissionsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Commissions"
-        description="Every attributed sale. Nothing clears automatically — approve rows here when you're satisfied the order will stick, then settle them into a payout."
+        description="Every attributed sale. Nothing clears automatically. Approve rows here when you're satisfied the order will stick, then settle them into a payout."
       />
 
       <StatsBar stats={stats} />

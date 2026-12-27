@@ -75,7 +75,7 @@ const SECTIONS = [
     key: "notes",
     label: "Notes",
     icon: StickyNote,
-    desc: "Context for your team — never shown to members.",
+    desc: "Context for your team, never shown to members.",
     render: NotesSection,
   },
 ];

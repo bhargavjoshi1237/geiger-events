@@ -25,7 +25,7 @@ function ReleaseEnableSection({ config, set }) {
         <SettingRow
           icon={Layers}
           title="Enable batched releases"
-          description="Let this project's events split tickets into waves — e.g. 100 now, 100 on 1 Nov or 10 days after the first sells out."
+          description="Let this project's events split tickets into waves, e.g. 100 now, 100 on 1 Nov or 10 days after the first sells out."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
@@ -84,7 +84,7 @@ const SECTIONS = [
     key: "defaults",
     label: "Defaults",
     icon: SlidersHorizontal,
-    desc: "Starting values events inherit — each event can override them per wave.",
+    desc: "Starting values events inherit. Each event can override them per wave.",
     render: ReleaseDefaultsSection,
   },
 ];

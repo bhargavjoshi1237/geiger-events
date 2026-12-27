@@ -157,8 +157,8 @@ export function LayersPanel({ template, side = "front", selectedId, onSelect, on
           {!elements.length ? (
             <p className="px-1 py-2 text-xs text-text-tertiary">
               {side === "back"
-                ? "The back is blank — it only prints once you put something on it."
-                : "Nothing on the card yet — add a field below, or draw a section on the canvas."}
+                ? "The back is blank. It only prints once you put something on it."
+                : "Nothing on the card yet. Add a field below, or draw a section on the canvas."}
             </p>
           ) : null}
         </div>
@@ -170,7 +170,7 @@ export function LayersPanel({ template, side = "front", selectedId, onSelect, on
                 variant="outline"
                 className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <Plus className="h-4 w-4" /> Add to card
+                <Plus className="h-4 w-4" /> Add To Card
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-60 border-border bg-surface-subtle shadow-xl">

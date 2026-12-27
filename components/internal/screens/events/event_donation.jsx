@@ -39,7 +39,7 @@ export function EventDonationSection({ event, headerItem }) {
         title={headerItem?.label || "Donations"}
         description={
           headerItem?.desc ||
-          "Let buyers add a donation at checkout — set the cause, suggested amounts, and the message they see."
+          "Let buyers add a donation at checkout. Set the cause, suggested amounts, and the message they see."
         }
       />
 

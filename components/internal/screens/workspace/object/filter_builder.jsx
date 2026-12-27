@@ -158,7 +158,7 @@ export function FilterButton({ filter, onChange, fields, statuses, eventId, labe
                 onRemove={() => setItems(node.items.map((x, i) => (i === index ? { ...item, items: item.items.filter((_, k) => k !== j) } : x)).filter((x) => !x.items || x.items.length))} />
             ))}
             <Button type="button" variant="ghost" size="sm" className="text-text-secondary" onClick={() => setItems(node.items.map((x, i) => (i === index ? { ...item, items: [...item.items, blank()] } : x)))}>
-              <Plus className="h-4 w-4" />Add condition
+              <Plus className="h-4 w-4" />Add Condition
             </Button>
           </div>
         ) : (
@@ -167,8 +167,8 @@ export function FilterButton({ filter, onChange, fields, statuses, eventId, labe
             onRemove={() => setItems(node.items.filter((_, i) => i !== index))} />
         )))}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" className={FIELD} onClick={() => setItems([...node.items, blank()])}><Plus className="h-4 w-4" />Add condition</Button>
-          <Button type="button" variant="ghost" size="sm" className="text-text-secondary" onClick={() => setItems([...node.items, { op: node.op === "and" ? "or" : "and", items: [blank()] }])}><Plus className="h-4 w-4" />Add group</Button>
+          <Button type="button" variant="outline" size="sm" className={FIELD} onClick={() => setItems([...node.items, blank()])}><Plus className="h-4 w-4" />Add Condition</Button>
+          <Button type="button" variant="ghost" size="sm" className="text-text-secondary" onClick={() => setItems([...node.items, { op: node.op === "and" ? "or" : "and", items: [blank()] }])}><Plus className="h-4 w-4" />Add Group</Button>
           {count ? <Button type="button" variant="ghost" size="sm" className="ml-auto text-text-secondary" onClick={() => onChange(null)}>Clear</Button> : null}
         </div>
       </PopoverContent>
@@ -219,7 +219,7 @@ export function SortButton({ sort, onChange, fields, compact = false }) {
         </div>
         <div className="flex items-center gap-1 border-t border-border/70 px-1.5 py-1.5">
           {rows.length < 3 && unused.length ? (
-            <Button type="button" variant="ghost" size="xs" className="text-text-secondary" onClick={() => onChange([...rows, { field: unused[0].id, dir: "asc" }])}><Plus />Add sort</Button>
+            <Button type="button" variant="ghost" size="xs" className="text-text-secondary" onClick={() => onChange([...rows, { field: unused[0].id, dir: "asc" }])}><Plus />Add Sort</Button>
           ) : null}
           {rows.length ? <Button type="button" variant="ghost" size="xs" className="ml-auto text-text-secondary" onClick={() => onChange([])}>Clear</Button> : null}
         </div>
@@ -239,7 +239,7 @@ export function FieldsButton({ columns, fields, titleFieldId, onChange, compact 
         {compact ? (
           <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={label} title={label}><Columns3 className="h-3.5 w-3.5" /></Button>
         ) : (
-          <Button variant="outline" size="sm" className={TRIGGER}><Columns3 />{label}{hidden ? ` · ${hidden} hidden` : ""}</Button>
+          <Button variant="outline" size="sm" className={TRIGGER}><Columns3 />{label}{hidden ? ` · ${hidden} Hidden` : ""}</Button>
         )}
       </PopoverTrigger>
       <PopoverContent align="end" className={cn("max-h-80 w-56 overflow-y-auto p-1 [scrollbar-width:thin]", PANEL)}>
@@ -255,7 +255,7 @@ export function FieldsButton({ columns, fields, titleFieldId, onChange, compact 
           );
         })}
         {hidden ? (
-          <Button variant="ghost" size="sm" className="mt-1 w-full justify-start" onClick={() => onChange(columns.map(({ hidden: _hidden, ...rest }) => rest))}>Show all</Button>
+          <Button variant="ghost" size="sm" className="mt-1 w-full justify-start" onClick={() => onChange(columns.map(({ hidden: _hidden, ...rest }) => rest))}>Show All</Button>
         ) : null}
       </PopoverContent>
     </Popover>
@@ -297,11 +297,11 @@ export function FilterChips({ filter, onChange, fields, statuses, onOpen, onAdd,
           </Badge>
         );
       })}
-      <Button variant="ghost" size="xs" className="shrink-0 text-text-secondary" onClick={onAdd}><Plus />Add filter</Button>
+      <Button variant="ghost" size="xs" className="shrink-0 text-text-secondary" onClick={onAdd}><Plus />Add Filter</Button>
       <span className="flex-1" />
       {dirtyLabel ? <span className="hidden shrink-0 text-xs text-text-tertiary lg:inline">{dirtyLabel}</span> : null}
       {onReset ? <Button variant="ghost" size="xs" className="shrink-0 text-muted-foreground" onClick={onReset}>Reset</Button> : null}
-      {onSave ? <Button variant="outline" size="xs" className="shrink-0" onClick={onSave}><Save className="h-3 w-3" />Save view</Button> : null}
+      {onSave ? <Button variant="outline" size="xs" className="shrink-0" onClick={onSave}><Save className="h-3 w-3" />Save View</Button> : null}
     </div>
   );
 }

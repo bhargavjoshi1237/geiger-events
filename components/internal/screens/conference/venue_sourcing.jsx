@@ -270,7 +270,7 @@ function DiscoverPanel({ tabs }) {
               ) : error ? (
                 <ListMessage title="The search didn't go through" desc={error}>
                   <Button variant="outline" size="sm" className={`h-8 ${outline}`} onClick={() => runSearch(lastSearch)}>
-                    <RotateCw className="h-3.5 w-3.5" /> Try again
+                    <RotateCw className="h-3.5 w-3.5" /> Try Again
                   </Button>
                 </ListMessage>
               ) : !lastSearch ? (
@@ -278,7 +278,7 @@ function DiscoverPanel({ tabs }) {
                   <div className="space-y-1">
                     <p className="text-sm font-medium text-foreground">Find venues anywhere</p>
                     <p className="text-xs leading-relaxed text-text-secondary">
-                      Search a city, neighbourhood or full address — or pan the map and search that area.
+                      Search a city, neighbourhood or full address, or pan the map and search that area.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -344,10 +344,10 @@ function DiscoverPanel({ tabs }) {
                   className="pointer-events-auto h-8 border-border-strong bg-surface-card text-foreground shadow-lg hover:bg-surface-hover"
                 >
                   {area.radius > MAX_AREA_M ? (
-                    "Zoom in to search this area"
+                    "Zoom In To Search This Area"
                   ) : (
                     <>
-                      <Search className="h-3.5 w-3.5" /> Search this area
+                      <Search className="h-3.5 w-3.5" /> Search This Area
                     </>
                   )}
                 </Button>

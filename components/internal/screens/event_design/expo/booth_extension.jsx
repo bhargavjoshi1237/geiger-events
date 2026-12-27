@@ -104,7 +104,7 @@ function NumberingTool({ label, onNumber }) {
       <Button variant="outline" size="sm" className={`h-8 w-full ${outline}`} onClick={() => onNumber(prefix, start)}>
         <Hash className="h-3.5 w-3.5" /> {label}
       </Button>
-      <p className="text-xs text-text-tertiary">Rows top to bottom, left to right — {prefix}{start}, {prefix}{start + 1}…</p>
+      <p className="text-xs text-text-tertiary">Rows top to bottom, left to right: {prefix}{start}, {prefix}{start + 1}…</p>
     </div>
   );
 }
@@ -197,7 +197,7 @@ function HallSummary({ doc, apply, select }) {
         ) : null}
         <p className="text-xs leading-relaxed text-text-tertiary">
           {booths.length
-            ? "Saving publishes these booths to every event that sells this hall — numbers, sizes and prices included."
+            ? "Saving publishes these booths to every event that sells this hall, numbers, sizes and prices included."
             : "Add booths from Expo booths in the library, then Repeat as grid to lay out a row."}
         </p>
       </Section>

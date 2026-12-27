@@ -33,7 +33,7 @@ export const BREAKOUT_MODULE = {
   singular: "Breakout room",
   icon: Network,
   description:
-    "Small-group spaces that run alongside a main session — discussions, workshops, and networking tables with their own facilitator.",
+    "Small-group spaces that run alongside a main session: discussions, workshops, and networking tables with their own facilitator.",
   createLabel: "Add breakout room",
   searchPlaceholder: "Search rooms, topics, facilitators…",
   search: (r) => `${r.name} ${r.config.topic || ""} ${r.config.facilitator || ""} ${r.config.parentSession || ""}`,
@@ -71,7 +71,7 @@ export const BREAKOUT_MODULE = {
     },
   },
   createFields: [
-    nameField("Room Name", "e.g. Table 4 — Scaling Teams"),
+    nameField("Room Name", "e.g. Table 4: Scaling Teams"),
     c("kind", "Type", "select", { options: optionsFrom(["Discussion", "Workshop", "Networking", "Roundtable"]) }),
     c("facilitator", "Facilitator", "text", { placeholder: "Who leads the room" }),
     c("access", "Access", "access", { hint: "Choose how attendees unlock this room." }),
@@ -122,7 +122,7 @@ export const BREAKOUT_MODULE = {
         desc: "Place entitled attendees across the sibling rooms, run the round clock, and broadcast to everyone.",
         render: ({ record }) => <BreakoutAssign record={record} />,
       },
-      accessSection("How attendees unlock this room — free, membership, purchase, or rental."),
+      accessSection("How attendees unlock this room: free, membership, purchase, or rental."),
       {
         key: "notes",
         label: "Join & notes",

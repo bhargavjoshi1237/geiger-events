@@ -275,7 +275,7 @@ export function FunnelScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Conversion Funnels"
-        description="Page view to paid — where buyers drop off and what it costs."
+        description="Page view to paid, where buyers drop off and what it costs."
         range={range}
         setRange={setRange}
         onExport={csvExport("funnel.csv", FUNNEL_STEPS)}
@@ -424,7 +424,7 @@ export function EmailScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Email Performance"
-        description="Delivered, opened, clicked and converted — per campaign and over time."
+        description="Delivered, opened, clicked and converted, per campaign and over time."
         range={range}
         setRange={setRange}
         onExport={csvExport("email-campaigns.csv", EMAIL_CAMPAIGNS)}
@@ -552,7 +552,7 @@ export function EngagementScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Engagement"
-        description="Sessions attended, chat, polls and Q&A — how deeply people took part."
+        description="Sessions attended, chat, polls and Q&A, how deeply people took part."
         range={range}
         setRange={setRange}
         onExport={csvExport("engagement-by-session.csv", POLL_SESSIONS)}

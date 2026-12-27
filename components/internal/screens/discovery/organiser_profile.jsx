@@ -289,7 +289,7 @@ export function OrganiserProfileScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Discovery"
-        description="Your public organiser profile — the identity buyers follow to hear about new events."
+        description="Your public organiser profile, the identity buyers follow to hear about new events."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -297,14 +297,14 @@ export function OrganiserProfileScreen() {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={copyLink}
             >
-              <Copy className="h-4 w-4" /> Copy link
+              <Copy className="h-4 w-4" /> Copy Link
             </Button>
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={viewLive}
             >
-              <ExternalLink className="h-4 w-4" /> View live
+              <ExternalLink className="h-4 w-4" /> View Live
             </Button>
           </div>
         }
@@ -426,7 +426,7 @@ export function OrganiserProfileScreen() {
                   className="w-fit border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   onClick={addLink}
                 >
-                  <Plus className="h-4 w-4" /> Add link
+                  <Plus className="h-4 w-4" /> Add Link
                 </Button>
               </div>
             </Field>

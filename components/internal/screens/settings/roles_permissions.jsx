@@ -418,7 +418,7 @@ export function RolesPermissionsScreen() {
 
   const createAction = canManage ? (
     <Button onClick={openCreate} className="bg-primary text-primary-foreground">
-      <Plus className="h-4 w-4" /> Create role
+      <Plus className="h-4 w-4" /> Create Role
     </Button>
   ) : null;
 
@@ -542,7 +542,7 @@ export function RolesPermissionsScreen() {
               className="bg-red-500/90 text-white hover:bg-red-500"
               onClick={confirmDelete}
             >
-              Delete role
+              Delete Role
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -735,7 +735,7 @@ function RolesTab({
                     onClick={onCreate}
                     className="bg-primary text-primary-foreground"
                   >
-                    <Plus className="h-4 w-4" /> Create role
+                    <Plus className="h-4 w-4" /> Create Role
                   </Button>
                 ) : null
               }
@@ -778,7 +778,7 @@ function MatrixTab({
           action={
             canManage ? (
               <Button onClick={onCreate} className="bg-primary text-primary-foreground">
-                <Plus className="h-4 w-4" /> Create role
+                <Plus className="h-4 w-4" /> Create Role
               </Button>
             ) : null
           }
@@ -1013,7 +1013,7 @@ function RoleDrawer({
         {owner ? (
           <div className="shrink-0 border-b border-border p-4">
             <Notice icon={Lock}>
-              Owner holds every permission — including ones added to the product
+              Owner holds every permission, including ones added to the product
               later. It is deliberately not editable, so a workspace always keeps
               at least one role that can administer it.
             </Notice>
@@ -1061,7 +1061,7 @@ function RoleDrawer({
                         className="h-6 px-2 text-[11px] text-text-secondary"
                         onClick={() => onToggleGroup(role, keys, !allOn)}
                       >
-                        {allOn ? "Clear" : "Select all"}
+                        {allOn ? "Clear" : "Select All"}
                       </Button>
                     ) : null}
                   </div>
@@ -1167,7 +1167,7 @@ function RoleDialog({ open, onOpenChange, editing, draft, setDraft, roles, onSub
             Cancel
           </Button>
           <Button className="bg-primary text-primary-foreground" onClick={onSubmit}>
-            {editing ? "Save Changes" : "Create role"}
+            {editing ? "Save Changes" : "Create Role"}
           </Button>
         </DialogFooter>
       </DialogContent>

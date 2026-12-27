@@ -8,7 +8,7 @@
 export const EVENTS = [
   { id: "e1", name: "Summer Product Launch", date: "Aug 2026" },
   { id: "e2", name: "Local Music Night", date: "Jul 2026" },
-  { id: "e3", name: "Founder AMA — Live", date: "Aug 2026" },
+  { id: "e3", name: "Founder AMA: Live", date: "Aug 2026" },
   { id: "e4", name: "Design Systems Workshop", date: "Sep 2026" },
   { id: "e5", name: "Indie Film Screening", date: "Sep 2026" },
   { id: "e6", name: "SaaS Growth Summit", date: "Oct 2026" },
@@ -42,7 +42,7 @@ export const SALES_BY_EVENT = [
   { event: "Summer Product Launch", revenue: 98400, sold: 3120, capacity: 4000, status: "On Sale" },
   { event: "SaaS Growth Summit", revenue: 72400, sold: 1840, capacity: 2500, status: "On Sale" },
   { event: "Local Music Night", revenue: 54000, sold: 3000, capacity: 3000, status: "Sold out" },
-  { event: "Founder AMA — Live", revenue: 31200, sold: 1280, capacity: 1500, status: "On Sale" },
+  { event: "Founder AMA: Live", revenue: 31200, sold: 1280, capacity: 1500, status: "On Sale" },
   { event: "Design Systems Workshop", revenue: 21600, sold: 540, capacity: 800, status: "On Sale" },
   { event: "Indie Film Screening", revenue: 14800, sold: 740, capacity: 1200, status: "Draft" },
 ];
@@ -56,16 +56,16 @@ export const ARRIVALS_CUM = (() => {
 })();
 
 export const GATE_SPLIT = [
-  { name: "Gate A — Main", value: 1842 },
-  { name: "Gate B — East", value: 1218 },
-  { name: "Gate C — VIP", value: 486 },
-  { name: "Gate D — Staff", value: 214 },
+  { name: "Gate A: Main", value: 1842 },
+  { name: "Gate B: East", value: 1218 },
+  { name: "Gate C: VIP", value: 486 },
+  { name: "Gate D: Staff", value: 214 },
 ];
 
 export const ATTENDANCE_ROWS = [
   { event: "Summer Product Launch", registered: 3420, checkedIn: 2894, rate: 85 },
   { event: "Local Music Night", registered: 3100, checkedIn: 2874, rate: 93 },
-  { event: "Founder AMA — Live", registered: 1420, checkedIn: 1108, rate: 78 },
+  { event: "Founder AMA: Live", registered: 1420, checkedIn: 1108, rate: 78 },
   { event: "Design Systems Workshop", registered: 620, checkedIn: 518, rate: 84 },
   { event: "Indie Film Screening", registered: 840, checkedIn: 612, rate: 73 },
   { event: "SaaS Growth Summit", registered: 2100, checkedIn: 1612, rate: 77 },
@@ -127,7 +127,7 @@ export const EMAIL_CLICKS = [6.8, 7.2, 5.9, 7.8, 6.9, 7.5, 6.4, 6.1];
 export const EMAIL_CAMPAIGNS = [
   { name: "Early-bird ends Friday", sent: 18400, open: 48.2, click: 8.4 },
   { name: "Lineup just dropped", sent: 16200, open: 44.6, click: 7.1 },
-  { name: "Last call — 50 seats left", sent: 14800, open: 52.4, click: 11.2 },
+  { name: "Last call: 50 seats left", sent: 14800, open: 52.4, click: 11.2 },
   { name: "Welcome + 10% off", sent: 12600, open: 38.9, click: 5.2 },
   { name: "Aftermovie + next date", sent: 9400, open: 36.1, click: 4.8 },
 ];

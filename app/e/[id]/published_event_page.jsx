@@ -165,7 +165,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
   const siteName = brandTheme?.source?.siteName || "";
   const pageTitle = event?.name
     ? siteName
-      ? `${event.name} — ${siteName}`
+      ? `${event.name} · ${siteName}`
       : event.name
     : "";
   const themeColor = brandTheme
@@ -230,7 +230,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
         <div className="flex flex-wrap items-center justify-center gap-2">
           {loadFailed ? (
             <Button onClick={retryLoad}>
-              <RotateCw className="h-4 w-4" /> Try again
+              <RotateCw className="h-4 w-4" /> Try Again
             </Button>
           ) : null}
           <Button
@@ -239,7 +239,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             <Link href="/home">
-              <ArrowLeft className="h-4 w-4" /> Back to dashboard
+              <ArrowLeft className="h-4 w-4" /> Back To Dashboard
             </Link>
           </Button>
         </div>

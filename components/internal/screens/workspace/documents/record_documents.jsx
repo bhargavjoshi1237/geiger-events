@@ -23,7 +23,7 @@ function GenerateDialog({ document, fileFields, documents, recordId, onClose, on
     const result = data?.results?.[0];
     if (error || result?.error) { toast.error(error?.message ?? result.error); return; }
     if (result.warnings?.length) toast.warning(result.warnings[0]);
-    toast.success(result.certificate ? `Made ${result.file.name} — certificate ${result.certificate.code}` : `Made ${result.file.name}`);
+    toast.success(result.certificate ? `Made ${result.file.name}: certificate ${result.certificate.code}` : `Made ${result.file.name}`);
     onDone();
   };
   return (
@@ -48,10 +48,10 @@ function GenerateDialog({ document, fileFields, documents, recordId, onClose, on
               Replace an earlier copy{certificate ? " (and revoke its certificate)" : ""}
             </label>
           </div>
-        ) : <p className="text-sm text-text-secondary">Add a file field to this list first — generated documents are saved there.</p>}
+        ) : <p className="text-sm text-text-secondary">Add a file field to this list first. Generated documents are saved there.</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={busy || !fieldId} onClick={submit}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Make it</Button>
+          <Button disabled={busy || !fieldId} onClick={submit}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Make It</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

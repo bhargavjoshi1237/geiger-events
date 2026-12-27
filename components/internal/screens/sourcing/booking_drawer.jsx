@@ -84,10 +84,10 @@ export function CancelBookingDialog({ booking, onOpenChange, onConfirm }) {
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Keep booking
+            Keep Booking
           </Button>
           <Button className="bg-red-500/90 text-white hover:bg-red-500" disabled={pending} onClick={submit}>
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />} Cancel booking
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />} Cancel Booking
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -221,7 +221,7 @@ function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, 
               onClick={() => run("confirm", () => onConfirm(booking))}
             >
               {busy === "confirm" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-              Confirm booking
+              Confirm Booking
             </Button>
           ) : null}
           {live ? (
@@ -232,7 +232,7 @@ function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, 
               className="border-border bg-surface-card text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
               {busy === "resend" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              Resend {booking.status === "hold" ? "hold notice" : "confirmation"}
+              Resend {booking.status === "hold" ? "Hold Notice" : "Confirmation"}
             </Button>
           ) : null}
           <Button
@@ -304,7 +304,7 @@ function DrawerBody({ booking, space, venue, events, now, onChanged, onConfirm, 
             onClick={saveDetails}
           >
             {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Save details
+            Save Details
           </Button>
         </div>
 

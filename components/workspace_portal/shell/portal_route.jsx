@@ -55,7 +55,7 @@ function LoadFailed({ error, onRetry }) {
   if (error.code === "not_found") return <NotFound />;
   return (
     <Notice icon={RotateCw} title="This page didn't load" text={error.message}>
-      <Button variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Try again</Button>
+      <Button variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Try Again</Button>
     </Notice>
   );
 }

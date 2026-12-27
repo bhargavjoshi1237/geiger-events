@@ -25,7 +25,7 @@ export const PORTAL_INVITE_MODULE = {
   singular: "Portal invite",
   icon: Contact,
   description:
-    "Invite speakers to a self-service portal where they submit their bio, headshot, slides, A/V form, and availability — track every submission to done.",
+    "Invite speakers to a self-service portal where they submit their bio, headshot, slides, A/V form, and availability. Track every submission to done.",
   createLabel: "Invite speaker",
   searchPlaceholder: "Search speakers, sessions…",
   search: (r) => `${r.name} ${r.config.email || ""} ${r.config.sessionTitle || ""}`,

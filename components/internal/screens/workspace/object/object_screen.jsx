@@ -67,7 +67,7 @@ function SaveViewBody({ canShare, onCancel, onSave }) {
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button disabled={!name.trim()} onClick={() => onSave(name.trim(), shared)}>Save view</Button>
+        <Button disabled={!name.trim()} onClick={() => onSave(name.trim(), shared)}>Save View</Button>
       </DialogFooter>
     </>
   );
@@ -275,7 +275,7 @@ export function ObjectScreen({ eventId, ws, object }) {
           <Button size="sm" onClick={() => setPanel(null)}><Check className="h-4 w-4" />Done</Button>
         ) : (
           <>
-            {can.configure ? <Button variant="outline" size="sm" onClick={() => setPanel({ kind: "structure" })}><Pencil className="h-3.5 w-3.5" />Edit structure</Button> : null}
+            {can.configure ? <Button variant="outline" size="sm" onClick={() => setPanel({ kind: "structure" })}><Pencil className="h-3.5 w-3.5" />Edit Structure</Button> : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" className="h-8 w-8 text-muted-foreground" aria-label="Import and export" title="Import, export">
@@ -363,7 +363,7 @@ export function ObjectScreen({ eventId, ws, object }) {
             {loading ? (
               <LoadingArea size={48} label={`Loading ${object.plural}`} />
             ) : records.status === "error" ? (
-              <EmptyState title="Couldn't load records" description={records.error?.message} action={<Button variant="outline" onClick={records.reload}>Try again</Button>} />
+              <EmptyState title="Couldn't load records" description={records.error?.message} action={<Button variant="outline" onClick={records.reload}>Try Again</Button>} />
             ) : empty && !filtered && !editMode ? (
               <div className="flex h-full items-center justify-center">
                 <EmptyState icon={(props) => <ObjectIcon icon={object.icon} {...props} />} title={`No ${object.plural.toLowerCase()} yet`}
@@ -391,7 +391,7 @@ export function ObjectScreen({ eventId, ws, object }) {
             <div className="flex h-9 shrink-0 items-center gap-3 border-t border-border/70 px-4 text-xs text-text-secondary sm:px-6">
               <span className="tabular-nums">{records.rows.length.toLocaleString()} of {noun(records.total)}</span>
               {records.hasMore ? (
-                <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={records.loadMore}>Show more · {(records.total - records.rows.length).toLocaleString()} more</Button>
+                <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={records.loadMore}>Show More · {(records.total - records.rows.length).toLocaleString()} More</Button>
               ) : null}
               <Spacer />
               {hiddenByFilter ? <span className="hidden sm:inline">{hiddenByFilter.toLocaleString()} hidden because of the {query && !apiFilter ? "search" : "filter"}</span> : null}
@@ -399,7 +399,7 @@ export function ObjectScreen({ eventId, ws, object }) {
           ) : kind === "board" && records.hasMore && !loading ? (
             <div className="flex h-9 shrink-0 items-center gap-3 border-t border-border/70 px-4 text-xs text-text-secondary sm:px-6">
               <span className="tabular-nums">{records.rows.length.toLocaleString()} of {noun(records.total)}</span>
-              <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={records.loadMore}>Show more</Button>
+              <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={records.loadMore}>Show More</Button>
             </div>
           ) : null}
           {selected.size ? (

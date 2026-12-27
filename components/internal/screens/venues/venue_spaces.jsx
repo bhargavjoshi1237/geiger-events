@@ -201,7 +201,7 @@ function NewSpaceDialog({ open, onOpenChange, onCreate }) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-md gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
             <DoorOpen className="h-5 w-5" />
@@ -339,7 +339,7 @@ function SpaceEditor({ space, venue, onBack, onSaved, onDelete }) {
           onClick={onBack}
           className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> All spaces
+          <ArrowLeft className="h-4 w-4" /> All Spaces
         </Button>
         <div className="flex items-center gap-2">
           <ActionMenu
@@ -348,7 +348,7 @@ function SpaceEditor({ space, venue, onBack, onSaved, onDelete }) {
           />
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving} onClick={save}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save space"}
+            {saving ? "Saving…" : "Save Space"}
           </Button>
         </div>
       </div>
@@ -526,7 +526,7 @@ function SpaceEditor({ space, venue, onBack, onSaved, onDelete }) {
 
       <SectionCard
         title="Blackout dates"
-        description="Days the space can't be booked — maintenance, holidays, private use."
+        description="Days the space can't be booked: maintenance, holidays, private use."
         action={
           <Button
             size="sm"
@@ -534,7 +534,7 @@ function SpaceEditor({ space, venue, onBack, onSaved, onDelete }) {
             onClick={addBlackout}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add dates
+            <Plus className="h-4 w-4" /> Add Dates
           </Button>
         }
       >
@@ -674,7 +674,7 @@ export function VenueSpacesSection({ venue, headerItem }) {
           disabled={loadFailed || (loading && !!projectId)}
           onClick={() => setCreateOpen(true)}
         >
-          <Plus className="h-4 w-4" /> New space
+          <Plus className="h-4 w-4" /> New Space
         </Button>
       }
     />
@@ -722,7 +722,7 @@ export function VenueSpacesSection({ venue, headerItem }) {
                 description="Add the ballroom, breakout rooms or terrace so they can be planned and booked."
                 action={
                   <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-                    <Plus className="h-4 w-4" /> New space
+                    <Plus className="h-4 w-4" /> New Space
                   </Button>
                 }
               />
@@ -772,7 +772,7 @@ export function VenueSpacesSection({ venue, headerItem }) {
               Cancel
             </Button>
             <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={() => handleDelete(deleteTarget)}>
-              <Trash2 className="h-4 w-4" /> Delete space
+              <Trash2 className="h-4 w-4" /> Delete Space
             </Button>
           </DialogFooter>
         </DialogContent>

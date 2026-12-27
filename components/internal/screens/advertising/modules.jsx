@@ -48,7 +48,7 @@ export const MODULES = {
     singular: "campaign",
     icon: Megaphone,
     description:
-      "Run and track paid campaigns across your connected ad platforms — objective, spend, and performance in one place.",
+      "Run and track paid campaigns across your connected ad platforms: objective, spend, and performance in one place.",
     createLabel: "New campaign",
     searchPlaceholder: "Search campaigns, objectives…",
     search: (r) =>
@@ -79,7 +79,7 @@ export const MODULES = {
       config: { platform: "google_ads", objective: "Traffic", spend: 0, impressions: 0, clicks: 0, conversions: 0, startDate: "", endDate: "", notes: "" },
     },
     createFields: [
-      nameField("Campaign name", "e.g. Summer Festival — Awareness"),
+      nameField("Campaign name", "e.g. Summer Festival: Awareness"),
       c("platform", "Platform", "select", { options: PLATFORM_OPTIONS }),
       c("objective", "Objective", "select", { options: optionsFrom(OBJECTIVE_VALUES) }),
       statusField(CAMPAIGN_STATUS_MAP),
@@ -151,7 +151,7 @@ export const MODULES = {
       config: { platform: "google_ads", campaign: "", amount: 0, spent: 0, period: "Monthly", notes: "" },
     },
     createFields: [
-      nameField("Budget name", "e.g. July — Google Ads"),
+      nameField("Budget name", "e.g. July: Google Ads"),
       c("platform", "Platform", "select", { options: PLATFORM_OPTIONS }),
       c("amount", "Amount", "number", { placeholder: "e.g. 2000" }),
       statusField(BUDGET_STATUS_MAP),

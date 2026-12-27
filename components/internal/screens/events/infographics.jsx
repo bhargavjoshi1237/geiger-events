@@ -20,7 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { EditorSectionHeader } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import {
   Dialog,
@@ -86,7 +86,7 @@ const QUOTE_LAYOUT_OPTIONS = [
 const CAROUSEL_ITEM_FIELDS = [
   { key: "title", label: "Title", type: "text" },
   { key: "text", label: "Text", type: "textarea" },
-  { key: "image", label: "Image URL", type: "text", hint: "Used as the card's background — content sits on top of it." },
+  { key: "image", label: "Image URL", type: "text", hint: "Used as the card's background. Content sits on top of it." },
   {
     key: "textColor",
     label: "Text colour",
@@ -120,7 +120,7 @@ const QUOTE_ITEM_FIELDS = [
 const SHOWCASE_ITEM_FIELDS = [
   { key: "title", label: "Title", type: "text" },
   { key: "text", label: "Text", type: "textarea" },
-  { key: "image", label: "Image URL", type: "text", hint: "Used as the card's background — content sits on top of it." },
+  { key: "image", label: "Image URL", type: "text", hint: "Used as the card's background. Content sits on top of it." },
   { key: "link", label: "Link", type: "text", hint: "Where the whole card points." },
   { key: "ctaLabel", label: "Button label", type: "text" },
   { key: "ctaUrl", label: "Button link", type: "text" },
@@ -141,7 +141,7 @@ const SHOWCASE_ITEM_FIELDS = [
     key: "video",
     label: "Background video",
     type: "text",
-    hint: "Plays muted on a loop behind the full showcase — an .mp4/.webm link, YouTube or Vimeo. The image stays the card's cover.",
+    hint: "Plays muted on a loop behind the full showcase: an .mp4/.webm link, YouTube or Vimeo. The image stays the card's cover.",
   },
 ];
 
@@ -174,7 +174,7 @@ export const INFOGRAPHIC_TYPES = [
     label: "Info carousel",
     icon: Images,
     description:
-      "A scrolling row of slides — each with an image, heading, text, and optional button.",
+      "A scrolling row of slides. Each with an image, heading, text, and optional button.",
     defaultProps: { title: "", titleAlign: "left", autoplay: true, mode: "row", items: [] },
     fields: [
       SECTION_TITLE_FIELD,
@@ -189,7 +189,7 @@ export const INFOGRAPHIC_TYPES = [
     label: "Split CTA",
     icon: Columns2,
     description:
-      "Heading, text, and button on one side with an image on the other — flip the image side to taste.",
+      "Heading, text, and button on one side with an image on the other. Flip the image side to taste.",
     defaultProps: {
       title: "",
       titleAlign: "left",
@@ -214,7 +214,7 @@ export const INFOGRAPHIC_TYPES = [
     label: "Quotes showcase",
     icon: Quote,
     description:
-      "A grid of testimonials — quote, name, role, and photo per card.",
+      "A grid of testimonials: quote, name, role, and photo per card.",
     defaultProps: { title: "", titleAlign: "left", columns: "3", layout: "grid", items: [] },
     fields: [
       SECTION_TITLE_FIELD,
@@ -229,12 +229,12 @@ export const INFOGRAPHIC_TYPES = [
     label: "Footer band",
     icon: PanelBottom,
     description:
-      "A closing section — title, links, optional logos, and a note that wrap up the page.",
+      "A closing section: title, links, optional logos, and a note that wrap up the page.",
     defaultProps: { title: "", titleAlign: "left", note: "", items: [] },
     fields: [
       SECTION_TITLE_FIELD,
       { key: "titleAlign", label: "Title alignment", type: "select", options: TITLE_ALIGN_OPTIONS },
-      { key: "note", label: "Note", type: "textarea", hint: "Bottom line — contact details, copyright, small print." },
+      { key: "note", label: "Note", type: "textarea", hint: "Bottom line. Contact details, copyright, small print." },
       { key: "items", label: "Links", type: "items", addLabel: "Add link", itemFields: FOOTER_ITEM_FIELDS },
     ],
   },
@@ -243,7 +243,7 @@ export const INFOGRAPHIC_TYPES = [
     label: "Info showcase",
     icon: LayoutGrid,
     description:
-      "A title with adjustable cards below — grid or flex, 1–6 columns, each card with title, text, image, link, and button.",
+      "A title with adjustable cards below: grid or flex, 1–6 columns, each card with title, text, image, link, and button.",
     defaultProps: { title: "", titleAlign: "left", layoutMode: "grid", columns: "3", showOne: false, clickOpen: false, cardRadius: "16", modalRadius: "16", items: [] },
     fields: [
       SECTION_TITLE_FIELD,
@@ -460,7 +460,7 @@ function CarouselPreview({ props }) {
     <div className="space-y-2">
       <PreviewTitle title={props.title} align={props.titleAlign} />
       {!items.length ? (
-        <PreviewEmpty label="No slides yet — add them below." />
+        <PreviewEmpty label="No slides yet. Add them below." />
       ) : props.mode === "single" ? (
         <SingleRotatorPreview
           items={items}
@@ -557,7 +557,7 @@ function QuotesPreview({ props }) {
     <div className="space-y-2">
       <PreviewTitle title={props.title} align={props.titleAlign} />
       {!items.length ? (
-        <PreviewEmpty label="No quotes yet — add them below." />
+        <PreviewEmpty label="No quotes yet. Add them below." />
       ) : props.layout === "single" ? (
         <SingleRotatorPreview items={items} render={figure} />
       ) : (
@@ -597,7 +597,7 @@ function FooterPreview({ props }) {
             ))}
           </div>
         ) : (
-          <PreviewEmpty label="No links yet — add them below." />
+          <PreviewEmpty label="No links yet. Add them below." />
         )}
         {props.note ? (
           <p className="border-t border-border pt-2.5 text-[11px] leading-relaxed text-text-tertiary">
@@ -685,7 +685,7 @@ function ShowcasePreview({ props }) {
     <div className="space-y-2">
       <PreviewTitle title={props.title} align={props.titleAlign} />
       {!items.length ? (
-        <PreviewEmpty label="No cards yet — add them below." />
+        <PreviewEmpty label="No cards yet. Add them below." />
       ) : props.showOne ? (
         <SingleRotatorPreview
           items={items}
@@ -847,7 +847,7 @@ function TypePicker({ open, onOpenChange, onPick }) {
         <DialogHeader>
           <DialogTitle>Add an infographic</DialogTitle>
           <DialogDescription>
-            Pick a shape — every field, item, and alignment stays adjustable
+            Pick a shape. Every field, item, and alignment stays adjustable
             after it&apos;s added.
           </DialogDescription>
         </DialogHeader>
@@ -903,11 +903,11 @@ function BlockDialog({ draft, meta, onChange, onClose, onSave }) {
       <DialogContent className="max-w-2xl bg-background">
         <DialogHeader>
           <DialogTitle>
-            {draft?.saved ? "Edit infographic" : "Add infographic"} — {meta?.label}
+            {draft?.saved ? "Edit infographic" : "Add infographic"}: {meta?.label}
           </DialogTitle>
           <DialogDescription>
             The preview updates as you type. Items hold everything you&apos;d
-            expect — title, link, button, image — and each one is adjustable.
+            expect (title, link, button, image) and each one is adjustable.
           </DialogDescription>
         </DialogHeader>
         {draft ? (
@@ -934,7 +934,7 @@ function BlockDialog({ draft, meta, onChange, onClose, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={onSave}
           >
-            {draft?.saved ? "Save changes" : "Add infographic"}
+            {draft?.saved ? "Save Changes" : "Add Infographic"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1008,7 +1008,7 @@ export function InfographicsSection({ event, headerItem }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setPicking(true)}
           >
-            <Plus className="h-4 w-4" /> Add infographic
+            <Plus className="h-4 w-4" /> Add Infographic
           </Button>
         }
       />
@@ -1081,14 +1081,13 @@ export function InfographicsSection({ event, headerItem }) {
           })}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setPicking(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <LayoutGrid className="h-6 w-6" />
-          <p className="text-sm">Add your first infographic</p>
-        </button>
+        <SectionEmpty
+          icon={LayoutGrid}
+          title="No infographics yet"
+          description="Add carousels, quotes, split panels and showcases to your page."
+          actionLabel="Add Infographic"
+          onAction={() => setPicking(true)}
+        />
       )}
 
       <TypePicker

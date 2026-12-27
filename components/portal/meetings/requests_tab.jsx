@@ -106,7 +106,7 @@ function AcceptDialog({ eventId, request, tz, onClose, onDone }) {
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-                Confirm meeting
+                Confirm Meeting
               </Button>
             </div>
           </>

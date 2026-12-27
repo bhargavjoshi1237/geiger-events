@@ -63,7 +63,7 @@ export function EventNetworking({ eventId, member, onBack }) {
       onClick={onBack}
       className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
     >
-      <ArrowLeft className="h-4 w-4" /> All events
+      <ArrowLeft className="h-4 w-4" /> All Events
     </Button>
   ) : null;
 
@@ -106,7 +106,7 @@ export function EventNetworking({ eventId, member, onBack }) {
     <MainScreenWrapper>
       <ScreenHeader
         title={state.event.name}
-        description={`Networking${meta ? ` · ${meta}` : ""} — meet other attendees 1:1.${
+        description={`Networking${meta ? ` · ${meta}` : ""}, meet other attendees 1:1.${
           state.settings.maxMeetings ? ` Up to ${state.settings.maxMeetings} meetings each.` : ""
         }`}
         actions={back}

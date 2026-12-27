@@ -32,7 +32,7 @@ export default function PublishedEventError({ error, retry }) {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={() => retry()}>
-          <RotateCw className="h-4 w-4" /> Try again
+          <RotateCw className="h-4 w-4" /> Try Again
         </Button>
         <Button
           asChild
@@ -40,7 +40,7 @@ export default function PublishedEventError({ error, retry }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
           <Link href="/home">
-            <ArrowLeft className="h-4 w-4" /> Back to dashboard
+            <ArrowLeft className="h-4 w-4" /> Back To Dashboard
           </Link>
         </Button>
       </div>

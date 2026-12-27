@@ -80,7 +80,7 @@ export function SlotPicker({ slots, slotsSold, ticketId, qty, selectedId, onSele
                     </span>
                   ) : null}
                   {disabled && status.reason === "limit" ? (
-                    <span className="text-text-tertiary">Up to {s.maxPerOrder} per order</span>
+                    <span className="text-text-tertiary">Up To {s.maxPerOrder} per order</span>
                   ) : Number.isFinite(remaining) && remaining <= 10 ? (
                     <span className={disabled ? "text-red-600 dark:text-red-400" : "text-text-tertiary"}>
                       {disabled && status.reason === "full"

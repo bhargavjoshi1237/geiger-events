@@ -205,7 +205,7 @@ function SiteHeaderEditor({ header, onChange }) {
             onClick={() => patch({ links: [...links, { label: "", url: "" }] })}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add link
+            <Plus className="h-4 w-4" /> Add Link
           </Button>
         </div>
       </Field>
@@ -555,7 +555,7 @@ function BlockEditorDialog({ block, onOpenChange, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => onSave(draft, layout)}
           >
-            Save block
+            Save Block
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -789,7 +789,7 @@ export function PageDesignSection({
         : await uploadEventImage(eventId, file);
     setBgBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add media.");
+      toast.error("Upload failed. Only the event's creator can add media.");
       return;
     }
     setTheme({ background: { ...theme.background, type: kind, value: res.url } });
@@ -896,8 +896,7 @@ export function PageDesignSection({
               <Palette className="h-4 w-4" />
             </div>
             <p className="text-sm text-muted-foreground">
-              Standard mode uses Geiger&apos;s tuned, mobile-optimized layout —
-              nothing to configure. Switch to{" "}
+              Standard mode uses Geiger&apos;s tuned, mobile-optimized layout. Nothing to configure. Switch to{" "}
               <span className="text-foreground">Themed</span> to set your brand
               colors by hand, or <span className="text-foreground">Import</span>{" "}
               to pull them straight off an existing website.
@@ -1348,7 +1347,7 @@ export function PageDesignSection({
           <TabsContent value="chrome" className="space-y-4">
             <SectionCard
               title="Site header"
-              description="A brand bar above the event — your logo, links, and a button."
+              description="A brand bar above the event: your logo, links, and a button."
             >
               <SiteHeaderEditor
                 header={theme.header}
@@ -1361,7 +1360,7 @@ export function PageDesignSection({
               description={
                 (theme.layout || "classic") === "classic"
                   ? "How the top of your page and the ticket sidebar are arranged."
-                  : "Cover treatment for your page. Hero style and sidebar side only apply to the Classic layout — the one you've picked defines its own top."
+                  : "Cover treatment for your page. Hero style and sidebar side only apply to the Classic layout. The one you've picked defines its own top."
               }
             >
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1421,14 +1420,14 @@ export function PageDesignSection({
             {isCustom ? (
               <SectionCard
                 title="Page builder"
-                description="Lay the page out visually — sections, columns, blocks, dynamic text and custom code."
+                description="Lay the page out visually: sections, columns, blocks, dynamic text and custom code."
                 action={
                   <Button
                     size="sm"
                     onClick={() => setBuilderOpen(true)}
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <Wand2 className="h-4 w-4" /> Open builder
+                    <Wand2 className="h-4 w-4" /> Open Builder
                   </Button>
                 }
               >
@@ -1457,7 +1456,7 @@ export function PageDesignSection({
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => setAdding("main")}
                   >
-                    <Plus className="h-4 w-4" /> Add block
+                    <Plus className="h-4 w-4" /> Add Block
                   </Button>
                 ) : null
               }
@@ -1488,7 +1487,7 @@ export function PageDesignSection({
               title="Sidebar"
               description={
                 isCustom
-                  ? "The registration column — reorder the built-in cards, or add your own."
+                  ? "The registration column. Reorder the built-in cards, or add your own."
                   : "Show, hide, and reorder the cards in the registration column."
               }
               action={
@@ -1499,7 +1498,7 @@ export function PageDesignSection({
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => setAdding("sidebar")}
                   >
-                    <Plus className="h-4 w-4" /> Add block
+                    <Plus className="h-4 w-4" /> Add Block
                   </Button>
                 ) : null
               }

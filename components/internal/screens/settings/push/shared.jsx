@@ -19,7 +19,7 @@ export function LoadError({ title, error, onRetry }) {
         action={
           <Button variant="outline" size="sm" onClick={onRetry}>
             <RefreshCw className="size-3.5" />
-            Try again
+            Try Again
           </Button>
         }
       />

@@ -137,7 +137,7 @@ export default function SchedulerTab({ data, paused, pauseDisabled, onPause, onR
   return (
     <div className="space-y-6">
       {!data.configured ? (
-        <Banner tone="warning" title="Push scheduling isn't connected yet — ask an admin to finish setup">
+        <Banner tone="warning" title="Push scheduling isn't connected yet. Ask an admin to finish setup">
           Pushes still queue up, but nothing sends them or plans reminders until the background jobs are connected.
         </Banner>
       ) : null}

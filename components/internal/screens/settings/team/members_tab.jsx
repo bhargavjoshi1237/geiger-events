@@ -187,7 +187,7 @@ export default function MembersTab({
               description="Invite teammates to collaborate on this workspace."
               action={
                 <Button onClick={onInvite} className="bg-primary text-primary-foreground">
-                  <UserPlus className="h-4 w-4" /> Invite people
+                  <UserPlus className="h-4 w-4" /> Invite People
                 </Button>
               }
             />

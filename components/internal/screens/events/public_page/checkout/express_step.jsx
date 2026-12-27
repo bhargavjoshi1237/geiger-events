@@ -155,11 +155,11 @@ export function ExpressSheet({
         </Button>
         <p className="text-center text-[11px] leading-snug text-text-tertiary">
           {payerEmail
-            ? `Paying as ${payerEmail} — `
+            ? `Paying as ${payerEmail}. `
             : cfg.collectName
-              ? "Your name, email and card are taken on Stripe — "
-              : "Your email and card are taken on Stripe — "}
-          {gate && !gate.requireCheck ? "by paying you accept the terms above." : "nothing else to fill in here."}
+              ? "Your name, email and card are taken on Stripe. "
+              : "Your email and card are taken on Stripe. "}
+          {gate && !gate.requireCheck ? "By paying you accept the terms above." : "Nothing else to fill in here."}
         </p>
       </div>
 

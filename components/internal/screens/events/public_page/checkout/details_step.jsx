@@ -99,7 +99,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           <p className="text-sm text-foreground">
             You&apos;re approved for{" "}
-            <span className="font-medium">{event.name}</span> — complete your
+            <span className="font-medium">{event.name}</span>. Complete your
             ticket below to secure your spot.
           </p>
         </div>
@@ -267,9 +267,9 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
                 Continue <ChevronRight className="h-4 w-4" />
               </>
             ) : requiresApproval && !approvedResume ? (
-              "Request to register"
+              "Request To Register"
             ) : isFree ? (
-              "Complete registration"
+              "Complete Registration"
             ) : (
               <>
                 Continue To Payment <ChevronRight className="h-4 w-4" />

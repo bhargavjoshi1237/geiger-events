@@ -73,11 +73,11 @@ function RequestDetail({ request, onOpenChange, people, tz, onSchedule, onCancel
           <DialogFooter>
             {request.status === "pending" ? (
               <Button variant="ghost" onClick={() => onCancel(request)}>
-                <XCircle className="h-4 w-4" /> Cancel request
+                <XCircle className="h-4 w-4" /> Cancel Request
               </Button>
             ) : null}
             <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => onSchedule(request)}>
-              <CalendarCheck className="h-4 w-4" /> Schedule now
+              <CalendarCheck className="h-4 w-4" /> Schedule Now
             </Button>
           </DialogFooter>
         ) : null}

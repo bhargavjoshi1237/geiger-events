@@ -71,7 +71,7 @@ export function LibraryPanel({ catalog, unit, onAdd }) {
                         e.dataTransfer.effectAllowed = "copy";
                       }}
                       onClick={() => onAdd(o)}
-                      title={`${o.name} — drag onto the plan or click to add`}
+                      title={`${o.name}, drag onto the plan or click to add`}
                       className="flex w-full cursor-grab items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-hover active:cursor-grabbing"
                     >
                       <ObjectGlyph object={o} size={30} />

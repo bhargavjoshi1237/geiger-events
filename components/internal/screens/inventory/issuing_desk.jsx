@@ -278,7 +278,7 @@ function ManualIssueDialog({ open, onOpenChange, events, allocations, onIssued }
             />
           </Field>
 
-          <Field label="Note" hint="Why this was issued by hand — stored on the record.">
+          <Field label="Note" hint="Why this was issued by hand: stored on the record.">
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -298,7 +298,7 @@ function ManualIssueDialog({ open, onOpenChange, events, allocations, onIssued }
             onClick={submit}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Recording…" : "Record hand-out"}
+            {saving ? "Recording…" : "Record Hand-out"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -414,7 +414,7 @@ export function IssuingDeskScreen() {
         toast.error("Couldn't undo that hand-out.");
         return;
       }
-      toast.success("Hand-out undone — stock returned.");
+      toast.success("Hand-out undone. Stock returned.");
     });
   };
 
@@ -513,7 +513,7 @@ export function IssuingDeskScreen() {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setManualOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Record hand-out
+            <Plus className="h-4 w-4" /> Record Hand-out
           </Button>
         }
       />
@@ -572,14 +572,14 @@ export function IssuingDeskScreen() {
                     setEventFilter("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : (
                 <Button
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => setManualOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> Record hand-out
+                  <Plus className="h-4 w-4" /> Record Hand-out
                 </Button>
               )
             }
@@ -620,13 +620,13 @@ export function IssuingDeskScreen() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setUndoTarget(null)}>
-              Keep it
+              Keep It
             </Button>
             <Button
               className="bg-red-500/90 text-white hover:bg-red-500"
               onClick={() => handleUndo(undoTarget)}
             >
-              <Undo2 className="h-4 w-4" /> Undo hand-out
+              <Undo2 className="h-4 w-4" /> Undo Hand-out
             </Button>
           </DialogFooter>
         </DialogContent>

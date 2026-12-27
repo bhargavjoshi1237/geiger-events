@@ -72,7 +72,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-lg gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
             <FileText className="h-5 w-5" />
@@ -80,7 +80,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
           <div className="min-w-0 space-y-0.5">
             <DialogTitle className="text-base">New RFP</DialogTitle>
             <DialogDescription className="text-xs">
-              Start from an event and a preset to prefill the brief — you can change everything after.
+              Start from an event and a preset to prefill the brief. You can change everything after.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -92,7 +92,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
               hint={
                 event
                   ? `${event.date ? formatDay(event.date) : "No date yet"} · ${expectedAttendees(event) || "no"} expected attendees${event.city ? ` · ${event.city}` : ""}`
-                  : "Optional — prefills dates, headcount and location."
+                  : "Optional: prefills dates, headcount and location."
               }
             >
               <Select value={eventId} onValueChange={setEventId}>
@@ -100,7 +100,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>No event — start from scratch</SelectItem>
+                  <SelectItem value={NONE}>No event. Start from scratch</SelectItem>
                   {events.map((ev) => (
                     <SelectItem key={ev.id} value={ev.id}>
                       {ev.name || "Untitled event"}
@@ -112,7 +112,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
 
             <Field
               label="Requirements preset"
-              hint={preset ? preset.description || "Saved preset" : "Optional — meeting rooms, room block, F&B and AV in one go."}
+              hint={preset ? preset.description || "Saved preset" : "Optional: meeting rooms, room block, F&B and AV in one go."}
             >
               <Select value={presetId} onValueChange={setPresetId}>
                 <SelectTrigger className="w-full bg-surface-card">
@@ -133,7 +133,7 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={event?.name ? `${event.name} — venue proposal` : "e.g. Spring summit venue"}
+                placeholder={event?.name ? `${event.name}: venue proposal` : "e.g. Spring summit venue"}
                 className="bg-surface-card"
               />
             </Field>
@@ -143,8 +143,8 @@ export function CreateRfpDialog({ open, onOpenChange, events, presets, onCreate,
                 label={`Recipients · ${recipients.length} from Venue Sourcing`}
                 hint={
                   noEmail
-                    ? `${noEmail} without an email — add one in Recipients before sending.`
-                    : "Added when the RFP is created — you can change them before sending."
+                    ? `${noEmail} without an email. Add one in Recipients before sending.`
+                    : "Added when the RFP is created. You can change them before sending."
                 }
               >
                 <div className="flex flex-wrap gap-1.5">

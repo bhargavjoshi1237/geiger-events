@@ -100,7 +100,7 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
               type="button"
               onClick={() => choose(opt.value)}
               className={cn(
-                "flex items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors",
+                "flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors",
                 active
                   ? "border-border-strong bg-surface-card"
                   : "border-border bg-transparent hover:bg-surface-card",
@@ -117,7 +117,7 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
               </div>
               <span
                 className={cn(
-                  "mt-0.5 flex h-4 w-4 items-center justify-center rounded-full border",
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
                   active ? "border-primary bg-primary/15" : "border-border",
                 )}
               >
@@ -130,7 +130,7 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
 
       <SectionCard
         title="Event Wall"
-        description="Your public events hub — configured under Events → Event Wall."
+        description="Your public events hub, configured under Events → Event Wall."
       >
         <SettingsList>
           <SettingRow

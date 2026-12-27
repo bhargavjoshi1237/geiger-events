@@ -28,7 +28,7 @@ const ROWS = [
 
 export const DEMO_HALL = {
   id: "demo-hall",
-  name: "Hall A — main expo floor",
+  name: "Hall A: main expo floor",
   kind: "expo",
   status: "final",
   hallMapId: "demo-hall-map",

@@ -230,7 +230,7 @@ export function LayoutGallery({
           onClick={startBlank}
           className="ml-auto border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <FilePlus2 className="h-4 w-4" /> Start from blank
+          <FilePlus2 className="h-4 w-4" /> Start From Blank
         </Button>
       </div>
 
@@ -361,7 +361,7 @@ export function LayoutGallery({
       {shows("classic") ? (
         <Group
           title="Classic layouts"
-          description="The original fixed layouts. They apply instantly and take your theme, but they can't be edited block by block — use a preset for that."
+          description="The original fixed layouts. They apply instantly and take your theme, but they can't be edited block by block. Use a preset for that."
         >
           {PAGE_LAYOUTS.map((layout) => {
             const Thumb = CLASSIC_THUMBS[layout.key];

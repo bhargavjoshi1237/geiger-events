@@ -196,7 +196,7 @@ export function SalesScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Sales"
-        description="Gross revenue, tickets and pacing across every event — demo data, wired for live orders."
+        description="Gross revenue, tickets and pacing across every event: demo data, wired for live orders."
         event={event}
         setEvent={setEvent}
         range={range}
@@ -209,7 +209,7 @@ export function SalesScreen() {
         <ChartCard title="Sales by ticket type" description="Share of tickets sold per type. Click a slice to isolate." option={mixOption} height={340} />
         <ChartCard title="Revenue by event" description="Ranked gross revenue per event." option={byEventOption} height={340} />
       </div>
-      <SectionCard title="Event breakdown" description="The exact numbers behind the charts — ready to copy into a deck.">
+      <SectionCard title="Event breakdown" description="The exact numbers behind the charts, ready to copy into a deck.">
         <DataTable columns={columns} data={SALES_BY_EVENT} getRowKey={(r) => r.event} />
       </SectionCard>
     </MainScreenWrapper>
@@ -490,7 +490,7 @@ export function CrossEventScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Cross-event Reporting"
-        description="The portfolio view — every event on the same metrics, with benchmarks."
+        description="The portfolio view: every event on the same metrics, with benchmarks."
         range={range}
         setRange={setRange}
         onExport={csvExport("portfolio.csv", PORTFOLIO_ROWS)}
@@ -501,7 +501,7 @@ export function CrossEventScreen() {
         <ChartCard title="Benchmark radar" description="Portfolio average vs your top event." option={radarOption} height={360} />
         <ChartCard title="Revenue share" description="Each event's share of total revenue. Click to zoom." option={treemapOption} height={360} />
       </div>
-      <SectionCard title="Portfolio table" description="Sortable, exportable — the numbers behind the charts.">
+      <SectionCard title="Portfolio table" description="Sortable, exportable: the numbers behind the charts.">
         <DataTable columns={columns} data={PORTFOLIO_ROWS} getRowKey={(r) => r.event} />
       </SectionCard>
     </MainScreenWrapper>
@@ -649,13 +649,13 @@ export function RealtimeScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Real-time Dashboards"
-        description="Live sales and arrivals for the ops desk — auto-refreshing demo stream."
+        description="Live sales and arrivals for the ops desk, auto-refreshing demo stream."
         onExport={csvExport("realtime-snapshot.csv", [{ tick, arrivals: arrivals[29], sales: sales[29] }])}
       />
       <StatsBar stats={stats} />
       <ChartCard
         title="Live pulse"
-        description={live ? "Updating every 2s — arrivals and sales per minute." : "Paused — resume for the live stream."}
+        description={live ? "Updating every 2s: arrivals and sales per minute." : "Paused. Resume for the live stream."}
         action={
           <button
             type="button"

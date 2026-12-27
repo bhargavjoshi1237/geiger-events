@@ -65,7 +65,7 @@ export const poRef = (po) =>
 
 // The label a row shows: "Tee" for a parent, "Tee — Large" for a variant.
 export const itemLabel = (item) =>
-  item?.variantLabel ? `${item.name} — ${item.variantLabel}` : item?.name || "Untitled item";
+  item?.variantLabel ? `${item.name} · ${item.variantLabel}` : item?.name || "Untitled item";
 
 // --- Categories --------------------------------------------------------------
 
@@ -159,7 +159,7 @@ export const ISSUANCE_MAP = {
     label: "Targeted audience",
     variant: "info",
     dotClass: "bg-amber-400",
-    hint: "Issued to a saved audience — tickets, add-ons or named buyers.",
+    hint: "Issued to a saved audience: tickets, add-ons or named buyers.",
   },
 };
 

@@ -428,7 +428,7 @@ export function BadgePrintingScreen() {
     ? [previewAttendee.name, previewAttendee.role, previewAttendee.seatLabel]
         .filter(Boolean)
         .join(" · ")
-    : "Sample attendee — nobody has registered yet";
+    : "Sample attendee. Nobody has registered yet";
 
   return (
     <MainScreenWrapper className="flex h-full flex-col space-y-4 py-0">

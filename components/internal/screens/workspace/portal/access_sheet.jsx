@@ -167,7 +167,7 @@ function AccessBody({ eventId, ws, portal, role, objectId, onOpenChange }) {
       </div>
       <SheetFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3">
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button onClick={save} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save access</Button>
+        <Button onClick={save} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Access</Button>
       </SheetFooter>
     </>
   );

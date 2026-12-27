@@ -102,7 +102,7 @@ function DayCell({ space, date, tz, range, pxPerMin, bookings, now, onSlotClick,
       role="button"
       tabIndex={-1}
       onClick={handleClick}
-      title={blackout ? `Blackout${blackout.reason ? ` — ${blackout.reason}` : ""}` : !win ? "Closed" : "Click to book"}
+      title={blackout ? `Blackout${blackout.reason ? `: ${blackout.reason}` : ""}` : !win ? "Closed" : "Click to book"}
       style={{ width, height: ROW_HEIGHT }}
       className="relative shrink-0 cursor-pointer border-l border-border hover:bg-surface-hover/50"
     >

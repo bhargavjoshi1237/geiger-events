@@ -67,7 +67,7 @@ export function PageDisclaimerSection({ event, headerItem }) {
 
       <SectionCard
         title="Placement"
-        description="Where the disclaimer appears. Pick as many slots as you need — the same text shows in each."
+        description="Where the disclaimer appears. Pick as many slots as you need. The same text shows in each."
       >
         <SettingsList>
           <SettingRow
@@ -89,7 +89,7 @@ export function PageDisclaimerSection({ event, headerItem }) {
 
         {cfg.enabled && !placements.length ? (
           <p className="mt-3 text-[11px] text-amber-600 dark:text-amber-400">
-            Pick at least one slot — the disclaimer has nowhere to render.
+            Pick at least one slot. The disclaimer has nowhere to render.
           </p>
         ) : null}
       </SectionCard>

@@ -45,7 +45,7 @@ function TierCard({ ticket, index, ctx }) {
         }}
       >
         {soldOut ? (
-          cta.closed ? cta.closedLabel : "Sold out"
+          cta.closed ? cta.closedLabel : "Sold Out"
         ) : active ? (
           <>
             <Check className="h-4 w-4" /> {free ? "Register" : "Continue"}

@@ -70,7 +70,7 @@ export function ZoomControls({
         </button>
         <button
           type="button"
-          aria-label={`Snap grid: ${snapSize}px — change`}
+          aria-label={`Snap grid: ${snapSize}px. Change`}
           onClick={cycleSnapSize}
           className={cn(
             BTN,

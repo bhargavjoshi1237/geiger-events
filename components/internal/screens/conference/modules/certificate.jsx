@@ -25,7 +25,7 @@ export const CERTIFICATE_MODULE = {
   singular: "Certificate",
   icon: Award,
   description:
-    "Certificates and continuing-education credits attendees can earn — credit hours, accreditation, and linked sessions.",
+    "Certificates and continuing-education credits attendees can earn: credit hours, accreditation, and linked sessions.",
   createLabel: "Add certificate",
   searchPlaceholder: "Search certificates, bodies…",
   search: (r) => `${r.name} ${r.config.accreditingBody || ""} ${r.config.kind || ""}`,

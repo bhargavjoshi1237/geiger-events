@@ -98,7 +98,7 @@ export default function InviteDialog({ open, onOpenChange, roles, groups, onSubm
             className="bg-primary text-primary-foreground"
             onClick={() => onSubmit(emails, roleId, groupId, message)}
           >
-            Send invitations
+            Send Invitations
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -59,7 +59,7 @@ export function TemplatePicker({
           </span>
           <span className="flex shrink-0 items-center gap-2">
             <span className="text-xs text-text-tertiary">
-              {activeCount} pass{activeCount === 1 ? "" : "es"}
+              {activeCount} Pass{activeCount === 1 ? "" : "es"}
             </span>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </span>

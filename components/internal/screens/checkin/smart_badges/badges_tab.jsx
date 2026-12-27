@@ -271,10 +271,10 @@ export function BadgesTab({
           <span className="text-sm font-medium tabular-nums text-foreground">{chosen.length} selected</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" className={ghost} disabled={bulkBusy} onClick={() => exportRows(chosen)}>
-              <Download className="h-4 w-4" /> Export for printer
+              <Download className="h-4 w-4" /> Export For Printer
             </Button>
             <Button size="sm" variant="outline" className={ghost} disabled={bulkBusy} onClick={() => bulkStatus("lost")}>
-              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldOff className="h-4 w-4" />} Mark lost
+              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldOff className="h-4 w-4" />} Mark Lost
             </Button>
             <Button size="sm" variant="outline" className={ghost} disabled={bulkBusy} onClick={() => bulkStatus("revoked")}>
               <Ban className="h-4 w-4" /> Revoke
@@ -326,11 +326,11 @@ export function BadgesTab({
                           setSearch("");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : (
                       <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={onAdd}>
-                        <Plus className="h-4 w-4" /> Add badges
+                        <Plus className="h-4 w-4" /> Add Badges
                       </Button>
                     )
                   }

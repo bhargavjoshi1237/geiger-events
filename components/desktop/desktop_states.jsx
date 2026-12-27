@@ -90,7 +90,7 @@ export function BrowserOnlyState() {
         description="In a browser, open Events from your dashboard instead."
       >
         <Button asChild>
-          <a href={suiteUrl("/org")}>Open the dashboard</a>
+          <a href={suiteUrl("/org")}>Open The Dashboard</a>
         </Button>
       </StatePanel>
     </DesktopShell>

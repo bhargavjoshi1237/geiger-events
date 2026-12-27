@@ -231,7 +231,7 @@ function Body({ doc, rules, space, onApply, onClose }) {
             disabled={!result.generated.length}
             onClick={() => onApply(result, draft.style)}
           >
-            <WandSparkles className="h-4 w-4" /> Apply layout
+            <WandSparkles className="h-4 w-4" /> Apply Layout
           </Button>
         </div>
       </DialogFooter>
@@ -246,7 +246,7 @@ export function GenerateLayoutDialog({ open, onOpenChange, doc, rules, space, on
         <DialogHeader>
           <DialogTitle>Generate layout</DialogTitle>
           <DialogDescription>
-            Lays the room out for a setup style with your planning rules — aisles, exit clear zones and the stage zone kept free.
+            Lays the room out for a setup style with your planning rules, aisles, exit clear zones and the stage zone kept free.
           </DialogDescription>
         </DialogHeader>
         {open ? <Body doc={doc} rules={rules} space={space} onApply={onApply} onClose={() => onOpenChange(false)} /> : null}

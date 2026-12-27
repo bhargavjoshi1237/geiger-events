@@ -42,7 +42,7 @@ const CHANNELS = ["In-app", "Email", "Push", "SMS"];
 // The audience picker, shared by every module's create dialog + editor. Pick an
 // event to unlock ticket/offering/add-on targeting, or keep it project-wide.
 const AUDIENCE_HINT =
-  "Everyone, or a subset — by event, ticket type, offering, add-on, tag, segment, or specific people.";
+  "Everyone, or a subset, by event, ticket type, offering, add-on, tag, segment, or specific people.";
 const audienceField = (hint = AUDIENCE_HINT) =>
   c("audience", "Audience", "audience", { hint, full: true });
 
@@ -59,7 +59,7 @@ export const MODULES = {
     title: "Polls",
     singular: "Poll",
     icon: Vote,
-    description: "Quick live polls for your audience — options, votes, and open/closed state.",
+    description: "Quick live polls for your audience: options, votes, and open/closed state.",
     createLabel: "Add poll",
     searchPlaceholder: "Search polls…",
     search: (r) => `${r.name} ${(r.config.options || []).join(" ")}`,
@@ -110,7 +110,7 @@ export const MODULES = {
     title: "Surveys",
     singular: "Survey",
     icon: ClipboardList,
-    description: "Longer feedback forms — questions, audience, and collected responses.",
+    description: "Longer feedback forms: questions, audience, and collected responses.",
     createLabel: "Add survey",
     searchPlaceholder: "Search surveys…",
     search: (r) => r.name,
@@ -159,7 +159,7 @@ export const MODULES = {
     title: "Announcements",
     singular: "Announcement",
     icon: Megaphone,
-    description: "Broadcast updates to your audience — message, channel, and delivery status.",
+    description: "Broadcast updates to your audience: message, channel, and delivery status.",
     createLabel: "Add announcement",
     searchPlaceholder: "Search announcements…",
     search: (r) => `${r.name} ${r.config.body || ""}`,
@@ -186,7 +186,7 @@ export const MODULES = {
     createFields: [
       nameField("Title", "e.g. Doors open at 9am"),
       c("channel", "Channel", "select", { options: optionsFrom(CHANNELS) }),
-      audienceField("Who receives this announcement — everyone or a targeted subset."),
+      audienceField("Who receives this announcement. Everyone or a targeted subset."),
     ],
     detail: {
       depth: "light",

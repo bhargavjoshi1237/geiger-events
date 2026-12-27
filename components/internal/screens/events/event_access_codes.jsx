@@ -5,10 +5,11 @@ import { Plus, Trash2, Pencil, KeyRound, Ticket } from "lucide-react";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
+import { SearchableList } from "@/components/internal/shared/searchable_list";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import {
@@ -76,7 +77,7 @@ function AccessCodeDialog({ open, onOpenChange, ticketTypes, initial, onSave }) 
               autoFocus
             />
           </Field>
-          <Field label="Label" hint="Optional — a note for your own reference" htmlFor="code-label">
+          <Field label="Label" hint="Optional: a note for your own reference" htmlFor="code-label">
             <Input
               id="code-label"
               value={draft.label}
@@ -131,7 +132,7 @@ function AccessCodeDialog({ open, onOpenChange, ticketTypes, initial, onSave }) 
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save code" : "Add code"}
+            {initial ? "Save Code" : "Add Code"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -173,22 +174,28 @@ export function EventAccessCodesSection({ event, headerItem }) {
         title={headerItem?.label || "Access Codes"}
         description={
           headerItem?.desc ||
-          "Hide tickets behind a secret code — buyers only see them once they enter a matching code at checkout."
+          "Hide tickets behind a secret code. Buyers only see them once they enter a matching code at checkout."
         }
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={openAdd}
           >
-            <Plus className="h-4 w-4" /> Add code
+            <Plus className="h-4 w-4" /> Add Code
           </Button>
         }
       />
 
       {list.length ? (
-        <div className="space-y-3">
-          {list.map((raw, i) => {
-            const entry = { ...EMPTY_ACCESS_CODE, ...raw };
+        <SearchableList
+          items={list.map((raw, i) => ({ entry: { ...EMPTY_ACCESS_CODE, ...raw }, i }))}
+          itemLabel="codes"
+          textOf={({ entry }) =>
+            [entry.code, entry.label, ...(Array.isArray(entry.ticketIds) ? entry.ticketIds.map(ticketName) : [])].join(" ")
+          }
+          className="space-y-3"
+        >
+          {({ entry, i }) => {
             const ids = Array.isArray(entry.ticketIds) ? entry.ticketIds : [];
             const count = ids.length;
             return (
@@ -246,19 +253,19 @@ export function EventAccessCodesSection({ event, headerItem }) {
                 ) : null}
               </div>
             );
-          })}
-        </div>
+          }}
+        </SearchableList>
       ) : (
-        <EmptyState
+        <SectionEmpty
           icon={KeyRound}
           title="No access codes yet"
-          description="Create a code to hide select tickets until a buyer enters it — perfect for VIP or invite-only tickets."
+          description="Create a code to hide select tickets until a buyer enters it, perfect for VIP or invite-only tickets."
           action={
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={openAdd}
             >
-              <Plus className="h-4 w-4" /> Add code
+              <Plus className="h-4 w-4" /> Add Code
             </Button>
           }
         />

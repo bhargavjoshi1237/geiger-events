@@ -22,7 +22,7 @@ export default function InvitationsTab({ invites, roleById, onRevoke, onInvite }
           description="Invited people who haven't joined yet appear here."
           action={
             <Button onClick={onInvite} className="bg-primary text-primary-foreground">
-              <UserPlus className="h-4 w-4" /> Invite people
+              <UserPlus className="h-4 w-4" /> Invite People
             </Button>
           }
         />

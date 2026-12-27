@@ -25,7 +25,7 @@ export const HOUSING_MODULE = {
   singular: "Option",
   icon: Plane,
   description:
-    "Hotel room blocks and travel options for attendees — rates, inventory, and booking links.",
+    "Hotel room blocks and travel options for attendees: rates, inventory, and booking links.",
   createLabel: "Add option",
   searchPlaceholder: "Search hotels, cities…",
   search: (r) => `${r.name} ${r.config.city || ""} ${r.config.kind || ""}`,

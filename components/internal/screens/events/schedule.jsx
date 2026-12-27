@@ -13,7 +13,7 @@ import {
   Globe,
 } from "lucide-react";
 
-import { EditorSectionHeader } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
@@ -25,7 +25,7 @@ import { clipHostLabel } from "@/lib/clip/model";
 import { removeClipAssets } from "@/lib/clip/assets";
 import { ScheduleStyleButton } from "./schedule_style";
 import { EMPTY_ITEM, ScheduleItemDialog } from "./schedule_item_dialog";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingCard } from "./section_heading";
 import { removeEventImage, pathFromPublicUrl } from "@/lib/supabase/storage";
 
 function ScheduleRow({ item, index, count, onEdit, onRemove, onMove }) {
@@ -163,11 +163,8 @@ export function ScheduleSection({ event, headerItem, onPatch }) {
       <EditorSectionHeader
         title={headerItem?.label || "Schedule"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Build your event's running order. Items appear in this order in the Schedule section of your public page."}
-            <PageHeadingLine event={event} section="schedule" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Build your event's running order. Items appear in this order in the Schedule section of your public page."
         }
         action={
           <div className="flex items-center gap-2">
@@ -182,6 +179,8 @@ export function ScheduleSection({ event, headerItem, onPatch }) {
           </div>
         }
       />
+
+      {items.length ? <PageHeadingCard event={event} section="schedule" onPatch={onPatch} /> : null}
 
       {items.length ? (
         <div className="space-y-2">
@@ -198,14 +197,13 @@ export function ScheduleSection({ event, headerItem, onPatch }) {
           ))}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-foreground"
-        >
-          <Clock className="h-6 w-6" />
-          <p className="text-sm">Add your first schedule item</p>
-        </button>
+        <SectionEmpty
+          icon={Clock}
+          title="Nothing scheduled yet"
+          description="Lay out the running order, from doors to close."
+          actionLabel="Add Item"
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <ScheduleItemDialog

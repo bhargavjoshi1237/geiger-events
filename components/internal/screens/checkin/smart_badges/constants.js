@@ -28,9 +28,9 @@ export const BATCH_SOURCE_MAP = {
 export const PURPOSE_OPTIONS = [
   { value: "gate", label: "Gate", hint: "Admits at the door and records presence. Charges per the point's billing mode." },
   { value: "session", label: "Session", hint: "Checks the holder into the linked session. Never charges." },
-  { value: "lead", label: "Lead capture", hint: "Saves the holder as a lead for the linked exhibitor — once per exhibitor. Never charges." },
-  { value: "payment", label: "Payment", hint: "Charges per the point's billing mode without admitting — bars, merch, rides." },
-  { value: "info", label: "Info", hint: "Logs the tap only — footfall counters, photo spots, wayfinding." },
+  { value: "lead", label: "Lead capture", hint: "Saves the holder as a lead for the linked exhibitor, once per exhibitor. Never charges." },
+  { value: "payment", label: "Payment", hint: "Charges per the point's billing mode without admitting: bars, merch, rides." },
+  { value: "info", label: "Info", hint: "Logs the tap only: footfall counters, photo spots, wayfinding." },
 ];
 
 export const PURPOSE_MAP = {
@@ -58,10 +58,10 @@ export const BIND_ERRORS = {
   MISSING_UID: "Tap or type a chip UID first.",
   MISSING_ATTENDEE: "Pick who this badge belongs to.",
   UID_TAKEN: "That chip is already bound to someone else.",
-  UID_INACTIVE: "That chip was lost, revoked or replaced — use a fresh badge.",
+  UID_INACTIVE: "That chip was lost, revoked or replaced. Use a fresh badge.",
   NOT_FOUND: "That badge no longer exists.",
   NOT_REPLACEABLE: "Only a bound badge can be replaced.",
-  SAME_UID: "That's the same chip — tap the new badge.",
+  SAME_UID: "That's the same chip. Tap the new badge.",
   REPLACED: "Replaced badges can't change status.",
   BAD_STATUS: "Unknown status.",
   BAD_BATCH: "That batch no longer exists.",

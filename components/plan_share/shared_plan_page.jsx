@@ -106,7 +106,7 @@ const UNAVAILABLE = {
 
 const ERROR_MESSAGES = {
   forbidden: "This link is view-only.",
-  rate_limited: "That's a lot of comments in a short time — try again in a few minutes.",
+  rate_limited: "That's a lot of comments in a short time. Try again in a few minutes.",
   revoked: "This link was turned off.",
   expired: "This link has expired.",
 };
@@ -181,7 +181,7 @@ function CommentsPanel({
         </p>
         <div className="flex items-center gap-1">
           <Button type="button" size="sm" variant="ghost" className="h-8 px-2" onClick={onAddPin}>
-            <MessageSquarePlus className="h-4 w-4" /> Pin a comment
+            <MessageSquarePlus className="h-4 w-4" /> Pin A Comment
           </Button>
           {onClose ? (
             <Button type="button" size="icon-sm" variant="ghost" aria-label="Close comments" onClick={onClose}>
@@ -204,7 +204,7 @@ function CommentsPanel({
                 )}
               >
                 <button type="button" className="sr-only" onClick={() => onSelect(t.id)}>
-                  Show on plan
+                  Show On Plan
                 </button>
                 <div role="presentation" onClick={(e) => !e.target.closest("button, textarea, input") && onSelect(t.id)}>
                   <CommentThread
@@ -229,7 +229,7 @@ function CommentsPanel({
         )}
         {resolved ? (
           <button type="button" className="px-1 text-xs font-medium text-text-secondary hover:text-foreground" onClick={onToggleResolved}>
-            {showResolved ? "Hide resolved" : `Show resolved (${resolved})`}
+            {showResolved ? "Hide Resolved" : `Show Resolved (${resolved})`}
           </button>
         ) : null}
       </div>
@@ -250,7 +250,7 @@ function CommentsPanel({
           </CommentComposer>
         ) : (
           <Button type="button" variant="outline" className="w-full border-border bg-transparent" onClick={() => setWriting(true)}>
-            Comment on the whole plan
+            Comment On The Whole Plan
           </Button>
         )}
         <p className="text-[11px] leading-relaxed text-text-tertiary">
@@ -553,7 +553,7 @@ export function SharedPlanPage({ token, initial }) {
                     onClick={() => (pinMode ? setPinMode(false) : startPin())}
                   >
                     <MessageSquarePlus className="h-4 w-4" />
-                    {pinMode ? "Cancel" : "Add comment"}
+                    {pinMode ? "Cancel" : "Add Comment"}
                   </Button>
                 </div>
               ) : null}

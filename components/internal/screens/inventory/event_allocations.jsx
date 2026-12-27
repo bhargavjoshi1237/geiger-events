@@ -187,7 +187,7 @@ function AllocateDialog({
         <DialogHeader>
           <DialogTitle>Allocate stock to an event</DialogTitle>
           <DialogDescription>
-            Commit an item to an event and say how it reaches people — internally,
+            Commit an item to an event and say how it reaches people, internally,
             with a ticket, or as a paid add-on.
           </DialogDescription>
         </DialogHeader>
@@ -919,7 +919,7 @@ export function EventAllocationsScreen() {
             onClick={() => setCreating(true)}
             disabled={!stocked.length || !events.length}
           >
-            <Plus className="h-4 w-4" /> Allocate stock
+            <Plus className="h-4 w-4" /> Allocate Stock
           </Button>
         }
       />
@@ -989,7 +989,7 @@ export function EventAllocationsScreen() {
                           setIssuanceFilter("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : null
                   }

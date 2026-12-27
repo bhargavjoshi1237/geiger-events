@@ -58,7 +58,7 @@ export function CustomDomainsScreen() {
           action={
             <Button asChild variant="outline" size="sm">
               <a href={`${SUITE_ORIGIN}/org`} target="_blank" rel="noreferrer">
-                <ExternalLink className="h-4 w-4" /> Open dashboard
+                <ExternalLink className="h-4 w-4" /> Open Dashboard
               </a>
             </Button>
           }

@@ -204,7 +204,7 @@ export function RegistrationDrawer({
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => onStatusChange(reg, "Checked-in")}
               >
-                <Check className="h-4 w-4" /> Check in
+                <Check className="h-4 w-4" /> Check In
               </Button>
             ) : null}
             {reg.status === "Waitlisted" ? (
@@ -289,8 +289,8 @@ export function AddRegistrantDialog({
           <DialogTitle>Add Registrant</DialogTitle>
           <DialogDescription>
             {fixedEvent
-              ? `Add someone to ${fixedEvent.name} — comps, VIPs, or phone signups.`
-              : "Register someone on their behalf — comps, VIPs, or phone signups."}
+              ? `Add someone to ${fixedEvent.name}: comps, VIPs, or phone signups.`
+              : "Register someone on their behalf: comps, VIPs, or phone signups."}
           </DialogDescription>
         </DialogHeader>
 

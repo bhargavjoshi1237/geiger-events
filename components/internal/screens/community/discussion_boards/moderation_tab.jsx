@@ -161,7 +161,7 @@ export function ModerationTab({
                         </Button>
                         {target?.authorMemberId ? (
                           <Button size="sm" variant="outline" className={outline} onClick={() => onResolve(g, "ban")}>
-                            <Ban className="h-3.5 w-3.5" /> Ban author
+                            <Ban className="h-3.5 w-3.5" /> Ban Author
                           </Button>
                         ) : null}
                       </>
@@ -202,7 +202,7 @@ export function ModerationTab({
                   </p>
                 </div>
                 <Button size="sm" variant="outline" className={outline} onClick={() => onLift(b)}>
-                  <UserCheck className="h-3.5 w-3.5" /> Lift ban
+                  <UserCheck className="h-3.5 w-3.5" /> Lift Ban
                 </Button>
               </div>
             ))}

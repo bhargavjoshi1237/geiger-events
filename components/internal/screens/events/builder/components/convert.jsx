@@ -170,9 +170,9 @@ function PricingTable({ props, event, accent }) {
                 }
               >
                 {soldOut ? (
-                  <span>Sold out</span>
+                  <span>Sold Out</span>
                 ) : (
-                  <a href={props.url || "#tickets"}>{props.buttonLabel || "Get tickets"}</a>
+                  <a href={props.url || "#tickets"}>{props.buttonLabel || "Get Tickets"}</a>
                 )}
               </Button>
             </div>
@@ -191,7 +191,7 @@ function EmailCapture({ props, accent }) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-surface-subtle p-6 text-sm text-foreground">
         <Check className="h-4 w-4 text-emerald-400" />
-        {props.successText || "Thanks — we'll be in touch."}
+        {props.successText || "Thanks. We'll be in touch."}
       </div>
     );
   }
@@ -231,7 +231,7 @@ function EmailCapture({ props, accent }) {
           style={{ backgroundColor: accent.color, color: accent.text }}
           className="shrink-0 hover:opacity-90"
         >
-          {props.buttonLabel || "Notify me"}
+          {props.buttonLabel || "Notify Me"}
         </Button>
       </div>
     </form>
@@ -329,7 +329,7 @@ export const CONVERT_COMPONENTS = [
     icon: Ticket,
     category: "convert",
     defaultProps: {
-      label: "Get tickets — {{tickets.priceRange | fallback:free}}",
+      label: "Get tickets: {{tickets.priceRange | fallback:free}}",
       url: "#tickets",
       fullWidth: false,
       note: "",
@@ -348,7 +348,7 @@ export const CONVERT_COMPONENTS = [
           style={{ backgroundColor: accent.color, color: accent.text }}
           className={cn("hover:opacity-90", props.fullWidth && "w-full")}
         >
-          <a href={props.url || "#tickets"}>{props.label || "Get tickets"}</a>
+          <a href={props.url || "#tickets"}>{props.label || "Get Tickets"}</a>
         </Button>
         {props.note ? (
           <p className="text-xs text-text-tertiary">{props.note}</p>
@@ -367,7 +367,7 @@ export const CONVERT_COMPONENTS = [
       placeholder: "you@example.com",
       buttonLabel: "Notify me",
       action: "",
-      successText: "Thanks — we'll be in touch.",
+      successText: "Thanks. We'll be in touch.",
     },
     fields: [
       { key: "title", label: "Heading", type: "text", bindable: true },

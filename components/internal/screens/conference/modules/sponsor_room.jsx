@@ -39,7 +39,7 @@ export const SPONSOR_ROOM_MODULE = {
   singular: "Sponsor room",
   icon: Building2,
   description:
-    "A sponsor's branded virtual space — a booth, lounge, or demo room with reps on hand, downloadable resources, and a call-to-action that captures leads.",
+    "A sponsor's branded virtual space: a booth, lounge, or demo room with reps on hand, downloadable resources, and a call-to-action that captures leads.",
   createLabel: "Add sponsor room",
   searchPlaceholder: "Search rooms, sponsors…",
   search: (r) => `${r.name} ${r.config.sponsor || ""} ${r.config.tier || ""} ${r.config.kind || ""}`,

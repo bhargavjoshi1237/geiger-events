@@ -207,7 +207,7 @@ export function TopicDialog({ open, onOpenChange, initial, suggestedTags = [], b
               className="resize-y bg-surface-card"
             />
           </Field>
-          <Field label="Tags" hint="Optional — up to five, separated by commas.">
+          <Field label="Tags" hint="Optional: up to five, separated by commas.">
             <Input
               value={draft.tags}
               onChange={(e) => setDraft((d) => ({ ...d, tags: e.target.value }))}
@@ -303,7 +303,7 @@ export function ReportDialog({ target, onOpenChange, onSubmit }) {
           </Button>
           <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary/90">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Send report
+            Send Report
           </Button>
         </DialogFooter>
       </DialogContent>

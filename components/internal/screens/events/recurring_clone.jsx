@@ -236,7 +236,7 @@ export function RecurringEventsSection({ event }) {
               onClick={save}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save rule"}
+              {saving ? "Saving…" : "Save Rule"}
             </Button>
           </SectionCard>
 

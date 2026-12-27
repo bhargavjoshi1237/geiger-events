@@ -8,7 +8,9 @@ import {
   Field,
   LoadError,
   useLoadRetry,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
+import { SearchableList } from "@/components/internal/shared/searchable_list";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
 import {
@@ -18,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { cn } from "@/lib/utils";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
@@ -92,7 +93,7 @@ export function EventDiscountsSection({ event, headerItem }) {
         title={headerItem?.label || "Discounts"}
         description={
           headerItem?.desc ||
-          "Let buyers redeem discount codes at checkout. Codes are switched on per TICKET — add them from the Tickets tab, and a code only ever works on the tickets you put it on."
+          "Let buyers redeem discount codes at checkout. Codes are switched on per TICKET. Add them from the Tickets tab, and a code only ever works on the tickets you put it on."
         }
         action={
           <Button
@@ -101,7 +102,7 @@ export function EventDiscountsSection({ event, headerItem }) {
             onClick={() => setTab("Discounts & Codes")}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Create codes
+            <Plus className="h-4 w-4" /> Create Codes
           </Button>
         }
       />
@@ -151,11 +152,6 @@ export function EventDiscountsSection({ event, headerItem }) {
           <div>
             <p className="text-sm font-medium text-foreground">
               Codes for this event
-              {selected.length ? (
-                <span className="ml-2 text-xs font-normal text-text-secondary">
-                  {selected.length} in the ticket picker
-                </span>
-              ) : null}
             </p>
             <p className="mt-0.5 text-xs text-text-secondary">
               Switching a code on here makes it appear in each ticket&apos;s
@@ -171,8 +167,16 @@ export function EventDiscountsSection({ event, headerItem }) {
               <LogoLoading size={40} label="Loading codes" />
             </div>
           ) : coupons.length ? (
-            <div className="space-y-3">
-              {coupons.map((r) => (
+            <SearchableList
+              items={coupons}
+              itemLabel="codes"
+              textOf={(r) => `${r.name || ""} ${r.config?.code || ""}`}
+              isOn={(r) => selected.includes(r.id)}
+              onLabel="In The Ticket Picker"
+              offLabel="Not In The Ticket Picker"
+              className="space-y-3"
+            >
+              {(r) => (
                 <DiscountStub
                   key={r.id}
                   code={r.config?.code}
@@ -192,20 +196,17 @@ export function EventDiscountsSection({ event, headerItem }) {
                     />
                   }
                 />
-              ))}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setTab("Discounts & Codes")}
-              className={cn(
-                "flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors",
-                "hover:border-border-strong hover:text-muted-foreground",
               )}
-            >
-              <Percent className="h-6 w-6" />
-              <p className="text-sm">No coupon codes yet — create one</p>
-            </button>
+            </SearchableList>
+          ) : (
+            <SectionEmpty
+              compact
+              icon={Percent}
+              title="No coupon codes yet"
+              description="Create one under Discounts & Codes, then attach it here."
+              actionLabel="Create Code"
+              onAction={() => setTab("Discounts & Codes")}
+            />
           )}
         </div>
       ) : null}

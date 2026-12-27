@@ -25,7 +25,7 @@ export function ImpactDialog({ impact, fieldName, onCancel, onConfirm }) {
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={onConfirm}>Change and clear</Button>
+          <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={onConfirm}>Change And Clear</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

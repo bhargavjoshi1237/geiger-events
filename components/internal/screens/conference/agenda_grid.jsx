@@ -406,7 +406,7 @@ export function AgendaGrid({
               }
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Plus className="h-4 w-4" /> Add a session
+              <Plus className="h-4 w-4" /> Add A Session
             </Button>
           ) : null}
         </div>

@@ -61,7 +61,7 @@ export function CertificatesView({ eventId, api, status, search, canRevoke, onOp
   }, [api, key]);
 
   if (state.key !== key && !state.rows.length) return <div className="flex justify-center py-16"><LogoLoading size={48} aria-label="Loading certificates" /></div>;
-  if (state.error) return <EmptyState title="Couldn't load certificates" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try again</Button>} />;
+  if (state.error) return <EmptyState title="Couldn't load certificates" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try Again</Button>} />;
 
   const term = search.trim().toLowerCase();
   const rows = state.rows.filter((row) => matches(row, term));

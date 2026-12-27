@@ -195,7 +195,7 @@ export const LENS = {
     lockChannel: true,
     title: "Newsletters",
     description:
-      "Broadcast email updates to your audience — announcements, recaps, and regular sends.",
+      "Broadcast email updates to your audience: announcements, recaps, and regular sends.",
   },
   "Email Invites": {
     channel: "email",
@@ -223,13 +223,13 @@ export const LENS = {
     type: "blast",
     lockChannel: true,
     title: "Text Blasts",
-    description: "Send a single SMS to a whole segment at once — reminders, alerts, day-of updates.",
+    description: "Send a single SMS to a whole segment at once: reminders, alerts, day-of updates.",
   },
   "Automated Reminders": {
     type: "reminder",
     title: "Automated Reminders",
     description:
-      "Scheduled reminders that go out before an event — pick the channel, audience, and timing.",
+      "Scheduled reminders that go out before an event. Pick the channel, audience, and timing.",
     banner:
       "Reminders are scheduled campaigns of type “Reminder”. Set the send time on each reminder’s Schedule; recurring, per-event automation lives in Workflows.",
   },
@@ -238,7 +238,7 @@ export const LENS = {
     type: "announcement",
     lockChannel: true,
     title: "Push Notifications",
-    description: "Send app push notifications to attendees — session alerts, updates, and nudges.",
+    description: "Send app push notifications to attendees: session alerts, updates, and nudges.",
   },
   "A/B Testing": {
     abOnly: true,
@@ -246,12 +246,12 @@ export const LENS = {
     description:
       "Campaigns running an A/B test. Compare two variants and pick a winner by open or click rate.",
     banner:
-      "A/B testing is configured per campaign — open any email or SMS campaign and turn on the A/B section to add a second variant and a split.",
+      "A/B testing is configured per campaign. Open any email or SMS campaign and turn on the A/B section to add a second variant and a split.",
   },
   "Send Scheduling": {
     scheduledOnly: true,
     title: "Send Scheduling",
-    description: "Everything queued to go out — your upcoming scheduled sends, soonest first.",
+    description: "Everything queued to go out: your upcoming scheduled sends, soonest first.",
     banner:
       "Scheduling is set on each campaign’s Schedule section. This view lists every campaign with a future send time.",
   },

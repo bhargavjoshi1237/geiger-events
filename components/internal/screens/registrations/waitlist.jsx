@@ -124,7 +124,7 @@ function RulesDialog({ event, open, onOpenChange, onSaved }) {
             onClick={save}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Save rules
+            Save Rules
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -285,7 +285,7 @@ export function WaitlistScreen() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 onClick={() => handlePromote(openGroup.event.id, 1)}
               >
-                <ArrowUp className="h-4 w-4" /> Promote next
+                <ArrowUp className="h-4 w-4" /> Promote Next
               </Button>
             </>
           }
@@ -358,7 +358,7 @@ export function WaitlistScreen() {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => setDetailLimit((l) => l + PAGE_ROWS)}
             >
-              Show more ({matches.length - shown.length} left)
+              Show More ({matches.length - shown.length} Left)
             </Button>
           </div>
         ) : null}
@@ -500,7 +500,7 @@ export function WaitlistScreen() {
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 onClick={() => setListLimit((l) => l + PAGE_EVENTS)}
               >
-                Show more events ({listMatches.length - listShown.length} left)
+                Show More Events ({listMatches.length - listShown.length} Left)
               </Button>
             </div>
           ) : null}

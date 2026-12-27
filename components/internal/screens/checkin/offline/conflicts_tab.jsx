@@ -119,7 +119,7 @@ function ReviewDialog({ conflict, devicesById, onOpenChange, onSaved }) {
               {conflict.note ? <span className="mt-1 block text-foreground">{conflict.note}</span> : null}
             </p>
           ) : (
-            <Field label="Note" hint="Optional — what happened at the door.">
+            <Field label="Note" hint="Optional: what happened at the door.">
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="e.g. Guest's partner used the forwarded ticket" />
             </Field>
           )}
@@ -145,12 +145,12 @@ function ReviewDialog({ conflict, devicesById, onOpenChange, onSaved }) {
                 disabled={!!busy}
               >
                 {busy === "reviewed" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Mark reviewed
+                Mark Reviewed
               </Button>
               {duplicateKind ? (
                 <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => resolve("keep_first")} disabled={!!busy}>
                   {busy === "keep_first" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  Keep first admission
+                  Keep First Admission
                 </Button>
               ) : null}
             </>

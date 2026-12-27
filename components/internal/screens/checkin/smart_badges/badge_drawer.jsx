@@ -144,7 +144,7 @@ function StatusDialog({ target, onClose, onConfirm, busy }) {
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.body}</DialogDescription>
         </DialogHeader>
-        <Field label="Reason" hint="Optional — shown in the badge's history.">
+        <Field label="Reason" hint="Optional: shown in the badge's history.">
           <Input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -197,7 +197,7 @@ function ReplaceDialog({ open, badge, holder, onClose, onReplaced }) {
           <DialogTitle>Replace badge</DialogTitle>
           <DialogDescription>
             Tap the new badge. It takes over {holder?.name || "this holder"}, and {badgeTitle(badge)} is marked
-            replaced — taps on it are refused and logged.
+            replaced. Taps on it are refused and logged.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -355,7 +355,7 @@ function BadgeDrawerBody({ badge, badges, batches, pointsById, roster, rosterByK
           </div>
         ) : badge.status === "unassigned" ? (
           <div className="space-y-2">
-            <p className="text-sm text-text-secondary">Spare badge — pick who it belongs to.</p>
+            <p className="text-sm text-text-secondary">Spare badge. Pick who it belongs to.</p>
             <AttendeePicker roster={roster} liveByHolder={liveByHolder} onSelect={bindTo} limit={5} />
           </div>
         ) : null}
@@ -385,7 +385,7 @@ function BadgeDrawerBody({ badge, badges, batches, pointsById, roster, rosterByK
           {badge.status === "active" ? (
             <>
               <Button size="sm" variant="outline" className={ghost} disabled={busy} onClick={() => setStatusTarget("lost")}>
-                <ShieldOff className="h-4 w-4" /> Mark lost
+                <ShieldOff className="h-4 w-4" /> Mark Lost
               </Button>
               <Button size="sm" variant="outline" className={ghost} disabled={busy} onClick={() => setStatusTarget("revoked")}>
                 <Ban className="h-4 w-4" /> Revoke
@@ -482,7 +482,7 @@ function BadgeDrawerBody({ badge, badges, batches, pointsById, roster, rosterByK
             onClick={saveNotes}
           >
             {savingNotes ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Save notes
+            Save Notes
           </Button>
         </TabsContent>
       </Tabs>

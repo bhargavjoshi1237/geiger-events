@@ -102,7 +102,7 @@ export function NavigationSettingsScreen() {
       <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-card px-3.5 py-2.5 text-xs leading-relaxed text-text-secondary">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-tertiary" />
         <p>
-          This is personal to you — teammates on this project keep their own
+          This is personal to you. Teammates on this project keep their own
           sidebar. A section another visible screen depends on can&apos;t be
           hidden; its switch explains why.
         </p>

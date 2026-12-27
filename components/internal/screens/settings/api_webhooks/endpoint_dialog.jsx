@@ -137,7 +137,7 @@ export default function EndpointDialog({ open, endpoint, onOpenChange, onSave })
             </Button>
             <Button type="submit" className="bg-primary text-primary-foreground" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              {endpoint ? "Save changes" : "Add endpoint"}
+              {endpoint ? "Save Changes" : "Add Endpoint"}
             </Button>
           </DialogFooter>
         </form>

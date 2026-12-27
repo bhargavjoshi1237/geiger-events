@@ -103,7 +103,7 @@ export function RoomTemplatesScreen() {
       return false;
     }
     setTemplates((prev) => [created, ...prev]);
-    toast.success("Template created — lay it out.");
+    toast.success("Template created. Lay it out.");
     openRecord(created.id);
     return true;
   };
@@ -116,9 +116,9 @@ export function RoomTemplatesScreen() {
     }
     setPlans((prev) => [created, ...prev]);
     if (input.outsideCount) {
-      toast.warning(`Plan created — ${input.outsideCount} object${input.outsideCount === 1 ? "" : "s"} fall outside the new room.`);
+      toast.warning(`Plan created: ${input.outsideCount} object${input.outsideCount === 1 ? "" : "s"} fall outside the new room.`);
     } else {
-      toast.success("Plan created — it's in Floor Plans.");
+      toast.success("Plan created. It's in Floor Plans.");
     }
     openRecord(created.id);
     return true;
@@ -175,10 +175,10 @@ export function RoomTemplatesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Room Templates"
-        description="Layouts you set up once — a 20-round gala, a classroom, a boardroom — and drop into any room."
+        description="Layouts you set up once (a 20-round gala, a classroom, a boardroom) and drop into any room."
         actions={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setNewOpen(true)}>
-            <Plus className="h-4 w-4" /> New template
+            <Plus className="h-4 w-4" /> New Template
           </Button>
         }
       />
@@ -219,11 +219,11 @@ export function RoomTemplatesScreen() {
                     setStyle("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : (
                 <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setNewOpen(true)}>
-                  <Plus className="h-4 w-4" /> New template
+                  <Plus className="h-4 w-4" /> New Template
                 </Button>
               )
             }
@@ -255,7 +255,7 @@ export function RoomTemplatesScreen() {
                           className="h-7 text-muted-foreground hover:bg-surface-active hover:text-foreground"
                           onClick={() => setUseTarget(t)}
                         >
-                          New plan <ArrowUpRight className="h-3.5 w-3.5" />
+                          New Plan <ArrowUpRight className="h-3.5 w-3.5" />
                         </Button>
                       }
                       actions={[
@@ -284,7 +284,7 @@ export function RoomTemplatesScreen() {
         kind="template"
         title="New room template"
         description="Set the room size and style, then lay out the template in the editor."
-        submitLabel="Create template"
+        submitLabel="Create Template"
         onCreate={createTemplate}
       />
 

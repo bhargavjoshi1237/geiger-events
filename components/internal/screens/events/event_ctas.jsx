@@ -5,7 +5,7 @@ import { GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
@@ -54,14 +54,14 @@ export function EventCtasSection({ event, headerItem }) {
             onClick={save}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save buttons"}
+            {saving ? "Saving…" : "Save Buttons"}
           </Button>
         }
       />
 
       <SectionCard
         title="Get Tickets button"
-        description="Always shown and can't be removed — selling the ticket is what the card is for. Leave the label blank to keep the automatic wording, which switches to “Register” on free events and “Sold out” when there's nothing left."
+        description="Always shown and can't be removed. Selling the ticket is what the card is for. Leave the label blank to keep the automatic wording, which switches to “Register” on free events and “Sold out” when there's nothing left."
       >
         <Field label="Label" htmlFor="cta-primary-label">
           <Input
@@ -75,7 +75,7 @@ export function EventCtasSection({ event, headerItem }) {
 
       <SectionCard
         title="Additional buttons"
-        description="Each one links wherever you point it — a waitlist form, a hospitality enquiry, a sponsor pack. These stay clickable when the event sells out."
+        description="Each one links wherever you point it: a waitlist form, a hospitality enquiry, a sponsor pack. These stay clickable when the event sells out."
         action={
           <Button
             variant="outline"
@@ -83,7 +83,7 @@ export function EventCtasSection({ event, headerItem }) {
             onClick={() => setItems([...data.items, newCta()])}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add button
+            <Plus className="h-4 w-4" /> Add Button
           </Button>
         }
       >
@@ -162,9 +162,10 @@ export function EventCtasSection({ event, headerItem }) {
             })}
           </div>
         ) : (
-          <EmptyState
+          <SectionEmpty
+            compact
             title="No extra buttons"
-            description="Your card shows Get Tickets on its own. Add a button to offer a second route — a waitlist, an enquiry, a sponsor pack."
+            description="Your card shows Get Tickets on its own. Add a button to offer a second route: a waitlist, an enquiry, a sponsor pack."
           />
         )}
 

@@ -195,7 +195,7 @@ export function WallDesignSection({ wall, onWallChange }) {
       <section>
         <EditorSectionHeader
           title="Brand & logo"
-          description="Read an existing website and re-skin this page with its colors, type, and shape — or set the mark by hand."
+          description="Read an existing website and re-skin this page with its colors, type, and shape, or set the mark by hand."
           action={
             <Button
               size="sm"
@@ -204,7 +204,7 @@ export function WallDesignSection({ wall, onWallChange }) {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
               <Sparkles className="h-4 w-4" />
-              {source.url ? "Re-import" : "Import from a site"}
+              {source.url ? "Re-import" : "Import From A Site"}
             </Button>
           }
         />
@@ -292,7 +292,7 @@ export function WallDesignSection({ wall, onWallChange }) {
                 Imported designs
               </p>
               <p className="mb-2 text-xs text-text-tertiary">
-                Every mark the import found — pick the one to use.
+                Every mark the import found. Pick the one to use.
               </p>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {designs.map((d, i) => {
@@ -518,7 +518,7 @@ export function WallDesignSection({ wall, onWallChange }) {
           </Field>
           <Field
             label="Header background"
-            hint="An image, or a muted video that loops behind your page header. Paste a link (any .mp4, .webm, .mov) or upload a file — a scrim keeps the text readable."
+            hint="An image, or a muted video that loops behind your page header. Paste a link (any .mp4, .webm, .mov) or upload a file. A scrim keeps the text readable."
           >
             <div className="flex items-center gap-2">
               <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-card">

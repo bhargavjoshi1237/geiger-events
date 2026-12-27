@@ -97,7 +97,7 @@ function DeliveryBody({ summary, canManage, onRetry, onReplay }) {
             {d.status !== "succeeded" ? (
               <Button variant="outline" size="sm" onClick={() => run("retry", onRetry)} disabled={!!busy}>
                 {busy === "retry" ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
-                Retry now
+                Retry Now
               </Button>
             ) : null}
             <Button variant="outline" size="sm" onClick={() => run("replay", onReplay)} disabled={!!busy}>
@@ -107,7 +107,7 @@ function DeliveryBody({ summary, canManage, onRetry, onReplay }) {
             {payload ? (
               <Button variant="ghost" size="sm" onClick={() => copyText(payload, "Payload copied")}>
                 <Copy className="size-3.5" />
-                Copy payload
+                Copy Payload
               </Button>
             ) : null}
           </div>

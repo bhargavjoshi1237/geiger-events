@@ -125,7 +125,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
         title={headerItem?.label || "Packages Page"}
         description={
           headerItem?.desc ||
-          "The standalone page your packages sell from — separate from your event's live page."
+          "The standalone page your packages sell from, separate from your event's live page."
         }
         action={
           <div className="flex gap-2">
@@ -135,7 +135,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
                 onClick={() => window.open(publicPath, "_blank", "noopener")}
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <ExternalLink className="h-4 w-4" /> View page
+                <ExternalLink className="h-4 w-4" /> View Page
               </Button>
             ) : null}
             <Button
@@ -144,7 +144,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
               onClick={save}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save page"}
+              {saving ? "Saving…" : "Save Page"}
             </Button>
           </div>
         }
@@ -152,7 +152,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
 
       <SectionCard
         title="Publish"
-        description="Until this is on, the packages page returns nothing — even to someone with the link."
+        description="Until this is on, the packages page returns nothing, even to someone with the link."
       >
         <SettingsList>
           <SettingRow
@@ -365,7 +365,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
 
       <SectionCard
         title="Design"
-        description="This page's own layout, theme and blocks — independent of your event page's design."
+        description="This page's own layout, theme and blocks, independent of your event page's design."
         bodyPadding={false}
         bare
       >

@@ -63,7 +63,7 @@ export function AffiliateSettingsScreen() {
     <SecondaryScreenWrapper>
       <ScreenHeader
         title="Affiliate settings"
-        description="Defaults applied to newly created programs. Existing programs keep their own settings — per-event programs are independent by design."
+        description="Defaults applied to newly created programs. Existing programs keep their own settings. Per-event programs are independent by design."
       />
 
       <div className="space-y-6">
@@ -107,7 +107,7 @@ export function AffiliateSettingsScreen() {
             </Field>
             <Field
               label="Discount handling"
-              hint="Post-discount is the safe default — you never pay commission on money you discounted away."
+              hint="Post-discount is the safe default. You never pay commission on money you discounted away."
             >
               <Select
                 value={config.discountHandling}
@@ -150,14 +150,14 @@ export function AffiliateSettingsScreen() {
         >
           <p className="text-sm leading-relaxed text-text-secondary">
             Attribution files every commission as <strong>pending</strong>.
-            Nothing auto-approves — you approve rows on the Commissions screen
+            Nothing auto-approves. You approve rows on the Commissions screen
             once you&apos;re satisfied the order will stick, then settle approved
             rows into a payout batch. A refunded order reverses its commission
             automatically, unless it has already been paid.
           </p>
           <div className="mt-4">
             <Button variant="ghost" disabled>
-              Stripe Connect payouts — not enabled
+              Stripe Connect payouts, not enabled
             </Button>
           </div>
         </SectionCard>

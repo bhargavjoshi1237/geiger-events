@@ -40,7 +40,7 @@ function NewPage({ open, onOpenChange, portal, onCreated }) {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={create} disabled={busy || !title.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Create page</Button>
+          <Button onClick={create} disabled={busy || !title.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Create Page</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -94,7 +94,7 @@ export function PagesTab({ eventId, ws, portal, pageId, onPageChange, tabs }) {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="max-w-56 bg-surface-card font-normal" aria-label="Switch page">
             <LucideIcon name={current?.icon || "file"} className="text-text-secondary" />
-            <span className="truncate">{current?.title ?? "No pages yet"}</span>
+            <span className="truncate">{current?.title ?? "No Pages Yet"}</span>
             <ChevronDown className="text-text-tertiary" />
           </Button>
         </DropdownMenuTrigger>
@@ -144,8 +144,8 @@ export function PagesTab({ eventId, ws, portal, pageId, onPageChange, tabs }) {
         <>
           <PageToolbar>{leading}</PageToolbar>
           <PageBody className="flex items-center justify-center">
-            <EmptyState icon={FileText} title="Add your first page" description="A home page, a form people fill in, a list of their reviews — each page is made of blocks."
-              action={<Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New page</Button>} />
+            <EmptyState icon={FileText} title="Add your first page" description="A home page, a form people fill in, a list of their reviews. Each page is made of blocks."
+              action={<Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New Page</Button>} />
           </PageBody>
         </>
       )}

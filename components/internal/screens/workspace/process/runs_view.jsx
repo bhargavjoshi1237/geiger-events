@@ -58,7 +58,7 @@ function RunSheet({ run, catalog, onOpenChange, onRetry, canRetry, timeZone }) {
               ) : <p className="text-sm text-text-secondary">No steps ran.</p>}
               {canRetry && ["failed", "skipped"].includes(run.status) ? (
                 <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); await onRetry(run); setBusy(false); }}>
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}Run again
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}Run Again
                 </Button>
               ) : null}
             </div>
@@ -90,7 +90,7 @@ export function RunsView({ process, status, automationId, canRetry, timeZone, on
   };
 
   if (state.key !== key && !state.runs.length) return <LoadingArea size={48} label="Loading runs" />;
-  if (state.error) return <EmptyState title="Couldn't load the runs" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try again</Button>} />;
+  if (state.error) return <EmptyState title="Couldn't load the runs" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try Again</Button>} />;
 
   const columns = [
     { key: "status", header: "Status", render: (run) => <RunBadge status={run.status} /> },

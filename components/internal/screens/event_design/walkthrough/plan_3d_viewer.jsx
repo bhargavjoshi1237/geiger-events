@@ -316,10 +316,10 @@ export function Plan3DViewer({
         data-viewer-ui
         className="absolute left-3 top-3 flex items-center gap-0.5 rounded-lg border border-border bg-surface-card/90 p-1 backdrop-blur"
       >
-        <ToolButton active={mode === "orbit"} label="Orbit — the dollhouse view" onClick={() => setMode("orbit")}>
+        <ToolButton active={mode === "orbit"} label="Orbit: the dollhouse view" onClick={() => setMode("orbit")}>
           <Rotate3d className="h-4 w-4" />
         </ToolButton>
-        <ToolButton active={mode === "walk"} label="Walk — first person" onClick={() => setMode("walk")}>
+        <ToolButton active={mode === "walk"} label="Walk: first person" onClick={() => setMode("walk")}>
           <Footprints className="h-4 w-4" />
         </ToolButton>
         <span className="mx-1 h-5 w-px bg-border" />

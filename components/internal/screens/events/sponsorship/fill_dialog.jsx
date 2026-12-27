@@ -74,7 +74,7 @@ async function createSponsor({ projectId, fresh, amount, logoFile }) {
   // Storage lets only the record's creator write, so the logo goes up after the row exists.
   const upload = await uploadConferenceImage(created.id, logoFile);
   if (!upload?.url) {
-    toast.error("Sponsor added, but the logo didn't upload — add it from the Sponsors screen.");
+    toast.error("Sponsor added, but the logo didn't upload. Add it from the Sponsors screen.");
     return created;
   }
   return (await conferenceApi.update(created.id, { coverUrl: upload.url })) || created;
@@ -243,7 +243,7 @@ export function FillDialog({
                     onClick={() => fileInput.current?.click()}
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >
-                    <UploadCloud className="h-4 w-4" /> {logoFile ? "Replace logo" : "Upload logo"}
+                    <UploadCloud className="h-4 w-4" /> {logoFile ? "Replace Logo" : "Upload Logo"}
                   </Button>
                   {logoFile ? (
                     <Button
@@ -291,7 +291,7 @@ export function FillDialog({
             </Field>
           </div>
 
-          <Field label="Note" hint="Optional — only your team sees this" htmlFor="fill-note">
+          <Field label="Note" hint="Optional, only your team sees this" htmlFor="fill-note">
             <Textarea
               id="fill-note"
               rows={2}
@@ -317,7 +317,7 @@ export function FillDialog({
             onClick={submit}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {initial ? "Save" : "Fill spot"}
+            {initial ? "Save" : "Fill Spot"}
           </Button>
         </DialogFooter>
       </DialogContent>

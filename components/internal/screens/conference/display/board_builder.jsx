@@ -150,7 +150,7 @@ function SlideList({ slides, selectedId, onSelect, onMove, onDelete, onAdd }) {
             type="button"
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-4 text-sm text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
           >
-            <Plus className="h-4 w-4" /> Add a slide
+            <Plus className="h-4 w-4" /> Add A Slide
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56 border-border bg-surface-card shadow-xl">
@@ -293,7 +293,7 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
 
   const copyLiveUrl = () => {
     if (!published) {
-      toast.error("Publish the board first — the link only works once it's live.");
+      toast.error("Publish the board first. The link only works once it's live.");
       return;
     }
     navigator.clipboard.writeText(liveUrl);
@@ -366,7 +366,7 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
               onClick={copyLiveUrl}
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Copy className="h-4 w-4" /> Copy live URL
+              <Copy className="h-4 w-4" /> Copy Live URL
             </Button>
             <Button
               variant="outline"
@@ -381,7 +381,7 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
               )}
               {exporting
                 ? `Recording ${Math.round(progress * 100)}%`
-                : "Download video"}
+                : "Download Video"}
             </Button>
             {published ? (
               <Button
@@ -390,7 +390,7 @@ export function BoardBuilder({ board, event, sessions, onBack, onPersist, onDele
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
                 <a href={liveUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink className="h-4 w-4" /> Open board
+                  <ExternalLink className="h-4 w-4" /> Open Board
                 </a>
               </Button>
             ) : null}

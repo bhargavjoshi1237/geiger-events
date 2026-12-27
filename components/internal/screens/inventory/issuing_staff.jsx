@@ -110,7 +110,7 @@ function AbilitiesSection({ perms, setPerm }) {
         />
         <SettingRow
           title="Undo a hand-out"
-          description="Reverse a mistake — writes a return movement back into stock."
+          description="Reverse a mistake. Writes a return movement back into stock."
           checked={perms.canReturn}
           onCheckedChange={(v) => setPerm({ canReturn: v })}
         />
@@ -130,7 +130,7 @@ function ScopeSection({ grouped, perms, toggleAllocation }) {
     <SectionCard bare>
       {!grouped.length ? (
         <p className="text-xs text-text-tertiary">
-          No allocations yet — create them under Event Allocations.
+          No allocations yet. Create them under Event Allocations.
         </p>
       ) : (
         <div className="space-y-4">
@@ -184,7 +184,7 @@ function AccessCodeSection({ code, setCode, copy }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={() => copy(code, "Code")}
         >
-          <Copy className="h-4 w-4" /> Copy code
+          <Copy className="h-4 w-4" /> Copy Code
         </Button>
       </div>
     </SectionCard>
@@ -197,7 +197,7 @@ function ShareSection({ events, eventId, setEventId, link, copy }) {
       <div className="grid gap-4">
         <Field
           label="Event"
-          hint="The desk route runs per event — staff land straight in this event's queue."
+          hint="The desk route runs per event. Staff land straight in this event's queue."
         >
           <Select value={eventId} onValueChange={setEventId}>
             <SelectTrigger className="w-full bg-surface-card">
@@ -222,12 +222,12 @@ function ShareSection({ events, eventId, setEventId, link, copy }) {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => copy(link, "Link")}
             >
-              <Link2 className="h-4 w-4" /> Copy link
+              <Link2 className="h-4 w-4" /> Copy Link
             </Button>
           </div>
         ) : (
           <p className="text-xs text-text-tertiary">
-            No events yet — create one to share the desk.
+            No events yet. Create one to share the desk.
           </p>
         )}
       </div>
@@ -254,7 +254,7 @@ const SECTIONS = [
     key: "access",
     label: "Access Code",
     icon: KeyRound,
-    desc: "The PIN staff enter to open the desk. It only opens /issue — scanning and kiosk codes are separate.",
+    desc: "The PIN staff enter to open the desk. It only opens /issue. Scanning and kiosk codes are separate.",
     render: AccessCodeSection,
   },
   {
@@ -304,7 +304,7 @@ function RoleEditPage({ role, events, allocations, onBack, onSave }) {
       await navigator.clipboard.writeText(text);
       toast.success(`${what} copied.`);
     } catch {
-      toast.error("Couldn't copy — select and copy manually.");
+      toast.error("Couldn't copy. Select and copy manually.");
     }
   };
 
@@ -499,13 +499,13 @@ export function IssuingStaffScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Issuing Staff"
-        description="Codes for the people handing items out. An issuing code opens the /issue desk only — it can't unlock check-in scanning or a kiosk, and they can't unlock it."
+        description="Codes for the people handing items out. An issuing code opens the /issue desk only. It can't unlock check-in scanning or a kiosk, and they can't unlock it."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> New issuing role
+            <Plus className="h-4 w-4" /> New Issuing Role
           </Button>
         }
       />
@@ -539,7 +539,7 @@ export function IssuingStaffScreen() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => setCreateOpen(true)}
               >
-                <Plus className="h-4 w-4" /> New issuing role
+                <Plus className="h-4 w-4" /> New Issuing Role
               </Button>
             }
           />
@@ -599,7 +599,7 @@ export function IssuingStaffScreen() {
           <DialogHeader>
             <DialogTitle>New issuing role</DialogTitle>
             <DialogDescription>
-              Name it — you&apos;ll set abilities, scope and the access code on its
+              Name it. You&apos;ll set abilities, scope and the access code on its
               edit page.
             </DialogDescription>
           </DialogHeader>

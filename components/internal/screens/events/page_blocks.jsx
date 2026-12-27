@@ -57,7 +57,7 @@ function ClampedContent({ children, max = CLAMP_HEIGHT }) {
         {children}
       </div>
       {overflows ? (<button type="button" onClick={() => setExpanded((e) => !e)} className="mt-2 flex w-full items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text-secondary">
-          {expanded ? "Show less" : "Show more"}
+          {expanded ? "Show Less" : "Show More"}
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")}/>
         </button>) : null}
     </div>);
@@ -294,7 +294,7 @@ function LocationBlock({ event }) {
         {!isRemote ? (<p className="text-sm text-text-secondary">
             {event.address || event.city}
           </p>) : (<p className="text-sm text-text-secondary">
-            Online — link sent after registration
+            Online. Link sent after registration
           </p>)}
       </div>);
     // Pins beyond walking distance (airports, far stations) still show but don't zoom the map out to the whole city.
@@ -1031,7 +1031,7 @@ function ShowcaseLightbox({ item, accent, radius, onClose }) {
     const hasVideo = !!videoEmbed(item.video);
     const hasImage = !!item.image || hasVideo;
     return (<Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent style={radiusStyle(radius)} className={cn("max-w-5xl overflow-hidden p-0", hasImage ? "border-black/40 bg-black" : "bg-surface-subtle")}>
+      <DialogContent style={radiusStyle(radius)} className={cn("max-w-5xl overflow-y-auto p-0", hasImage ? "border-black/40 bg-black" : "bg-surface-subtle")}>
         <div className={cn("relative", hasImage && "min-h-[24rem] sm:min-h-[30rem]")}>
           {hasImage ? (<>
             {hasVideo ? (<BackgroundVideo url={item.video} poster={item.image}/>) : (<InfoImage src={item.image} className="absolute inset-0 h-full w-full object-cover" iconSize="h-10 w-10"/>)}

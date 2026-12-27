@@ -226,7 +226,7 @@ export function SmartProposalsScreen() {
         setRecipients((prev) => [...prev, ...added]);
         toast.success(`"${row.title}" created with ${added.length} venue${added.length === 1 ? "" : "s"} from your pipeline.`);
       } else {
-        toast.error(`"${row.title}" created, but the pipeline venues couldn't be added — add them in Recipients.`);
+        toast.error(`"${row.title}" created, but the pipeline venues couldn't be added. Add them in Recipients.`);
       }
     } else {
       toast.success(`"${row.title}" created.`);
@@ -251,7 +251,7 @@ export function SmartProposalsScreen() {
       return;
     }
     setRfps((prev) => [row, ...prev]);
-    toast.success("Duplicated as a new draft — recipients and bids aren't copied.");
+    toast.success("Duplicated as a new draft. Recipients and bids aren't copied.");
     openRecord(row.id);
   };
 
@@ -457,7 +457,7 @@ export function SmartProposalsScreen() {
                           setEventFilter("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : (
                       <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
@@ -505,7 +505,7 @@ export function SmartProposalsScreen() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Keep it
+              Keep It
             </Button>
             <Button
               className="bg-red-500/90 text-white hover:bg-red-500"

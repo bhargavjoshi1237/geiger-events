@@ -97,7 +97,7 @@ function EventCard({ event, counts, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      title={`${event.name} — ${formatDate(event.date)}`}
+      title={`${event.name} · ${formatDate(event.date)}`}
       className="group flex w-full items-center gap-3.5 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
     >
       <DateBlock iso={event.date} />
@@ -382,7 +382,7 @@ export function RegistrationsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Registrations"
-        description="Everyone coming to your events — organised by event, with what needs your attention up top."
+        description="Everyone coming to your events: organised by event, with what needs your attention up top."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -440,7 +440,7 @@ export function RegistrationsScreen() {
                   className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   onClick={() => setEventLimit((l) => l + PAGE_EVENTS)}
                 >
-                  Show more events ({eventCards.length - eventLimit} left)
+                  Show More Events ({eventCards.length - eventLimit} Left)
                 </Button>
               </div>
             ) : null}
@@ -462,7 +462,7 @@ export function RegistrationsScreen() {
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => setSearch("")}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 ) : (
                   <Button
@@ -500,7 +500,7 @@ export function RegistrationsScreen() {
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 onClick={() => setPeopleLimit((l) => l + PAGE_PEOPLE)}
               >
-                Show more ({peopleFiltered.length - peopleLimit} left)
+                Show More ({peopleFiltered.length - peopleLimit} Left)
               </Button>
             </div>
           ) : null}

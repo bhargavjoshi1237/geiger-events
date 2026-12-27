@@ -146,12 +146,12 @@ export default function DeliveryTab({ log, paused, canManage, testing, onTest, o
                       log.setFilter("type", "all");
                     }}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 ) : canManage ? (
                   <Button variant="outline" size="sm" onClick={onTest} disabled={testing}>
                     {testing ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
-                    Send test push
+                    Send Test Push
                   </Button>
                 ) : null
               }
@@ -200,7 +200,7 @@ export default function DeliveryTab({ log, paused, canManage, testing, onTest, o
             disabled={log.loadingMore}
           >
             {log.loadingMore ? <Loader2 className="size-4 animate-spin" /> : null}
-            Load more
+            Load More
           </Button>
         </div>
       ) : null}

@@ -160,7 +160,7 @@ function ReceiptDialog({ order, onClose, onMessage, onRequestRefund }) {
                   onClick={() => onMessage(order)}
                   className="w-full border-border bg-surface-card text-foreground hover:bg-surface-hover"
                 >
-                  <MessageSquare className="h-4 w-4" /> Message organiser
+                  <MessageSquare className="h-4 w-4" /> Message Organiser
                 </Button>
                 <RefundPanel ticket={order} onRequestRefund={onRequestRefund} />
               </div>

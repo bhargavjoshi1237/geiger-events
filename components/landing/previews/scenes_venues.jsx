@@ -54,7 +54,7 @@ function BookingScene({ view }) {
         <div className="flex justify-between"><span className="text-muted-foreground">Hire, 18:00–02:00</span><span className="font-medium tabular-nums">{state.date ? money(3200) : "—"}</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Deposit</span><span className="tabular-nums">{state.date ? money(800) : "—"}</span></div>
       </Part>
-      <Button data-part="request" className="mt-3 w-full" variant={state.requested ? "outline" : "default"} disabled={!state.date}>{state.requested ? <><Check className="size-3.5" />Requested for Sat {state.date} March</> : "Request booking"}</Button>
+      <Button data-part="request" className="mt-3 w-full" variant={state.requested ? "outline" : "default"} disabled={!state.date}>{state.requested ? <><Check className="size-3.5" />Requested For Sat {state.date} March</> : "Request Booking"}</Button>
     </SceneCard>
   );
 }
@@ -99,7 +99,7 @@ function LibraryScene({ view }) {
         {[["The Foundry", "Used for 3 events · 650 standing · contact: Lee Hart"], ["Mill Hall", "Used for 1 event · 900 standing"]].map(([name, meta]) => (
           <Row key={name} className="py-2">
             <RowText title={name} meta={meta} />
-            <Button data-part={`use-${name}`} variant={state.used === name ? "default" : "outline"} size="sm" className="h-7 text-xs">{state.used === name ? "Used" : "Use for event"}</Button>
+            <Button data-part={`use-${name}`} variant={state.used === name ? "default" : "outline"} size="sm" className="h-7 text-xs">{state.used === name ? "Used" : "Use For Event"}</Button>
           </Row>
         ))}
       </div>
@@ -170,7 +170,7 @@ function ExpoScene({ view }) {
       <Part id="booth" view={view} className="mt-3 rounded-lg bg-muted px-3 py-2.5 text-sm">
         {state.selected ? <div className="flex justify-between"><span>Booth {state.selected} · 3 × 3 m · power included</span><span className="font-medium tabular-nums">{money(1200)}</span></div> : <span className="text-muted-foreground">Exhibitors pick an open booth</span>}
       </Part>
-      <Button data-part="reserve" className="mt-3 w-full" variant={state.reserved ? "outline" : "default"} disabled={!state.selected}>{state.reserved ? <><Check className="size-3.5" />Reserved by Soundcraft</> : "Reserve booth"}</Button>
+      <Button data-part="reserve" className="mt-3 w-full" variant={state.reserved ? "outline" : "default"} disabled={!state.selected}>{state.reserved ? <><Check className="size-3.5" />Reserved By Soundcraft</> : "Reserve Booth"}</Button>
       <Part id="sales" view={view} className="mt-3 flex items-center justify-between text-sm">
         <span className="flex items-center gap-2 text-muted-foreground"><Store className="size-3.5" />{sold} of 6 booths sold</span>
         <span className="font-semibold tabular-nums">{money(sold * 1200)}</span>
@@ -217,7 +217,7 @@ function SeriesScene({ view }) {
           </Row>
         ))}
       </Part>
-      <Button data-part="add-date" variant="outline" size="sm" className="mt-2 w-full"><Copy className="size-3.5" />Add next date</Button>
+      <Button data-part="add-date" variant="outline" size="sm" className="mt-2 w-full"><Copy className="size-3.5" />Add Next Date</Button>
     </SceneCard>
   );
 }

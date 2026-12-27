@@ -45,7 +45,7 @@ export function CapacityOverrideDialog({ target, onOpenChange, onConfirm }) {
             {target?.party > 1 ? ` (party of ${target.party})` : ""} is recorded as a capacity override.
           </DialogDescription>
         </DialogHeader>
-        <Field label="Reason" hint="Required — shown in the override log.">
+        <Field label="Reason" hint="Required: shown in the override log.">
           <Input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -69,7 +69,7 @@ export function CapacityOverrideDialog({ target, onOpenChange, onConfirm }) {
             onClick={confirm}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
-            Override & admit
+            Override & Admit
           </Button>
         </DialogFooter>
       </DialogContent>

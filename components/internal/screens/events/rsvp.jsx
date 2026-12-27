@@ -57,7 +57,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
         title={headerItem?.label || "RSVP Options"}
         description={
           headerItem?.desc ||
-          "Let attendees respond to your event — set how RSVPs are collected, capped, and confirmed."
+          "Let attendees respond to your event. Set how RSVPs are collected, capped, and confirmed."
         }
       />
 
@@ -225,7 +225,7 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
               onClick={() => saveRsvp(undefined, { successMsg: "RSVP options saved." })}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save RSVP options"}
+              {saving ? "Saving…" : "Save RSVP Options"}
             </Button>
           </div>
         </>

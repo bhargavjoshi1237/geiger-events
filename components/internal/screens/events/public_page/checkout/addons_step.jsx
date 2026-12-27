@@ -80,12 +80,12 @@ export function AddonsStep({ checkout, accent, accentStyle }) {
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : reviewOn ? (
               <>
-                Review order <ChevronRight className="h-4 w-4" />
+                Review Order <ChevronRight className="h-4 w-4" />
               </>
             ) : requiresApproval && !approvedResume ? (
-              "Request to register"
+              "Request To Register"
             ) : isFree ? (
-              "Complete registration"
+              "Complete Registration"
             ) : (
               <>
                 Continue To Payment <ChevronRight className="h-4 w-4" />

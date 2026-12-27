@@ -166,16 +166,16 @@ function FormBody({ block, data }) {
   };
 
   if (done) {
-    const message = done.success?.message || config.success?.message || (isEdit ? "Your changes are saved." : "Thanks — we've received it.");
+    const message = done.success?.message || config.success?.message || (isEdit ? "Your changes are saved." : "Thanks. We've received it.");
     return (
       <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
         <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
         <p className="max-w-md whitespace-pre-line text-sm text-foreground">{message}</p>
         <div className="mt-1 flex flex-wrap justify-center gap-2">
-          {done.link && api.openRecord ? <Button variant="outline" onClick={() => api.openRecord({ list: done.link.objectKey, number: done.link.number, objectId: config.objectId })}>View submission</Button> : null}
+          {done.link && api.openRecord ? <Button variant="outline" onClick={() => api.openRecord({ list: done.link.objectKey, number: done.link.number, objectId: config.objectId })}>View Submission</Button> : null}
           {config.success?.page && api.navigate ? <Button onClick={() => api.navigate(config.success.page)}>Continue</Button> : null}
-          {!isEdit ? <Button variant={config.success?.page ? "outline" : "default"} onClick={() => setDone(null)}>Submit another</Button> : null}
-          {isEdit ? <Button variant="outline" onClick={() => setDone(null)}>Back to the form</Button> : null}
+          {!isEdit ? <Button variant={config.success?.page ? "outline" : "default"} onClick={() => setDone(null)}>Submit Another</Button> : null}
+          {isEdit ? <Button variant="outline" onClick={() => setDone(null)}>Back To The Form</Button> : null}
         </div>
       </div>
     );
@@ -223,9 +223,9 @@ function FormBody({ block, data }) {
             <p className="text-sm text-text-secondary">We&apos;ll send a code so you can come back to your submission later.</p>
           </div>
           {api.signIn ? (
-            <CodeSignIn signIn={api.signIn} submitLabel="Send code" onDone={async () => { setVerifying(false); await send(); api.onSignedIn?.(); }} />
+            <CodeSignIn signIn={api.signIn} submitLabel="Send Code" onDone={async () => { setVerifying(false); await send(); api.onSignedIn?.(); }} />
           ) : <p className="text-sm text-text-secondary">Signing in isn&apos;t available here.</p>}
-          <Button variant="ghost" size="sm" className="self-start" onClick={() => setVerifying(false)}>Back to the form</Button>
+          <Button variant="ghost" size="sm" className="self-start" onClick={() => setVerifying(false)}>Back To The Form</Button>
         </Card>
       ) : (
         <div className="flex flex-wrap items-center gap-2.5 border-t border-border bg-background/40 px-5 py-3.5">
@@ -236,7 +236,7 @@ function FormBody({ block, data }) {
           {stepped && step > 0 ? <Button variant="outline" className="bg-surface-card" onClick={() => setStep((n) => n - 1)}><ArrowLeft className="h-4 w-4" />Back</Button> : null}
           {last ? (
             <Button onClick={submit} disabled={busy || Boolean(api.readOnly)}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{config.submitLabel || (isEdit ? "Save changes" : "Submit")}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{config.submitLabel || (isEdit ? "Save Changes" : "Submit")}
             </Button>
           ) : <Button onClick={next}>Continue<ArrowRight className="h-4 w-4" /></Button>}
         </div>
@@ -309,7 +309,7 @@ export function FormBlock({ block, fill }) {
           <p className="text-sm text-text-secondary">Use the email address the organisers have for you.</p>
         </div>
         {signingIn && api.signIn ? <CodeSignIn signIn={api.signIn} onDone={() => api.onSignedIn?.()} />
-          : <Button onClick={() => setSigningIn(true)} disabled={!api.signIn}>Sign in</Button>}
+          : <Button onClick={() => setSigningIn(true)} disabled={!api.signIn}>Sign In</Button>}
       </div>
     );
   } else {

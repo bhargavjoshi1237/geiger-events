@@ -115,7 +115,7 @@ export function EventGroupSection({ event, headerItem }) {
                 : "border-border bg-surface-card text-muted-foreground hover:bg-surface-active",
             )}
           >
-            All tickets
+            All Tickets
           </button>
           {ticketTypes.map((t) => {
             const active =

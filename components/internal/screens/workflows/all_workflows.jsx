@@ -100,7 +100,7 @@ function CreateWorkflowDialog({ open, onOpenChange, onCreate, events }) {
         <DialogHeader>
           <DialogTitle>Create workflow</DialogTitle>
           <DialogDescription>
-            Pick a trigger to start — you can add conditions and actions in the
+            Pick a trigger to start. You can add conditions and actions in the
             builder.
           </DialogDescription>
         </DialogHeader>
@@ -179,7 +179,7 @@ function CreateWorkflowDialog({ open, onOpenChange, onCreate, events }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Create workflow
+            Create Workflow
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -436,13 +436,13 @@ export function AllWorkflowsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Workflows"
-        description="Automate what happens when something happens — when a ticket is bought, someone checks in, and more. Build flows of conditions and actions."
+        description="Automate what happens when something happens, when a ticket is bought, someone checks in, and more. Build flows of conditions and actions."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Create workflow
+            <Plus className="h-4 w-4" /> Create Workflow
           </Button>
         }
       />
@@ -493,14 +493,14 @@ export function AllWorkflowsScreen() {
                 description={
                   workflows.length
                     ? "Try clearing the search or filters, or create a new workflow."
-                    : "Create your first automation — e.g. send a VIP a welcome email the moment they buy a ticket."
+                    : "Create your first automation, e.g. send a VIP a welcome email the moment they buy a ticket."
                 }
                 action={
                   <Button
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                     onClick={() => setCreateOpen(true)}
                   >
-                    <Plus className="h-4 w-4" /> Create workflow
+                    <Plus className="h-4 w-4" /> Create Workflow
                   </Button>
                 }
               />

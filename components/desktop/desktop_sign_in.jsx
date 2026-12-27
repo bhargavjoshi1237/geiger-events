@@ -92,7 +92,7 @@ function SsoForm({ email, onEmailChange, onSubmit, onBack }) {
         className="mx-auto flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />
-        Back to sign in
+        Back To Sign In
       </button>
     </form>
   );
@@ -192,7 +192,7 @@ export function DesktopSignIn({ error, preview, onBrowserSignIn, onPasswordSignI
 
         {preview ? (
           <p className="text-center text-xs text-text-tertiary">
-            Browser preview — sign-in via browser needs the desktop app
+            Browser preview. Sign-in via browser needs the desktop app
           </p>
         ) : null}
       </div>
@@ -210,7 +210,7 @@ export function DesktopWaiting({ onReopen, onCancel }) {
       >
         <Button type="button" variant="outline" onClick={onReopen}>
           <RotateCw className="size-4" />
-          Open the browser again
+          Open The Browser Again
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel

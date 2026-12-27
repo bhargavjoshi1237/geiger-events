@@ -292,7 +292,7 @@ export function AllOrdersScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="All Orders"
-        description="Every ticket order across your events — search, filter, and manage refunds, cancellations and receipts from one place."
+        description="Every ticket order across your events. Search, filter, and manage refunds, cancellations and receipts from one place."
       />
 
       <StatsBar stats={stats} />

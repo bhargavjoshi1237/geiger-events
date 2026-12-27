@@ -51,7 +51,7 @@ export function BlockLoading({ label = "Loading" }) {
 export function BlockMessage({ icon = AlertCircle, title, text, onRetry }) {
   return (
     <EmptyState className="py-10" icon={icon} title={title} description={text}
-      action={onRetry ? <Button size="sm" variant="outline" onClick={onRetry}><RefreshCcw className="h-3.5 w-3.5" />Try again</Button> : null} />
+      action={onRetry ? <Button size="sm" variant="outline" onClick={onRetry}><RefreshCcw className="h-3.5 w-3.5" />Try Again</Button> : null} />
   );
 }
 

@@ -246,7 +246,7 @@ export function ScheduleItemDialog({
     const res = await uploadEventImage(eventId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add images.");
+      toast.error("Upload failed. Only the event's creator can add images.");
       return;
     }
     const old = draft.image;
@@ -689,7 +689,7 @@ export function ScheduleItemDialog({
                 Cancel
               </Button>
               <Button onClick={submit} disabled={busy}>
-                {editing ? "Save item" : "Add Item"}
+                {editing ? "Save Item" : "Add Item"}
               </Button>
             </div>
           </DialogFooter>

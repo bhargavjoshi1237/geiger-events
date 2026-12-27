@@ -26,7 +26,7 @@ import { EXPRESS_NAME, expressConfig } from "@/lib/events/express_checkout";
 import { PurchaseGateInline } from "./public_page/checkout/purchase_gate";
 
 const APPLIES_OPTIONS = [
-  { value: "all", label: "Every order — paid, free and approval requests" },
+  { value: "all", label: "Every order: paid, free and approval requests" },
   { value: "paid", label: "Paid orders only" },
 ];
 
@@ -52,7 +52,7 @@ function GatePreview({ cfg }) {
             Continue To Payment <ChevronRight className="h-4 w-4" />
           </>
         ) : (
-          cfg.confirmLabel || "Agree & continue"
+          cfg.confirmLabel || "Agree & Continue"
         )}
       </Button>
     </div>
@@ -78,7 +78,7 @@ export function PurchaseDisclaimerSection({ event, headerItem, onPatch }) {
         title={headerItem?.label || "Purchase Disclaimer"}
         description={
           headerItem?.desc ||
-          "The last thing buyers see before they pay — they acknowledge it to continue."
+          "The last thing buyers see before they pay. They acknowledge it to continue."
         }
         action={
           <Button
@@ -128,15 +128,15 @@ export function PurchaseDisclaimerSection({ event, headerItem, onPatch }) {
         </div>
         {view.enabled && !String(view.text || "").trim() ? (
           <p className="mt-3 text-[11px] text-amber-600 dark:text-amber-400">
-            Add some text below — an empty disclaimer never shows.
+            Add some text below. An empty disclaimer never shows.
           </p>
         ) : null}
         {expressOn ? (
           <p className="mt-3 flex items-start gap-1.5 text-xs text-text-secondary">
             <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {view.requireCheck
-              ? `${EXPRESS_NAME} shows this inline above Pay — the tick-box makes it 3 clicks instead of 2.`
-              : `${EXPRESS_NAME} shows this inline above Pay — paying counts as acceptance, so it stays at 2 clicks.`}
+              ? `${EXPRESS_NAME} shows this inline above Pay. The tick-box makes it 3 clicks instead of 2.`
+              : `${EXPRESS_NAME} shows this inline above Pay. Paying counts as acceptance, so it stays at 2 clicks.`}
           </p>
         ) : null}
       </SectionCard>

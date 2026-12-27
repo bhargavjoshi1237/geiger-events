@@ -137,7 +137,7 @@ function ChangeList({ eventId, kind, data }) {
             ))}
           </ol>
         ) : <p className="text-sm text-text-secondary">No changes yet.</p>}
-        {more ? <Button variant="outline" size="sm" className="justify-self-start" onClick={older}>Show older</Button> : null}
+        {more ? <Button variant="outline" size="sm" className="justify-self-start" onClick={older}>Show Older</Button> : null}
     </>
   );
 }
@@ -202,7 +202,7 @@ function Templates({ eventId }) {
   };
   return (
     <SectionCard title="Templates" description="Save this workspace's lists, fields and shared views (not records) to start other events from."
-      action={<Button size="sm" variant="outline" onClick={() => setOpen(true)}><LayoutTemplate className="h-3.5 w-3.5" />Save as template</Button>}>
+      action={<Button size="sm" variant="outline" onClick={() => setOpen(true)}><LayoutTemplate className="h-3.5 w-3.5" />Save As Template</Button>}>
       {templates === null ? <LoadingArea size={36} label="Loading templates" className="py-8" /> : templates.length ? (
         <SettingsList>
           {templates.map((template) => (
@@ -220,7 +220,7 @@ function Templates({ eventId }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={save} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save template</Button>
+            <Button onClick={save} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Template</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -242,7 +242,7 @@ function DeleteWorkspace({ ws, eventName }) {
   return (
     <SectionCard title={<span className="text-red-600 dark:text-red-400">Delete workspace</span>} description="Removes every list, record, file and view in this event's workspace. This can't be undone.">
       <Button variant="outline" size="sm" className="text-red-600 hover:text-red-600 dark:text-red-400" onClick={() => { setTyped(""); setOpen(true); }}>
-        <Trash2 className="h-3.5 w-3.5" />Delete workspace
+        <Trash2 className="h-3.5 w-3.5" />Delete Workspace
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
@@ -254,7 +254,7 @@ function DeleteWorkspace({ ws, eventName }) {
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button className="bg-red-500/90 text-white hover:bg-red-500" disabled={busy || typed.trim() !== confirmText} onClick={remove}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Delete workspace
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Delete Workspace
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -269,15 +269,15 @@ export function SettingsScreen({ eventId, ws, onOpenObject, onCreateList }) {
   return (
     <WorkspacePage>
       <PageBar icon={Settings2} title="Workspace settings" note="Lists, copying, templates, history and the trash"
-        actions={ws.can.configure ? <Button size="sm" onClick={onCreateList}><Plus className="h-4 w-4" />New list</Button> : null} />
+        actions={ws.can.configure ? <Button size="sm" onClick={onCreateList}><Plus className="h-4 w-4" />New List</Button> : null} />
       <PageBody>
         <div className="mx-auto grid max-w-5xl gap-5 px-4 py-6 sm:px-6">
           <Lists ws={ws} onOpenObject={onOpenObject} />
           {ws.can.configure ? (
             <SectionCard title="Import from another event" description="Bring over lists, fields, views and records from an earlier event, or add a built-in template's lists, automations, documents and portal pages.">
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => setWizard(true)}><Copy className="h-3.5 w-3.5" />Import from another event</Button>
-                <Button variant="outline" size="sm" onClick={() => setGallery(true)}><LayoutTemplate className="h-3.5 w-3.5" />Add a built-in template</Button>
+                <Button variant="outline" size="sm" onClick={() => setWizard(true)}><Copy className="h-3.5 w-3.5" />Import From Another Event</Button>
+                <Button variant="outline" size="sm" onClick={() => setGallery(true)}><LayoutTemplate className="h-3.5 w-3.5" />Add A Built-in Template</Button>
               </div>
             </SectionCard>
           ) : null}

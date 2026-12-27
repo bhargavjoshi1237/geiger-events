@@ -72,7 +72,7 @@ function RoomRow({ space, diagrams, onNew, renderTile }) {
           <p className="truncate text-xs text-text-secondary">{meta.join(" · ")}</p>
         </div>
         <Button variant="outline" size="sm" className={`h-8 shrink-0 ${outline}`} onClick={onNew}>
-          <Plus className="h-3.5 w-3.5" /> New layout
+          <Plus className="h-3.5 w-3.5" /> New Layout
         </Button>
       </div>
       {diagrams.length ? (
@@ -177,7 +177,7 @@ export function VenueDiagramLibraryScreen() {
       return false;
     }
     setDiagrams((prev) => [created, ...prev]);
-    toast.success("Diagram created — lay it out.");
+    toast.success("Diagram created. Lay it out.");
     openRecord(created.id);
     return true;
   };
@@ -188,7 +188,7 @@ export function VenueDiagramLibraryScreen() {
       toast.error("Couldn't create the plan.");
       return false;
     }
-    toast.success(`Plan created for ${ctx.eventById.get(created.eventId)?.name || "the event"} — it's in Floor Plans.`);
+    toast.success(`Plan created for ${ctx.eventById.get(created.eventId)?.name || "the event"}. It's in Floor Plans.`);
     openRecord(created.id);
     return true;
   };
@@ -253,14 +253,14 @@ export function VenueDiagramLibraryScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Venue Diagram Library"
-        description="Each room's standard layouts — theatre, banquet, reception — kept on file and copied into an event's plan in one step."
+        description="Each room's standard layouts (theatre, banquet, reception) kept on file and copied into an event's plan in one step."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={!ctx.venues.length}
             onClick={() => openNew({ source: "space", venueId: venueFilter !== "all" ? venueFilter : null })}
           >
-            <Plus className="h-4 w-4" /> New diagram
+            <Plus className="h-4 w-4" /> New Diagram
           </Button>
         }
       />
@@ -276,7 +276,7 @@ export function VenueDiagramLibraryScreen() {
           <EmptyState
             icon={Building2}
             title="No venues yet"
-            description="Add a venue under Venues first — diagrams are filed against its rooms."
+            description="Add a venue under Venues first. Diagrams are filed against its rooms."
           />
         </div>
       ) : !ctx.spaces.length ? (
@@ -287,7 +287,7 @@ export function VenueDiagramLibraryScreen() {
             description="Add a room to one of your venues, then file its standard layouts here."
             action={
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setSpaceFor({ venueId: null })}>
-                <Plus className="h-4 w-4" /> Add room
+                <Plus className="h-4 w-4" /> Add Room
               </Button>
             }
           />
@@ -320,7 +320,7 @@ export function VenueDiagramLibraryScreen() {
                       className="h-8 shrink-0 text-muted-foreground hover:bg-surface-active hover:text-foreground"
                       onClick={() => setSpaceFor({ venueId: venue.id })}
                     >
-                      <Plus className="h-3.5 w-3.5" /> Add room
+                      <Plus className="h-3.5 w-3.5" /> Add Room
                     </Button>
                   </div>
                   <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-subtle">
@@ -341,7 +341,7 @@ export function VenueDiagramLibraryScreen() {
                 <section className="space-y-3">
                   <div>
                     <h2 className="text-sm font-semibold text-foreground">Not filed to a room</h2>
-                    <p className="text-xs text-text-tertiary">Their room was removed — open one to link it to another room.</p>
+                    <p className="text-xs text-text-tertiary">Their room was removed. Open one to link it to another room.</p>
                   </div>
                   <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-subtle p-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
                     {unfiled.map(renderTile)}
@@ -362,10 +362,10 @@ export function VenueDiagramLibraryScreen() {
           {roomless.length && venueFilter === "all" && !filtering ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
               <p className="min-w-0 text-sm text-text-secondary">
-                {roomlessLabel} {roomless.length === 1 ? "has" : "have"} no rooms yet — add one to file its layouts.
+                {roomlessLabel} {roomless.length === 1 ? "has" : "have"} no rooms yet. Add one to file its layouts.
               </p>
               <Button variant="outline" size="sm" className={`h-8 ${outline}`} onClick={() => setSpaceFor({ venueId: roomless[0].id })}>
-                <Plus className="h-3.5 w-3.5" /> Add room
+                <Plus className="h-3.5 w-3.5" /> Add Room
               </Button>
             </div>
           ) : null}
@@ -383,7 +383,7 @@ export function VenueDiagramLibraryScreen() {
         initial={newFor || {}}
         title="New venue diagram"
         description="A standard layout for one of the venue's rooms, drawn at the room's real size."
-        submitLabel="Create diagram"
+        submitLabel="Create Diagram"
         onCreate={createDiagram}
       />
 
@@ -395,8 +395,8 @@ export function VenueDiagramLibraryScreen() {
         initial={{ source: "library", sourcePlan: useTarget, name: useTarget?.name }}
         requireEvent
         title="Use for an event"
-        description="Copies this diagram into a new floor plan for the event — the library original stays untouched."
-        submitLabel="Create plan"
+        description="Copies this diagram into a new floor plan for the event. The library original stays untouched."
+        submitLabel="Create Plan"
         onCreate={copyToEvent}
       />
 

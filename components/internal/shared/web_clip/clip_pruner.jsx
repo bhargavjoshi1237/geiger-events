@@ -105,8 +105,8 @@ export function ClipPruner({ clip, onChange, className }) {
 
   const frameHint =
     slack > MIN_RECLAIM
-      ? "That empty space is the clip's own box, not an element — use Fit to content."
-      : "The space around it is the clip's backdrop — clear it with Background → None.";
+      ? "That empty space is the clip's own box, not an element. Use Fit to content."
+      : "The space around it is the clip's backdrop. Clear it with Background → None.";
 
   const commit = (patch) => {
     setHistory((h) => [...h, data]);
@@ -209,7 +209,7 @@ export function ClipPruner({ clip, onChange, className }) {
                 .join(" · ")}
             >
               <Shrink className="h-3.5 w-3.5" />
-              Fit to content ({slack}px)
+              Fit To Content ({slack}px)
             </Button>
           ) : null}
 
@@ -276,7 +276,7 @@ export function ClipPruner({ clip, onChange, className }) {
           >
             {notice ||
               (label
-                ? `Click to ${active.label.toLowerCase()} — ${label}`
+                ? `Click to ${active.label.toLowerCase()}: ${label}`
                 : "Hover a part of the preview, then click.")}
           </p>
         </>

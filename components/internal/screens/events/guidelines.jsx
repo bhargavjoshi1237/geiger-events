@@ -12,7 +12,7 @@ import {
 import { Button } from "@geiger/ui/button";
 import { GuidelineListEditor } from "@/components/internal/shared/guideline_editor";
 import { useEventConfig } from "@/lib/events/use-event-config";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingCard } from "./section_heading";
 
 export function GuidelinesSection({ event, headerItem, onPatch }) {
   const [items, setItems, saveItems, saving] = useEventConfig(
@@ -29,13 +29,12 @@ export function GuidelinesSection({ event, headerItem, onPatch }) {
       <EditorSectionHeader
         title={headerItem?.label || "Dietary & Accessibility"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Guidelines shown on your event page and whether ticket holders can send a request after checkout."}
-            <PageHeadingLine event={event} section="guidelines" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Guidelines shown on your event page and whether ticket holders can send a request after checkout."
         }
       />
+
+      <PageHeadingCard event={event} section="guidelines" onPatch={onPatch} />
 
       <SectionCard
         title="Guidelines"
@@ -50,7 +49,7 @@ export function GuidelinesSection({ event, headerItem, onPatch }) {
             }
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save guidelines"}
+            {saving ? "Saving…" : "Save Guidelines"}
           </Button>
         }
       >

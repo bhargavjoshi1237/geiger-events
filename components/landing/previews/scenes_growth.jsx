@@ -66,7 +66,7 @@ function SegmentScene({ view }) {
           </Row>
         ))}
       </div>
-      <Button data-part="add-rule" variant="outline" size="sm" className="mt-2 w-full"><Plus className="size-3.5" />Add rule</Button>
+      <Button data-part="add-rule" variant="outline" size="sm" className="mt-2 w-full"><Plus className="size-3.5" />Add Rule</Button>
       <div className="mt-4 border-t border-border pt-4">
         <Part id="count" view={view} className="flex items-center justify-between">
           <div className="flex items-center">
@@ -76,7 +76,7 @@ function SegmentScene({ view }) {
           <span className="text-xl font-semibold tabular-nums">{count}</span>
         </Part>
       </div>
-      <Button data-part="send" className="mt-4 w-full" variant={state.sent ? "outline" : "default"}>{state.sent ? <><Check className="size-3.5" />Broadcast sent to {count} guests</> : <><Megaphone className="size-3.5" />Broadcast to this audience</>}</Button>
+      <Button data-part="send" className="mt-4 w-full" variant={state.sent ? "outline" : "default"}>{state.sent ? <><Check className="size-3.5" />Broadcast Sent To {count} Guests</> : <><Megaphone className="size-3.5" />Broadcast To This Audience</>}</Button>
     </SceneCard>
   );
 }

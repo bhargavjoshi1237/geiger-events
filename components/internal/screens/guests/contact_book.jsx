@@ -483,7 +483,7 @@ export function ContactBookScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Contact Book"
-        description="Every person across your events — one CRM record each, with tags, notes, consent, and history."
+        description="Every person across your events: one CRM record each, with tags, notes, consent, and history."
         actions={
           <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -530,7 +530,7 @@ export function ContactBookScreen() {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => setCreateOpen(true)}
             >
-              <UserPlus className="h-4 w-4" /> Add contact
+              <UserPlus className="h-4 w-4" /> Add Contact
             </Button>
           </div>
         }
@@ -598,14 +598,14 @@ export function ContactBookScreen() {
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={clearFilters}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 ) : (
                   <Button
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                     onClick={() => setCreateOpen(true)}
                   >
-                    <UserPlus className="h-4 w-4" /> Add contact
+                    <UserPlus className="h-4 w-4" /> Add Contact
                   </Button>
                 )
               }
@@ -777,7 +777,7 @@ function CreateContactDialog({ open, onOpenChange, onCreate }) {
             type="submit"
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            Add contact
+            Add Contact
           </Button>
         </DialogFooter>
         </form>
@@ -836,7 +836,7 @@ function BlockEmailDialog({ open, onOpenChange, onBlock }) {
               placeholder="person@example.com"
             />
           </Field>
-          <Field label="Reason" hint="Optional — only visible to your team">
+          <Field label="Reason" hint="Optional, only visible to your team">
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}

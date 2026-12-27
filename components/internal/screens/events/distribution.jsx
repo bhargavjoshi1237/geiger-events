@@ -82,7 +82,7 @@ function CodeBlock({ code }) {
   };
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-lg border border-border bg-background p-4 pr-12 text-xs leading-relaxed text-muted-foreground">
+      <pre className="whitespace-pre-wrap break-all rounded-lg border border-border bg-background p-4 pr-12 text-xs leading-relaxed text-muted-foreground">
         <code>{code}</code>
       </pre>
       <Button
@@ -178,7 +178,7 @@ export function EmbeddableWidgetSection({ event }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <SectionCard title="Configure">
           <div className="grid gap-4">
             <Field label="Widget type">
@@ -206,7 +206,7 @@ export function EmbeddableWidgetSection({ event }) {
           </div>
         </SectionCard>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <SectionCard title="Preview">
             <div
               className="flex items-center justify-center rounded-xl border border-dashed border-border bg-background p-10"
@@ -251,7 +251,7 @@ const SHARE_NETWORKS = [
 export function SeoSharingSection({ event }) {
   const pageUrl = publicEventUrl(event?.id || "");
   const [seo, setSeo, saveSeo, saving] = useEventConfig(event, "seo", {
-    title: `${event?.name || "Event"} — Geiger Events`,
+    title: `${event?.name || "Event"} · Geiger Events`,
     description:
       event?.summary ||
       `Join us for ${event?.name || "this event"} at ${event?.venue || "the venue"}${
@@ -416,7 +416,7 @@ export function LocalizationSection({ event, headerItem }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Add language
+            <Plus className="h-4 w-4" /> Add Language
           </Button>
         }
       />
@@ -477,7 +477,7 @@ export function LocalizationSection({ event, headerItem }) {
                 setOpen(false);
               }}
             >
-              Add language
+              Add Language
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -626,7 +626,7 @@ export function HybridModeSection({ event, headerItem, onPatch, onCommit }) {
           disabled={saving}
           onClick={() => saveHybrid(hybrid, { successMsg: "Format settings saved." })}
         >
-          Save settings
+          Save Settings
         </Button>
       </div>
     </div>

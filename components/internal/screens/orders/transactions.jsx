@@ -244,7 +244,7 @@ export function TransactionsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Transactions"
-        description="The money ledger — every charge and refund across your events, with estimated fees and net settlement."
+        description="The money ledger: every charge and refund across your events, with estimated fees and net settlement."
       />
 
       <StatsBar stats={stats} />

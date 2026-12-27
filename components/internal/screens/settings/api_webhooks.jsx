@@ -76,7 +76,7 @@ function DeleteEndpointDialog({ endpoint, onOpenChange, onDelete }) {
           </Button>
           <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={confirm} disabled={saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-            Delete endpoint
+            Delete Endpoint
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -240,11 +240,11 @@ export function ApiWebhooksScreen() {
 
   const headerAction = !canManage ? null : activeTab === "keys" ? (
     <Button className="bg-primary text-primary-foreground" onClick={() => setCreateKeyOpen(true)}>
-      <Plus className="h-4 w-4" /> Create key
+      <Plus className="h-4 w-4" /> Create Key
     </Button>
   ) : activeTab === "webhooks" ? (
     <Button className="bg-primary text-primary-foreground" onClick={addEndpoint}>
-      <Plus className="h-4 w-4" /> Add endpoint
+      <Plus className="h-4 w-4" /> Add Endpoint
     </Button>
   ) : null;
 
@@ -269,7 +269,7 @@ export function ApiWebhooksScreen() {
           action={
             <Button variant="outline" size="sm" onClick={refresh}>
               <RefreshCw className="size-3.5" />
-              Try again
+              Try Again
             </Button>
           }
         />

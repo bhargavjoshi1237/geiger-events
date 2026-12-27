@@ -28,7 +28,7 @@ const EVENTS = [
   },
   {
     id: "demo-evt-3",
-    name: "Founder AMA — Live",
+    name: "Founder AMA: Live",
     date: "2026-06-22",
     sold: 128,
     checkinSessions: { sessions: [] },

@@ -308,7 +308,7 @@ export function GuestListScreen() {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={handleExport}
           >
-            <Download className="h-4 w-4" /> Export attendees
+            <Download className="h-4 w-4" /> Export Attendees
           </Button>
         }
       />
@@ -361,7 +361,7 @@ export function GuestListScreen() {
                       setSearch("");
                     }}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 ) : null
               }

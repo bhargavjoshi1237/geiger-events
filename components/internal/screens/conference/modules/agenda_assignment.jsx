@@ -34,7 +34,7 @@ export const AGENDA_ASSIGNMENT_MODULE = {
   singular: "Agenda",
   icon: CalendarCheck,
   description:
-    "Curate a set of sessions and assign it to a controlled group of guests — everyone or a subset by segment, tag, ticket, offering, add-on, status, or specific people, just like Community.",
+    "Curate a set of sessions and assign it to a controlled group of guests. Everyone or a subset by segment, tag, ticket, offering, add-on, status, or specific people, just like Community.",
   createLabel: "Create agenda",
   searchPlaceholder: "Search agendas…",
   search: (r) => `${r.name} ${r.config.description || ""}`,
@@ -66,7 +66,7 @@ export const AGENDA_ASSIGNMENT_MODULE = {
   createFields: [
     nameField("Agenda name", "e.g. VIP Track"),
     c("audience", "Audience", "audience", {
-      hint: "Everyone, or a subset — by event, ticket, offering, add-on, tag, segment, status, or specific people.",
+      hint: "Everyone, or a subset, by event, ticket, offering, add-on, tag, segment, status, or specific people.",
       full: true,
     }),
   ],

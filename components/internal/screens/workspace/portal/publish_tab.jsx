@@ -72,7 +72,7 @@ export function usePublish(portal) {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={publish} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{errors.length ? "Publish anyway" : "Publish"}</Button>
+          <Button onClick={publish} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{errors.length ? "Publish Anyway" : "Publish"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -137,7 +137,7 @@ export function PublishTab({ portal }) {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRestoring(null)}>Cancel</Button>
-            <Button onClick={restore} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Restore to draft</Button>
+            <Button onClick={restore} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Restore To Draft</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

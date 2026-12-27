@@ -80,7 +80,7 @@ function AutoAssignBody({ eventId, batches, badges, roster, initialBatchId, onCl
       );
       if (!res?.ok) {
         setBusy(false);
-        toast.error(assigned ? `Stopped part-way — ${plural(assigned, "badge")} assigned.` : "Couldn't assign the badges.");
+        toast.error(assigned ? `Stopped part-way: ${plural(assigned, "badge")} assigned.` : "Couldn't assign the badges.");
         onDone();
         return;
       }
@@ -119,7 +119,7 @@ function AutoAssignBody({ eventId, batches, badges, roster, initialBatchId, onCl
           <p className="mt-0.5 text-xs text-text-secondary">
             {plan.pairs.length
               ? `${plural(plan.pairs.length, "badge")} will be bound, in serial order.`
-              : "Nothing matches — add badges or widen the filters."}
+              : "Nothing matches. Add badges or widen the filters."}
             {plan.waiting > plan.spare && plan.spare ? ` ${plan.waiting - plan.spare} will still need one.` : ""}
           </p>
         </div>

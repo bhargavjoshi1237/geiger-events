@@ -39,17 +39,17 @@ export async function generateMetadata({ params }) {
     wall?.tagline || `Upcoming events from ${wall?.name || "our team"}.`;
   const images = wall?.logo_url ? [wall.logo_url] : [];
   return {
-    title: `${name} — Events`,
+    title: `${name} · Events`,
     description,
     openGraph: {
-      title: `${name} — Events`,
+      title: `${name} · Events`,
       description,
       type: "website",
       images,
     },
     twitter: {
       card: images.length ? "summary_large_image" : "summary",
-      title: `${name} — Events`,
+      title: `${name} · Events`,
       description,
       images,
     },

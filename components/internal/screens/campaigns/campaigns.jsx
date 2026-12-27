@@ -96,7 +96,7 @@ function CreateCampaignDialog({ open, onOpenChange, preset, onCreate }) {
         <DialogHeader>
           <DialogTitle>New campaign</DialogTitle>
           <DialogDescription>
-            Name it and pick a channel — you&apos;ll write the content and set the
+            Name it and pick a channel. You&apos;ll write the content and set the
             audience on the next screen.
           </DialogDescription>
         </DialogHeader>
@@ -378,7 +378,7 @@ export function CampaignsScreen({ preset }) {
   const title = preset?.title || "Campaigns";
   const description =
     preset?.description ||
-    "Reach your audience across email, SMS, WhatsApp, and push — compose, segment, schedule, and track every send.";
+    "Reach your audience across email, SMS, WhatsApp, and push: compose, segment, schedule, and track every send.";
   const filtersActive = search || statusFilter !== "all" || channelFilter !== "all";
 
   const columns = [
@@ -474,7 +474,7 @@ export function CampaignsScreen({ preset }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> New campaign
+            <Plus className="h-4 w-4" /> New Campaign
           </Button>
         }
       />
@@ -539,7 +539,7 @@ export function CampaignsScreen({ preset }) {
                   description={
                     filtersActive
                       ? "Try a different search or filter."
-                      : "Create your first campaign — pick a channel, choose an audience, and schedule the send."
+                      : "Create your first campaign. Pick a channel, choose an audience, and schedule the send."
                   }
                   action={
                     filtersActive ? (
@@ -552,14 +552,14 @@ export function CampaignsScreen({ preset }) {
                           setChannelFilter("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : (
                       <Button
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => setCreateOpen(true)}
                       >
-                        <Plus className="h-4 w-4" /> New campaign
+                        <Plus className="h-4 w-4" /> New Campaign
                       </Button>
                     )
                   }

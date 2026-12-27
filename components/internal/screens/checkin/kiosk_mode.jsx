@@ -8,6 +8,7 @@ import {
   SettingsList,
   SettingRow,
   Field,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { Input } from "@geiger/ui/input";
 import { CheckinSettingsScreen, RowSelect } from "./checkin_kit";
@@ -25,11 +26,7 @@ export function KioskModeScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle px-6 py-12">
-            <p className="text-center text-sm text-text-secondary">
-              Turn on Kiosk mode to configure the self-service entrance screen.
-            </p>
-          </div>
+          <SectionEmpty icon={Monitor} title="Kiosk mode is off" description="Turn on Kiosk mode to configure the self-service entrance screen." />
         ) : (
           <div className="space-y-6">
             <SectionCard title="Device" description="How the kiosk screen behaves.">
@@ -51,7 +48,7 @@ export function KioskModeScreen() {
                   <Input
                     value={slice.idleMessage || ""}
                     onChange={(e) => set({ idleMessage: e.target.value })}
-                    placeholder="Welcome — tap to check in"
+                    placeholder="Welcome. Tap to check in"
                   />
                 </Field>
               </div>

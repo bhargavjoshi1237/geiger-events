@@ -67,7 +67,7 @@ function EventPageScene({ view }) {
             <span className="truncate text-muted-foreground">{summary}</span>
             <span className="shrink-0 font-semibold tabular-nums">{money(subtotal)}</span>
           </div>
-          <Button data-part="toPayment" className="w-full">Continue to payment</Button>
+          <Button data-part="toPayment" className="w-full">Continue To Payment</Button>
         </div>
       ) : null}
 

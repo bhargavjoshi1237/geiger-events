@@ -6,7 +6,7 @@ import { Loader2, Store } from "lucide-react";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui";
+import { SearchableList } from "@/components/internal/shared/searchable_list";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { currency } from "@/components/internal/screens/tickets/constants";
 import { buildPriceBands } from "@/lib/seating/price_tiers";
@@ -186,7 +187,7 @@ export function EventExpoSection({ event, headerItem }) {
         {headerItem ? (
           <EditorSectionHeader title={headerItem.label} description={headerItem.desc} />
         ) : null}
-        <EmptyState
+        <SectionEmpty
           icon={Store}
           title="No exhibitor halls yet"
           description="Draw a hall and its booths under Sponsors & Expo → Floor Plan & Booths, then come back to sell it at this event."
@@ -296,9 +297,17 @@ export function EventExpoSection({ event, headerItem }) {
               Add Tickets on the Tickets tab first, then map them to booths here.
             </p>
           ) : (
-            <ul className="max-h-96 divide-y divide-border overflow-y-auto">
-              {sellableBooths.map((booth) => (
-                <li key={booth.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <SearchableList
+              items={sellableBooths}
+              itemLabel="booths"
+              textOf={(booth) => [booth.code, booth.name, booth.hall, booth.sizeClass].join(" ")}
+              isOn={(booth) => (expo.boothTiers?.[booth.id] || NONE) !== NONE}
+              onLabel="Sellable"
+              offLabel="Not Sellable"
+              className="divide-y divide-border"
+            >
+              {(booth) => (
+                <div key={booth.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {booth.code || booth.name}
@@ -325,9 +334,9 @@ export function EventExpoSection({ event, headerItem }) {
                       </SelectContent>
                     </Select>
                   </div>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            </SearchableList>
           )}
         </SectionCard>
       ) : null}

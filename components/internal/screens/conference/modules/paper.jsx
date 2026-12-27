@@ -24,7 +24,7 @@ export const PAPER_MODULE = {
   singular: "Submission",
   icon: FileText,
   description:
-    "Session proposals submitted for review — score them, track status, and accept the best.",
+    "Session proposals submitted for review: score them, track status, and accept the best.",
   createLabel: "Add submission",
   searchPlaceholder: "Search titles, authors, tracks…",
   search: (r) => `${r.name} ${r.config.authorName || ""} ${r.config.track || ""}`,

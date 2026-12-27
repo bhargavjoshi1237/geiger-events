@@ -351,7 +351,7 @@ export function TagsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Tags"
-        description="The tag vocabulary across your contacts. Recolor, rename, merge duplicates, or retire a tag — changes apply to every contact."
+        description="The tag vocabulary across your contacts. Recolor, rename, merge duplicates, or retire a tag. Changes apply to every contact."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -360,7 +360,7 @@ export function TagsScreen() {
               setCreateOpen(true);
             }}
           >
-            <Plus className="h-4 w-4" /> New tag
+            <Plus className="h-4 w-4" /> New Tag
           </Button>
         }
       />
@@ -409,7 +409,7 @@ export function TagsScreen() {
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => setSearch("")}
                   >
-                    Clear search
+                    Clear Search
                   </Button>
                 ) : (
                   <Button
@@ -419,7 +419,7 @@ export function TagsScreen() {
                       setCreateOpen(true);
                     }}
                   >
-                    <Plus className="h-4 w-4" /> New tag
+                    <Plus className="h-4 w-4" /> New Tag
                   </Button>
                 )
               }
@@ -446,7 +446,7 @@ export function TagsScreen() {
               type="submit"
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              Create tag
+              Create Tag
             </Button>
           </DialogFooter>
           </form>
@@ -478,7 +478,7 @@ export function TagsScreen() {
               type="submit"
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              Save tag
+              Save Tag
             </Button>
           </DialogFooter>
           </form>

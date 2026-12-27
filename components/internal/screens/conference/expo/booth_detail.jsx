@@ -80,7 +80,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
     });
     setSaving(false);
     if (result === "conflict") {
-      toast.error("Someone saved this hall a moment ago — reload and try again.");
+      toast.error("Someone saved this hall a moment ago. Reload and try again.");
       return;
     }
     if (!result || result.boothSync === "failed") {
@@ -107,7 +107,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
         actions={
           booth.planId ? (
             <Button variant="outline" className={outline} onClick={() => onOpenPlan(booth)}>
-              <MapIcon className="h-4 w-4" /> Open on floor plan
+              <MapIcon className="h-4 w-4" /> Open On Floor Plan
             </Button>
           ) : null
         }
@@ -222,7 +222,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
                         </p>
                       ) : null}
                       {state.key === "sold" ? (
-                        <p className="text-xs text-text-tertiary">Sold through checkout — refund the order to free it.</p>
+                        <p className="text-xs text-text-tertiary">Sold through checkout. Refund the order to free it.</p>
                       ) : null}
                     </div>
                     {items.length ? <ActionMenu label={`Actions for ${event.name}`} items={items} /> : null}

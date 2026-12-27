@@ -367,14 +367,14 @@ export function ExpoBoothsScreen({ demo = false }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Expo Booths"
-        description="Every booth you sell across your exhibitor halls. Pick an event to see what's sold, held or free — and assign or block booths by hand."
+        description="Every booth you sell across your exhibitor halls. Pick an event to see what's sold, held or free, and assign or block booths by hand."
         actions={
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => openRecordInTab?.(null, HALLS_TAB)}
           >
-            <MapIcon className="h-4 w-4" /> Floor plans
+            <MapIcon className="h-4 w-4" /> Floor Plans
           </Button>
         }
       />
@@ -414,7 +414,7 @@ export function ExpoBoothsScreen({ demo = false }) {
                   title={noHalls ? "No exhibitor halls yet" : booths.length ? "No booths match" : "No booths yet"}
                   description={
                     noHalls || !booths.length
-                      ? "Draw a hall under Floor Plan & Booths and drop booths onto it — they show up here once it's saved."
+                      ? "Draw a hall under Floor Plan & Booths and drop booths onto it. They show up here once it's saved."
                       : "Try another event, hall, size or search."
                   }
                   action={
@@ -423,7 +423,7 @@ export function ExpoBoothsScreen({ demo = false }) {
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => openRecordInTab?.(null, HALLS_TAB)}
                       >
-                        <MapIcon className="h-4 w-4" /> Go to floor plans
+                        <MapIcon className="h-4 w-4" /> Go To Floor Plans
                       </Button>
                     ) : null
                   }

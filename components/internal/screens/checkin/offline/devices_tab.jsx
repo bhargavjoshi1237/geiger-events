@@ -186,7 +186,7 @@ export function DevicesTab({ devices, now, refreshMinutes, onChange, onOpenScann
               action={
                 onOpenScanner ? (
                   <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onOpenScanner}>
-                    <ExternalLink className="h-4 w-4" /> Open scanner
+                    <ExternalLink className="h-4 w-4" /> Open Scanner
                   </Button>
                 ) : null
               }

@@ -82,7 +82,7 @@ function NoEvents() {
         onClick={() => setTab("All Events")}
         className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
       >
-        <CalendarDays className="h-4 w-4" /> Go to Events
+        <CalendarDays className="h-4 w-4" /> Go To Events
       </Button>
     </div>
   );
@@ -312,7 +312,7 @@ export function RecordingShareField({ record, commit }) {
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Public replay page</p>
           <p className="text-xs text-text-secondary">
-            {isPublic ? "Live — anyone with the link can watch." : "Private — only your team can see this recording."}
+            {isPublic ? "Live. Anyone with the link can watch." : "Private. Only your team can see this recording."}
           </p>
         </div>
         <Switch checked={isPublic} onCheckedChange={setPublic} aria-label="Public replay page" />
@@ -702,7 +702,7 @@ export function SessionMultiField({ record, commit, configKey = "sessionIds" }) 
           {hours ? ` · ${hours}` : ""}
         </p>
       ) : (
-        <p className="text-xs text-text-tertiary">No sessions yet — pick some above.</p>
+        <p className="text-xs text-text-tertiary">No sessions yet. Pick some above.</p>
       )}
     </div>
   );

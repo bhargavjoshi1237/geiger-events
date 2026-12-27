@@ -150,7 +150,7 @@ function CocktailHour() {
       <span className="font-serif text-[19%] italic">Cocktail</span>
       <span className="font-serif text-[19%] italic">Hour</span>
       <span className="mt-[9%] text-[8%] font-medium tracking-[0.4em] text-[#e2c584]/60">
-        6 — 9 PM
+        6 – 9 PM
       </span>
     </Sheet>
   );

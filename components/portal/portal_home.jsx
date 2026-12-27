@@ -80,7 +80,7 @@ function NextEventHero({ ticket, onOpenTicket }) {
             onClick={() => onOpenTicket("tickets")}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            <Ticket className="h-4 w-4" /> View ticket
+            <Ticket className="h-4 w-4" /> View Ticket
           </button>
           <div className="flex gap-3 ml-auto sm:ml-1">
             <CalendarButton order={ticket} />
@@ -131,7 +131,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
         <p className="mt-1 text-sm text-text-secondary">
           {nextTicket
             ? "Here's what's coming up."
-            : "You're all caught up — no upcoming events."}
+            : "You're all caught up. No upcoming events."}
         </p>
       </div>
 
@@ -161,7 +161,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
                 Become a member
               </p>
               <p className="text-xs text-text-secondary">
-                Unlock member pricing and perks — {availablePlans}{" "}
+                Unlock member pricing and perks: {availablePlans}{" "}
                 {availablePlans === 1 ? "plan" : "plans"} available.
               </p>
             </div>
@@ -179,7 +179,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
                 onClick={() => onNavigate("orders")}
                 className="inline-flex items-center gap-1 text-xs text-text-secondary hover:text-foreground"
               >
-                View all <ArrowRight className="h-3.5 w-3.5" />
+                View All <ArrowRight className="h-3.5 w-3.5" />
               </button>
             }
           >

@@ -128,7 +128,7 @@ export function AffiliatePayoutsScreen() {
       toast.success(`Payout batch created for ${currency(created.amount)}`);
       load();
     } else {
-      toast.error("Couldn't create that payout — the affiliate may have nothing approved.");
+      toast.error("Couldn't create that payout. The affiliate may have nothing approved.");
     }
   };
 
@@ -229,7 +229,7 @@ export function AffiliatePayoutsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Affiliate payouts"
-        description="Settle approved commission into a batch. This records what you paid — it doesn't move money."
+        description="Settle approved commission into a batch. This records what you paid. It doesn't move money."
         actions={payButton}
       />
 
@@ -327,7 +327,7 @@ export function AffiliatePayoutsScreen() {
                 <option value="">Choose an affiliate</option>
                 {payable.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} — {currency(a.owed)} approved
+                    {a.name}: {currency(a.owed)} approved
                   </option>
                 ))}
               </select>

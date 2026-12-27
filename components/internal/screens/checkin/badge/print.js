@@ -117,7 +117,7 @@ export function buildPrintDocument({ templates, event, attendees, qrSettings }) 
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +
-    `<title>${escapeHtml(event?.name || "Passes")} — passes</title>` +
+    `<title>${escapeHtml(event?.name || "Passes")}: passes</title>` +
     `<style>${css}</style></head><body>${sheets.join("")}` +
     `<script>window.onload=function(){window.print()}</script></body></html>`
   );

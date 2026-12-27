@@ -431,7 +431,7 @@ export function PageBuilder({
       if (!nextTree?.sections?.length) return;
       commit(nextTree);
       setSelectedId(null);
-      toast.success("Layout applied — undo if it isn't right.");
+      toast.success("Layout applied. Undo if it isn't right.");
     },
     [commit],
   );
@@ -635,7 +635,7 @@ export function PageBuilder({
             title="Save this arrangement for other events in the project"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Bookmark className="h-4 w-4" /> Save as layout
+            <Bookmark className="h-4 w-4" /> Save As Layout
           </Button>
           {canUseCustomCode ? (
             <Button

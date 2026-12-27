@@ -38,7 +38,7 @@ export function SectionsMenu({ index, chosen, onToggle, onZoom }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button size="sm" variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
-          <ListChecks className="h-4 w-4" /> Sections and Rows
+          <ListChecks className="h-4 w-4" /> Sections And Rows
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">

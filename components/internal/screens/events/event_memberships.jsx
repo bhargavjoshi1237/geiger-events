@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Plus } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 
-import { EditorSectionHeader, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
-import { Button } from "@geiger/ui/button";
+import { EditorSectionHeader, LoadError, useLoadRetry, SectionEmpty } from "@/components/internal/shared/screen_kit";
+import { SearchableList } from "@/components/internal/shared/searchable_list";
 import { Switch } from "@geiger/ui/switch";
 import { cn } from "@/lib/utils";
 import { useEventConfig } from "@/lib/events/use-event-config";
@@ -83,17 +83,13 @@ export function EventMembershipsSection({ event, headerItem }) {
           <LogoLoading size={40} label="Loading plans" />
         </div>
       ) : plans.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-border bg-surface-card px-6 py-10">
-          <p className="text-sm text-text-secondary">No membership plans yet.</p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setTab("Membership Plans")}
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-          >
-            <Plus className="h-4 w-4" /> Create one
-          </Button>
-        </div>
+        <SectionEmpty
+          icon={BadgeCheck}
+          title="No membership plans yet"
+          description="Create a plan, then switch it on for this event."
+          actionLabel="Create Plan"
+          onAction={() => setTab("Membership Plans")}
+        />
       ) : (
         <>
           {global.length ? (
@@ -106,8 +102,13 @@ export function EventMembershipsSection({ event, headerItem }) {
           ) : null}
 
           {perEvent.length ? (
-            <div className="space-y-3">
-              {perEvent.map((p) => {
+            <SearchableList
+              items={perEvent}
+              itemLabel="plans"
+              textOf={(p) => p.name}
+              isOn={(p) => selected.includes(p.id)}
+            >
+              {(p) => {
                 const on = selected.includes(p.id);
                 const disc = Number(p.config?.discountPercent) || 0;
                 return (
@@ -153,8 +154,8 @@ export function EventMembershipsSection({ event, headerItem }) {
                     </div>
                   </div>
                 );
-              })}
-            </div>
+              }}
+            </SearchableList>
           ) : (
             <p className="text-sm text-text-tertiary">
               All membership plans apply to every event. Create a per-event plan

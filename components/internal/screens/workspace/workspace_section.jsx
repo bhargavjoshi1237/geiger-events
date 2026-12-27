@@ -25,7 +25,7 @@ export function WorkspaceSection({ event, ws, sectionKey, onNavigate, onCreateLi
     return (
       <WorkspacePage>
         <PageBar icon={Layers3} title="Workspace" crumb={null} />
-        <EmptyState title="Couldn't load the workspace" description={ws.error?.message} action={<Button variant="outline" onClick={ws.reload}>Try again</Button>} />
+        <EmptyState title="Couldn't load the workspace" description={ws.error?.message} action={<Button variant="outline" onClick={ws.reload}>Try Again</Button>} />
       </WorkspacePage>
     );
   }
@@ -52,8 +52,8 @@ export function WorkspaceSection({ event, ws, sectionKey, onNavigate, onCreateLi
     <WorkspacePage>
       <PageBar icon={Layers3} title="Lists" />
       <PageBody className="flex items-center justify-center">
-        <EmptyState title="Create your first list" description="A list holds one kind of thing — vendors, volunteers, papers, shifts."
-          action={ws.can.configure ? <Button onClick={onCreateList}><Plus className="h-4 w-4" />New list</Button> : null} />
+        <EmptyState title="Create your first list" description="A list holds one kind of thing: vendors, volunteers, papers, shifts."
+          action={ws.can.configure ? <Button onClick={onCreateList}><Plus className="h-4 w-4" />New List</Button> : null} />
       </PageBody>
     </WorkspacePage>
   );

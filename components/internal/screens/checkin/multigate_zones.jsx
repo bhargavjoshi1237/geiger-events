@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Map, Plus, X } from "lucide-react";
 
-import { SectionCard } from "@/components/internal/shared/screen_kit";
+import { SectionCard, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { newId } from "@/components/internal/screens/events/sample_data";
@@ -72,11 +72,7 @@ export function MultiGateZonesScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle px-6 py-12">
-            <p className="text-center text-sm text-text-secondary">
-              Turn on Multi-gate & zones to define entrances and restricted areas.
-            </p>
-          </div>
+          <SectionEmpty icon={Map} title="Multi-gate & zones is off" description="Turn on Multi-gate & zones to define entrances and restricted areas." />
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             <SectionCard title="Gates" description="Entrances staff scan attendees through.">

@@ -90,7 +90,7 @@ function CreateBoardDialog({ open, onOpenChange, events, onCreate }) {
         <DialogHeader>
           <DialogTitle>New display board</DialogTitle>
           <DialogDescription>
-            A rotating schedule board for a screen in the venue — the lobby wall,
+            A rotating schedule board for a screen in the venue: the lobby wall,
             a door display, or an exported video for a billboard.
           </DialogDescription>
         </DialogHeader>
@@ -154,7 +154,7 @@ function CreateBoardDialog({ open, onOpenChange, events, onCreate }) {
             onClick={submit}
             disabled={!name.trim() || !eventId}
           >
-            <Plus className="h-4 w-4" /> Create board
+            <Plus className="h-4 w-4" /> Create Board
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -319,7 +319,7 @@ export function DisplayBoardsScreen() {
 
   const copyUrl = (board) => {
     if (board.config?.published !== true) {
-      toast.error("Publish the board first — the link only works once it's live.");
+      toast.error("Publish the board first. The link only works once it's live.");
       return;
     }
     navigator.clipboard.writeText(`${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/display/${board.id}`);
@@ -346,14 +346,14 @@ export function DisplayBoardsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Display Boards"
-        description="Craft what the venue's screens show — a rotating queue of schedule slides you build on a canvas, live at a URL and downloadable as a video."
+        description="Craft what the venue's screens show: a rotating queue of schedule slides you build on a canvas, live at a URL and downloadable as a video."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
             disabled={!events.length}
           >
-            <Plus className="h-4 w-4" /> New board
+            <Plus className="h-4 w-4" /> New Board
           </Button>
         }
       />
@@ -408,14 +408,14 @@ export function DisplayBoardsScreen() {
                     setStatusFilter("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : events.length ? (
                 <Button
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => setCreateOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New board
+                  <Plus className="h-4 w-4" /> New Board
                 </Button>
               ) : null
             }

@@ -176,14 +176,14 @@ export const RFID_RANGE_SPECS = {
   short: {
     label: "Short-range (NFC/HF tap)",
     summary:
-      "Tap-to-read, a few centimetres — the same tech as hotel keycards and most access badges.",
+      "Tap-to-read, a few centimetres, the same tech as hotel keycards and most access badges.",
     spec: "13.56 MHz, ISO14443 Type A/B or ISO15693, 4- or 7-byte UID (MIFARE Ultralight/Classic/DESFire are common chips).",
   },
   long: {
     label: "Long-range (UHF)",
     summary:
-      "Read from a distance without a deliberate tap — the tech behind bulk wristband gates at festivals.",
-    spec: "860–960 MHz, EPC Gen2 / ISO 18000-6C. Confirm the exact band with your reader vendor (e.g. 902–928 MHz US, 865–868 MHz EU) — UHF tags and readers must match bands to work.",
+      "Read from a distance without a deliberate tap, the tech behind bulk wristband gates at festivals.",
+    spec: "860–960 MHz, EPC Gen2 / ISO 18000-6C. Confirm the exact band with your reader vendor (e.g. 902–928 MHz US, 865–868 MHz EU). UHF tags and readers must match bands to work.",
   },
 };
 
@@ -204,9 +204,9 @@ export const NFC_BILLING_MODES = [
 ];
 
 export const NFC_BILLING_MODE_HINTS = {
-  paid_every_tap: "Every tap adds a charge — bar items, per-ride fees.",
-  paid_once: "First tap charges; re-taps admit free — paid zones, activities.",
-  free: "Admits and logs presence without charging — gates, sessions.",
+  paid_every_tap: "Every tap adds a charge: bar items, per-ride fees.",
+  paid_once: "First tap charges; re-taps admit free: paid zones, activities.",
+  free: "Admits and logs presence without charging: gates, sessions.",
 };
 
 export const NFC_CURRENCY_OPTIONS = [
@@ -267,7 +267,7 @@ export const BADGE_TEMPLATES = [
   {
     value: "compact",
     label: "Compact",
-    desc: "Tight card layout — name and code only.",
+    desc: "Tight card layout. Name and code only.",
     design: {
       stock: { preset: "cr80", wMm: 85.6, hMm: 54 },
       qr: { sizeMm: 15, position: "bottom-right" },

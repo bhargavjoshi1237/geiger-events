@@ -167,7 +167,7 @@ export function BoardsTab({ tabs, boards, eventNames, onCreate, onEdit, onArchiv
             description="Create a board for members to start topics, ask questions and keep talking between events."
             action={
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onCreate}>
-                <Plus className="h-4 w-4" /> New board
+                <Plus className="h-4 w-4" /> New Board
               </Button>
             }
           />

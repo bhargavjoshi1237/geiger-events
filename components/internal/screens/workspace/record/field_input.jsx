@@ -215,7 +215,7 @@ function AttachmentsInput({ field, value, onChange, eventId, api }) {
       {value.length < max ? (
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {busy ? "Uploading…" : "Add files"}
+          {busy ? "Uploading…" : "Add Files"}
         </Button>
       ) : null}
     </div>

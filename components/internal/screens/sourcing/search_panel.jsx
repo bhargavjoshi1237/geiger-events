@@ -199,7 +199,7 @@ export function SearchPanel({ search, onChange, venues, spaces, venueById, booki
                     <CircleSlash className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
                     <span className="truncate text-text-secondary">
                       <span className="text-foreground">{space.name}</span>
-                      {venue?.name ? ` · ${venue.name}` : ""} — {check.message}
+                      {venue?.name ? ` · ${venue.name}` : ""}: {check.message}
                     </span>
                   </li>
                 ))}

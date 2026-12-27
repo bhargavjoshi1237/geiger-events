@@ -45,7 +45,7 @@ export function SpotDialog({ open, onOpenChange, initial, minQuantity = 1, onSav
     }
     const quantity = Math.max(1, Math.round(Number(draft.quantity)) || 1);
     if (quantity < minQuantity) {
-      toast.error(`This spot already holds ${minQuantity} sponsors — remove one before lowering the quantity.`);
+      toast.error(`This spot already holds ${minQuantity} sponsors. Remove one before lowering the quantity.`);
       return;
     }
     const price = Number(draft.price);
@@ -65,7 +65,7 @@ export function SpotDialog({ open, onOpenChange, initial, minQuantity = 1, onSav
         <DialogHeader>
           <DialogTitle>{initial ? "Edit spot" : "Add spot"}</DialogTitle>
           <DialogDescription>
-            Something a sponsor can take at this event — a tier, a naming right, a placement.
+            Something a sponsor can take at this event: a tier, a naming right, a placement.
           </DialogDescription>
         </DialogHeader>
 
@@ -123,7 +123,7 @@ export function SpotDialog({ open, onOpenChange, initial, minQuantity = 1, onSav
             <ChipsInput
               value={draft.benefits}
               onChange={set("benefits")}
-              placeholder="e.g. Logo on the main stage — press Enter"
+              placeholder="e.g. Logo on the main stage: press Enter"
             />
           </Field>
 
@@ -146,7 +146,7 @@ export function SpotDialog({ open, onOpenChange, initial, minQuantity = 1, onSav
             Cancel
           </Button>
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={submit}>
-            {initial ? "Save spot" : "Add spot"}
+            {initial ? "Save Spot" : "Add Spot"}
           </Button>
         </DialogFooter>
       </DialogContent>

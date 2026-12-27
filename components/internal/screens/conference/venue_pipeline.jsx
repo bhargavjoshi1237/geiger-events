@@ -136,7 +136,7 @@ function LeadVenuePanel({ record, commit }) {
     <div className="space-y-6">
       <SectionCard
         title="Venues book"
-        description="Turn this lead into a reusable venue — name, address, location, capacity and contact are copied across."
+        description="Turn this lead into a reusable venue. Name, address, location, capacity and contact are copied across."
       >
         {linked ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -154,7 +154,7 @@ function LeadVenuePanel({ record, commit }) {
             {projectId ? (
               <Button asChild variant="outline" className={outlineClass}>
                 <Link href={venuePath(projectId, venueId)} onClick={(e) => followPath(e, router, venuePath(projectId, venueId))}>
-                  <ArrowUpRight className="h-4 w-4" /> Open venue
+                  <ArrowUpRight className="h-4 w-4" /> Open Venue
                 </Link>
               </Button>
             ) : null}
@@ -170,7 +170,7 @@ function LeadVenuePanel({ record, commit }) {
               onClick={convert}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}
-              Convert to venue
+              Convert To Venue
             </Button>
           </div>
         )}
@@ -184,7 +184,7 @@ function LeadVenuePanel({ record, commit }) {
           <p className={cn("text-sm", isEmail(email) ? "text-text-secondary" : "text-amber-700 dark:text-amber-400")}>
             {isEmail(email)
               ? `The RFP link goes to ${email}.`
-              : "No contact email yet — add one under Contact & notes, or on the RFP before sending."}
+              : "No contact email yet. Add one under Contact & notes, or on the RFP before sending."}
           </p>
           <Button
             variant="outline"
@@ -192,7 +192,7 @@ function LeadVenuePanel({ record, commit }) {
             disabled={!projectId}
             onClick={() => openPath(router, proposalsPath(projectId, [record.id]))}
           >
-            <FileText className="h-4 w-4" /> Request proposal
+            <FileText className="h-4 w-4" /> Request Proposal
           </Button>
         </div>
       </SectionCard>
@@ -233,7 +233,7 @@ function RequestProposalsAction({ api, projectId }) {
   return (
     <>
       <Button variant="outline" className={outlineClass} onClick={openDialog}>
-        <FileText className="h-4 w-4" /> Request proposals
+        <FileText className="h-4 w-4" /> Request Proposals
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -265,7 +265,7 @@ function RequestProposalsAction({ api, projectId }) {
                   className="text-xs font-medium text-primary hover:underline"
                   onClick={() => setPicked(allPicked ? new Set() : new Set(leads.map((r) => r.id)))}
                 >
-                  {allPicked ? "Clear all" : "Select all"}
+                  {allPicked ? "Clear All" : "Select All"}
                 </button>
               </div>
               <div className="max-h-72 space-y-0.5 overflow-y-auto pr-1">
@@ -321,7 +321,7 @@ function RequestProposalsAction({ api, projectId }) {
               onClick={submit}
             >
               <FileText className="h-4 w-4" />
-              {picked.size ? `Create RFP for ${picked.size}` : "Create RFP"}
+              {picked.size ? `Create RFP For ${picked.size}` : "Create RFP"}
             </Button>
           </DialogFooter>
         </DialogContent>

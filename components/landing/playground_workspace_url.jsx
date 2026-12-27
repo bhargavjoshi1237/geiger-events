@@ -72,6 +72,8 @@ export function PlaygroundWorkspaceUrlProvider({ children }) {
       closeWorkflow: () => apply({ workflow: null }),
       openWorkflowInTab: (id, tab) => apply({ tab, workflow: id }),
       openVenue: (id) => apply({ venue: id, section: null }),
+      openVenueInTab: (id, tab, section = null) =>
+        apply({ tab, venue: id, section, event: null, workflow: null, record: null }),
       closeVenue: () => apply({ venue: null, section: null }),
       openRecord: (id) => apply({ record: id, section: null }),
       closeRecord: () => apply({ record: null, section: null }),

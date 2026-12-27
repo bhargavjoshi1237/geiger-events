@@ -8,7 +8,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { eyesAt } from "@/lib/seating/seat_view";
 
 // The WebGL half of the view from a seat. Only seat_view.jsx loads it, through next/dynamic, so buyers who never open it don't download three.js.
-// One unit is a metre. Nothing moves by itself, so a frame is only drawn when something changes.
+// One unit is a metre. After the opening move into the seat nothing moves by itself, so a frame is only drawn when something changes.
 
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -18,6 +18,12 @@ const HOME = { yaw: 0, pitch: 0, fov: 50 };
 const TURN = rad(125);
 const TILT = rad(60);
 const [CLOSEST, WIDEST] = [12, 75];
+
+// The opening move: looking down on the room like the map does, then down into the seat. Another seat is a shorter glide.
+const [DESCENT, GLIDE, SETTLE] = [1.5, 0.8, 0.35];
+const stillness = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const mix = (from, to, t) => from + (to - from) * t;
 
 // How far away people stop needing round heads.
 const NEAR = 14;
@@ -362,10 +368,38 @@ function Eyes({ view, seatId, aim }) {
     const [dx, dy, dz] = view.look.map((n, i) => n - from[i]);
     return [from, { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }];
   }, [view, seatId]);
-  useFrame(({ camera }) => {
+  const flight = useRef(null);
+  // Where the camera was last drawn, so another seat is reached from there.
+  const last = useRef(null);
+  useLayoutEffect(() => {
+    if (stillness()) {
+      flight.current = null;
+      return;
+    }
+    const roof = view.openAir ? eyes[1] + 45 : Math.max(view.highest + 7, 10) - 1;
+    const above = { at: [mix(eyes[0], view.look[0], 0.3), Math.max(roof, eyes[1] + 1), mix(eyes[2], view.look[2], 0.3)], yaw: straight.yaw, pitch: rad(-82) };
+    flight.current = last.current ? { from: last.current, wait: 0, takes: GLIDE, t: 0 } : { from: above, wait: SETTLE, takes: DESCENT, t: 0 };
+    invalidate();
+  }, [view, eyes, straight]);
+  useFrame(({ camera }, delta) => {
     const { yaw, pitch, fov } = aim.current;
-    camera.position.set(...eyes);
-    camera.rotation.set(clamp(straight.pitch + pitch, -TILT, TILT), straight.yaw + yaw, 0, "YXZ");
+    const to = { at: eyes, yaw: straight.yaw + yaw, pitch: clamp(straight.pitch + pitch, -TILT, TILT) };
+    let now = to;
+    const trip = flight.current;
+    if (trip) {
+      // A slow first frame mustn't skip the move.
+      const passed = Math.min(delta, 1 / 30);
+      if (trip.wait > 0) trip.wait -= passed;
+      else trip.t = Math.min(1, trip.t + passed / trip.takes);
+      const t = ease(trip.t);
+      const turn = Math.atan2(Math.sin(to.yaw - trip.from.yaw), Math.cos(to.yaw - trip.from.yaw));
+      now = { at: eyes.map((n, i) => mix(trip.from.at[i], n, t)), yaw: trip.from.yaw + turn * t, pitch: mix(trip.from.pitch, to.pitch, t) };
+      if (trip.t >= 1) flight.current = null;
+      else invalidate();
+    }
+    last.current = now;
+    camera.position.set(...now.at);
+    camera.rotation.set(now.pitch, now.yaw, 0, "YXZ");
     camera.fov = fov;
     camera.updateProjectionMatrix();
   });

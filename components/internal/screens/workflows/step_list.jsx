@@ -112,7 +112,7 @@ function AddStepMenu({ onAdd }) {
           variant="outline"
           className="w-full border-dashed border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <Plus className="h-4 w-4" /> Add step
+          <Plus className="h-4 w-4" /> Add Step
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

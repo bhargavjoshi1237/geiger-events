@@ -74,7 +74,7 @@ function MeetingCard({ meeting, event, tz, onCancel }) {
             onClick={addToCalendar}
             className="border-border bg-surface-card text-foreground hover:bg-surface-hover"
           >
-            <CalendarPlus className="h-4 w-4" /> Add to calendar
+            <CalendarPlus className="h-4 w-4" /> Add To Calendar
           </Button>
           <Button
             variant="outline"
@@ -134,11 +134,11 @@ function CancelDialog({ eventId, meeting, tz, onClose, onDone }) {
             />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={onClose}>
-                Keep it
+                Keep It
               </Button>
               <Button disabled={busy} onClick={cancel} className="bg-red-500/90 text-white hover:bg-red-500">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
-                Cancel meeting
+                Cancel Meeting
               </Button>
             </div>
           </>
@@ -169,7 +169,7 @@ export function MyMeetingsTab({ eventId, state, tz, onChanged }) {
         <EmptyState
           icon={CalendarClock}
           title="No meetings yet"
-          description="When someone accepts your request — or you accept theirs — the meeting appears here with its time and table."
+          description="When someone accepts your request, or you accept theirs, the meeting appears here with its time and table."
         />
       </div>
     );

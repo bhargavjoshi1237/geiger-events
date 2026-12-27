@@ -268,7 +268,7 @@ export function CreateMeetingDialog({ open, onOpenChange, slot, locationId, sett
             onClick={submit}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-            Book meeting
+            Book Meeting
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -414,7 +414,7 @@ export function MeetingDialog({ meeting, onOpenChange, people, settings, tz, ses
                 }
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
-                Move meeting
+                Move Meeting
               </Button>
             </>
           ) : mode === "cancel" ? (
@@ -432,7 +432,7 @@ export function MeetingDialog({ meeting, onOpenChange, people, settings, tz, ses
                 }
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
-                Cancel meeting
+                Cancel Meeting
               </Button>
             </>
           ) : (
@@ -477,7 +477,7 @@ export function MeetingDialog({ meeting, onOpenChange, people, settings, tz, ses
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     onClick={() => run(() => onUpdate(meeting, { status: "scheduled" }))}
                   >
-                    <RotateCcw className="h-4 w-4" /> {meeting.status === "cancelled" ? "Restore" : "Mark scheduled"}
+                    <RotateCcw className="h-4 w-4" /> {meeting.status === "cancelled" ? "Restore" : "Mark Scheduled"}
                   </Button>
                 )}
               </div>
@@ -489,7 +489,7 @@ export function MeetingDialog({ meeting, onOpenChange, people, settings, tz, ses
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                     onClick={() => run(() => onUpdate(meeting, { notes }))}
                   >
-                    Save notes
+                    Save Notes
                   </Button>
                 ) : null}
                 {meeting.status === "scheduled" && future ? (
@@ -581,7 +581,7 @@ export function ForceScheduleDialog({ request, onOpenChange, people, settings, t
             }}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-            Schedule meeting
+            Schedule Meeting
           </Button>
         </DialogFooter>
       </DialogContent>

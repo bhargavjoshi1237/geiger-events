@@ -112,7 +112,7 @@ export function ScheduleTab({
               onClick={onOpenSettings}
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              <Settings2 className="h-4 w-4" /> Open settings
+              <Settings2 className="h-4 w-4" /> Open Settings
             </Button>
           }
         />

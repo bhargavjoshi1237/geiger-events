@@ -135,7 +135,7 @@ function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
         ) : null}
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-        {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold out" : ticket.price === 0 ? "Free" : money(ticket.price)}
+        {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold Out" : ticket.price === 0 ? "Free" : money(ticket.price)}
       </span>
     </button>
   );
@@ -308,7 +308,7 @@ export function RegisterCard({
               >
                 <Armchair className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 truncate">
-                  {selection.seatsLabel || "Seat selection via the seating plan"}
+                  {selection.seatsLabel || "Seat Selection Via The Seating Plan"}
                 </span>
               </Button>
             ) : null}
@@ -321,7 +321,7 @@ export function RegisterCard({
               >
                 <Ticket className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 truncate">
-                  {selection.priceLabel || "Selection by price"}
+                  {selection.priceLabel || "Selection By Price"}
                 </span>
               </Button>
             ) : null}
@@ -337,7 +337,7 @@ export function RegisterCard({
             onClick={() => onCheckout(null)}
           >
             {!current ? (
-              gatedIds.size ? "Enter your access code" : "Tickets aren't on sale yet"
+              gatedIds.size ? "Enter Your Access Code" : "Tickets Aren't On Sale Yet"
             ) : soldOut ? (
               closedLabel(event)
             ) : (
@@ -357,9 +357,9 @@ export function RegisterCard({
             onClick={() => onCheckout("express")}
           >
             <Zap className="h-4 w-4 shrink-0" style={{ color: accent.color }} />
-            <span className="min-w-0 truncate">{express.buttonLabel || "Express checkout"}</span>
+            <span className="min-w-0 truncate">{express.buttonLabel || "Express Checkout"}</span>
             <span className="ml-auto shrink-0 rounded-full border border-border px-1.5 py-px text-[10px] font-medium text-text-tertiary">
-              {expressClicks(event)} clicks
+              {expressClicks(event)} Clicks
             </span>
           </Button>
         ) : null}
@@ -438,7 +438,7 @@ export function RegisterCard({
               className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => downloadICS(calendarEntry)}
             >
-              <CalendarCheck className="h-4 w-4" /> Add to calendar
+              <CalendarCheck className="h-4 w-4" /> Add To Calendar
             </Button>
           ) : null}
           <Button

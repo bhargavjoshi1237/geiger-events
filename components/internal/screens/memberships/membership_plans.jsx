@@ -172,7 +172,7 @@ function BenefitsSection({ config, setConfig }) {
     <div className="space-y-8">
       <Field
         label="Perks"
-        hint="One per line — shown on the plan card in the members portal."
+        hint="One per line: shown on the plan card in the members portal."
       >
         <Textarea
           rows={4}
@@ -280,7 +280,7 @@ function DetailsSection({ config, setConfig }) {
     const res = await uploadMembershipImage(projectId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — please try again.");
+      toast.error("Upload failed. Please try again.");
       return;
     }
     const old = poster;
@@ -322,7 +322,7 @@ function DetailsSection({ config, setConfig }) {
     <div className="space-y-6">
       <Field
         label="Poster background"
-        hint="Upload an image or paste an image link — shown on the plan card in the members portal. 16:9 works best."
+        hint="Upload an image or paste an image link. Shown on the plan card in the members portal. 16:9 works best."
       >
         <div className="space-y-3">
           <input
@@ -408,7 +408,7 @@ function DetailsSection({ config, setConfig }) {
               onClick={applyUrl}
               className="shrink-0 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             >
-              Use link
+              Use Link
             </Button>
           </div>
         </div>

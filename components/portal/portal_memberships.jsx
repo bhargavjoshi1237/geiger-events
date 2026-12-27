@@ -110,7 +110,7 @@ function PlanCard({ plan, paymentsEnabled, busy, onBuy }) {
     ? "Current plan"
     : free
       ? "Join for free"
-      : `Join — ${money(plan.price)}${periodSuffix(plan.billingPeriod)}`;
+      : `Join: ${money(plan.price)}${periodSuffix(plan.billingPeriod)}`;
 
   return (
     <Card className="flex flex-col overflow-hidden">
@@ -193,7 +193,7 @@ export function PortalMemberships({
     <MainScreenWrapper>
       <ScreenHeader
         title="Memberships"
-        description="Your memberships, their benefits and renewal dates — and plans you can join."
+        description="Your memberships, their benefits and renewal dates, and plans you can join."
       />
       {held.length ? (
         <section>

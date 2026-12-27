@@ -167,7 +167,7 @@ export function ExpoHallsScreen({ demo = false }) {
       return false;
     }
     setHalls((prev) => [{ id: plan.id, plan, map }, ...prev]);
-    toast.success("Hall created — add booths from the library.");
+    toast.success("Hall created. Add booths from the library.");
     openRecord(plan.id);
     return true;
   };
@@ -198,7 +198,7 @@ export function ExpoHallsScreen({ demo = false }) {
       setReloadKey((k) => k + 1);
       return;
     }
-    if (plan.boothSync === "failed") toast.error("The hall opened, but its booths didn't sync — save once in the editor.");
+    if (plan.boothSync === "failed") toast.error("The hall opened, but its booths didn't sync. Save once in the editor.");
     setHalls((prev) => prev.map((x) => (x.id === h.id ? { id: plan.id, plan, map: h.map } : x)));
     openRecord(plan.id);
   };
@@ -231,14 +231,14 @@ export function ExpoHallsScreen({ demo = false }) {
     <MainScreenWrapper>
       <ScreenHeader
         title={HALLS_TAB}
-        description="Exhibitor halls drawn to scale. Place, number and price booths here — saving publishes them to every event that sells the hall."
+        description="Exhibitor halls drawn to scale. Place, number and price booths here. Saving publishes them to every event that sells the hall."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={demo}
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> New hall
+            <Plus className="h-4 w-4" /> New Hall
           </Button>
         }
       />
@@ -266,12 +266,12 @@ export function ExpoHallsScreen({ demo = false }) {
             description={
               halls.length
                 ? "Try another venue or search."
-                : "Draw your expo floor to scale — from a venue room or a blank hall — then drop in booths and number them."
+                : "Draw your expo floor to scale, from a venue room or a blank hall, then drop in booths and number them."
             }
             action={
               halls.length ? null : (
                 <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-                  <Plus className="h-4 w-4" /> New hall
+                  <Plus className="h-4 w-4" /> New Hall
                 </Button>
               )
             }
@@ -335,8 +335,8 @@ export function ExpoHallsScreen({ demo = false }) {
         kind="expo"
         initial={{ source: ctx.spaces.length ? "space" : "blank" }}
         title="New exhibitor hall"
-        description="Draw the hall at its real size — pick the venue room, or start from a blank hall or a template."
-        submitLabel="Create hall"
+        description="Draw the hall at its real size. Pick the venue room, or start from a blank hall or a template."
+        submitLabel="Create Hall"
         onCreate={createHall}
       />
 

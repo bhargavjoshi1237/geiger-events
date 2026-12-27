@@ -45,7 +45,7 @@ function CtaBand({ ctx, tone = "accent" }) {
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get tickets"}
+          {cta.soldOut ? cta.closedLabel : "Get Tickets"}
         </Button>
       </Shell>
     </section>
@@ -137,7 +137,7 @@ export function LandingLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get tickets"}
+                {cta.soldOut ? cta.closedLabel : "Get Tickets"}
               </Button>
               <span className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}

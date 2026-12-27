@@ -125,7 +125,7 @@ export function PortalWatch({ items = [], loading = false }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Watch"
-        description="Recordings and replays your memberships unlock — watch any time until your access ends."
+        description="Recordings and replays your memberships unlock. Watch any time until your access ends."
       />
 
       {loading ? (

@@ -178,7 +178,7 @@ function StepsSection({ config, setConfig }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={addStep}
         >
-          <Plus className="h-4 w-4" /> Add step
+          <Plus className="h-4 w-4" /> Add Step
         </Button>
       }
     >
@@ -196,7 +196,7 @@ function StepsSection({ config, setConfig }) {
           ))
         ) : (
           <p className="py-6 text-center text-sm text-text-tertiary">
-            No steps yet — add the first message to send.
+            No steps yet. Add the first message to send.
           </p>
         )}
       </div>

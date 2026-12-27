@@ -8,7 +8,7 @@ export function createPreviewAdapter({ eventId, as, onOpenRecord, onNavigate }) 
   const api = portalBuilderApi(eventId);
   const off = async () => ({ data: null, error: { code: "preview", message: "Previews are read-only." } });
   return {
-    readOnly: "Preview — nothing you do here is saved.",
+    readOnly: "Preview. Nothing you do here is saved.",
     blockData: (body, signal) => api.view({ what: "block", ...body, as }, signal),
     command: off, signUpload: off, saveDraft: off, clearDraft: off,
     lookup: async () => ({ data: { items: [] }, error: null }),

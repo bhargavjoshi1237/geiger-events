@@ -300,7 +300,7 @@ export function ForecastScreen() {
         onExport={csvExport("forecast.csv", rows)}
       />
       <StatsBar stats={stats} />
-      <ChartCard title="Actual vs forecast" description="Solid is booked revenue — dashed is the model with its confidence band." option={forecastOption} height={360} />
+      <ChartCard title="Actual vs forecast" description="Solid is booked revenue. Dashed is the model with its confidence band." option={forecastOption} height={360} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <ChartCard title="Capacity pacing" description="Sold vs remaining per week." option={paceOption} height={320} />
         <SectionCard title="Weekly forecast" description="The model output, week by week.">
@@ -422,14 +422,14 @@ export function SurveysScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Surveys & NPS"
-        description="Did they like it — NPS, satisfaction and rating spread."
+        description="Did they like it: NPS, satisfaction and rating spread."
         range={range}
         setRange={setRange}
         onExport={csvExport("nps.csv", NPS_SPLIT)}
       />
       <StatsBar stats={stats} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <ChartCard title="Net promoter score" description="62 — firmly in excellent territory." option={npsOption} height={320} />
+        <ChartCard title="Net promoter score" description="62: firmly in excellent territory." option={npsOption} height={320} />
         <ChartCard title="Rating distribution" description="How 5-to-1 stars stack up." option={ratingOption} height={320} />
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -545,7 +545,7 @@ export function DemographicsScreen() {
     <MainScreenWrapper>
       <ReportHeader
         title="Demographics"
-        description="Who came — age, home cities and spend behaviour."
+        description="Who came: age, home cities and spend behaviour."
         range={range}
         setRange={setRange}
         onExport={csvExport("demographics.csv", CITY_ROWS)}

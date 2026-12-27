@@ -38,7 +38,7 @@ export function NewLinkDialog({ open, onOpenChange, plans, placeOf, onCreate }) 
         <DialogHeader>
           <DialogTitle>New share link</DialogTitle>
           <DialogDescription>
-            Guests open the plan in a browser, in 2D and 3D — no account needed. Comment links let them pin feedback.
+            Guests open the plan in a browser, in 2D and 3D, no account needed. Comment links let them pin feedback.
           </DialogDescription>
         </DialogHeader>
         {plans.length ? (
@@ -53,7 +53,7 @@ export function NewLinkDialog({ open, onOpenChange, plans, placeOf, onCreate }) 
                     <SelectItem key={p.id} value={p.id}>
                       {p.name || "Untitled plan"}
                       {KIND_SUFFIX[p.kind] || ""}
-                      {placeOf(p) ? ` — ${placeOf(p)}` : ""}
+                      {placeOf(p) ? ` · ${placeOf(p)}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -70,7 +70,7 @@ export function NewLinkDialog({ open, onOpenChange, plans, placeOf, onCreate }) 
             <FreshLink link={fresh} />
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">Draw a floor plan first — then you can share it from here or from the editor.</p>
+          <p className="text-sm text-text-secondary">Draw a floor plan first, then you can share it from here or from the editor.</p>
         )}
       </DialogContent>
     </Dialog>

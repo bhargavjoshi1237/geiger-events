@@ -54,7 +54,7 @@ function QrPreview({ size, errorCorrection, showLogo, color, payload }) {
       />
       {logoSuppressed ? (
         <p className="max-w-[180px] text-center text-[11px] text-text-tertiary">
-          Logo needs Quartile or High error correction to stay scannable — hidden at the current level.
+          Logo needs Quartile or High error correction to stay scannable. Hidden at the current level.
         </p>
       ) : null}
     </div>

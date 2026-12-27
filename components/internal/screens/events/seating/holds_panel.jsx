@@ -63,7 +63,7 @@ export function HoldsPanel({ facts, plainColor, chosenFree, chosenHeld, working,
         onClick={onRelease}
         className="w-full border-border bg-transparent text-foreground hover:bg-surface-active"
       >
-        <Undo2 className="h-4 w-4" /> Put Back on Sale
+        <Undo2 className="h-4 w-4" /> Put Back On Sale
       </Button>
     </div>
   );

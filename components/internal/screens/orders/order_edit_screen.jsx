@@ -163,8 +163,8 @@ function TicketsSection({ record, config, setConfig }) {
           label="Total mode"
           hint={
             mode === "auto"
-              ? "Auto — the total tracks unit price × quantity."
-              : "Manual — the total stays where you put it."
+              ? "Auto: the total tracks unit price × quantity."
+              : "Manual: the total stays where you put it."
           }
         >
           {/* w-fit both breakpoints: the component ships `w-full sm:w-auto`,
@@ -255,7 +255,7 @@ function NotesSection({ config, setConfig }) {
     <SectionCard bare>
       <Field
         label="Internal note"
-        hint="Private to your team — never shown to the buyer or printed on the receipt."
+        hint="Private to your team, never shown to the buyer or printed on the receipt."
       >
         <Textarea
           rows={4}
@@ -370,7 +370,7 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={onView}
           >
-            <Eye className="h-4 w-4" /> View order
+            <Eye className="h-4 w-4" /> View Order
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"

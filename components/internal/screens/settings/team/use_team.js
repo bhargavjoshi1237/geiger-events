@@ -197,7 +197,7 @@ export function useTeam() {
     if (prevRole === roleId) return;
     if (isLastOwner(member) && !ownerRoleIds.has(roleId)) {
       toast.error(
-        "This is the workspace's last owner — give someone else the Owner role first.",
+        "This is the workspace's last owner. Give someone else the Owner role first.",
       );
       return;
     }
@@ -228,7 +228,7 @@ export function useTeam() {
       } else {
         patchMember(member.id, { roleId: prevRole });
         await updateMember(member.id, { roleId: prevRole });
-        toast.error("Couldn't change their access — the role is unchanged.");
+        toast.error("Couldn't change their access. The role is unchanged.");
         return;
       }
     }
@@ -303,7 +303,7 @@ export function useTeam() {
   const removeMember = async (member) => {
     if (isLastOwner(member)) {
       toast.error(
-        "This is the workspace's last owner — give someone else the Owner role first.",
+        "This is the workspace's last owner. Give someone else the Owner role first.",
       );
       return false;
     }
@@ -318,7 +318,7 @@ export function useTeam() {
         setGrants((prev) => prev.filter((g) => g.id !== grant.id));
       } else {
         setMembers((prev) => [...prev, member]);
-        toast.error("Couldn't revoke their access — nothing was removed.");
+        toast.error("Couldn't revoke their access. Nothing was removed.");
         return false;
       }
     }

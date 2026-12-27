@@ -140,7 +140,7 @@ function StripControls({ display, set }) {
           />
           <SettingRow
             title="Show spot names"
-            description="Which spot each sponsor holds — e.g. “Gold”."
+            description="Which spot each sponsor holds, e.g. “Gold”."
             checked={display.showSpotLabels}
             onCheckedChange={set("showSpotLabels")}
           />
@@ -306,7 +306,7 @@ export function EventSponsorDisplaySection({ event, headerItem, onPatch, onNavig
               onClick={() => saveRaw(undefined, { successMsg: "Sponsor display saved." })}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save display"}
+              {saving ? "Saving…" : "Save Display"}
             </Button>
           </div>
         }

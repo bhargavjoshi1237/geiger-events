@@ -109,7 +109,7 @@ export default function KeysTab({ keys, canManage, onCreate, onRevoke }) {
               canManage ? (
                 <Button variant="outline" size="sm" onClick={onCreate}>
                   <Plus className="size-3.5" />
-                  Create key
+                  Create Key
                 </Button>
               ) : null
             }

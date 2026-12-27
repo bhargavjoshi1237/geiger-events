@@ -28,7 +28,7 @@ export function PortalScreen({ eventId, ws }) {
       <WorkspacePage>
         <PageBar icon={Globe} title="Portal" />
         {!portal.data && portal.status !== "error" ? <LoadingArea size={56} label="Loading portal" />
-          : !portal.data ? <EmptyState title="Couldn't load the portal" description={portal.error?.message} action={<Button variant="outline" onClick={portal.reload}>Try again</Button>} />
+          : !portal.data ? <EmptyState title="Couldn't load the portal" description={portal.error?.message} action={<Button variant="outline" onClick={portal.reload}>Try Again</Button>} />
             : <EmptyState icon={Globe} title="Portal" description="Only people who can set up this workspace can change the portal." />}
       </WorkspacePage>
     );

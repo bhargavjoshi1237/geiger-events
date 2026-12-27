@@ -63,7 +63,7 @@ export function BasicsSection({ event, headerItem, onPatch }) {
     const res = await uploadEventImage(event?.id, file);
     if (!res?.url) {
       setAvatarBusy(false);
-      toast.error("Upload failed — only the event's creator can add images.");
+      toast.error("Upload failed. Only the event's creator can add images.");
       return;
     }
     await saveAvatar(res.url, organizerAvatar, "Organizer photo updated.");

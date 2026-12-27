@@ -27,7 +27,7 @@ export function ButtonItemsEditor({ ctx, items = [], onChange }) {
       ))}
       {items.length < 4 ? (
         <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...items, { label: "Open", kind: "page", target: "", style: items.length ? "outline" : "primary" }])}>
-          <Plus className="h-4 w-4" />Add button
+          <Plus className="h-4 w-4" />Add Button
         </Button>
       ) : null}
     </>
@@ -50,7 +50,7 @@ function FactItemsEditor({ items = [], onChange }) {
         </div>
       ))}
       {items.length < 8 ? (
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...items, { icon: "info", label: "", value: "" }])}><Plus className="h-4 w-4" />Add a detail</Button>
+        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...items, { icon: "info", label: "", value: "" }])}><Plus className="h-4 w-4" />Add A Detail</Button>
       ) : null}
     </>
   );
@@ -106,7 +106,7 @@ export function DatesSettings({ config, set }) {
         ))}
         {items.length < 12 ? (
           <Button type="button" variant="outline" size="sm" className="justify-self-start"
-            onClick={() => set({ ...config, items: [...items, { date: new Date().toISOString().slice(0, 10), label: "", note: "" }] })}><Plus className="h-4 w-4" />Add a date</Button>
+            onClick={() => set({ ...config, items: [...items, { date: new Date().toISOString().slice(0, 10), label: "", note: "" }] })}><Plus className="h-4 w-4" />Add A Date</Button>
         ) : null}
       </Row>
     </>

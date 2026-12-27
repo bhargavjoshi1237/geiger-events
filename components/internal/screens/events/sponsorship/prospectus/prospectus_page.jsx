@@ -48,7 +48,7 @@ function Unavailable({ eventId }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
           <Link href={`/e/${eventId}`}>
-            <ArrowLeft className="h-4 w-4" /> Back to the event
+            <ArrowLeft className="h-4 w-4" /> Back To The Event
           </Link>
         </Button>
       ) : null}
@@ -90,7 +90,7 @@ function SpotCard({ spot, showPrice, canRequest, onRequest, buttonStyle }) {
       {canRequest ? (
         <div className="p-5 pt-0">
           <Button disabled={taken} style={taken ? undefined : buttonStyle} onClick={() => onRequest(spot)} className="w-full hover:opacity-90">
-            {taken ? "Taken" : "Request this spot"}
+            {taken ? "Taken" : "Request This Spot"}
           </Button>
         </div>
       ) : null}
@@ -130,7 +130,7 @@ function ContactCard({ page, buttonStyle }) {
       {booking ? (
         <Button asChild style={buttonStyle} className="hover:opacity-90">
           <a href={booking} target="_blank" rel="noopener noreferrer">
-            <CalendarDays className="h-4 w-4" /> {page.bookingLabel || "Book a call"}
+            <CalendarDays className="h-4 w-4" /> {page.bookingLabel || "Book A Call"}
           </a>
         </Button>
       ) : null}

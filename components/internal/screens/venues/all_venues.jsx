@@ -82,7 +82,7 @@ function CreateVenueDialog({ open, onOpenChange, onCreate }) {
         <DialogHeader>
           <DialogTitle>Add Venue</DialogTitle>
           <DialogDescription>
-            Set the essentials now — you can add location, capacity, amenities,
+            Set the essentials now. You can add location, capacity, amenities,
             and photos in the venue editor.
           </DialogDescription>
         </DialogHeader>
@@ -359,7 +359,7 @@ export function VenuesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Venues"
-        description="Reusable places you host events at — with location, capacity, amenities, and contacts. Pick a venue when creating an event to fill everything in."
+        description="Reusable places you host events at, with location, capacity, amenities, and contacts. Pick a venue when creating an event to fill everything in."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -412,7 +412,7 @@ export function VenuesScreen() {
                 description={
                   venues.length
                     ? "Try clearing the search or filters, or add a new venue."
-                    : "Add your first venue to reuse it across events — location, capacity, amenities, and contacts in one place."
+                    : "Add your first venue to reuse it across events, location, capacity, amenities, and contacts in one place."
                 }
                 action={
                   <Button

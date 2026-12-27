@@ -36,7 +36,7 @@ function AddonDisabled({ addon }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setTab("Add-ons")}
           >
-            Open Add-ons settings
+            Open Add-ons Settings
           </Button>
         }
       />

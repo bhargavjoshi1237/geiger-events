@@ -47,7 +47,7 @@ export function TeamPage({ eventId, ws, pageId, onNavigate }) {
 
   const bar = (
     <PageBar icon={iconFor(page?.icon || "file")} title={page?.title ?? "Team page"} note="A portal page shared with the team"
-      actions={page && portal.can.configure ? <Button variant="outline" size="sm" onClick={() => onNavigate?.("workspace-portal")}><Pencil className="h-3.5 w-3.5" />Edit page</Button> : null} />
+      actions={page && portal.can.configure ? <Button variant="outline" size="sm" onClick={() => onNavigate?.("workspace-portal")}><Pencil className="h-3.5 w-3.5" />Edit Page</Button> : null} />
   );
   if (!portal.data || (view.key !== key && !view.data)) {
     return <WorkspacePage>{bar}<LoadingArea size={56} label="Loading page" /></WorkspacePage>;

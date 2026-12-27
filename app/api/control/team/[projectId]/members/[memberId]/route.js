@@ -5,7 +5,7 @@ import { isLastOwner, memberView, roleIdOf } from "@/lib/control/team/members";
 import { audit, loadRoster, setMemberRole } from "@/lib/control/team/roster";
 import { ApiError } from "@/lib/staff_access/errors";
 
-const LAST_OWNER = "This is the workspace's last owner — give someone else the Owner role first.";
+const LAST_OWNER = "This is the workspace's last owner. Give someone else the Owner role first.";
 
 async function memberScope(ctx, projectId, memberId) {
   requireId(memberId);

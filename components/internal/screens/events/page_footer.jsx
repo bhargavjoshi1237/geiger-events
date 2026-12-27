@@ -276,7 +276,7 @@ export function FooterEditor({ value, onChange }) {
             onClick={addSocial}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add social link
+            <Plus className="h-4 w-4" /> Add Social Link
           </Button>
         </div>
       </Field>
@@ -306,7 +306,7 @@ export function FooterEditor({ value, onChange }) {
             onClick={addLink}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Add link
+            <Plus className="h-4 w-4" /> Add Link
           </Button>
         </div>
       </Field>

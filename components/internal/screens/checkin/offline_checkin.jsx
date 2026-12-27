@@ -115,7 +115,7 @@ export function OfflineCheckinScreen() {
         description="Keep scanning when the venue network drops. Devices hold the guest list, queue check-ins and sync when signal returns; tickets admitted twice are flagged for review."
         actions={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={!eventId} onClick={openScanner}>
-            <ExternalLink className="h-4 w-4" /> Open scanner
+            <ExternalLink className="h-4 w-4" /> Open Scanner
           </Button>
         }
       />

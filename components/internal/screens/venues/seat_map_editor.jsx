@@ -162,7 +162,7 @@ function ImportDialog({ open, onOpenChange, onImport }) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-xl gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-xl gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="space-y-1 border-b border-border p-5 text-left">
           <DialogTitle className="text-base">Import a seat manifest</DialogTitle>
           <DialogDescription className="text-xs">
@@ -447,7 +447,7 @@ function BowlDialog({ open, onOpenChange, field, aspect, onGenerate, hasSections
             ) : trimmed ? (
               <p className="mt-1 text-text-tertiary">
                 Only {plan.tiers} tier{plan.tiers > 1 ? "s" : ""} fit around the feature at this
-                depth — reduce the tier depth to get the rest.
+                depth. Reduce the tier depth to get the rest.
               </p>
             ) : null}
             {hasSections ? (
@@ -967,7 +967,7 @@ export function SeatMapEditor({ mapId, onBack }) {
       description: `${
         count ? `This also deletes its ${count.toLocaleString("en-US")} seat${count === 1 ? "" : "s"}. ` : ""
       }It disappears from every event that uses this map, and you can't undo it.`,
-      action: "Delete section",
+      action: "Delete Section",
       destructive: true,
     });
     if (!sure) return;
@@ -1160,7 +1160,7 @@ export function SeatMapEditor({ mapId, onBack }) {
         description="It may have been deleted."
         action={
           <Button variant="ghost" onClick={onBack}>
-            Back to configurations
+            Back To Configurations
           </Button>
         }
       />
@@ -1176,7 +1176,7 @@ export function SeatMapEditor({ mapId, onBack }) {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          All configurations
+          All Configurations
         </button>
         <div className="flex items-center gap-2">
           <Button
@@ -1185,7 +1185,7 @@ export function SeatMapEditor({ mapId, onBack }) {
             className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => setBowlOpen(true)}
           >
-            <LayoutGrid className="h-4 w-4" /> Generate bowl
+            <LayoutGrid className="h-4 w-4" /> Generate Bowl
           </Button>
           <Button
             size="sm"
@@ -1209,7 +1209,7 @@ export function SeatMapEditor({ mapId, onBack }) {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              Rebuild seats
+              Rebuild Seats
             </Button>
           ) : null}
           <AddPlaceMenu onAdd={addPlace} full={places.length >= MAX_PLACES} />
@@ -1218,7 +1218,7 @@ export function SeatMapEditor({ mapId, onBack }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={addSection}
           >
-            <Plus className="h-4 w-4" /> Add section
+            <Plus className="h-4 w-4" /> Add Section
           </Button>
         </div>
       </div>

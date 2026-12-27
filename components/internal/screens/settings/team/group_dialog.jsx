@@ -50,7 +50,7 @@ export default function GroupDialog({ open, onOpenChange, onSubmit }) {
             className="bg-primary text-primary-foreground"
             onClick={() => onSubmit(name, description)}
           >
-            Create group
+            Create Group
           </Button>
         </DialogFooter>
       </DialogContent>

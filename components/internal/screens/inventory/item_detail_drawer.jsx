@@ -87,7 +87,7 @@ function MovementDialog({ open, onOpenChange, item, initialKind, onConfirm, pend
     const signed = effective === "out" ? -value : value;
     if (signed < 0 && Math.abs(signed) > Number(item?.onHand || 0)) {
       toast.error(
-        `Only ${qty(item?.onHand)} on hand — you can't take out ${qty(value)}.`,
+        `Only ${qty(item?.onHand)} on hand. You can't take out ${qty(value)}.`,
       );
       return;
     }
@@ -100,7 +100,7 @@ function MovementDialog({ open, onOpenChange, item, initialKind, onConfirm, pend
         <DialogHeader>
           <DialogTitle>Record stock movement</DialogTitle>
           <DialogDescription>
-            {itemLabel(item)} — {qty(item?.onHand)} on hand. Movements are
+            {itemLabel(item)}: {qty(item?.onHand)} on hand. Movements are
             append-only; correct a mistake with an opposite movement.
           </DialogDescription>
         </DialogHeader>
@@ -177,7 +177,7 @@ function MovementDialog({ open, onOpenChange, item, initialKind, onConfirm, pend
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Record movement
+            Record Movement
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -436,7 +436,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
                 className="flex-1 gap-2"
                 onClick={() => setMovementKind("issue")}
               >
-                <ArrowUpFromLine className="h-4 w-4" /> Issue / adjust
+                <ArrowUpFromLine className="h-4 w-4" /> Issue / Adjust
               </Button>
             </div>
           )}
@@ -464,7 +464,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
                     </div>
                     {m.reason || m.note ? (
                       <p className="mt-1 text-xs text-text-secondary">
-                        {[m.reason, m.note].filter(Boolean).join(" — ")}
+                        {[m.reason, m.note].filter(Boolean).join(" · ")}
                       </p>
                     ) : null}
                   </div>
@@ -528,7 +528,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
                 className="w-full gap-2"
                 onClick={() => onAddVariant(item)}
               >
-                <Plus className="h-4 w-4" /> Add variant
+                <Plus className="h-4 w-4" /> Add Variant
               </Button>
               {variants.length ? (
                 <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">

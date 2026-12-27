@@ -50,7 +50,7 @@ function SignInButton({ className }) {
   const next = pathname?.startsWith(base) && !pathname.endsWith("/sign-in") ? `?next=${encodeURIComponent(pathname)}` : "";
   return (
     <Button asChild className={className}>
-      <Link href={`${href("sign-in")}${next}`}><LogIn className="h-4 w-4" />Sign in</Link>
+      <Link href={`${href("sign-in")}${next}`}><LogIn className="h-4 w-4" />Sign In</Link>
     </Button>
   );
 }

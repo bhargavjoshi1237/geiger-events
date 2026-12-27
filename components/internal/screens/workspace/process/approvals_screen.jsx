@@ -36,7 +36,7 @@ function RecordSummary({ eventId, ws, reference, onOpen }) {
   if (!reference) return null;
   const record = state.id === reference.id ? state.record : null;
   return (
-    <SectionCard title={reference.label} bodyPadding={false} action={<Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onOpen}>Open record</Button>}>
+    <SectionCard title={reference.label} bodyPadding={false} action={<Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onOpen}>Open Record</Button>}>
       {record && fields.length ? (
         <div className="grid grid-cols-2 sm:grid-cols-4">
           {fields.map((field, index) => (
@@ -124,7 +124,7 @@ function Detail({ eventId, ws, process, approval, automationName, onDone, onOpen
               </>
             ) : null}
             <span className="flex-1" />
-            {ws.can?.configure && approval.status === "pending" ? <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={Boolean(busy)} onClick={cancel}>Cancel request</Button> : null}
+            {ws.can?.configure && approval.status === "pending" ? <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={Boolean(busy)} onClick={cancel}>Cancel Request</Button> : null}
           </div>
         </div>
       ) : null}
@@ -176,7 +176,7 @@ export function ApprovalsScreen({ eventId, ws }) {
           </div>
           <div className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto">
             {loading ? <LoadingArea size={40} label="Loading approvals" />
-              : state.error ? <EmptyState title="Couldn't load approvals" description={state.error.message} action={<Button variant="outline" onClick={refresh}>Try again</Button>} />
+              : state.error ? <EmptyState title="Couldn't load approvals" description={state.error.message} action={<Button variant="outline" onClick={refresh}>Try Again</Button>} />
                 : rows.length ? rows.map((approval) => {
                   const [label, variant] = STATUS[approval.status] ?? [approval.status, "neutral"];
                   return (

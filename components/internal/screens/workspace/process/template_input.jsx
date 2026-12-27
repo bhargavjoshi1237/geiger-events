@@ -28,7 +28,7 @@ export function PlaceholderMenu({ data, objectId, payload = false, extra = [], o
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size={size === "icon" ? "icon" : "sm"} className={size === "icon" ? "h-7 w-7" : "h-7 px-2 text-xs"} aria-label="Insert a field">
-          <Braces className="h-3.5 w-3.5" />{size === "icon" ? null : "Insert field"}
+          <Braces className="h-3.5 w-3.5" />{size === "icon" ? null : "Insert Field"}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-60 overflow-y-auto">

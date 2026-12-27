@@ -42,7 +42,7 @@ export function BulkBar({ object, fields, count, can, eventId, timeZone, stageRu
       ) : null}
       {can.update && editable.length ? (
         <Popover>
-          <PopoverTrigger asChild><Button size="sm" variant="ghost" className={ACTION}><PencilLine className="h-3.5 w-3.5" />Set field</Button></PopoverTrigger>
+          <PopoverTrigger asChild><Button size="sm" variant="ghost" className={ACTION}><PencilLine className="h-3.5 w-3.5" />Set Field</Button></PopoverTrigger>
           <PopoverContent align="start" side="top" className="w-80 space-y-3 p-3">
             <div className="space-y-1.5">
               <Label>Field</Label>
@@ -59,7 +59,7 @@ export function BulkBar({ object, fields, count, can, eventId, timeZone, stageRu
               </div>
             ) : null}
             <Button size="sm" className="w-full" disabled={busy || !field} onClick={() => apply({ values: { [field.id]: value } })}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Apply to {plural(count, "record")}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Apply To {plural(count, "record")}
             </Button>
           </PopoverContent>
         </Popover>

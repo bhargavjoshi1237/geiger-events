@@ -120,7 +120,7 @@ function CreateRecordDialog({ open, onOpenChange, singular, kinds, onCreate }) {
         <DialogHeader>
           <DialogTitle>New {singular}</DialogTitle>
           <DialogDescription>
-            Name it and pick a type — you&apos;ll set everything else on its edit
+            Name it and pick a type. You&apos;ll set everything else on its edit
             page.
           </DialogDescription>
         </DialogHeader>

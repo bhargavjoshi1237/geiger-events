@@ -64,7 +64,7 @@ const FEATURES = [
   {
     icon: BedDouble,
     title: "Stays near your event",
-    desc: "Hotels, hostels and apartments — straight from OpenStreetMap.",
+    desc: "Hotels, hostels and apartments, straight from OpenStreetMap.",
   },
   {
     icon: Plane,
@@ -150,7 +150,7 @@ function DiscoverPanel() {
       setCenter(res.center);
       setActiveId(null);
       if (!res.results.length) {
-        toast.message("Nothing found — try a wider radius or another type.");
+        toast.message("Nothing found. Try a wider radius or another type.");
       }
     },
     [radius, type],
@@ -203,7 +203,7 @@ function DiscoverPanel() {
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-6 px-2 pb-6 pt-4 lg:max-w-[85%] lg:px-0">
       <ScreenHeader
         title="Housing & Travel"
-        description="Search real hotels, hostels and apartments — plus airports and rail stations — from OpenStreetMap, then shortlist the best into your pipeline."
+        description="Search real hotels, hostels and apartments, plus airports and rail stations, from OpenStreetMap, then shortlist the best into your pipeline."
       />
 
       <form onSubmit={onSubmit} className="shrink-0">
@@ -215,7 +215,7 @@ function DiscoverPanel() {
               expanded
               value={query}
               onChange={setQuery}
-              placeholder="Search a city or area — e.g. Amsterdam, Austin, SoHo NYC"
+              placeholder="Search a city or area, e.g. Amsterdam, Austin, SoHo NYC"
               className="sm:max-w-xs"
             />
             <FilterDropdown
@@ -301,8 +301,8 @@ function DiscoverIntro({ onPick }) {
           <div className="space-y-2">
             <h3 className="text-xl font-semibold text-foreground">Find Stays & Travel</h3>
             <p className="text-sm leading-relaxed text-text-secondary">
-              Search hotels, hostels and apartments — plus nearby airports and rail
-              stations — from OpenStreetMap, and shortlist the best into your pipeline.
+              Search hotels, hostels and apartments, plus nearby airports and rail
+              stations, from OpenStreetMap, and shortlist the best into your pipeline.
             </p>
           </div>
         </div>

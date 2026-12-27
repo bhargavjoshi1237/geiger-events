@@ -129,12 +129,12 @@ export function LinksTab({ tabs, shares, plansById, placeOf, now, actions, onNew
               description={
                 shares.length
                   ? "Try a different status, plan or search."
-                  : "Send a plan to your caterer, venue or client — they open it in 2D and 3D without an account, and can comment if you allow it."
+                  : "Send a plan to your caterer, venue or client. They open it in 2D and 3D without an account, and can comment if you allow it."
               }
               action={
                 shares.length ? null : (
                   <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onNew}>
-                    <Plus className="h-4 w-4" /> New link
+                    <Plus className="h-4 w-4" /> New Link
                   </Button>
                 )
               }

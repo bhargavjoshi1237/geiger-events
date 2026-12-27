@@ -136,7 +136,7 @@ export function ScheduleStyleButton({ section, onChange, disabled }) {
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" disabled={disabled}>
-          <Settings2 className="h-4 w-4" /> Schedule style
+          <Settings2 className="h-4 w-4" /> Schedule Style
         </Button>
       </PopoverTrigger>
       {/* Sits alongside the schedule dialogs, so it takes the dialog surface

@@ -7,6 +7,7 @@ import {
   SectionCard,
   SettingsList,
   SettingRow,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { CheckinSettingsScreen } from "./checkin_kit";
 
@@ -22,14 +23,10 @@ export function DoorSalesScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle px-6 py-12">
-            <p className="text-center text-sm text-text-secondary">
-              Turn on Door sales to configure how staff record walk-in ticket sales.
-            </p>
-          </div>
+          <SectionEmpty icon={DoorOpen} title="Door sales is off" description="Turn on Door sales to configure how staff record walk-in ticket sales." />
         ) : (
           <div className="space-y-6">
-            <SectionCard title="Payment methods" description="How staff record a walk-in sale. Payment is marked at the door — no gateway is charged.">
+            <SectionCard title="Payment methods" description="How staff record a walk-in sale. Payment is marked at the door. No gateway is charged.">
               <SettingsList>
                 <SettingRow
                   title="Cash"

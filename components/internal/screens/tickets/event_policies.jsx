@@ -126,7 +126,7 @@ function AttachCard({
           ? "Reading the records in your project…"
           : selected.length
             ? `${selected.length} attached to this event`
-            : "None attached — the project default applies."
+            : "None attached. The project default applies."
       }
       action={
         <Button
@@ -163,7 +163,7 @@ function AttachCard({
             onClick={onManage}
             className={OUTLINE_BUTTON}
           >
-            <Plus className="h-4 w-4" /> Create one
+            <Plus className="h-4 w-4" /> Create One
           </Button>
         </div>
       )}
@@ -268,7 +268,7 @@ export function EventOrdersSection({ event, headerItem }) {
             onClick={mod.manage}
             className={OUTLINE_BUTTON}
           >
-            Manage policies <ArrowRight className="h-3.5 w-3.5" />
+            Manage Policies <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         }
       />
@@ -282,7 +282,7 @@ export function EventOrdersSection({ event, headerItem }) {
         loading={mod.loading}
         onToggle={mod.toggle}
         onManage={mod.manage}
-        emptyHint="Order policies are reusable — create one under the Tickets sidebar, then attach it here."
+        emptyHint="Order policies are reusable. Create one under the Tickets sidebar, then attach it here."
       />
 
       <SectionCard
@@ -391,7 +391,7 @@ export function EventInvoicesSection({ event, headerItem }) {
             onClick={mod.manage}
             className={OUTLINE_BUTTON}
           >
-            Manage profiles <ArrowRight className="h-3.5 w-3.5" />
+            Manage Profiles <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         }
       />
@@ -405,7 +405,7 @@ export function EventInvoicesSection({ event, headerItem }) {
         loading={mod.loading}
         onToggle={mod.toggle}
         onManage={mod.manage}
-        emptyHint="Invoice profiles are reusable — create one under the Tickets sidebar, then attach it here."
+        emptyHint="Invoice profiles are reusable. Create one under the Tickets sidebar, then attach it here."
       />
 
       <SectionCard
@@ -565,7 +565,7 @@ export function EventResaleSection({ event, headerItem }) {
         title={headerItem?.label || "Anti-scalping & Resale"}
         description={
           headerItem?.desc ||
-          "Rules that curb scalping — name locks, ID checks, transfer policy, and resale caps."
+          "Rules that curb scalping. Name locks, ID checks, transfer policy, and resale caps."
         }
         action={
           <Button
@@ -574,7 +574,7 @@ export function EventResaleSection({ event, headerItem }) {
             onClick={mod.manage}
             className={OUTLINE_BUTTON}
           >
-            Manage rules <ArrowRight className="h-3.5 w-3.5" />
+            Manage Rules <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         }
       />
@@ -588,7 +588,7 @@ export function EventResaleSection({ event, headerItem }) {
         loading={mod.loading}
         onToggle={mod.toggle}
         onManage={mod.manage}
-        emptyHint="Resale rules are reusable — create one under the Tickets sidebar, then attach it here."
+        emptyHint="Resale rules are reusable. Create one under the Tickets sidebar, then attach it here."
       />
 
       <SectionCard
@@ -598,7 +598,7 @@ export function EventResaleSection({ event, headerItem }) {
         description={
           has
             ? `In effect from “${mod.effective[0].name}”.`
-            : "Nothing attached — buyers face no resale restrictions."
+            : "Nothing attached. Buyers face no resale restrictions."
         }
       >
         <SettingsList>
@@ -665,7 +665,7 @@ export function EventCurrenciesSection({ event, headerItem }) {
             onClick={mod.manage}
             className={OUTLINE_BUTTON}
           >
-            Manage currencies <ArrowRight className="h-3.5 w-3.5" />
+            Manage Currencies <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         }
       />
@@ -679,7 +679,7 @@ export function EventCurrenciesSection({ event, headerItem }) {
         loading={mod.loading}
         onToggle={mod.toggle}
         onManage={mod.manage}
-        emptyHint="Currencies are reusable — add one under the Tickets sidebar, then attach it here."
+        emptyHint="Currencies are reusable. Add one under the Tickets sidebar, then attach it here."
       />
 
       <SectionCard
@@ -905,7 +905,7 @@ export function EventPricingSection({ event, headerItem }) {
             onClick={mod.manage}
             className={OUTLINE_BUTTON}
           >
-            Manage rules <ArrowRight className="h-3.5 w-3.5" />
+            Manage Rules <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         }
       />
@@ -919,7 +919,7 @@ export function EventPricingSection({ event, headerItem }) {
         loading={mod.loading}
         onToggle={mod.toggle}
         onManage={mod.manage}
-        emptyHint="Pricing rules are reusable — create one under the Tickets sidebar, then attach it here."
+        emptyHint="Pricing rules are reusable. Create one under the Tickets sidebar, then attach it here."
       />
 
       <SectionCard
@@ -962,7 +962,7 @@ export function EventPricingSection({ event, headerItem }) {
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-text-secondary">
-            No pricing rules attached — tickets stay at their listed price.
+            No pricing rules attached. Tickets stay at their listed price.
           </p>
         )}
       </SectionCard>

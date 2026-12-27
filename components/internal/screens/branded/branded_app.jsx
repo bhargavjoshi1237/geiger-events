@@ -44,7 +44,7 @@ import { MAX_SHORTCUTS, SHORTCUT_KEYS, normalizeAppConfig } from "@/lib/app_conf
 // One app for every attendee: this screen decides what it shows for this project's events (events.app_configs).
 
 const APP_SECTIONS = [
-  { key: "memberships", label: "Memberships", desc: "Plans, perks and renewals — its own tab.", icon: Award },
+  { key: "memberships", label: "Memberships", desc: "Plans, perks and renewals: its own tab.", icon: Award },
   { key: "live", label: "Live rooms", desc: "Livestreams, webinars and breakouts.", icon: Radio },
   { key: "watch", label: "Watch", desc: "Recordings, simulive premieres and replays.", icon: Play },
   { key: "orders", label: "Orders", desc: "Order history, receipts and refund status.", icon: ShoppingBag },
@@ -138,7 +138,7 @@ function PhonePreview({ config }) {
           {config.home.liveStrip && config.sections.live ? (
             <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-card px-3 py-2.5 text-xs font-medium text-foreground">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              Live now — Main Stage
+              Live now: Main Stage
             </div>
           ) : null}
           {shortcuts.length ? (
@@ -291,14 +291,14 @@ export function BrandedAppScreen() {
   const toggleShortcut = (key) => (on) => {
     const current = configRef.current.home.shortcuts;
     if (on && current.length >= MAX_SHORTCUTS) {
-      toast.message(`Home fits ${MAX_SHORTCUTS} shortcuts — turn one off first.`);
+      toast.message(`Home fits ${MAX_SHORTCUTS} shortcuts. Turn one off first.`);
       return;
     }
     setHome({ shortcuts: on ? [...current, key] : current.filter((s) => s !== key) });
   };
 
   const description =
-    "One app for every attendee. Choose what it shows for this project's events — changes reach phones the next time the app opens.";
+    "One app for every attendee. Choose what it shows for this project's events. Changes reach phones the next time the app opens.";
 
   if (loadFailed) {
     return (
@@ -314,7 +314,7 @@ export function BrandedAppScreen() {
                 setLoaded({ projectId: undefined, config: null, failed: false });
                 setReloadKey((k) => k + 1);
               }}>
-              Try again
+              Try Again
             </Button>
           }
         />
@@ -354,7 +354,7 @@ export function BrandedAppScreen() {
                 })
               }
             >
-              <Download className="mr-1.5 h-4 w-4" /> Export config
+              <Download className="mr-1.5 h-4 w-4" /> Export Config
             </Button>
           </div>
         }
@@ -406,7 +406,7 @@ export function BrandedAppScreen() {
                   maxLength={280}
                   value={config.home.welcome}
                   onChange={(e) => setHome({ welcome: e.target.value })}
-                  placeholder="e.g. Doors open at 9 — grab a coffee by the main stage."
+                  placeholder="e.g. Doors open at 9. Grab a coffee by the main stage."
                 />
               </Field>
               <SettingsList>

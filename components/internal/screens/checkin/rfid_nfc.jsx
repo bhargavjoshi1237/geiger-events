@@ -33,6 +33,7 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
@@ -115,7 +116,7 @@ function RangeSpecDoc({ range }) {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
         <p>
           <span className="font-medium text-foreground">Minimum spec: </span>
-          {spec.spec} Give this to your badge/tag vendor and reader vendor — as long as both sides
+          {spec.spec} Give this to your badge/tag vendor and reader vendor. As long as both sides
           match, any manufacturer&apos;s stock will work with any compatible reader.
         </p>
       </div>
@@ -161,7 +162,7 @@ function RangeIdGenerator({ regs, loading }) {
       return;
     }
     if (regs.length > n) {
-      toast.error(`Only ${n} badge IDs for ${regs.length} attendees — raise the count first.`);
+      toast.error(`Only ${n} badge IDs for ${regs.length} attendees. Raise the count first.`);
       return;
     }
     downloadCsv(
@@ -208,7 +209,7 @@ function RangeIdGenerator({ regs, loading }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={downloadOrderSheet}
         >
-          <Download className="h-4 w-4" /> Download order sheet
+          <Download className="h-4 w-4" /> Download Order Sheet
         </Button>
         <Button
           variant="outline"
@@ -216,11 +217,11 @@ function RangeIdGenerator({ regs, loading }) {
           disabled={loading}
           onClick={downloadCrossCheck}
         >
-          <Download className="h-4 w-4" /> Download reader cross-check
+          <Download className="h-4 w-4" /> Download Reader Cross-check
         </Button>
       </div>
       <p className="mt-3 text-xs text-text-tertiary">
-        Order sheet has no attendee data — safe to send straight to a manufacturer. Cross-check pairs
+        Order sheet has no attendee data. Safe to send straight to a manufacturer. Cross-check pairs
         each ID to a registrant in list order, for whatever import format your reader/access-control
         system takes (most accept a plain CSV or badge-ID lookup table; check your vendor&apos;s docs for
         the exact column names it expects).
@@ -283,7 +284,7 @@ function RfidDataSync({ regs, loading }) {
           disabled={loading}
           onClick={download}
         >
-          <Download className="h-4 w-4" /> Download attendee map
+          <Download className="h-4 w-4" /> Download Attendee Map
           <span className="ml-1 text-xs text-text-tertiary">({regs.length})</span>
         </Button>
         <Button
@@ -291,7 +292,7 @@ function RfidDataSync({ regs, loading }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           onClick={() => fileRef.current?.click()}
         >
-          <Upload className="h-4 w-4" /> Upload encoded file
+          <Upload className="h-4 w-4" /> Upload Encoded File
         </Button>
         <input
           ref={fileRef}
@@ -375,7 +376,7 @@ function PointFormInner({ initial, defaultCurrency, onSave, onClose }) {
     }
     const cents = Math.max(0, Math.round((Number(amount) || 0) * 100));
     if (mode !== "free" && cents <= 0) {
-      toast.error("Set an amount above zero — or switch to free entry.");
+      toast.error("Set an amount above zero, or switch to free entry.");
       return;
     }
     setSaving(true);
@@ -467,7 +468,7 @@ function PointFormInner({ initial, defaultCurrency, onSave, onClose }) {
           onClick={save}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {saving ? "Saving…" : initial ? "Save" : "Create point"}
+          {saving ? "Saving…" : initial ? "Save" : "Create Point"}
         </Button>
       </DialogFooter>
     </>
@@ -484,7 +485,7 @@ function PointFormDialog({ open, onClose, initial, defaultCurrency, onSave }) {
         <DialogHeader>
           <DialogTitle>{initial ? "Edit entry point" : "New entry point"}</DialogTitle>
           <DialogDescription>
-            A physical spot with a reader — a ride gate, VIP zone, bar
+            A physical spot with a reader: a ride gate, VIP zone, bar
             counter. Taps here bill the attendee&apos;s pending bill.
           </DialogDescription>
         </DialogHeader>
@@ -515,9 +516,9 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
   const copyKey = async () => {
     try {
       await navigator.clipboard.writeText(point.deviceKey);
-      toast.success("Device key copied — paste it onto the reader.");
+      toast.success("Device key copied. Paste it onto the reader.");
     } catch {
-      toast.error("Couldn't copy — select and copy manually.");
+      toast.error("Couldn't copy. Select and copy manually.");
     }
   };
 
@@ -528,7 +529,7 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
       toast.error("Couldn't rotate the key.");
       return;
     }
-    toast.success("Key rotated — update the reader, the old key is dead.");
+    toast.success("Key rotated. Update the reader, the old key is dead.");
     setReveal(true);
     onChanged();
   };
@@ -553,10 +554,10 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
     } else {
       toast.error(
         res?.reason === "UNKNOWN_UID"
-          ? "Unknown wristband — bind this UID below first."
+          ? "Unknown wristband. Bind this UID below first."
           : res?.reason === "POINT_INACTIVE"
             ? "This point is inactive."
-            : "Tap failed — check the reader key.",
+            : "Tap failed. Check the reader key.",
       );
     }
   };
@@ -636,7 +637,7 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
           {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
-          Test tap
+          Test Tap
         </Button>
         {last ? (
           <span className={`text-xs ${last.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}`}>
@@ -758,7 +759,7 @@ function PaidEntryManager({ defaultCurrency }) {
         toast.error("Couldn't create the entry point.");
         return;
       }
-      toast.success("Entry point created — copy its device key onto the reader.");
+      toast.success("Entry point created. Copy its device key onto the reader.");
     }
     setDialogOpen(false);
     setEditing(null);
@@ -1072,7 +1073,7 @@ function PaidEntryManager({ defaultCurrency }) {
     <div className="space-y-6">
       <SectionCard
         title="Paid entry points"
-        description="Each point is a reader with its own price. Taps bill the attendee's pending bill — settled later at the till or desk."
+        description="Each point is a reader with its own price. Taps bill the attendee's pending bill, settled later at the till or desk."
         action={
           <Button
             size="sm"
@@ -1083,7 +1084,7 @@ function PaidEntryManager({ defaultCurrency }) {
               setDialogOpen(true);
             }}
           >
-            <Plus className="h-4 w-4" /> New point
+            <Plus className="h-4 w-4" /> New Point
           </Button>
         }
       >
@@ -1102,7 +1103,7 @@ function PaidEntryManager({ defaultCurrency }) {
           </div>
           {!eventList.length && !loading ? (
             <p className="text-sm text-text-secondary">
-              Create an event first — entry points live on events.
+              Create an event first. Entry points live on events.
             </p>
           ) : null}
           {rfidOff ? (
@@ -1137,7 +1138,7 @@ function PaidEntryManager({ defaultCurrency }) {
           ) : eventId ? (
             <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-6 py-10">
               <p className="text-center text-sm text-text-secondary">
-                No entry points yet — add the ride gate, VIP zone, or bar
+                No entry points yet. Add the ride gate, VIP zone, or bar
                 counter and set its price.
               </p>
             </div>
@@ -1358,11 +1359,7 @@ export function RfidNfcScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle px-6 py-12">
-            <p className="text-center text-sm text-text-secondary">
-              Turn on RFID / NFC to configure credential types and encoding data.
-            </p>
-          </div>
+          <SectionEmpty icon={Radio} title="RFID / NFC is off" description="Turn on RFID / NFC to configure credential types and encoding data." />
         ) : (
           <div className="space-y-6">
             <SectionCard title="Medium" description="What attendees carry, and how far away it reads.">
@@ -1400,7 +1397,7 @@ export function RfidNfcScreen() {
               <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
                 <Smartphone className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Phone-as-badge tap-in is Android only, via the mobile app (Host Card Emulation) — it
+                  Phone-as-badge tap-in is Android only, via the mobile app (Host Card Emulation). It
                   can&apos;t be sent as a downloadable file or email attachment, and isn&apos;t supported on iOS.
                   Keep a QR or physical fallback for iPhone attendees.
                 </span>

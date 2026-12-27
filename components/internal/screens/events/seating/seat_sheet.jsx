@@ -53,7 +53,7 @@ function TakenBody({ assignment, given, ticketName, opening, sending, working, o
           </Button>
         ) : null}
         <Button variant="outline" className={outline} disabled={working} onClick={onMove}>
-          <ArrowLeftRight className="h-4 w-4" /> Move to Another Seat
+          <ArrowLeftRight className="h-4 w-4" /> Move To Another Seat
         </Button>
         {orderId ? (
           <Button variant="outline" className={outline} disabled={working || sending || !email} onClick={onEmail}>
@@ -84,7 +84,7 @@ function FreeBody({ seat, status, hold, sells, isChosen, othersChosen, working, 
           </Button>
         ) : null}
         <Button variant="outline" className={outline} onClick={onToggle}>
-          {isChosen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {isChosen ? "Take Out of Choice" : "Add to Choice"}
+          {isChosen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {isChosen ? "Take Out Of Choice" : "Add To Choice"}
         </Button>
       </div>
     </>

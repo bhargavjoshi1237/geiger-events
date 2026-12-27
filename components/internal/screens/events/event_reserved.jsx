@@ -5,7 +5,7 @@ import { Armchair } from "lucide-react";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
@@ -95,7 +95,7 @@ export function EventReservedSection({ event, headerItem }) {
         title={headerItem?.label || "Reserved Seating"}
         description={
           headerItem?.desc ||
-          "Hold back a block of each ticket's inventory from public sale — for guest lists, press, or offline sales."
+          "Hold back a block of each ticket's inventory from public sale, for guest lists, press, or offline sales."
         }
       />
 
@@ -115,10 +115,10 @@ export function EventReservedSection({ event, headerItem }) {
             ))}
         </div>
       ) : (
-        <EmptyState
+        <SectionEmpty
           icon={Armchair}
           title="No tickets yet"
-          description="Add Ticket types in the Tickets tab first — reserved allocation holds back inventory from those tiers."
+          description="Add Ticket types in the Tickets tab first. Reserved allocation holds back inventory from those tiers."
         />
       )}
     </div>

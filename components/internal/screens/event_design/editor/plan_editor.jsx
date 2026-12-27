@@ -183,7 +183,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
     setSaved({ doc: JSON.stringify(sentDoc), meta: JSON.stringify(sentMeta) });
     onSaved?.(result);
     if (result.boothSync === "failed") {
-      toast.error(`Saved version ${result.version}, but the booths didn't reach sales — save again to retry.`);
+      toast.error(`Saved version ${result.version}, but the booths didn't reach sales. Save again to retry.`);
     } else {
       toast.success(`Saved · version ${result.version}`);
     }
@@ -285,7 +285,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
     const locked = selectedObjects.filter((o) => o.locked).length;
     editObjects((objects) => removeInstances(objects, selection));
     setSelection(selectedObjects.filter((o) => o.locked).map((o) => o.id));
-    if (locked) toast.message(`${locked} locked object${locked === 1 ? " was" : "s were"} kept — unlock to delete.`);
+    if (locked) toast.message(`${locked} locked object${locked === 1 ? " was" : "s were"} kept. Unlock to delete.`);
   };
 
   const runArray = (opts) => {
@@ -384,7 +384,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
           description="It may have been deleted, or you no longer have access to it."
           action={
             <Button variant="ghost" onClick={onBack}>
-              Back to {backLabel}
+              Back To {backLabel}
             </Button>
           }
         />
@@ -547,7 +547,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
                   <p className="text-xs font-medium text-text-tertiary">Shortcuts</p>
                   {SHORTCUTS.map(([keys, what]) => (
                     <p key={keys} className="text-xs text-text-secondary">
-                      <span className="font-medium text-muted-foreground">{keys}</span> — {what}
+                      <span className="font-medium text-muted-foreground">{keys}</span>: {what}
                     </p>
                   ))}
                 </div>
@@ -581,8 +581,8 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
         ctx={ctx}
         projectId={projectId}
         title="Save as template"
-        description="A reusable copy of this layout under Room Templates — new plans can start from it in any room."
-        submitLabel="Save template"
+        description="A reusable copy of this layout under Room Templates. New plans can start from it in any room."
+        submitLabel="Save Template"
         onSubmit={(input) => saveCopyAs("template", input)}
       />
       <SaveAsDialog
@@ -594,7 +594,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
         projectId={projectId}
         title="Add to venue library"
         description="Keep a copy of this layout as one of the space's standard diagrams, ready to reuse for future events."
-        submitLabel="Add to library"
+        submitLabel="Add To Library"
         onSubmit={(input) => saveCopyAs("library", input)}
       />
 
@@ -606,7 +606,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setLeaveOpen(false)}>
-              Keep editing
+              Keep Editing
             </Button>
             <Button
               variant="outline"
@@ -629,7 +629,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
               }}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save and leave
+              Save And Leave
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -646,7 +646,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={reloadFromServer}>
-              Load latest
+              Load Latest
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -655,7 +655,7 @@ export function FloorPlanEditor({ planId, onBack, backLabel = "Floor Plans", onS
                 await save({ force: true });
               }}
             >
-              Overwrite with mine
+              Overwrite With Mine
             </Button>
           </DialogFooter>
         </DialogContent>

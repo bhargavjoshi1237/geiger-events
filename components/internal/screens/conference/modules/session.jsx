@@ -22,7 +22,7 @@ export const SESSION_MODULE = {
   singular: "Session",
   icon: CalendarClock,
   description:
-    "Build the schedule — sessions with their track, room, time, and speaker. Sequence the whole agenda from here.",
+    "Build the schedule: sessions with their track, room, time, and speaker. Sequence the whole agenda from here.",
   createLabel: "Add session",
   searchPlaceholder: "Search sessions, tracks, speakers…",
   search: (r) => `${r.name} ${r.config.track || ""} ${r.config.speaker || ""}`,

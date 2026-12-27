@@ -131,7 +131,7 @@ export function LeadRetrievalScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Lead Retrieval"
-        description="Contacts your exhibitors and sponsors collected by scanning attendee badges — ready to hand off for follow-up."
+        description="Contacts your exhibitors and sponsors collected by scanning attendee badges, ready to hand off for follow-up."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"

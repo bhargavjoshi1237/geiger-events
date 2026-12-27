@@ -186,7 +186,7 @@ function PostItem({ post, nested = false, board, topic, canReply, onReply, onRea
               )}
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {post.accepted ? "Unmark answer" : "Mark as answer"}
+              {post.accepted ? "Unmark Answer" : "Mark As Answer"}
             </button>
           ) : null}
         </div>
@@ -231,7 +231,7 @@ export function TopicView({ topicId, onBack }) {
           description={data.error || "It may have been removed, or you no longer have access."}
           action={
             <Button variant="outline" onClick={() => onBack(null)}>
-              <ArrowLeft className="h-4 w-4" /> Back to discussions
+              <ArrowLeft className="h-4 w-4" /> Back To Discussions
             </Button>
           }
         />
@@ -255,7 +255,7 @@ export function TopicView({ topicId, onBack }) {
       toast.error(d.error || "Couldn't post your reply.");
       return false;
     }
-    if (d.pending) toast.success("Sent for approval — it appears once the organiser approves it.");
+    if (d.pending) toast.success("Sent for approval. It appears once the organiser approves it.");
     const parentId = d.post.parentPostId;
     setData((prev) => ({
       ...prev,
@@ -358,7 +358,7 @@ export function TopicView({ topicId, onBack }) {
       toast.error(d.error || "Couldn't send the report.");
       return false;
     }
-    toast.success("Thanks — the organiser will take a look.");
+    toast.success("Thanks. The organiser will take a look.");
     return true;
   };
 
@@ -504,7 +504,7 @@ export function TopicView({ topicId, onBack }) {
           {data.banned
             ? "You've been restricted from posting in these discussions."
             : topic.locked
-              ? "This topic is locked — no new replies."
+              ? "This topic is locked. No new replies."
               : "Replies open once the organiser approves this topic."}
         </p>
       )}
@@ -522,7 +522,7 @@ export function TopicView({ topicId, onBack }) {
         busy={savingTopic}
         onSubmit={saveTopic}
         title="Edit topic"
-        submitLabel="Save changes"
+        submitLabel="Save Changes"
       />
       <ReportDialog target={reportTarget} onOpenChange={(o) => !o && setReportTarget(null)} onSubmit={sendReport} />
       <ConfirmDialog

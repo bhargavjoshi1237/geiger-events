@@ -17,8 +17,8 @@ import { breakoutTimer, formatCountdown } from "@/lib/live/timer";
 // (/api/live/roster), never from who happens to be watching.
 
 const MODES = [
-  { value: "balanced", label: "Balanced — spread evenly" },
-  { value: "sequential", label: "Sequential — fill each room in turn" },
+  { value: "balanced", label: "Balanced: spread evenly" },
+  { value: "sequential", label: "Sequential. Fill each room in turn" },
 ];
 const DURATIONS = [5, 10, 15, 25];
 
@@ -85,7 +85,7 @@ export function BreakoutAssign({ record }) {
       const data = res.ok ? await res.json() : { members: [] };
       const members = data.members ?? [];
       if (!members.length) {
-        toast.error("No entitled attendees to place — check the session's access rules.");
+        toast.error("No entitled attendees to place. Check the session's access rules.");
         return;
       }
       const byId = Object.fromEntries(members.map((m) => [m.id, m]));
@@ -101,7 +101,7 @@ export function BreakoutAssign({ record }) {
         ),
       );
       if (writes.some((ok) => !ok)) {
-        toast.error("Some rooms couldn't be saved — reload and try again.");
+        toast.error("Some rooms couldn't be saved. Reload and try again.");
         return;
       }
       setSiblings((prev) =>
@@ -132,7 +132,7 @@ export function BreakoutAssign({ record }) {
       return;
     }
     setParent((p) => ({ ...p, config }));
-    toast.success(endsAt ? `Round started — ${minutes} minutes.` : "Round stopped.");
+    toast.success(endsAt ? `Round started: ${minutes} minutes.` : "Round stopped.");
   };
 
   // Broadcasts are appended to the parent session so every room shows the same
@@ -206,7 +206,7 @@ export function BreakoutAssign({ record }) {
               ) : (
                 <Shuffle className="h-4 w-4" />
               )}
-              Assign attendees
+              Assign Attendees
             </Button>
           </div>
 
@@ -284,7 +284,7 @@ export function BreakoutAssign({ record }) {
             }
             disabled={busy === "timer"}
           >
-            <Timer className="h-4 w-4" /> Start round
+            <Timer className="h-4 w-4" /> Start Round
           </Button>
           <Button
             variant="outline"
@@ -306,7 +306,7 @@ export function BreakoutAssign({ record }) {
           <Input
             value={broadcast}
             onChange={(e) => setBroadcast(e.target.value)}
-            placeholder="e.g. Five minutes left — start wrapping up."
+            placeholder="e.g. Five minutes left. Start wrapping up."
             className="flex-1 sm:min-w-64"
             onKeyDown={(e) => {
               if (e.key === "Enter") sendBroadcast();

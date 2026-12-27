@@ -162,7 +162,7 @@ const SECTIONS = [
     key: "defaults",
     label: "Defaults",
     icon: SlidersHorizontal,
-    desc: "Starting values events inherit — each event can override them.",
+    desc: "Starting values events inherit. Each event can override them.",
     render: SeatingDefaultsSection,
   },
   {

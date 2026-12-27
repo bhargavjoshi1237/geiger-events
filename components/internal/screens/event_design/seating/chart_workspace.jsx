@@ -138,7 +138,7 @@ export function ChartWorkspace({ projectId, event, plan, onPlanChange, onEditLay
 
   const hint = mover
     ? mover.seated
-      ? `Click another seat to move ${mover.name} — an occupied seat swaps.`
+      ? `Click another seat to move ${mover.name}. An occupied seat swaps.`
       : `Click a seat or table to seat ${mover.name}.`
     : null;
 
@@ -164,7 +164,7 @@ export function ChartWorkspace({ projectId, event, plan, onPlanChange, onEditLay
   };
 
   const clearOrphans = async () => {
-    if (await chart.unseat(orphans)) toast.success(`Cleared ${orphans.length} seat${orphans.length === 1 ? "" : "s"} — reseat them from the list.`);
+    if (await chart.unseat(orphans)) toast.success(`Cleared ${orphans.length} seat${orphans.length === 1 ? "" : "s"}. Reseat them from the list.`);
   };
 
   const removeGuest = async (guest) => {
@@ -198,13 +198,13 @@ export function ChartWorkspace({ projectId, event, plan, onPlanChange, onEditLay
             <Wand2 className="h-4 w-4" /> Auto-seat
           </Button>
           <Button variant="outline" className={OUTLINE} onClick={onEditLayout}>
-            <PencilRuler className="h-4 w-4" /> Edit layout
+            <PencilRuler className="h-4 w-4" /> Edit Layout
           </Button>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className={`ml-auto ${OUTLINE}`}>
-              <Printer className="h-4 w-4" /> Print &amp; export <ChevronDown className="h-4 w-4" />
+              <Printer className="h-4 w-4" /> Print &amp; Export <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -241,10 +241,10 @@ export function ChartWorkspace({ projectId, event, plan, onPlanChange, onEditLay
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300">
           <TriangleAlert className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1">
-            {orphans.length} guest{orphans.length === 1 ? " needs" : "s need"} reseating — their table or seat was removed from the plan.
+            {orphans.length} guest{orphans.length === 1 ? " needs" : "s need"} reseating. Their table or seat was removed from the plan.
           </span>
           <Button variant="ghost" size="sm" className="h-7 text-amber-800 hover:bg-amber-500/15 dark:text-amber-300" onClick={clearOrphans}>
-            Clear their seats
+            Clear Their Seats
           </Button>
         </div>
       ) : null}
@@ -280,7 +280,7 @@ export function ChartWorkspace({ projectId, event, plan, onPlanChange, onEditLay
                 <p className="text-sm font-semibold text-foreground">This plan has no seats yet</p>
                 <p className="max-w-sm text-sm text-text-secondary">Add tables or chairs in the layout editor, then come back to seat guests.</p>
                 <Button variant="outline" className={OUTLINE} onClick={onEditLayout}>
-                  <PencilRuler className="h-4 w-4" /> Edit layout
+                  <PencilRuler className="h-4 w-4" /> Edit Layout
                 </Button>
               </div>
             )}

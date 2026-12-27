@@ -37,7 +37,7 @@ const LOAD_HINTS = {
   },
   empty: {
     tone: "warn",
-    text: "This page looks empty — it probably builds itself with JavaScript, which the picker doesn't run. Try a page that renders its content in the HTML.",
+    text: "This page looks empty. It probably builds itself with JavaScript, which the picker doesn't run. Try a page that renders its content in the HTML.",
   },
 };
 
@@ -226,7 +226,7 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
 
             <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-4 py-3">
               <p className="text-xs text-muted-foreground">
-                Nothing on the page can run — you&apos;re picking from a static
+                Nothing on the page can run. You&apos;re picking from a static
                 copy.
               </p>
               <Button

@@ -77,7 +77,7 @@ export const SIMULIVE_MODULE = {
     c("mode", "Mode", "select", { options: optionsFrom(["Simulive", "On-demand", "Encore"]) }),
     c("videoUrl", "Content", "text", {
       placeholder: "https://… (YouTube, Vimeo, or .mp4)",
-      hint: "Geiger streams the content from this link — it isn't re-hosted.",
+      hint: "Geiger streams the content from this link. It isn't re-hosted.",
     }),
     c("access", "Access", "access", { hint: "Choose how attendees unlock this content." }),
   ],
@@ -104,14 +104,14 @@ export const SIMULIVE_MODULE = {
         key: "video",
         label: "Video",
         icon: PlayCircle,
-        desc: "The external video link — Geiger plays it client-side and never hosts it.",
+        desc: "The external video link. Geiger plays it client-side and never hosts it.",
         render: ({ record, commit }) => <RecordingVideoField record={record} commit={commit} />,
       },
       {
         key: "access",
         label: "Access",
         icon: ClipboardCheck,
-        desc: "How attendees unlock this content — free, membership, purchase, or rental.",
+        desc: "How attendees unlock this content: free, membership, purchase, or rental.",
         fields: [
           c("access", "Access model", "access"),
           c("captionsOn", "Captions available", "switch", { hint: "Show closed captions on the player." }),

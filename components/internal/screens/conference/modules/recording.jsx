@@ -34,7 +34,7 @@ export const RECORDING_MODULE = {
   singular: "Recording",
   icon: Video,
   description:
-    "The on-demand library — a journal of session recordings. Attach the events they came from, drop in an external video link, and publish a shareable replay page.",
+    "The on-demand library: a journal of session recordings. Attach the events they came from, drop in an external video link, and publish a shareable replay page.",
   createLabel: "Add recording",
   searchPlaceholder: "Search recordings, sessions, speakers…",
   search: (r) => `${r.name} ${r.config.session || ""} ${r.config.speaker || ""}`,
@@ -90,7 +90,7 @@ export const RECORDING_MODULE = {
         key: "video",
         label: "Video",
         icon: PlayCircle,
-        desc: "The external video link — Geiger plays it client-side and never hosts it.",
+        desc: "The external video link. Geiger plays it client-side and never hosts it.",
         render: ({ record, commit }) => <RecordingVideoField record={record} commit={commit} />,
       },
       {

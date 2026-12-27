@@ -14,7 +14,7 @@ import {
   PlayCircle,
 } from "lucide-react";
 
-import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, Field, SectionCard, SectionEmpty, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
@@ -27,7 +27,7 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { useEventConfig } from "@/lib/events/use-event-config";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingRow, STACKED_ROW } from "./section_heading";
 import { Segmented } from "./theme_controls";
 import {
   HIGHLIGHT_STYLES,
@@ -137,7 +137,8 @@ function ListSection({
   itemDescription,
   fields,
   addLabel,
-  emptyLabel,
+  emptyTitle,
+  emptyHint,
   emptyIcon: EmptyIcon,
   settings = null,
 }) {
@@ -173,16 +174,7 @@ function ListSection({
     <div className="space-y-6">
       <EditorSectionHeader
         title={headerItem?.label || title}
-        description={
-          pageSection ? (
-            <>
-              {headerItem?.desc || description}
-              <PageHeadingLine event={event} section={pageSection} onPatch={onPatch} />
-            </>
-          ) : (
-            headerItem?.desc || description
-          )
-        }
+        description={headerItem?.desc || description}
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -193,7 +185,15 @@ function ListSection({
         }
       />
 
-      {settings}
+      {/* How the list looks on the page only matters once there is a list. */}
+      {rows.length && pageSection ? (
+        <SectionCard>
+          <SettingsList>
+            <PageHeadingRow event={event} section={pageSection} onPatch={onPatch} />
+            {settings}
+          </SettingsList>
+        </SectionCard>
+      ) : null}
 
       {rows.length ? (
         <div className="space-y-2">
@@ -257,14 +257,13 @@ function ListSection({
           ))}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <EmptyIcon className="h-6 w-6" />
-          <p className="text-sm">{emptyLabel}</p>
-        </button>
+        <SectionEmpty
+          icon={EmptyIcon}
+          title={emptyTitle}
+          description={emptyHint}
+          actionLabel={addLabel}
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <ItemDialog
@@ -294,15 +293,16 @@ function ListSection({
 // One page-display choice for a section, saved as soon as it changes.
 function DisplayRow({ title, description, value, onChange, options }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="text-xs text-text-secondary">{description}</p>
-      </div>
-      <div className="w-full shrink-0 sm:w-60">
-        <Segmented fill value={value} onChange={onChange} options={options} />
-      </div>
-    </div>
+    <SettingRow
+      className={STACKED_ROW}
+      title={title}
+      description={description}
+      control={
+        <div className="w-full sm:w-72">
+          <Segmented fill value={value} onChange={onChange} options={options} />
+        </div>
+      }
+    />
   );
 }
 
@@ -312,7 +312,7 @@ export function HighlightsSection({ event, headerItem, onPatch }) {
   return (
     <ListSection
       settings={
-        <div className="space-y-2">
+        <>
           <DisplayRow
             title="Page style"
             description="How the highlights are laid out on your public page."
@@ -327,7 +327,7 @@ export function HighlightsSection({ event, headerItem, onPatch }) {
             onChange={(visible) => saveDisplay({ ...display, visible })}
             options={HIGHLIGHT_VISIBLE_OPTIONS}
           />
-        </div>
+        </>
       }
       event={event}
       headerItem={headerItem}
@@ -339,8 +339,9 @@ export function HighlightsSection({ event, headerItem, onPatch }) {
       description="The handful of things attendees get out of this event. Shown as a numbered list near the top of your public page."
       itemLabel="Highlight"
       itemDescription="A short label and, optionally, a line explaining it."
-      addLabel="Add highlight"
-      emptyLabel="Add your first highlight"
+      addLabel="Add Highlight"
+      emptyTitle="No highlights yet"
+      emptyHint="Add the few things people will get out of coming."
       emptyIcon={Sparkles}
       fields={[
         {
@@ -384,8 +385,9 @@ export function FaqSection({ event, headerItem, onPatch }) {
       description="Answer the questions buyers ask before they commit. Shown as an expandable list at the bottom of your public page."
       itemLabel="Question"
       itemDescription="A question and its answer, as attendees would ask it."
-      addLabel="Add question"
-      emptyLabel="Add your first question"
+      addLabel="Add Question"
+      emptyTitle="No questions yet"
+      emptyHint="Answer what buyers ask before they commit, like refunds, parking or age limits."
       emptyIcon={HelpCircle}
       fields={[
         {
@@ -414,11 +416,12 @@ export function OnDemandVideoSection({ event, headerItem }) {
       configKey="videos"
       idPrefix="vid"
       title="On-demand Video"
-      description="Recordings, trailers, or walkthroughs attendees can watch any time. Add a link — YouTube, Vimeo, or a direct video file — and it's ready to play."
+      description="Recordings, trailers, or walkthroughs attendees can watch any time. Add a link (YouTube, Vimeo, or a direct video file) and it's ready to play."
       itemLabel="Video"
       itemDescription="A title and the link where it can be watched on demand."
-      addLabel="Add video"
-      emptyLabel="Add your first video"
+      addLabel="Add Video"
+      emptyTitle="No videos yet"
+      emptyHint="Add a replay, trailer or walkthrough people can watch any time."
       emptyIcon={PlayCircle}
       fields={[
         {

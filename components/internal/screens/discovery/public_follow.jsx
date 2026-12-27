@@ -84,7 +84,7 @@ export function FollowButton({ projectId, organiserName, subtle = false, classNa
     setOpen(false);
     setEmail("");
     setName("");
-    toast.success("You're following — we'll email you about new events.");
+    toast.success("You're following. We'll email you about new events.");
   };
 
   if (following) {

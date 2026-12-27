@@ -139,7 +139,7 @@ function BundleItemsSection({ config, setConfig }) {
         </div>
       ) : (
         <p className="text-sm text-text-secondary">
-          No items yet — add the tickets this bundle includes.
+          No items yet. Add the tickets this bundle includes.
         </p>
       )}
       <Button
@@ -210,7 +210,7 @@ function BundleDetailsSection({ config, setConfig }) {
           rows={3}
           value={config.description || ""}
           onChange={(e) => set({ description: e.target.value })}
-          placeholder="e.g. Weekend pass — entry to all three days plus the after-party."
+          placeholder="e.g. Weekend pass: entry to all three days plus the after-party."
         />
       </Field>
     </SectionCard>
@@ -246,7 +246,7 @@ export function BundlesScreen() {
     <RecordsScreen
       module="bundle"
       title="Bundles"
-      description="Reusable bundles — several tickets sold together at one price. Create one here, then attach it to any event."
+      description="Reusable bundles: several tickets sold together at one price. Create one here, then attach it to any event."
       singular="bundle"
       icon={Package}
       kinds={KINDS}

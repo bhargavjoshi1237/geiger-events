@@ -77,7 +77,7 @@ export function CsvImportSheet({ open, onOpenChange, eventId, object, fields, on
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => read(event.target.files?.[0])} />
-          <Button variant="outline" onClick={() => input.current?.click()}><FileUp className="h-4 w-4" />{fileName || "Choose a CSV file"}</Button>
+          <Button variant="outline" onClick={() => input.current?.click()}><FileUp className="h-4 w-4" />{fileName || "Choose A CSV File"}</Button>
           {header.length ? (
             <>
               <div className="space-y-2">

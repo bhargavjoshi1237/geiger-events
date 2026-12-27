@@ -43,7 +43,7 @@ export const WEBINAR_MODULE = {
   singular: "Webinar",
   icon: MonitorPlay,
   description:
-    "Scheduled virtual sessions with registration, a live stream, and an on-demand replay — the online counterpart to a stage.",
+    "Scheduled virtual sessions with registration, a live stream, and an on-demand replay, the online counterpart to a stage.",
   createLabel: "Add webinar",
   searchPlaceholder: "Search webinars, presenters, platforms…",
   search: (r) => `${r.name} ${r.config.presenter || ""} ${r.config.platform || ""}`,
@@ -114,7 +114,7 @@ export const WEBINAR_MODULE = {
         desc: "Go live, end the webinar, and watch who's in it.",
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
-      accessSection("How attendees unlock this webinar — free, membership, purchase, or rental."),
+      accessSection("How attendees unlock this webinar: free, membership, purchase, or rental."),
       {
         key: "registration",
         label: "Registration",

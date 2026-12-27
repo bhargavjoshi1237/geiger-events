@@ -21,7 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { EditorSectionHeader, EmptyState, Field } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, SectionEmpty, Field } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { Badge } from "@geiger/ui/badge";
@@ -94,7 +94,7 @@ function dotClassFor(status) {
 function summaryFor(ticket, state) {
   if (!state.hasReleases) {
     const qty = Number(ticket.qty) || 0;
-    return qty > 0 ? `All ${qty} tickets on sale at once.` : "On Sale now — no waves yet.";
+    return qty > 0 ? `All ${qty} tickets on sale at once.` : "On Sale now, no waves yet.";
   }
   const parts = [];
   const live = state.activeReleases[0];
@@ -102,7 +102,7 @@ function summaryFor(ticket, state) {
     parts.push(
       live.remaining === Infinity
         ? `${live.release.name} on sale`
-        : `${live.release.name} on sale — ${live.remaining} left`,
+        : `${live.release.name} on sale: ${live.remaining} left`,
     );
   } else {
     // Nothing selling right now — say what already finished so the line still
@@ -134,7 +134,7 @@ function MiniTimeline({ state }) {
         <React.Fragment key={p.release.id}>
           {i > 0 ? <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground/50" /> : null}
           <span
-            title={`${p.release.name || `Wave ${i + 1}`} — ${Number(p.release.qty) || 0} tickets — ${
+            title={`${p.release.name || `Wave ${i + 1}`} · ${Number(p.release.qty) || 0} tickets · ${
               p.soldOut ? "Sold out" : gateShort(p.release, i, state.releases)
             }`}
             className={cn(
@@ -189,7 +189,7 @@ function ConfirmButton({ onConfirm, variant = "ghost", children, ...props }) {
         }
       }}
     >
-      {armed ? "Click again to confirm" : children}
+      {armed ? "Click Again To Confirm" : children}
     </Button>
   );
 }
@@ -227,7 +227,7 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
     if (!valid) {
       toast.error(
         total > 0
-          ? "Split the total between both waves — wave 1 can't take it all."
+          ? "Split the total between both waves. Wave 1 can't take it all."
           : "Give each wave at least 1 ticket.",
       );
       return;
@@ -251,7 +251,7 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
   };
 
   const options = [
-    { value: "after_stockout", icon: Flame, title: "After wave 1 sells out", blurb: "Automatic — the moment stock runs out." },
+    { value: "after_stockout", icon: Flame, title: "After wave 1 sells out", blurb: "Automatic, the moment stock runs out." },
     { value: "date", icon: CalendarClock, title: "On a specific date", blurb: "Opens by itself that day." },
     { value: "manual", icon: Hand, title: "When I say so", blurb: "Stays hidden until you release it." },
   ];
@@ -264,8 +264,8 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
         </p>
         <p className="mt-0.5 text-xs text-text-secondary">
           {total > 0
-            ? `${total} tickets — wave 1 sells first, wave 2 takes the rest.`
-            : "This ticket is unlimited — set a size for each wave."}
+            ? `${total} tickets. Wave 1 sells first, wave 2 takes the rest.`
+            : "This ticket is unlimited. Set a size for each wave."}
         </p>
       </div>
 
@@ -377,7 +377,7 @@ function SplitSetup({ ticket, defaultDelay, defaultQty, onStart, onCancel }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={start}>
-          <Zap className="h-4 w-4" /> Start selling in waves
+          <Zap className="h-4 w-4" /> Start Selling In Waves
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel} className="text-muted-foreground hover:text-foreground">
           Cancel
@@ -407,7 +407,7 @@ function CopyWavesDialog({ source, waves, targets, sourceDirty, onApply, onClose
         <DialogHeader>
           <DialogTitle>Copy waves to other tickets</DialogTitle>
           <DialogDescription>
-            “{source.name || "This ticket"}” sells in {waves.length} wave{waves.length > 1 ? "s" : ""} —{" "}
+            “{source.name || "This ticket"}” sells in {waves.length} wave{waves.length > 1 ? "s" : ""}, {" "}
             {total} tickets. Ticked tickets get exactly these waves; their current waves and sizes are
             replaced.
           </DialogDescription>
@@ -433,7 +433,7 @@ function CopyWavesDialog({ source, waves, targets, sourceDirty, onApply, onClose
                 )
               }
             >
-              {picked.size === targets.length ? "Clear all" : "Tick all"}
+              {picked.size === targets.length ? "Clear All" : "Tick All"}
             </button>
           </div>
           <div className="max-h-64 space-y-0.5 overflow-y-auto pr-1">
@@ -471,7 +471,7 @@ function CopyWavesDialog({ source, waves, targets, sourceDirty, onApply, onClose
             Cancel
           </Button>
           <Button size="sm" disabled={!picked.size} onClick={() => onApply([...picked])}>
-            <Copy className="h-4 w-4" /> Copy to {picked.size ? `${picked.size} ticket${picked.size > 1 ? "s" : ""}` : "…"}
+            <Copy className="h-4 w-4" /> Copy To {picked.size ? `${picked.size} Ticket${picked.size > 1 ? "s" : ""}` : "…"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -553,12 +553,12 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
           {!withWaves.length ? (
             <div className="space-y-3 pb-1">
               <p className="text-xs text-text-secondary">
-                No ticket has waves yet — set up waves on one ticket above, then copy
+                No ticket has waves yet. Set up waves on one ticket above, then copy
                 them here. Or split every ticket without waves into 2 waves right now.
               </p>
               <Button size="sm" onClick={onSplitAll} disabled={!withoutWaves}>
-                <Zap className="h-4 w-4" /> Split {withoutWaves || "all"} ticket
-                {withoutWaves === 1 ? "" : "s"} into 2 waves
+                <Zap className="h-4 w-4" /> Split {withoutWaves || "All"} Ticket
+                {withoutWaves === 1 ? "" : "s"} Into 2 Waves
               </Button>
             </div>
           ) : (
@@ -594,7 +594,7 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                   {source ? (
                     <p className="text-[11px] text-text-secondary">
                       “{source.name || "This ticket"}” sells in {sourceWaves.length} wave
-                      {sourceWaves.length > 1 ? "s" : ""} — {sourceTotal} tickets
+                      {sourceWaves.length > 1 ? "s" : ""}, {sourceTotal} tickets
                       {sourceDirty ? " (includes its unsaved edits)" : ""}. Targets get
                       exactly these waves; their current waves are replaced.
                     </p>
@@ -612,7 +612,7 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                           className="text-[11px] font-medium text-primary hover:underline"
                           onClick={tickBlank}
                         >
-                          Only without waves
+                          Only Without Waves
                         </button>
                       ) : null}
                       <button
@@ -620,7 +620,7 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                         className="text-[11px] font-medium text-primary hover:underline"
                         onClick={tickAll}
                       >
-                        {pickedIds.length === targets.length ? "Clear all" : "Tick all"}
+                        {pickedIds.length === targets.length ? "Clear All" : "Tick All"}
                       </button>
                     </div>
                   </div>
@@ -661,9 +661,9 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                     setPicked(new Set());
                   }}
                 >
-                  <Copy className="h-4 w-4" /> Copy to{" "}
+                  <Copy className="h-4 w-4" /> Copy To{" "}
                   {pickedIds.length
-                    ? `${pickedIds.length} ticket${pickedIds.length > 1 ? "s" : ""}`
+                    ? `${pickedIds.length} Ticket${pickedIds.length > 1 ? "s" : ""}`
                     : "…"}
                 </Button>
                 <ConfirmButton
@@ -685,7 +685,7 @@ function BulkWavesCard({ list, wavesOf, drafts, onBulkCopy, onBulkRemove, onSpli
                     onClick={onSplitAll}
                     className="ml-auto text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >
-                    <Zap className="h-3.5 w-3.5" /> Split all without waves into 2
+                    <Zap className="h-3.5 w-3.5" /> Split All Without Waves Into 2
                   </Button>
                 ) : null}
               </div>
@@ -804,7 +804,7 @@ function TicketWaveCard({
             onClick={onToggle}
             className={state.hasReleases ? "text-muted-foreground hover:bg-surface-active hover:text-foreground" : ""}
           >
-            {open ? "Close" : state.hasReleases ? "Edit waves" : "Split into waves"}
+            {open ? "Close" : state.hasReleases ? "Edit Waves" : "Split Into Waves"}
             <ChevronDown className={cn("h-4 w-4 transition-transform", open ? "rotate-180" : "")} />
           </Button>
         </div>
@@ -845,7 +845,7 @@ function TicketWaveCard({
 
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <Button size="sm" onClick={submit} disabled={!dirty && !err}>
-                <CheckCircle2 className="h-4 w-4" /> Save waves
+                <CheckCircle2 className="h-4 w-4" /> Save Waves
               </Button>
               <Button
                 size="sm"
@@ -869,7 +869,7 @@ function TicketWaveCard({
                     onClick={onCopy}
                     className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >
-                    <Copy className="h-3.5 w-3.5" /> Copy to other tickets
+                    <Copy className="h-3.5 w-3.5" /> Copy To Other Tickets
                   </Button>
                 ) : null}
                 {hasWaves ? (
@@ -996,7 +996,7 @@ export function EventReleasesSection({ event, headerItem }) {
   const quickStart = (id, waves, effectiveTotal) => {
     writeTickets(
       list.map((t) => (t.id === id ? { ...t, qty: effectiveTotal, releases: waves } : t)),
-      "Waves started — the ticket now sells in waves.",
+      "Waves started. The ticket now sells in waves.",
     );
     setOpenId(null);
   };
@@ -1004,7 +1004,7 @@ export function EventReleasesSection({ event, headerItem }) {
   const removeWaves = (id) => {
     writeTickets(
       list.map((t) => (t.id === id ? { ...t, releases: [] } : t)),
-      "Waves removed — the ticket sells as one pool again.",
+      "Waves removed. The ticket sells as one pool again.",
     );
     clearDraft(id);
     setOpenId(null);
@@ -1047,7 +1047,7 @@ export function EventReleasesSection({ event, headerItem }) {
     const ids = new Set(targetIds.map(String));
     writeTickets(
       list.map((t) => (ids.has(String(t.id)) ? { ...t, releases: [] } : t)),
-      `Waves removed from ${targetIds.length} ticket${targetIds.length > 1 ? "s" : ""} — they sell as one pool again.`,
+      `Waves removed from ${targetIds.length} ticket${targetIds.length > 1 ? "s" : ""}. They sell as one pool again.`,
     );
     targetIds.forEach((id) => clearDraft(id));
   };
@@ -1079,7 +1079,7 @@ export function EventReleasesSection({ event, headerItem }) {
       return { ...t, qty: total > 0 ? total : first + second, releases: [r1, r2] };
     });
     if (!touched) {
-      toast.error("Every ticket already has waves — or has too few tickets to split.");
+      toast.error("Every ticket already has waves, or has too few tickets to split.");
       return;
     }
     writeTickets(next, `${touched} ticket${touched > 1 ? "s" : ""} now sell${touched > 1 ? "" : "s"} in 2 waves.`);
@@ -1113,7 +1113,7 @@ export function EventReleasesSection({ event, headerItem }) {
         title={headerItem?.label || "Batched Releases"}
         description={
           headerItem?.desc ||
-          "Split a ticket's stock into waves — wave 1 sells first, later waves open on a date, after a sell-out, or when you open them. Click a ticket below to set it up."
+          "Split a ticket's stock into waves. Wave 1 sells first, later waves open on a date, after a sell-out, or when you open them. Click a ticket below to set it up."
         }
         action={list.length ? statPills : undefined}
       />
@@ -1122,7 +1122,7 @@ export function EventReleasesSection({ event, headerItem }) {
         <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
           <TriangleAlert className="h-4 w-4 shrink-0 text-amber-500" />
           <span>
-            Batched releases are switched off for this project —{" "}
+            Batched releases are switched off for this project:{" "}
             <strong className="font-semibold">Tickets → Batched Releases</strong> turns them on. Waves
             set here still save to this event.
           </span>
@@ -1130,10 +1130,10 @@ export function EventReleasesSection({ event, headerItem }) {
       ) : null}
 
       {!list.length ? (
-        <EmptyState
+        <SectionEmpty
           icon={Layers}
           title="No tickets yet"
-          description="Waves split a ticket's stock — create tickets under Tickets first, then come back here."
+          description="Waves split a ticket's stock. Create tickets under Tickets first, then come back here."
         />
       ) : (
         <>

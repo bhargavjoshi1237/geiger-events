@@ -24,7 +24,7 @@ export const CAPTION_MODULE = {
   singular: "Caption job",
   icon: Captions,
   description:
-    "Live captions and transcripts for each session — the language coverage, the provider, and the finished transcript to download.",
+    "Live captions and transcripts for each session: the language coverage, the provider, and the finished transcript to download.",
   createLabel: "Add caption job",
   searchPlaceholder: "Search sessions, providers, languages…",
   search: (r) => `${r.name} ${r.config.session || ""} ${r.config.provider || ""} ${(r.config.languages || []).join(" ")}`,
@@ -60,7 +60,7 @@ export const CAPTION_MODULE = {
     },
   },
   createFields: [
-    nameField("Job name", "e.g. Keynote — Live captions"),
+    nameField("Job name", "e.g. Keynote: Live captions"),
     c("session", "Session", "text", { placeholder: "e.g. Opening Keynote" }),
     c("mode", "Mode", "select", { options: optionsFrom(["Live CART", "AI auto", "Post-edited"]) }),
   ],

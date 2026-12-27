@@ -92,13 +92,13 @@ export function ScannerBlock({ block, fill }) {
           camera ? (
             <div className="mx-auto w-full max-w-xs space-y-2">
               <QrScanner paused={busy || !ready} onDecode={(text) => mark({ code: text })} />
-              <Button variant="outline" size="sm" className="w-full" onClick={() => setCamera(false)}>Stop the camera</Button>
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setCamera(false)}>Stop The Camera</Button>
             </div>
-          ) : <Button variant="outline" disabled={!ready} onClick={() => setCamera(true)}><ScanLine className="h-4 w-4" />Scan with the camera</Button>
+          ) : <Button variant="outline" disabled={!ready} onClick={() => setCamera(true)}><ScanLine className="h-4 w-4" />Scan With The Camera</Button>
         ) : null}
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (code.trim()) mark({ code: code.trim() }); }}>
           <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pass or ticket code" aria-label="Pass or ticket code" disabled={!ready} />
-          <Button type="submit" disabled={!ready || busy || !code.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Check in</Button>
+          <Button type="submit" disabled={!ready || busy || !code.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Check In</Button>
         </form>
         {config.search ? (
           <div className="grid gap-2">
@@ -112,7 +112,7 @@ export function ScannerBlock({ block, fill }) {
                   {people.items.map((person) => (
                     <li key={person.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                       <span className="min-w-0 flex-1 truncate">{person.label}</span>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => mark({ personId: person.id })}>Check in</Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => mark({ personId: person.id })}>Check In</Button>
                     </li>
                   ))}
                 </ul>

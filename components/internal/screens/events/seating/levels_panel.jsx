@@ -71,7 +71,7 @@ export function LevelsPanel({ facts, ticketNames, chosen, chosenInLevel, working
           onClick={onClear}
           className="w-full border-border bg-transparent text-foreground hover:bg-surface-active"
         >
-          <Eraser className="h-4 w-4" /> Take Out of Level
+          <Eraser className="h-4 w-4" /> Take Out Of Level
         </Button>
       ) : null}
 

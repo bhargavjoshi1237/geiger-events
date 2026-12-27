@@ -109,7 +109,7 @@ function LocalTimeLine() {
       {now ? (
         <>
           <Clock className="h-3.5 w-3.5" />
-          Times in {gmtOffsetLabel(now)} —{" "}
+          Times in {gmtOffsetLabel(now)}.{" "}
           <span className="text-text-tertiary">{formatClock(now)}</span>
         </>
       ) : null}
@@ -400,7 +400,7 @@ export function WallPublicPageContent({ wall, events, profile }) {
       ? "No events match these filters."
       : status === "past"
         ? "No past events yet."
-        : "No events to show right now — check back soon.";
+        : "No events to show right now. Check back soon.";
 
   return (
     <div

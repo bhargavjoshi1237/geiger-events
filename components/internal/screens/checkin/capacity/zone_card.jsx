@@ -55,7 +55,7 @@ function CapEditor({ card, defaultReentry, onSave, onCancel, eventCapacity }) {
           className="h-9 w-full bg-surface-card"
           options={[
             { value: "inherit", label: `Project default (${REENTRY_LABELS[defaultReentry] || "Single entry"})` },
-            { value: "once", label: "Single entry — no re-entry after exit" },
+            { value: "once", label: "Single entry: no re-entry after exit" },
             { value: "multi", label: "Re-entry allowed after exit" },
           ]}
         />
@@ -139,7 +139,7 @@ export function ZoneCard({ card, series, bucketMinutes, defaultReentry, eventCap
       {card.overCapacityAdmits > 0 ? (
         <p className="flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {card.overCapacityAdmits} offline {card.overCapacityAdmits === 1 ? "admit" : "admits"} went past the cap on sync — review under Offline Check-in.
+          {card.overCapacityAdmits} offline {card.overCapacityAdmits === 1 ? "admit" : "admits"} went past the cap on sync. Review under Offline Check-in.
         </p>
       ) : null}
 

@@ -135,7 +135,7 @@ export default function EndpointsTab({
               canManage ? (
                 <Button variant="outline" size="sm" onClick={onAdd}>
                   <Plus className="size-3.5" />
-                  Add endpoint
+                  Add Endpoint
                 </Button>
               ) : null
             }

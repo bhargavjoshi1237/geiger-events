@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2, Info } from "lucide-react";
 
 import {
   EditorSectionHeader,
   Field,
   SectionCard,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
@@ -104,7 +105,7 @@ export function PageNotesSection({ event, headerItem }) {
 
   const save = async () => {
     if (items.some((n) => !String(n.text || "").trim())) {
-      toast.error("Every note needs text — or remove the empty ones.");
+      toast.error("Every note needs text, or remove the empty ones.");
       return;
     }
     await saveNotes(undefined, { successMsg: "Section notes saved." });
@@ -116,12 +117,12 @@ export function PageNotesSection({ event, headerItem }) {
         title={headerItem?.label || "Section Notes"}
         description={
           headerItem?.desc ||
-          "Attach a short note to any page section — it shows as an “i” next to the section's heading."
+          "Attach a short note to any page section. It shows as an “i” next to the section's heading."
         }
         action={
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={add}>
-              <Plus className="h-4 w-4" /> Add note
+              <Plus className="h-4 w-4" /> Add Note
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -129,7 +130,7 @@ export function PageNotesSection({ event, headerItem }) {
               onClick={save}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save notes"}
+              {saving ? "Saving…" : "Save Notes"}
             </Button>
           </div>
         }
@@ -150,14 +151,13 @@ export function PageNotesSection({ event, headerItem }) {
           ))}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={add}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <Plus className="h-6 w-6" />
-          <p className="text-sm">Add your first section note</p>
-        </button>
+        <SectionEmpty
+          icon={Info}
+          title="No section notes yet"
+          description="Add a short note that opens from an “i” beside a section heading."
+          actionLabel="Add Note"
+          onAction={add}
+        />
       )}
     </div>
   );

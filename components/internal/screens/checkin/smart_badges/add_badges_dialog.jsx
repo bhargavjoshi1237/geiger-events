@@ -109,7 +109,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
     let rows;
     if (mode === "list") {
       if (!checked?.ready.length) {
-        toast.error("Nothing new to add — check the list for duplicates.");
+        toast.error("Nothing new to add. Check the list for duplicates.");
         return;
       }
       rows = checked.ready.map((r) => ({
@@ -123,7 +123,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
         return;
       }
       if (serialClash) {
-        toast.error(`${plural(serialClash, "serial")} in that range already exist — change the prefix or start.`);
+        toast.error(`${plural(serialClash, "serial")} in that range already exist. Change the prefix or start.`);
         return;
       }
       rows = serialRange({ prefix, start, digits, count: serialCount }).map((serial) => ({ serial }));
@@ -158,7 +158,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
       const res = await importBadges(eventId, batchId, rows.slice(i, i + CHUNK));
       if (!res?.ok) {
         setBusy(false);
-        toast.error(created || attached ? `Stopped part-way — ${plural(created + attached, "badge")} saved.` : "Couldn't add the badges.");
+        toast.error(created || attached ? `Stopped part-way: ${plural(created + attached, "badge")} saved.` : "Couldn't add the badges.");
         onDone();
         return;
       }
@@ -204,7 +204,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
                 onClick={() => fileRef.current?.click()}
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <FileUp className="h-4 w-4" /> Load CSV file
+                <FileUp className="h-4 w-4" /> Load CSV File
               </Button>
               <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={onFile} />
               {checked && checked.rows.length ? (
@@ -247,7 +247,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
             </p>
             <p className="text-xs text-text-secondary">
               Serials are printed on the badge before chips are known. Auto-assign them to attendees for the printer, then
-              load the vendor&apos;s serial,uid file here to record each chip — or capture UIDs at the binding desk.
+              load the vendor&apos;s serial,uid file here to record each chip, or capture UIDs at the binding desk.
             </p>
           </>
         )}
@@ -286,7 +286,7 @@ function AddBadgesBody({ eventId, projectId, userId, batches, badges, roster, on
             ? `Generate ${serialCount ? plural(serialCount, "badge") : "badges"}`
             : checked?.ready.length
               ? `Add ${plural(checked.ready.length, "badge")}`
-              : "Add badges"}
+              : "Add Badges"}
         </Button>
       </DialogFooter>
     </>

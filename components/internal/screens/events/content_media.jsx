@@ -31,6 +31,7 @@ import {
   EditorSectionHeader,
   SettingsList,
   SettingRow,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
@@ -83,7 +84,7 @@ import {
   coverKind,
 } from "@/lib/events/gallery";
 import { Segmented, withIcons } from "./theme_controls";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingCard } from "./section_heading";
 
 import { LogoLoading } from "@geiger/ui";
 // Two-option sets render as an icon+label tab pair, so each needs a glyph.
@@ -141,7 +142,7 @@ function AddByLinkDialog({ open, onOpenChange, onAdd }) {
           </Field>
           <Field
             label="Type"
-            hint="Auto-detect misses video links with no recognizable extension — pick it manually if the preview below looks wrong."
+            hint="Auto-detect misses video links with no recognizable extension. Pick it manually if the preview below looks wrong."
           >
             <Segmented value={type} onChange={setType} options={GALLERY_LINK_TYPE_OPTIONS} />
           </Field>
@@ -164,8 +165,8 @@ function AddByLinkDialog({ open, onOpenChange, onAdd }) {
               )}
               <p className="text-xs text-text-secondary">
                 {preview.format === "youtube"
-                  ? "YouTube video — plays in a lightbox on your event page."
-                  : "Video file — plays in a lightbox on your event page."}
+                  ? "YouTube video: plays in a lightbox on your event page."
+                  : "Video file: plays in a lightbox on your event page."}
               </p>
             </div>
           ) : null}
@@ -182,7 +183,7 @@ function AddByLinkDialog({ open, onOpenChange, onAdd }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Add to gallery
+            Add To Gallery
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -322,7 +323,7 @@ function GalleryItemSettingsDialog({ open, onOpenChange, item, onChange }) {
         </div>
         <Field
           label="Type"
-          hint="Auto-detect misses video links with no recognizable extension — pick it manually if this looks wrong."
+          hint="Auto-detect misses video links with no recognizable extension. Pick it manually if this looks wrong."
         >
           <Segmented
             value={item.type}
@@ -340,7 +341,7 @@ function GalleryItemSettingsDialog({ open, onOpenChange, item, onChange }) {
             />
             <SettingRow
               title="Muted"
-              description="Starts without sound — browsers require this for autoplay."
+              description="Starts without sound. Browsers require this for autoplay."
               checked={item.muted}
               onCheckedChange={(v) => onChange({ muted: v })}
             />
@@ -370,6 +371,87 @@ function GalleryItemSettingsDialog({ open, onOpenChange, item, onChange }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Cover beside gallery, sized by the room the editor has rather than the whole window.
+const MEDIA_SPLIT = "grid items-start gap-6 @xl:grid-cols-[15rem_minmax(0,1fr)] @4xl:grid-cols-[22rem_minmax(0,1fr)]";
+const GALLERY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3";
+const COVER_FRAME = "flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-lg border border-border";
+
+function MediaPane({ title, note, action, className, children }) {
+  return (
+    <section className={cn("min-w-0 space-y-3", className)}>
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-medium text-foreground">{title}</h3>
+          <p className="text-xs text-text-secondary">{note}</p>
+        </div>
+        {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Without `onUpload` it only shows the cover. It stays in view while a long gallery scrolls.
+function CoverPane({ cover, busy = false, onUpload, onRemove }) {
+  const video = Boolean(cover) && coverKind(cover) === "video";
+  return (
+    <MediaPane
+      title={video ? "Cover video" : "Cover image"}
+      note="Top of your event page"
+      className="@xl:sticky @xl:top-4"
+      action={
+        cover && onUpload ? (
+          <>
+            <Button size="sm" variant="outline" disabled={busy} onClick={onUpload}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {busy ? "Uploading…" : "Replace"}
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="outline"
+              disabled={busy}
+              onClick={onRemove}
+              title="Remove cover"
+              aria-label="Remove cover"
+              className="text-text-secondary hover:text-red-400"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      {cover ? (
+        <div className={cn(COVER_FRAME, "bg-black")}>
+          {video ? (
+            <video src={cover} muted loop playsInline autoPlay className="h-full w-full object-cover" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover} alt="Event cover" className="h-full w-full object-cover" />
+          )}
+        </div>
+      ) : onUpload ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onUpload}
+          className={cn(
+            COVER_FRAME,
+            "flex-col gap-2 border-dashed bg-surface-card text-text-secondary transition-colors hover:border-border-strong hover:text-foreground disabled:opacity-60",
+          )}
+        >
+          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <UploadCloud className="h-5 w-5" />}
+          <span className="text-sm">{busy ? "Uploading…" : "Upload a 16:9 image or video"}</span>
+        </button>
+      ) : (
+        <div className={cn(COVER_FRAME, "bg-surface-card text-text-tertiary")}>
+          <ImageIcon className="h-6 w-6" />
+        </div>
+      )}
+    </MediaPane>
   );
 }
 
@@ -427,7 +509,7 @@ export function CoverMediaSection({ event, onCommit }) {
       : await uploadEventImage(event.id, file, { compress });
     setCoverBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add media.");
+      toast.error("Upload failed. Only the event's creator can add media.");
       return;
     }
     const old = cover;
@@ -465,7 +547,7 @@ export function CoverMediaSection({ event, onCommit }) {
     }
     setGalleryBusy(false);
     if (!urls.length) {
-      toast.error("Upload failed — only the event's creator can add media.");
+      toast.error("Upload failed. Only the event's creator can add media.");
       return;
     }
     if (!(await commit({ gallery: [...gallery, ...urls] }))) return;
@@ -521,40 +603,143 @@ export function CoverMediaSection({ event, onCommit }) {
             {me ? "" : " Sign in as the creator to manage media."}
           </p>
         </div>
-        <SectionCard title="Cover image">
-          {cover ? (
-            coverKind(cover) === "video" ? (
-              <video
-                src={cover}
-                muted
-                loop
-                playsInline
-                autoPlay
-                className="aspect-[16/9] w-full rounded-xl border border-border bg-black object-cover"
+        <div className="@container">
+          <div className={MEDIA_SPLIT}>
+            <CoverPane cover={cover} />
+            <MediaPane title="Gallery" note="Lower on your event page">
+              {gallery.length ? (
+                <div className={GALLERY_GRID}>
+                  {gallery.map((entry) => {
+                    const item = galleryItem(entry);
+                    return (
+                      <div
+                        key={item.url}
+                        className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-card"
+                      >
+                        {item.kind === "video" && item.format === "file" ? (
+                          <video
+                            src={item.url}
+                            muted
+                            preload="metadata"
+                            className={cn("h-full w-full bg-black", fitClass(item.fit))}
+                          />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.thumbUrl}
+                            alt=""
+                            className={cn("h-full w-full", fitClass(item.fit))}
+                          />
+                        )}
+                        {item.kind === "video" ? (
+                          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white">
+                              <Play className="ml-0.5 h-4 w-4 fill-current" />
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <SectionEmpty compact icon={ImgIcon} title="No photos or videos yet" />
+              )}
+            </MediaPane>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <input
+        ref={coverInput}
+        type="file"
+        accept="image/*,video/*"
+        className="hidden"
+        onChange={onCoverFile}
+      />
+      <input
+        ref={galleryInput}
+        type="file"
+        accept="image/*,video/*"
+        multiple
+        className="hidden"
+        onChange={onGalleryFiles}
+      />
+
+      <div className="@container">
+        <div className={MEDIA_SPLIT}>
+          <CoverPane
+            cover={cover}
+            busy={coverBusy}
+            onUpload={() => coverInput.current?.click()}
+            onRemove={() => setRemoveTarget({ kind: "cover" })}
+          />
+
+          <MediaPane
+            title="Gallery"
+            note="Lower on your event page"
+            action={
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={galleryBusy}
+                      className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                    >
+                      {galleryBusy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Plus className="h-4 w-4" />
+                      )}
+                      Add Media
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="border-border bg-surface-subtle">
+                    <DropdownMenuItem onSelect={() => galleryInput.current?.click()}>
+                      <UploadCloud className="h-4 w-4" /> Upload media
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
+                      <LinkIcon className="h-4 w-4" /> Add from a link
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  aria-label="Gallery layout settings"
+                  onClick={() => setLayoutOpen(true)}
+                  className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                >
+                  <Settings2 className="h-4 w-4" />
+                </Button>
+              </>
+            }
+          >
+            {gallery.length === 0 && !galleryBusy ? (
+              <SectionEmpty
+                compact
+                icon={ImgIcon}
+                title="No photos or videos yet"
+                description="They show lower down on your event page."
+                actionLabel="Upload Media"
+                onAction={() => galleryInput.current?.click()}
               />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cover}
-                alt="Event cover"
-                className="aspect-[16/9] w-full rounded-xl border border-border object-cover"
-              />
-            )
-          ) : (
-            <div className="flex aspect-[16/9] w-full items-center justify-center rounded-xl border border-dashed border-border bg-surface-card text-text-tertiary">
-              <ImageIcon className="h-8 w-8" />
-            </div>
-          )}
-        </SectionCard>
-        {gallery.length ? (
-          <SectionCard title="Gallery">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {gallery.map((entry) => {
-                const item = galleryItem(entry);
-                return (
+              <div className={GALLERY_GRID}>
+                {gallery.map((entry) => {
+                  const item = galleryItem(entry);
+                  const url = item.url;
+                  return (
                   <div
-                    key={item.url}
-                    className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-card"
+                    key={url}
+                    className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-card"
                   >
                     {item.kind === "video" && item.format === "file" ? (
                       <video
@@ -578,229 +763,53 @@ export function CoverMediaSection({ event, onCommit }) {
                         </span>
                       </span>
                     ) : null}
+                    {item.kind === "video" && item.format === "youtube" ? null : cover === url ? null : (
+                      <button
+                        type="button"
+                        onClick={() => setAsCover(url)}
+                        title="Set as cover"
+                        aria-label="Set as cover"
+                        className="absolute left-2 top-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {cover === url ? (
+                      <Badge variant="info" className="absolute left-2 top-2">
+                        <Star className="h-3 w-3" /> Cover
+                      </Badge>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setItemSettingsUrl(url)}
+                      title={item.kind === "video" ? "Video settings" : "Image settings"}
+                      aria-label={item.kind === "video" ? "Video settings" : "Image settings"}
+                      className="absolute bottom-2 right-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveTarget({ kind: "gallery", url })}
+                      title="Remove"
+                      aria-label="Remove from gallery"
+                      className="absolute right-2 top-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                );
-              })}
-            </div>
-          </SectionCard>
-        ) : null}
+                  );
+                })}
+                {galleryBusy ? (
+                  <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-border bg-surface-card text-text-tertiary">
+                    <LogoLoading size={40} />
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </MediaPane>
+        </div>
       </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <input
-        ref={coverInput}
-        type="file"
-        accept="image/*,video/*"
-        className="hidden"
-        onChange={onCoverFile}
-      />
-      <input
-        ref={galleryInput}
-        type="file"
-        accept="image/*,video/*"
-        multiple
-        className="hidden"
-        onChange={onGalleryFiles}
-      />
-
-        {cover ? (
-          <div className="group relative overflow-hidden rounded-xl border border-border">
-            {coverKind(cover) === "video" ? (
-              <video
-                src={cover}
-                muted
-                loop
-                playsInline
-                autoPlay
-                className="aspect-[16/9] w-full bg-black object-cover"
-              />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cover}
-                alt="Event cover"
-                className="aspect-[16/9] w-full object-cover"
-              />
-            )}
-            <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-black/70 to-transparent p-3">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={coverBusy}
-                onClick={() => coverInput.current?.click()}
-                className="border-border bg-black/40 text-white hover:bg-black/60"
-              >
-                {coverBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <UploadCloud className="h-4 w-4" />
-                )}
-                Replace
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={coverBusy}
-                onClick={() => setRemoveTarget({ kind: "cover" })}
-                className="border-border bg-black/40 text-white hover:bg-red-500/10 hover:text-red-300"
-              >
-                <Trash2 className="h-4 w-4" /> Remove
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            disabled={coverBusy}
-            onClick={() => coverInput.current?.click()}
-            className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface-card text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground disabled:opacity-60"
-          >
-            {coverBusy ? (
-              <Loader2 className="h-8 w-8 animate-spin" />
-            ) : (
-              <UploadCloud className="h-8 w-8" />
-            )}
-            <div className="text-center">
-              <p className="text-sm font-medium text-muted-foreground">
-                {coverBusy ? "Uploading…" : "Click to upload a cover image or video"}
-              </p>
-              <p className="text-xs">16:9 · images optimized automatically</p>
-            </div>
-          </button>
-        )}
-
-      <SectionCard
-        title="Gallery"
-        description="Extra photos and videos shown lower on the event page."
-        action={
-          <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={galleryBusy}
-                  className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-                >
-                  {galleryBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Plus className="h-4 w-4" />
-                  )}
-                  Add media
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="border-border bg-surface-subtle">
-                <DropdownMenuItem onSelect={() => galleryInput.current?.click()}>
-                  <UploadCloud className="h-4 w-4" /> Upload media
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
-                  <LinkIcon className="h-4 w-4" /> Add from a link
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button
-              size="icon-sm"
-              variant="outline"
-              aria-label="Gallery layout settings"
-              onClick={() => setLayoutOpen(true)}
-              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            >
-              <Settings2 className="h-4 w-4" />
-            </Button>
-          </div>
-        }
-      >
-        {gallery.length === 0 && !galleryBusy ? (
-          <button
-            type="button"
-            onClick={() => galleryInput.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-          >
-            <ImgIcon className="h-6 w-6" />
-            <p className="text-sm">Add photos or videos to your event page</p>
-          </button>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {gallery.map((entry) => {
-              const item = galleryItem(entry);
-              const url = item.url;
-              return (
-              <div
-                key={url}
-                className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-card"
-              >
-                {item.kind === "video" && item.format === "file" ? (
-                  <video
-                    src={item.url}
-                    muted
-                    preload="metadata"
-                    className={cn("h-full w-full bg-black", fitClass(item.fit))}
-                  />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.thumbUrl}
-                    alt=""
-                    className={cn("h-full w-full", fitClass(item.fit))}
-                  />
-                )}
-                {item.kind === "video" ? (
-                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white">
-                      <Play className="ml-0.5 h-4 w-4 fill-current" />
-                    </span>
-                  </span>
-                ) : null}
-                {item.kind === "video" && item.format === "youtube" ? null : cover === url ? null : (
-                  <button
-                    type="button"
-                    onClick={() => setAsCover(url)}
-                    title="Set as cover"
-                    aria-label="Set as cover"
-                    className="absolute left-2 top-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-                  >
-                    <Star className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {cover === url ? (
-                  <Badge variant="info" className="absolute left-2 top-2">
-                    <Star className="h-3 w-3" /> Cover
-                  </Badge>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setItemSettingsUrl(url)}
-                  title={item.kind === "video" ? "Video settings" : "Image settings"}
-                  aria-label={item.kind === "video" ? "Video settings" : "Image settings"}
-                  className="absolute bottom-2 right-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-                >
-                  <Settings2 className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRemoveTarget({ kind: "gallery", url })}
-                  title="Remove"
-                  aria-label="Remove from gallery"
-                  className="absolute right-2 top-2 rounded-md bg-black/60 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              );
-            })}
-            {galleryBusy ? (
-              <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-border bg-surface-card text-text-tertiary">
-                <LogoLoading size={40} />
-              </div>
-            ) : null}
-          </div>
-        )}
-      </SectionCard>
 
       <AddByLinkDialog
         open={linkOpen}
@@ -899,18 +908,22 @@ export function RichDescriptionsSection({ event, headerItem, onPatch }) {
   };
 
   return (
-    <div className="space-y-6">
+    // Fills the editor column, so the text scrolls in its box and Save stays on screen.
+    <div className="space-y-6 lg:flex lg:h-full lg:flex-col">
       <EditorSectionHeader
         title={headerItem?.label || "Rich Description"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Tell attendees what to expect. Format with headings, lists, and links."}
-            <PageHeadingLine event={event} section="about" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Tell attendees what to expect. Format with headings, lists, and links."
         }
       />
-      <SectionCard bodyPadding={false}>
+
+      <PageHeadingCard event={event} section="about" onPatch={onPatch} />
+      <SectionCard
+        bodyPadding={false}
+        className="flex flex-col has-[textarea:focus-visible]:border-ring lg:min-h-72 lg:flex-1"
+        contentClassName="flex min-h-0 flex-1 flex-col"
+      >
         <div className="flex items-center gap-1 border-b border-border px-3 py-2">
           <Button
             variant="ghost"
@@ -947,16 +960,15 @@ export function RichDescriptionsSection({ event, headerItem, onPatch }) {
             ))}
           </div>
         ) : null}
-        <div className="p-4">
+        <div className="flex min-h-0 flex-1 flex-col">
           <Textarea
             ref={editor}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={12}
             placeholder={
               "Tell attendees what this event is and why it's worth their time.\n\nSupports **bold**, *italic*, [links](https://…), ## headings, and - bullet lists."
             }
-            className="border-0 bg-transparent px-0 focus-visible:ring-0"
+            className="h-[50dvh] resize-none rounded-none border-0 bg-transparent px-4 py-3 focus-visible:shadow-none! focus-visible:ring-0 lg:h-auto lg:min-h-0 lg:flex-1"
           />
         </div>
         <div className="flex items-center justify-between border-t border-border px-4 py-3">
@@ -1036,21 +1048,20 @@ export function CustomQuestionsSection({ event, headerItem, onPatch }) {
       <EditorSectionHeader
         title={headerItem?.label || "Custom Questions"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Questions appear in this order on the registration page."}
-            <PageHeadingLine event={event} section="atregistration" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Questions appear in this order on the registration page."
         }
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Add question
+            <Plus className="h-4 w-4" /> Add Question
           </Button>
         }
       />
+
+      {questions.length ? <PageHeadingCard event={event} section="atregistration" onPatch={onPatch} /> : null}
       <div className="space-y-2">
         {questions.map((q, i) => (
           <div
@@ -1166,7 +1177,7 @@ export function CustomQuestionsSection({ event, headerItem, onPatch }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={addQuestion}
             >
-              Add question
+              Add Question
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -112,7 +112,7 @@ function LumaTicketCard({ ctx }) {
                         {t.name}
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                        {t.soldOut ? "Sold out" : fmtPrice(t.price)}
+                        {t.soldOut ? "Sold Out" : fmtPrice(t.price)}
                       </span>
                     </button>
                   );
@@ -145,7 +145,7 @@ function LumaTicketCard({ ctx }) {
             {soldOut
               ? cta.closedLabel
               : requireApproval
-                ? "Request to Join"
+                ? "Request To Join"
                 : price === 0
                   ? "Register"
                   : "Get Tickets"}

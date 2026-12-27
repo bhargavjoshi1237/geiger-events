@@ -35,7 +35,7 @@ function EmailPreference({ value, onChange }) {
           className="border-border bg-surface-card text-foreground hover:bg-surface-hover"
         >
           <Bell className="h-4 w-4" />
-          <span className="hidden sm:inline">Reply emails</span>
+          <span className="hidden sm:inline">Reply Emails</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

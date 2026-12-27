@@ -90,7 +90,7 @@ function CouponSection({ config, setConfig }) {
     <div className="space-y-6">
       <SectionCard
         title="Coupon"
-        description="A code buyers type at checkout. Tick it onto a ticket from the event's Tickets tab — that is what makes it redeemable."
+        description="A code buyers type at checkout. Tick it onto a ticket from the event's Tickets tab. That is what makes it redeemable."
       >
         <div className="space-y-4">
           <Field label="Code">
@@ -171,7 +171,7 @@ function CouponSection({ config, setConfig }) {
 
       <SectionCard
         title="Eligibility"
-        description="When the code works at all. Fail one of these and the buyer is told the code doesn't apply — it never falls back to a smaller discount."
+        description="When the code works at all. Fail one of these and the buyer is told the code doesn't apply. It never falls back to a smaller discount."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Min. tickets" hint="Blank = any quantity.">
@@ -221,7 +221,7 @@ function CouponSection({ config, setConfig }) {
 
       <SectionCard
         title="Discount Rules"
-        description="How much the code gives, by quantity and by date. Rules are checked top-down and the first match wins — drag the most specific one to the top."
+        description="How much the code gives, by quantity and by date. Rules are checked top-down and the first match wins. Drag the most specific one to the top."
       >
         <DiscountRuleEditor
           rules={c.rules}

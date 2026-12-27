@@ -15,7 +15,7 @@ export function ShowAllToggle({ expanded, total, noun, onToggle }) {
     >
       <span className="h-px flex-1 bg-border transition-colors group-hover:bg-border-strong" />
       <span className="flex items-center gap-1.5">
-        {expanded ? "Show less" : `Show all ${total} ${noun}`}
+        {expanded ? "Show Less" : `Show All ${total} ${noun}`}
         <ChevronDown
           className={cn("h-3.5 w-3.5 transition-transform duration-300", expanded && "rotate-180")}
         />

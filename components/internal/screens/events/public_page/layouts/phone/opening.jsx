@@ -94,7 +94,7 @@ export function TopBar({ ctx, over, pinned }) {
           {modeSwitch ? (
             <button type="button" onClick={modeSwitch.toggle} className={MENU_ROW}>
               {light ? <Moon className="size-5" /> : <Sun className="size-5" />}
-              {light ? "Dark mode" : "Light mode"}
+              {light ? "Dark Mode" : "Light Mode"}
             </button>
           ) : null}
         </nav>
@@ -210,7 +210,7 @@ function Notice({ text }) {
           onClick={() => setOpen(true)}
           className="ml-1 py-2 text-foreground underline underline-offset-[3px]"
         >
-          Read the notice
+          Read The Notice
         </button>
       ) : null}
     </p>

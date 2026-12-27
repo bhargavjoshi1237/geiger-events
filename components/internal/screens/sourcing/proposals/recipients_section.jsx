@@ -170,7 +170,7 @@ export function RecipientsSection({
     );
     if (ok) {
       toast.success(list.length === 1 ? `Added ${list[0].name}.` : `Added ${list.length} venues.`);
-      if (list.some((c) => !c.contactable)) toast.message("Some have no email yet — edit them to add one before sending.");
+      if (list.some((c) => !c.contactable)) toast.message("Some have no email yet. Edit them to add one before sending.");
     }
   };
 
@@ -189,7 +189,7 @@ export function RecipientsSection({
           <div className="min-w-0">
             <p className="truncate font-medium text-foreground">{r.name || "Unnamed"}</p>
             <p className={cn("truncate text-xs", isEmail(r.email) ? "text-text-secondary" : "text-amber-700 dark:text-amber-400")}>
-              {[r.contactName, isEmail(r.email) ? r.email : "No email — edit to add one"].filter(Boolean).join(" · ")}
+              {[r.contactName, isEmail(r.email) ? r.email : "No email. Edit to add one"].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
@@ -289,12 +289,12 @@ export function RecipientsSection({
           {live && recipients.some((r) => r.invitedAt && ["invited", "viewed"].includes(r.status)) ? (
             <Button variant="outline" disabled={busy} onClick={() => onSend({ mode: "reminder" })}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
-              Remind non-responders
+              Remind Non-responders
             </Button>
           ) : null}
           {live && recipients.some((r) => !r.invitedAt && isEmail(r.email)) ? (
             <Button variant="outline" disabled={busy} onClick={() => onSend({ mode: "invite" })}>
-              <Send className="h-4 w-4" /> Invite new venues
+              <Send className="h-4 w-4" /> Invite New Venues
             </Button>
           ) : null}
           {canAdd ? (
@@ -305,7 +305,7 @@ export function RecipientsSection({
                 setManualOpen(true);
               }}
             >
-              <UserPlus className="h-4 w-4" /> Add by email
+              <UserPlus className="h-4 w-4" /> Add By Email
             </Button>
           ) : null}
         </div>
@@ -333,7 +333,7 @@ export function RecipientsSection({
           action={
             topContactable.length > 1 ? (
               <Button size="sm" variant="outline" onClick={() => addCandidates(topContactable)}>
-                <Sparkles className="h-4 w-4" /> Add top {topContactable.length}
+                <Sparkles className="h-4 w-4" /> Add Top {topContactable.length}
               </Button>
             ) : null
           }
@@ -349,7 +349,7 @@ export function RecipientsSection({
               </div>
               {ranked.length > SUGGESTION_PAGE ? (
                 <Button variant="ghost" size="sm" className="mt-2 text-text-secondary" onClick={() => setShowAll((v) => !v)}>
-                  {showAll ? "Show fewer" : `Show all ${ranked.length}`}
+                  {showAll ? "Show Fewer" : `Show All ${ranked.length}`}
                 </Button>
               ) : null}
             </div>
@@ -387,7 +387,7 @@ export function RecipientsSection({
         open={Boolean(editTarget)}
         initial={editTarget || EMPTY_CONTACT}
         title="Edit contact"
-        description={editTarget?.invitedAt ? "Changing the email doesn't resend — use “Resend new link” afterwards." : "Who receives the RFP for this venue."}
+        description={editTarget?.invitedAt ? "Changing the email doesn't resend. Use “Resend new link” afterwards." : "Who receives the RFP for this venue."}
         submitLabel="Save"
         onOpenChange={(o) => !o && setEditTarget(null)}
         onSubmit={async (d) => {

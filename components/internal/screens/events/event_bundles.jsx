@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Package, Plus, Trash2, Pencil } from "lucide-react";
+import { Package, Plus, Ticket, Trash2 } from "lucide-react";
 
 import {
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Field,
   SectionCard,
 } from "@/components/internal/shared/screen_kit";
@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { cn } from "@/lib/utils";
+import { ItemCard } from "./item_card";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { EMPTY_BUNDLE, bundleTicketCount, bundlePrice } from "@/lib/events/bundles";
 
@@ -178,8 +178,8 @@ function BundleDialog({ open, onOpenChange, tickets, initial, onSave }) {
             ) : (
               <p className="text-sm text-text-secondary">
                 {tickets.length
-                  ? "No items yet — add the tickets this bundle includes."
-                  : "No tickets yet — add tickets in the Tickets tab first."}
+                  ? "No items yet. Add the tickets this bundle includes."
+                  : "No tickets yet. Add tickets in the Tickets tab first."}
               </p>
             )}
             <Button
@@ -248,7 +248,7 @@ function BundleDialog({ open, onOpenChange, tickets, initial, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save bundle" : "Add bundle"}
+            {initial ? "Save Bundle" : "Add Bundle"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -302,7 +302,7 @@ export function EventBundlesSection({ event, headerItem }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={openAdd}
           >
-            <Plus className="h-4 w-4" /> Add bundle
+            <Plus className="h-4 w-4" /> Add Bundle
           </Button>
         }
       />
@@ -313,67 +313,28 @@ export function EventBundlesSection({ event, headerItem }) {
             const b = { ...EMPTY_BUNDLE, ...raw };
             const enabled = b.enabled !== false;
             const count = bundleTicketCount(b);
-            const noun = count === 1 ? "item" : "items";
-            const priceLabel =
-              b.pricingMode === "sum"
-                ? `${fmtPrice(bundlePrice(b, priceById))} (sum of items)`
-                : fmtPrice(b.price);
             return (
-              <div
+              <ItemCard
                 key={b.id || i}
-                className={cn(
-                  "rounded-xl border border-border bg-surface-card p-4 transition-opacity",
-                  enabled ? "" : "opacity-60",
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-muted-foreground">
-                    <Package className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">{b.name || "Untitled bundle"}</p>
-                    <p className="mt-0.5 text-xs text-text-secondary tabular-nums">
-                      {count} {noun} · {priceLabel}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Switch
-                      checked={enabled}
-                      onCheckedChange={() => toggleEnabled(i)}
-                      aria-label={enabled ? "Disable bundle" : "Enable bundle"}
-                      className="mr-1"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setEditing({ index: i, bundle: b })}
-                      aria-label="Edit bundle"
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => removeBundle(i)}
-                      aria-label="Delete bundle"
-                      className="text-text-secondary hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-                {b.description ? (
-                  <p className="mt-3 truncate border-t border-border pt-3 text-xs text-text-tertiary">
-                    {b.description}
-                  </p>
-                ) : null}
-              </div>
+                icon={Package}
+                noun="bundle"
+                title={b.name || "Untitled bundle"}
+                description={b.description}
+                price={b.pricingMode === "sum" ? fmtPrice(bundlePrice(b, priceById)) : fmtPrice(b.price)}
+                meta={[
+                  { icon: Ticket, label: `${count} ${count === 1 ? "item" : "items"}` },
+                  b.pricingMode === "sum" && { label: "Sum of its items" },
+                ]}
+                enabled={enabled}
+                onToggle={() => toggleEnabled(i)}
+                onEdit={() => setEditing({ index: i, bundle: b })}
+                onDelete={() => removeBundle(i)}
+              />
             );
           })}
         </div>
       ) : (
-        <EmptyState
+        <SectionEmpty
           icon={Package}
           title="No bundles yet"
           description="Group several of this event's tickets into a single purchase at one price."
@@ -382,7 +343,7 @@ export function EventBundlesSection({ event, headerItem }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={openAdd}
             >
-              <Plus className="h-4 w-4" /> Add bundle
+              <Plus className="h-4 w-4" /> Add Bundle
             </Button>
           }
         />

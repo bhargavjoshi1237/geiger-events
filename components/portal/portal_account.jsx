@@ -107,7 +107,7 @@ export function PortalAccount({ member, onMemberChange }) {
           <Field label="Full name">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           </Field>
-          <Field label="Phone" hint="Optional — used for event updates.">
+          <Field label="Phone" hint="Optional: used for event updates.">
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 000 0000" />
           </Field>
           <Field label="Email">
@@ -163,7 +163,7 @@ export function PortalAccount({ member, onMemberChange }) {
               className="border-border bg-surface-card text-foreground hover:bg-surface-hover"
             >
               {savingPw ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              Update password
+              Update Password
             </Button>
           </div>
         </form>
@@ -178,7 +178,7 @@ export function PortalAccount({ member, onMemberChange }) {
             onClick={() => signOut(false)}
             className="border-border bg-surface-card text-foreground hover:bg-surface-hover"
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4" /> Sign Out
           </Button>
           <Button
             type="button"
@@ -187,7 +187,7 @@ export function PortalAccount({ member, onMemberChange }) {
             onClick={() => signOut(true)}
             className="border-border bg-transparent text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
           >
-            Sign out of all devices
+            Sign Out Of All Devices
           </Button>
         </div>
       </Section>

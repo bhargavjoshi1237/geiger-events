@@ -193,7 +193,7 @@ function SponsorCta({ href, display, accent }) {
         </div>
         <Button asChild style={btnStyle} className="shrink-0 hover:opacity-90">
           <a href={href} {...linkProps}>
-            {cta.label || "Become a sponsor"} <ArrowRight className="h-4 w-4" />
+            {cta.label || "Become A Sponsor"} <ArrowRight className="h-4 w-4" />
           </a>
         </Button>
       </div>
@@ -205,7 +205,7 @@ function SponsorCta({ href, display, accent }) {
       <div className={cn("flex", center ? "justify-center" : "justify-start")}>
         <Button asChild style={btnStyle} className="hover:opacity-90">
           <a href={href} {...linkProps}>
-            {cta.label || "Become a sponsor"}
+            {cta.label || "Become A Sponsor"}
           </a>
         </Button>
       </div>

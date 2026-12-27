@@ -4,31 +4,18 @@ import React, { useState } from "react";
 import {
   Plus,
   Trash2,
-  Pencil,
-  ArrowUp,
-  ArrowDown,
   ShoppingBag,
   Hash,
-  ToggleLeft,
   Filter,
-  Clock,
-  CalendarDays,
-  Ticket,
-  Timer,
-  Link2,
-  Ban,
-  Users,
   Check,
 } from "lucide-react";
 
-import { EditorSectionHeader, Field } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, Field, SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
-import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { Switch } from "@geiger/ui/switch";
-import { Checkbox } from "@geiger/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +32,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
+import { ItemCard } from "./item_card";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import { TIME_BANDS, bandLabel, EMPTY_SLOT } from "@/lib/events/slots";
 import { EMPTY_PURCHASABLE, EMPTY_SHOWIF } from "@/lib/events/purchasables";
@@ -92,85 +80,52 @@ function Chip({ active, onClick, children }) {
   );
 }
 
-/**
- * Prominent rule separating whole blocks in the dialog. Bleeds past the
- * DialogContent `p-6` so it reaches both edges instead of floating inset.
- */
-function SectionRule() {
+// Looks like the app's tabs, but several can be on at once.
+function MultiTabs({ label, options, value = [], onToggle }) {
   return (
-    <hr className="-mx-6 w-[calc(100%+3rem)] border-0 border-t-2 border-border" />
-  );
-}
-
-/** Lighter rule used between individual rows; spans the full content width. */
-function RowRule() {
-  return <hr className="w-full border-0 border-t border-border/70" />;
-}
-
-function SwitchRow({ id, title, description, checked, onCheckedChange }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3.5">
-      <label htmlFor={id} className="min-w-0 cursor-pointer select-none">
-        <span className="block text-sm font-medium text-foreground">{title}</span>
-        {description ? (
-          <span className="mt-0.5 block text-xs text-text-secondary">{description}</span>
-        ) : null}
-      </label>
-      <Switch
-        id={id}
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-        className="mt-0.5 shrink-0"
-      />
+    <div
+      role="group"
+      aria-label={label}
+      className="flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-surface-subtle p-1"
+    >
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <Button
+            key={o.value}
+            type="button"
+            variant="ghost"
+            size="sm"
+            title={o.hint}
+            aria-pressed={on}
+            onClick={() => onToggle(o.value)}
+            className={cn(
+              "h-8 min-w-max flex-1 rounded-md px-3 text-sm font-medium",
+              on
+                ? "bg-background text-foreground shadow-sm hover:bg-background dark:bg-surface-hover dark:hover:bg-surface-hover"
+                : "text-text-secondary hover:bg-surface-hover hover:text-foreground dark:hover:bg-surface-card",
+            )}
+          >
+            {o.label}
+          </Button>
+        );
+      })}
     </div>
   );
 }
 
-/**
- * A single opt-in rule: checkbox enables it, its controls collapse open beneath.
- */
-function ConditionCard({ id, icon: Icon, title, hint, checked, onCheckedChange, children }) {
+// One option: text on the left, switch centred on the right. Its own controls open underneath while it is on.
+function OptionRow({ id, title, description, checked, onCheckedChange, children }) {
   return (
-    <div
-      className={cn(
-        "rounded-xl border transition-colors",
-        checked
-          ? "border-primary/40 bg-primary/[0.04]"
-          : "border-border bg-surface-card/60 hover:bg-surface-active/40",
-      )}
-    >
-      <div className="flex items-start gap-3 p-3">
-        <Checkbox
-          id={id}
-          checked={checked}
-          onCheckedChange={(v) => onCheckedChange(v === true)}
-          className="mt-0.5"
-        />
-        <div className="min-w-0 flex-1">
-          <label
-            htmlFor={id}
-            className="block cursor-pointer select-none text-sm font-medium text-foreground"
-          >
-            {title}
-          </label>
-          {hint ? <p className="mt-0.5 text-xs text-text-secondary">{hint}</p> : null}
-        </div>
-        {Icon ? (
-          <span
-            className={cn(
-              "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors",
-              checked
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border bg-surface-subtle text-text-tertiary",
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </span>
-        ) : null}
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <label htmlFor={id} className="min-w-0 cursor-pointer select-none">
+          <span className="block text-sm font-medium text-foreground">{title}</span>
+          <span className="mt-0.5 block text-xs text-text-secondary">{description}</span>
+        </label>
+        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} className="shrink-0" />
       </div>
-      {checked ? (
-        <div className="border-t border-dashed border-border px-3 pb-3 pt-3">{children}</div>
-      ) : null}
+      {checked && children ? <div className="mt-4">{children}</div> : null}
     </div>
   );
 }
@@ -283,7 +238,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto bg-background">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-lg flex-col overflow-hidden bg-background">
         <DialogHeader>
           <DialogTitle>{initial ? "Edit purchasable" : "Add purchasable"}</DialogTitle>
           <DialogDescription>
@@ -292,87 +247,82 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-5">
-          <Field label="Name" htmlFor="pur-name">
-            <Input
-              id="pur-name"
-              value={draft.name}
-              onChange={(e) => set("name")(e.target.value)}
-              placeholder="e.g. Fancy dinner"
-              autoFocus
-            />
-          </Field>
-          <Field label="Description" hint="Optional" htmlFor="pur-desc">
-            <Textarea
-              id="pur-desc"
-              rows={2}
-              value={draft.description}
-              onChange={(e) => set("description")(e.target.value)}
-              placeholder="Shown beneath the name at checkout."
-            />
-          </Field>
-
-          <Field label="Price" htmlFor="pur-price" hint="Leave at 0 for a free add-on">
-            <div className="relative w-full">
-              <span
-                className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm text-text-secondary"
-                style={{ left: "var(--input-box-padding-x, 0.75rem)" }}
-              >
-                $
-              </span>
-              {/* @geiger/ui's Input pins padding-x with !important, so a pl-*
-                  utility is silently dropped and the $ lands on the text. The
-                  [data-lead] rule in globals.css reserves the gutter instead —
-                  same trick icon_input.jsx uses for leading icons. */}
+        <div className="-mx-6 -my-1 min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-1">
+          <div className="grid gap-5">
+            <Field label="Name" htmlFor="pur-name">
               <Input
-                id="pur-price"
-                type="number"
-                min={0}
-                inputMode="decimal"
-                value={draft.price}
-                onChange={(e) => set("price")(e.target.value)}
-                data-lead=""
-                className="w-full tabular-nums"
-                placeholder="0"
+                id="pur-name"
+                value={draft.name}
+                onChange={(e) => set("name")(e.target.value)}
+                placeholder="e.g. Fancy dinner"
+                autoFocus
               />
-            </div>
-          </Field>
+            </Field>
+            <Field label="Description" hint="Optional" htmlFor="pur-desc">
+              <Textarea
+                id="pur-desc"
+                rows={2}
+                value={draft.description}
+                onChange={(e) => set("description")(e.target.value)}
+                placeholder="Shown beneath the name at checkout."
+              />
+            </Field>
 
-          <SectionRule />
+            <Field label="Price" htmlFor="pur-price" hint="Leave at 0 for a free add-on">
+              <div className="relative w-full">
+                <span
+                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm text-text-secondary"
+                  style={{ left: "var(--input-box-padding-x, 0.75rem)" }}
+                >
+                  $
+                </span>
+                {/* @geiger/ui's Input pins padding-x with !important, so a pl-*
+                    utility is silently dropped and the $ lands on the text. The
+                    [data-lead] rule in globals.css reserves the gutter instead —
+                    same trick icon_input.jsx uses for leading icons. */}
+                <Input
+                  id="pur-price"
+                  type="number"
+                  min={0}
+                  inputMode="decimal"
+                  value={draft.price}
+                  onChange={(e) => set("price")(e.target.value)}
+                  data-lead=""
+                  className="w-full tabular-nums"
+                  placeholder="0"
+                />
+              </div>
+            </Field>
+          </div>
 
-          <div>
-            <SwitchRow
+          <div className="space-y-5">
+            <OptionRow
               id="pur-multiple"
               title="Allow buying multiple"
               description="Buyers get a quantity stepper for this item."
               checked={allowMultiple}
               onCheckedChange={setAllowMultiple}
-            />
-            {allowMultiple ? (
-              <div className="pb-1">
-                <Field label="Max quantity per item" hint="Blank = no limit">
-                  <Input
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    value={draft.maxPerOrder ?? ""}
-                    onChange={(e) => set("maxPerOrder")(e.target.value)}
-                    className="tabular-nums"
-                    placeholder="—"
-                  />
-                </Field>
-              </div>
-            ) : null}
-            <RowRule />
-            <SwitchRow
+            >
+              <Field label="Max quantity per item" hint="Leave empty for no limit">
+                <Input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={draft.maxPerOrder ?? ""}
+                  onChange={(e) => set("maxPerOrder")(e.target.value)}
+                  className="tabular-nums"
+                  placeholder="No limit"
+                />
+              </Field>
+            </OptionRow>
+            <OptionRow
               id="pur-required"
               title="Required to check out"
               description="Buyers cannot finish checkout without picking it."
               checked={draft.required}
               onCheckedChange={(v) => set("required")(v)}
             />
-            <RowRule />
-            <SwitchRow
+            <OptionRow
               id="pur-available"
               title="Available"
               description="Turn off to hide this add-on without deleting it."
@@ -381,20 +331,16 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
             />
           </div>
 
-          <SectionRule />
-
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-3">
+          <div className="-mx-6 space-y-6 border-t border-border px-6 pt-8">
+            <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <Filter className="h-4 w-4 text-muted-foreground" /> Conditions
-                </p>
+                <p className="text-base font-semibold text-foreground">Conditions</p>
                 <p className="mt-0.5 text-xs text-text-secondary">
                   {activeCount
-                    ? `${activeCount} rule${activeCount > 1 ? "s" : ""} on — shown when ${
+                    ? `${activeCount} rule${activeCount > 1 ? "s" : ""} on: shown when ${
                         draft.showIf.match === "any" ? "any rule" : "every rule"
                       } passes.`
-                    : "No rules on — this add-on is shown to everyone."}
+                    : "No rules on. This add-on is shown to everyone."}
                 </p>
               </div>
               <Select
@@ -411,34 +357,27 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <ConditionCard
+            <div className="space-y-5">
+              <OptionRow
                 id="cnd-band"
-                icon={Clock}
                 title="Time band"
-                hint="Only offer it during these parts of the day."
+                description="Only offer it during these parts of the day. Pick one or more."
                 checked={bandsOn}
                 onCheckedChange={(on) => patchCond({ bands: on ? [TIME_BANDS[0].value] : [] })}
               >
-                <div className="flex flex-wrap gap-2">
-                  {TIME_BANDS.map((b) => (
-                    <Chip
-                      key={b.value}
-                      active={draft.showIf.bands?.includes(b.value)}
-                      onClick={() => toggleInArray("bands", b.value)}
-                    >
-                      {b.label}
-                    </Chip>
-                  ))}
-                </div>
-              </ConditionCard>
+                <MultiTabs
+                  label="Parts of the day"
+                  options={TIME_BANDS}
+                  value={draft.showIf.bands}
+                  onToggle={(band) => toggleInArray("bands", band)}
+                />
+              </OptionRow>
 
               {slots.length ? (
-                <ConditionCard
+                <OptionRow
                   id="cnd-slots"
-                  icon={CalendarDays}
                   title="Specific slots"
-                  hint="Only offer it for these slots."
+                  description="Only offer it for these slots."
                   checked={slotIdsOn}
                   onCheckedChange={(on) =>
                     patchCond({ slotIds: on && slots.length ? [slots[0].id] : [] })
@@ -455,15 +394,14 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       </Chip>
                     ))}
                   </div>
-                </ConditionCard>
+                </OptionRow>
               ) : null}
 
               {tickets.length ? (
-                <ConditionCard
+                <OptionRow
                   id="cnd-tickets"
-                  icon={Ticket}
                   title="Ticket types"
-                  hint="Only offer it to buyers holding these tickets."
+                  description="Only offer it to buyers holding these tickets."
                   checked={ticketsOn}
                   onCheckedChange={(on) =>
                     patchCond({ tickets: on && tickets.length ? [tickets[0].id] : "all" })
@@ -484,21 +422,20 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       </Chip>
                     ))}
                   </div>
-                </ConditionCard>
+                </OptionRow>
               ) : null}
 
-              <ConditionCard
+              <OptionRow
                 id="cnd-qty"
-                icon={Hash}
                 title="Tickets in cart"
-                hint="Show it only between a minimum and maximum cart size."
+                description="Show it only between a minimum and maximum cart size."
                 checked={qtyOn}
                 onCheckedChange={(on) =>
                   patchCond({ minQty: on ? "" : null, maxQty: on ? "" : null })
                 }
               >
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Minimum" hint="Blank = no minimum">
+                  <Field label="Minimum" hint="Leave empty for no minimum">
                     <Input
                       type="number"
                       min={1}
@@ -506,10 +443,10 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       value={draft.showIf.minQty ?? ""}
                       onChange={(e) => setCond("minQty", e.target.value)}
                       className="tabular-nums"
-                      placeholder="—"
+                      placeholder="Any"
                     />
                   </Field>
-                  <Field label="Maximum" hint="Blank = no maximum">
+                  <Field label="Maximum" hint="Leave empty for no maximum">
                     <Input
                       type="number"
                       min={1}
@@ -517,17 +454,16 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                       value={draft.showIf.maxQty ?? ""}
                       onChange={(e) => setCond("maxQty", e.target.value)}
                       className="tabular-nums"
-                      placeholder="—"
+                      placeholder="Any"
                     />
                   </Field>
                 </div>
-              </ConditionCard>
+              </OptionRow>
 
-              <ConditionCard
+              <OptionRow
                 id="cnd-cutoff"
-                icon={Timer}
                 title="Cut-off before the slot"
-                hint="Hide it once the slot is closer than this many hours."
+                description="Hide it once the slot is closer than this many hours."
                 checked={cutoffOn}
                 onCheckedChange={(on) => patchCond({ cutoffHours: on ? 24 : null })}
               >
@@ -543,15 +479,14 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                   />
                   <span className="shrink-0 text-xs text-text-secondary">hours before</span>
                 </div>
-              </ConditionCard>
+              </OptionRow>
 
               {siblings.length ? (
                 <>
-                  <ConditionCard
+                  <OptionRow
                     id="cnd-requires"
-                    icon={Link2}
                     title="Requires another add-on"
-                    hint="Only show it once that add-on is in the cart."
+                    description="Only show it once that add-on is in the cart."
                     checked={requiresOn}
                     onCheckedChange={(on) =>
                       patchCond({ requiresPurchasableId: on ? siblings[0].id : null })
@@ -572,13 +507,12 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                         ))}
                       </SelectContent>
                     </Select>
-                  </ConditionCard>
+                  </OptionRow>
 
-                  <ConditionCard
+                  <OptionRow
                     id="cnd-excludes"
-                    icon={Ban}
                     title="Excludes another add-on"
-                    hint="Hide it whenever that add-on is in the cart."
+                    description="Hide it whenever that add-on is in the cart."
                     checked={excludesOn}
                     onCheckedChange={(on) =>
                       patchCond({ excludesPurchasableId: on ? siblings[0].id : null })
@@ -599,15 +533,14 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
                         ))}
                       </SelectContent>
                     </Select>
-                  </ConditionCard>
+                  </OptionRow>
                 </>
               ) : null}
 
-              <ConditionCard
+              <OptionRow
                 id="cnd-members"
-                icon={Users}
                 title="Members only"
-                hint="Only signed-in members see this add-on."
+                description="Only signed-in members see this add-on."
                 checked={Boolean(draft.showIf.membersOnly)}
                 onCheckedChange={(on) => patchCond({ membersOnly: on })}
               />
@@ -627,7 +560,7 @@ function PurchasableDialog({ open, onOpenChange, tickets, slots, siblings, initi
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save purchasable" : "Add purchasable"}
+            {initial ? "Save Purchasable" : "Add Purchasable"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -679,14 +612,14 @@ export function PurchasablesSection({ event, headerItem }) {
         title={headerItem?.label || "Purchasables"}
         description={
           headerItem?.desc ||
-          "Conditional add-ons shown after ticket details — surfaced only when your rules (time slot, ticket, quantity…) match."
+          "Conditional add-ons shown after ticket details. Surfaced only when your rules (time slot, ticket, quantity…) match."
         }
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setAddOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Add purchasable
+            <Plus className="h-4 w-4" /> Add Purchasable
           </Button>
         }
       />
@@ -696,104 +629,41 @@ export function PurchasablesSection({ event, headerItem }) {
           {purchasables.map((raw, i) => {
             const p = { ...EMPTY_PURCHASABLE, ...raw };
             const enabled = p.enabled !== false;
-            const PickIcon = p.pickType === "quantity" ? Hash : ToggleLeft;
             return (
-              <div
+              <ItemCard
                 key={p.id || i}
-                className={cn(
-                  "rounded-xl border border-border bg-surface-card p-4 transition-opacity",
-                  enabled ? "" : "opacity-60",
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-muted-foreground">
-                    <ShoppingBag className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">{p.name}</p>
-                    {p.description ? (
-                      <p className="mt-0.5 text-xs text-text-secondary">{p.description}</p>
-                    ) : null}
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-text-tertiary">
-                      <Filter className="h-3 w-3" />
-                      {conditionSummary(p.showIf, { slots })}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2 self-stretch">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Badge variant={Number(p.price) > 0 ? "success" : "neutral"}>
-                        {priceLabel(p.price)}
-                      </Badge>
-                      {p.pickType === "quantity" ? (
-                        <Badge variant="neutral">
-                          {p.maxPerOrder ? `Up to ${p.maxPerOrder}` : "Multiple"}
-                        </Badge>
-                      ) : null}
-                      {p.required ? <Badge variant="warning">Required</Badge> : null}
-                    </div>
-                    <div className="flex flex-1 items-center">
-                      <Switch
-                        checked={enabled}
-                        onCheckedChange={() => toggleEnabled(i)}
-                        aria-label={enabled ? "Disable purchasable" : "Enable purchasable"}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-end gap-1 border-t border-border pt-3">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={i === 0}
-                    onClick={() => move(i, -1)}
-                    aria-label="Move up"
-                    className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                  >
-                    <ArrowUp className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={i === purchasables.length - 1}
-                    onClick={() => move(i, 1)}
-                    aria-label="Move down"
-                    className="text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30"
-                  >
-                    <ArrowDown className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setEditing({ index: i, item: p })}
-                    aria-label="Edit purchasable"
-                    className="text-text-secondary hover:bg-surface-active hover:text-foreground"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setDeleteTarget(i)}
-                    aria-label="Delete purchasable"
-                    className="text-text-secondary hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
+                icon={ShoppingBag}
+                noun="purchasable"
+                title={p.name}
+                description={p.description}
+                price={priceLabel(p.price)}
+                meta={[
+                  { icon: Filter, label: conditionSummary(p.showIf, { slots }) },
+                  p.pickType === "quantity" && {
+                    icon: Hash,
+                    label: p.maxPerOrder ? `Up to ${p.maxPerOrder} per order` : "Any quantity",
+                  },
+                  p.required && { icon: Check, label: "Required" },
+                ]}
+                enabled={enabled}
+                onToggle={() => toggleEnabled(i)}
+                onEdit={() => setEditing({ index: i, item: p })}
+                onMove={(dir) => move(i, dir)}
+                isFirst={i === 0}
+                isLast={i === purchasables.length - 1}
+                onDelete={() => setDeleteTarget(i)}
+              />
             );
           })}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <ShoppingBag className="h-6 w-6" />
-          <p className="text-sm">Create your first purchasable</p>
-        </button>
+        <SectionEmpty
+          icon={ShoppingBag}
+          title="No purchasables yet"
+          description="Add extras that only appear when a buyer matches your rules."
+          actionLabel="Create Purchasable"
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <PurchasableDialog

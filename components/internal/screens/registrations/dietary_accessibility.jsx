@@ -238,7 +238,7 @@ function NeedsReportTab({ regs, events, eventNames, questions, registerExport })
 
       <SectionCard
         title="Dietary breakdown"
-        description="Headcount per requirement for the current scope — hand this to catering."
+        description="Headcount per requirement for the current scope. Hand this to catering."
       >
         {dietaryBreakdown.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -716,7 +716,7 @@ function InquiryTab({ config, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={addQuestion}
           >
-            <Plus className="h-4 w-4" /> Add question
+            <Plus className="h-4 w-4" /> Add Question
           </Button>
         }
       >
@@ -811,7 +811,7 @@ function InquiryTab({ config, onSave }) {
                           onClick={() => addOption(q)}
                           className="mt-2 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                         >
-                          <Plus className="h-4 w-4" /> Add option
+                          <Plus className="h-4 w-4" /> Add Option
                         </Button>
                       </Field>
 
@@ -851,7 +851,7 @@ function InquiryTab({ config, onSave }) {
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={addQuestion}
               >
-                <Plus className="h-4 w-4" /> Add question
+                <Plus className="h-4 w-4" /> Add Question
               </Button>
             }
           />
@@ -865,7 +865,7 @@ function InquiryTab({ config, onSave }) {
           onClick={save}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {saving ? "Saving…" : "Save inquiry"}
+          {saving ? "Saving…" : "Save Inquiry"}
         </Button>
       </div>
     </div>
@@ -957,7 +957,7 @@ export function DietaryAccessibilityScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Dietary & Accessibility"
-        description="Plan for every dietary and accessibility need — a catering & venue-ops report, an attendee request inbox, and a ticket-form inquiry."
+        description="Plan for every dietary and accessibility need: a catering & venue-ops report, an attendee request inbox, and a ticket-form inquiry."
         actions={tabSwitch}
       />
 

@@ -136,7 +136,7 @@ export function WorkspaceShell({ event, events, section, onNavigate, onExit, onS
       <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         <SidebarHeader className="gap-1.5 border-b border-sidebar-border">
           <Button variant="ghost" size="xs" className="self-start text-text-secondary hover:text-foreground" onClick={onExit}>
-            <ArrowLeft />Event editor
+            <ArrowLeft />Event Editor
           </Button>
           <EventSwitcher event={event} events={events} onSwitch={onSwitchEvent} />
         </SidebarHeader>

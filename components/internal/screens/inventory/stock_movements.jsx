@@ -100,7 +100,7 @@ function RecordMovementDialog({
         <DialogHeader>
           <DialogTitle>Record stock movement</DialogTitle>
           <DialogDescription>
-            The ledger is append-only — correct a mistake with an opposite
+            The ledger is append-only. Correct a mistake with an opposite
             movement rather than an edit.
           </DialogDescription>
         </DialogHeader>
@@ -195,7 +195,7 @@ function RecordMovementDialog({
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Record movement
+            Record Movement
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -383,14 +383,14 @@ export function StockMovementsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Stock Movements"
-        description="Every change to stock, newest first. The ledger is append-only — on-hand is derived from it, so it can never drift."
+        description="Every change to stock, newest first. The ledger is append-only. On-hand is derived from it, so it can never drift."
         actions={
           <Button
             className="bg-primary gap-2 text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreating(true)}
             disabled={!stocked.length}
           >
-            <Plus className="h-4 w-4" /> Record movement
+            <Plus className="h-4 w-4" /> Record Movement
           </Button>
         }
       />
@@ -453,7 +453,7 @@ export function StockMovementsScreen() {
                           setItemFilter("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : null
                   }

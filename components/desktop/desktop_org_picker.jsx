@@ -96,7 +96,7 @@ function UnavailableOrgRow({ org, onSetUp }) {
       </OrgSummary>
       <Button type="button" variant="ghost" size="sm" onClick={() => onSetUp(org)}>
         <ExternalLink className="size-4" />
-        Set up
+        Set Up
       </Button>
     </div>
   );
@@ -116,7 +116,7 @@ function AccountActions({ email, signingOut, onSignOut }) {
       <span className="hidden max-w-[240px] truncate text-sm text-muted-foreground sm:block">{email}</span>
       <Button type="button" variant="ghost" size="sm" disabled={signingOut} onClick={onSignOut}>
         {signingOut ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
-        Sign out
+        Sign Out
       </Button>
     </div>
   );
@@ -192,10 +192,10 @@ export function DesktopOrgPicker({ supabase, user, onSignOut }) {
         >
           <Button type="button" onClick={() => openSuite("/onboarding")}>
             <ExternalLink className="size-4" />
-            Set up on geiger.studio
+            Set Up On geiger.studio
           </Button>
           <Button type="button" variant="outline" disabled={signingOut} onClick={signOut}>
-            Sign out
+            Sign Out
           </Button>
         </StatePanel>
       );

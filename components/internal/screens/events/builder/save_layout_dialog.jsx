@@ -75,7 +75,7 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
           <DialogTitle>Save as layout</DialogTitle>
           <DialogDescription>
             {projectId
-              ? `Saves this arrangement — ${stats.sections} section${stats.sections === 1 ? "" : "s"}, ${stats.components} block${stats.components === 1 ? "" : "s"} — so any event in this project can start from it.`
+              ? `Saves this arrangement: ${stats.sections} section${stats.sections === 1 ? "" : "s"}, ${stats.components} block${stats.components === 1 ? "" : "s"}, so any event in this project can start from it.`
               : "Saved layouts need a project. Open this page from inside a project to save it."}
           </DialogDescription>
         </DialogHeader>
@@ -119,7 +119,7 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Save layout
+            Save Layout
           </Button>
         </DialogFooter>
       </DialogContent>

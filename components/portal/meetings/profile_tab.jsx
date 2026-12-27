@@ -65,7 +65,7 @@ export function ProfileTab({ eventId, state, member, tz, onSaved }) {
       toast.error(data.error || "Couldn't save your profile.");
       return;
     }
-    toast.success(next.optedIn ? "Profile saved — you're open to meetings." : "Profile saved.");
+    toast.success(next.optedIn ? "Profile saved. You're open to meetings." : "Profile saved.");
     onSaved();
   };
 
@@ -129,7 +129,7 @@ export function ProfileTab({ eventId, state, member, tz, onSaved }) {
         <SectionTitle>Times you can&apos;t meet</SectionTitle>
         <Card className="space-y-3">
           <p className="text-xs text-text-secondary">
-            Tap any time you&apos;re busy — nobody can book you then. Times in {tzAbbrev(tz)}.
+            Tap any time you&apos;re busy. Nobody can book you then. Times in {tzAbbrev(tz)}.
             {settings.days.length ? "" : " The organiser hasn't set meeting days yet."}
           </p>
           <div className="max-h-[40vh] overflow-y-auto pr-1">
@@ -152,7 +152,7 @@ export function ProfileTab({ eventId, state, member, tz, onSaved }) {
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {saving ? "Saving…" : profile.hasProfile ? "Save profile" : "Join networking"}
+          {saving ? "Saving…" : profile.hasProfile ? "Save Profile" : "Join Networking"}
         </Button>
       </div>
     </div>

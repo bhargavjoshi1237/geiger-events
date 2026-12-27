@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Mic, Plus } from "lucide-react";
 
-import { EditorSectionHeader, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { EditorSectionHeader, StatusPill, LoadError, useLoadRetry, SectionEmpty } from "@/components/internal/shared/screen_kit";
+import { SearchableList } from "@/components/internal/shared/searchable_list";
 import { Button } from "@geiger/ui/button";
 import { Switch } from "@geiger/ui/switch";
 import { Avatar, AvatarFallback } from "@geiger/ui/avatar";
@@ -50,10 +51,6 @@ function AttachRecordsSection({
   }, [projectId, module, attempt, setLoadFailed]);
 
   const selected = useMemo(() => (Array.isArray(stored) ? stored : []), [stored]);
-  const selectedCount = useMemo(
-    () => records.filter((r) => selected.includes(r.id)).length,
-    [records, selected],
-  );
 
   const toggle = (id) => {
     save(
@@ -74,7 +71,7 @@ function AttachRecordsSection({
             onClick={() => setTab(tabTitle)}
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
-            <Plus className="h-4 w-4" /> Manage {tabTitle.toLowerCase()}
+            <Plus className="h-4 w-4" /> Manage {tabTitle}
           </Button>
         }
       />
@@ -84,87 +81,79 @@ function AttachRecordsSection({
       ) : loading ? (
         <LoadingArea panel label={`Loading ${tabTitle.toLowerCase()}`} />
       ) : records.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-border bg-surface-card px-6 py-10">
-          <p className="text-sm text-text-secondary capitalize">
-            No {tabTitle.toLowerCase()} in this project yet.
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setTab(tabTitle)}
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-          >
-            <Plus className="h-4 w-4" /> Create one
-          </Button>
-        </div>
+        <SectionEmpty
+          icon={Mic}
+          title={`No ${tabTitle.toLowerCase()} yet`}
+          description={`Add ${tabTitle.toLowerCase()} to this project, then attach them to this event.`}
+          actionLabel="Create One"
+          onAction={() => setTab(tabTitle)}
+        />
       ) : (
-        <>
-          {selectedCount ? (
-            <p className="text-xs text-text-secondary">
-              {selectedCount} attached to this event.
-            </p>
-          ) : null}
-          <div className="space-y-2.5">
-            {records.map((r) => {
-              const on = selected.includes(r.id);
-              return (
-                <div
-                  key={r.id}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl border border-border bg-surface-card p-3 transition-opacity",
-                    on ? "" : "opacity-60",
-                  )}
-                >
-                  {r.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={r.coverUrl}
-                      alt=""
+        <SearchableList
+          items={records}
+          itemLabel={tabTitle.toLowerCase()}
+          textOf={(r) => `${r.name} ${subtitle(r)}`}
+          isOn={(r) => selected.includes(r.id)}
+        >
+          {(r) => {
+            const on = selected.includes(r.id);
+            return (
+              <div
+                key={r.id}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl border border-border bg-surface-card p-3 transition-opacity",
+                  on ? "" : "opacity-60",
+                )}
+              >
+                {r.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={r.coverUrl}
+                    alt=""
+                    className={cn(
+                      "h-10 w-10 shrink-0 border border-border object-cover",
+                      shape === "circle" ? "rounded-full" : "rounded-md",
+                    )}
+                  />
+                ) : (
+                  <Avatar
+                    className={cn(
+                      "h-10 w-10 shrink-0 border border-border",
+                      shape === "circle" ? "" : "rounded-md",
+                    )}
+                  >
+                    <AvatarFallback
                       className={cn(
-                        "h-10 w-10 shrink-0 border border-border object-cover",
-                        shape === "circle" ? "rounded-full" : "rounded-md",
-                      )}
-                    />
-                  ) : (
-                    <Avatar
-                      className={cn(
-                        "h-10 w-10 shrink-0 border border-border",
+                        "bg-surface-subtle text-xs text-muted-foreground",
                         shape === "circle" ? "" : "rounded-md",
                       )}
                     >
-                      <AvatarFallback
-                        className={cn(
-                          "bg-surface-subtle text-xs text-muted-foreground",
-                          shape === "circle" ? "" : "rounded-md",
-                        )}
-                      >
-                        {Icon ? <Icon className="h-4 w-4" /> : initials(r.name || "?")}
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {r.name}
-                    </p>
-                    {subtitle(r) ? (
-                      <p className="truncate text-xs text-text-secondary">{subtitle(r)}</p>
-                    ) : null}
-                  </div>
-                  {statusMap ? (
-                    <StatusPill status={r.status} map={statusMap} />
+                      {Icon ? <Icon className="h-4 w-4" /> : initials(r.name || "?")}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {r.name}
+                  </p>
+                  {subtitle(r) ? (
+                    <p className="truncate text-xs text-text-secondary">{subtitle(r)}</p>
                   ) : null}
-                  <div className="flex items-center self-center">
-                    <Switch
-                      checked={on}
-                      onCheckedChange={() => toggle(r.id)}
-                      aria-label={on ? `Remove ${r.name}` : `Attach ${r.name}`}
-                    />
-                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </>
+                {statusMap ? (
+                  <StatusPill status={r.status} map={statusMap} />
+                ) : null}
+                <div className="flex items-center self-center">
+                  <Switch
+                    checked={on}
+                    onCheckedChange={() => toggle(r.id)}
+                    aria-label={on ? `Remove ${r.name}` : `Attach ${r.name}`}
+                  />
+                </div>
+              </div>
+            );
+          }}
+        </SearchableList>
       )}
     </div>
   );

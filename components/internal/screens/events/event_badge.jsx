@@ -206,7 +206,7 @@ export function EventBadgeSection({ event, headerItem, onPatch }) {
             disabled={!cfg.enabled}
             onClick={openDesigner}
           >
-            <IdCard className="h-4 w-4" /> Edit badge
+            <IdCard className="h-4 w-4" /> Edit Badge
             <ArrowRight className="h-4 w-4" />
           </Button>
         }
@@ -257,7 +257,7 @@ export function EventBadgeSection({ event, headerItem, onPatch }) {
               <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-card px-4 py-3">
                 <Info className="h-4 w-4 shrink-0 text-text-tertiary" />
                 <p className="min-w-0 flex-1 text-sm text-text-secondary">
-                  This project has no pass designs yet — create one in Badge
+                  This project has no pass designs yet. Create one in Badge
                   Printing and it becomes available here.
                 </p>
                 <Button

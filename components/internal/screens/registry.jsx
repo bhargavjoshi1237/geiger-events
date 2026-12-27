@@ -485,7 +485,7 @@ const ADDON_SCREENS = (() => {
   for (const [title, entry] of Object.entries(entries)) {
     if (SCREEN_REGISTRY[title]) {
       throw new Error(
-        `[addons] "${entry.addonId}" declares screen "${title}", which already exists in SCREEN_REGISTRY — give the addon screen a distinct title`,
+        `[addons] "${entry.addonId}" declares screen "${title}", which already exists in SCREEN_REGISTRY. Give the addon screen a distinct title`,
       );
     }
     screens[title] = createAddonScreen(entry);

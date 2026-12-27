@@ -5,7 +5,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 export const FIELD_SHAPES = [
-  { value: "stage", label: "Stage", hint: "A raised end stage — concerts and theatre." },
+  { value: "stage", label: "Stage", hint: "A raised end stage: concerts and theatre." },
   { value: "pitch", label: "Pitch", hint: "Football, rugby, cricket." },
   { value: "court", label: "Court", hint: "Basketball, tennis, netball." },
   { value: "rink", label: "Rink", hint: "Ice hockey, curling." },

@@ -29,7 +29,7 @@ export function WallCustomUrlSection({ wall }) {
       setSlug(clean);
       toast.success("Custom URL saved.");
     } else {
-      toast.error("Couldn't save — that URL may already be taken.");
+      toast.error("Couldn't save. That URL may already be taken.");
     }
   };
 

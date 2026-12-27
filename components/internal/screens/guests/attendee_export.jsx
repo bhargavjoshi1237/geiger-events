@@ -204,7 +204,7 @@ export function AttendeeExportScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Attendee Export"
-        description="Build an attendee list any way you need it — today's events, a venue, a date range or a status — pick your columns, and export."
+        description="Build an attendee list any way you need it: today's events, a venue, a date range or a status. Pick your columns, and export."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -212,7 +212,7 @@ export function AttendeeExportScreen() {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={handleCopyEmails}
             >
-              <ClipboardCopy className="h-4 w-4" /> Copy emails
+              <ClipboardCopy className="h-4 w-4" /> Copy Emails
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -334,7 +334,7 @@ export function AttendeeExportScreen() {
                     onClick={toggleAll}
                     className="text-xs font-medium text-text-secondary transition-colors hover:text-foreground"
                   >
-                    {allSelected ? "Clear" : "Select all"}
+                    {allSelected ? "Clear" : "Select All"}
                   </button>
                 </div>
               </div>
@@ -374,8 +374,7 @@ export function AttendeeExportScreen() {
                 />
                 {filtered.length > PREVIEW_LIMIT ? (
                   <p className="pt-3 text-center text-xs text-text-tertiary">
-                    Showing {PREVIEW_LIMIT} of {filtered.length.toLocaleString("en-US")}{" "}
-                    — export for the full list.
+                    Showing {PREVIEW_LIMIT} of {filtered.length.toLocaleString("en-US")}. Export for the full list.
                   </p>
                 ) : null}
                 {activeFields.length > previewColumns.length ? (

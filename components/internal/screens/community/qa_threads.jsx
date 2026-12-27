@@ -290,7 +290,7 @@ function CreateThreadDialog({ open, onOpenChange, projectId, events, onCreate })
             />
           </Field>
 
-          <Field label="Description" hint="Optional — a short line on what this thread is for.">
+          <Field label="Description" hint="Optional: a short line on what this thread is for.">
             <Textarea
               rows={2}
               value={draft.topic}
@@ -347,7 +347,7 @@ function CreateThreadDialog({ open, onOpenChange, projectId, events, onCreate })
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Create thread
+            Create Thread
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -527,7 +527,7 @@ function ThreadParticipantsDialog({ open, onOpenChange, projectId, channel }) {
                 onClick={openAdd}
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <UserPlus className="h-4 w-4" /> Add members
+                <UserPlus className="h-4 w-4" /> Add Members
               </Button>
             </DialogFooter>
           </>
@@ -915,13 +915,13 @@ export function QaThreadsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Q&A"
-        description="Open discussion threads for your events. Attendees join automatically — pick all attendees or a selected group per thread."
+        description="Open discussion threads for your events. Attendees join automatically. Pick all attendees or a selected group per thread."
         actions={
           <Button
             onClick={() => setCreateOpen(true)}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Plus className="h-4 w-4" /> New thread
+            <Plus className="h-4 w-4" /> New Thread
           </Button>
         }
       />
@@ -941,7 +941,7 @@ export function QaThreadsScreen() {
                 onClick={() => setCreateOpen(true)}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Plus className="h-4 w-4" /> New thread
+                <Plus className="h-4 w-4" /> New Thread
               </Button>
             }
           />
@@ -984,7 +984,7 @@ export function QaThreadsScreen() {
                     onClick={clearFilters}
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 }
               />

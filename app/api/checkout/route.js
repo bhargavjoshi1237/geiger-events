@@ -446,7 +446,7 @@ export async function POST(request) {
 
   const items = [
     ...(lines || [{ name: pricing.ticketName, unit: effUnit, qty }])
-      .map((line) => ({ name: `${line.name} — ${event.name}`, amount: toMinorUnits(line.unit, currency), quantity: line.qty }))
+      .map((line) => ({ name: `${line.name} · ${event.name}`, amount: toMinorUnits(line.unit, currency), quantity: line.qty }))
       .filter((item) => item.amount > 0),
     ...addonLineItems({
       currency,
@@ -459,7 +459,7 @@ export async function POST(request) {
   ];
   if (donationAmount > 0) {
     items.push({
-      name: event.donation?.cause ? `Donation — ${event.donation.cause}` : "Donation",
+      name: event.donation?.cause ? `Donation: ${event.donation.cause}` : "Donation",
       amount: toMinorUnits(donationAmount, currency),
       quantity: 1,
     });
@@ -574,7 +574,7 @@ export async function POST(request) {
     } catch (e) {
       if (!branding) throw e;
       console.warn(
-        `[checkout.create] branding rejected for event ${eventId} — retrying unbranded:`,
+        `[checkout.create] branding rejected for event ${eventId}, retrying unbranded:`,
         e?.message,
       );
       url = await create(checkout);

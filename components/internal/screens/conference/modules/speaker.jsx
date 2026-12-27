@@ -24,7 +24,7 @@ export const SPEAKER_MODULE = {
   singular: "Speaker",
   icon: Mic,
   description:
-    "Everyone presenting at your events — track invites, confirmations, bios, and the sessions they cover.",
+    "Everyone presenting at your events: track invites, confirmations, bios, and the sessions they cover.",
   createLabel: "Add speaker",
   searchPlaceholder: "Search speakers, companies, topics…",
   search: (r) =>

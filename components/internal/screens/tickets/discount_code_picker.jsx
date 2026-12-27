@@ -90,7 +90,7 @@ export function DiscountCodePicker({ coupons, value, onChange, className }) {
         <span className="text-xs text-text-secondary">
           {selected.length
             ? `${selected.length} code${selected.length > 1 ? "s" : ""} will work on this ticket`
-            : "No codes — buyers can't discount this ticket"}
+            : "No codes. Buyers can't discount this ticket"}
         </span>
         {selected.length ? (
           <button

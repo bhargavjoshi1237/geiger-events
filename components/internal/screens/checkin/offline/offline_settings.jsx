@@ -67,7 +67,7 @@ export function OfflineSettings({ config, eventId, eventName, onSaved }) {
     <div className="space-y-6">
       <SectionCard
         title="Offline mode"
-        description="Project default — each event can follow it or override it below."
+        description="Project default. Each event can follow it or override it below."
         action={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" size="sm" disabled={!dirty || saving} onClick={save}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

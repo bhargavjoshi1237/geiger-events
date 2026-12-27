@@ -191,7 +191,7 @@ export function SeatOffers({
           </p>
           {filtered ? (
             <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
-              Clear filters
+              Clear Filters
             </Button>
           ) : null}
         </div>

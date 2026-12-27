@@ -198,7 +198,7 @@ export function RuleBuilder({ data, objectId, value, onChange, tokens = {}, even
               onRemove={() => setItems(node.items.map((x, i) => (i === index ? { ...item, items: item.items.filter((_, k) => k !== j) } : x)).filter((x) => !x.items || x.items.length))} />
           ))}
           <Button type="button" variant="ghost" size="sm" className="justify-self-start"
-            onClick={() => setItems(node.items.map((x, i) => (i === index ? { ...item, items: [...item.items, blank()] } : x)))}><Plus className="h-4 w-4" />Add condition</Button>
+            onClick={() => setItems(node.items.map((x, i) => (i === index ? { ...item, items: [...item.items, blank()] } : x)))}><Plus className="h-4 w-4" />Add Condition</Button>
         </div>
       ) : (
         <Condition key={index} item={item} {...props}
@@ -206,9 +206,9 @@ export function RuleBuilder({ data, objectId, value, onChange, tokens = {}, even
           onRemove={() => setItems(node.items.filter((_, i) => i !== index))} />
       )))}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setItems([...node.items, blank()])}><Plus className="h-4 w-4" />{compact ? "Add condition" : "Add condition"}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => setItems([...node.items, blank()])}><Plus className="h-4 w-4" />{compact ? "Add Condition" : "Add Condition"}</Button>
         {depth === 0 && !compact ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => setItems([...node.items, { op: node.op === "and" ? "or" : "and", items: [blank()] }])}>Add group</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setItems([...node.items, { op: node.op === "and" ? "or" : "and", items: [blank()] }])}>Add Group</Button>
         ) : null}
       </div>
     </div>

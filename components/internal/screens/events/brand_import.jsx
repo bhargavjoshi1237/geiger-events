@@ -260,7 +260,7 @@ export function ImportBrandDialog({
       : notes;
     toast.success(
       allNotes.length
-        ? `Brand imported — ${allNotes.join(", ")}`
+        ? `Brand imported: ${allNotes.join(", ")}`
         : `Brand imported from ${data.site.host}`,
     );
     reset();
@@ -312,7 +312,7 @@ export function ImportBrandDialog({
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
-                {status === "done" ? "Read again" : "Read site"}
+                {status === "done" ? "Read Again" : "Read Site"}
               </Button>
             </div>
           </Field>
@@ -346,7 +346,7 @@ export function ImportBrandDialog({
               {logos.length ? (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-text-secondary">
-                    Logo — pick the right one
+                    Logo. Pick the right one
                   </p>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {logos.map((l, i) => (
@@ -362,7 +362,7 @@ export function ImportBrandDialog({
               ) : (
                 <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2.5 text-sm text-text-secondary">
                   <ImageOff className="h-4 w-4 shrink-0" />
-                  No logo found on that page — you can add one by hand after
+                  No logo found on that page. You can add one by hand after
                   importing.
                 </div>
               )}
@@ -370,7 +370,7 @@ export function ImportBrandDialog({
               {colors ? (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-text-secondary">
-                    Colors — {data.base} theme
+                    Colors: {data.base} theme
                   </p>
                   <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                     <Swatch label="Brand" hex={colors.brand} />
@@ -427,7 +427,7 @@ export function ImportBrandDialog({
                         const all = data.fonts.faces;
                         const got = all.filter((f) => f.dataUrl).length;
                         return got
-                          ? `Self-hosted font — ${got}/${all.length} weights copied`
+                          ? `Self-hosted font: ${got}/${all.length} weights copied`
                           : `Self-hosted font (${all.length} weights)`;
                       })()}
                     </span>
@@ -439,7 +439,7 @@ export function ImportBrandDialog({
               (data.nav?.length || data.cta) ? (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-text-secondary">
-                    Site header — their nav
+                    Site header: their nav
                   </p>
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-card px-3 py-2.5">
                     {(data.nav || []).map((l) => (
@@ -566,7 +566,7 @@ export function ImportBrandDialog({
             onClick={commit}
           >
             {applying ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Apply to page
+            Apply To Page
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -783,7 +783,7 @@ export function BrandLogoSection({ theme, eventId, onChange, onReimport }) {
         <div>
           <p className="text-sm font-medium text-foreground">Imported designs</p>
           <p className="mb-1 text-xs text-text-tertiary">
-            Marks pulled from an imported site — assign or swap either slot.
+            Marks pulled from an imported site. Assign or swap either slot.
           </p>
           <SettingsList>
             {designs.map((d, i) => {

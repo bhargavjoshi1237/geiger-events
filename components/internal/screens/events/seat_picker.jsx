@@ -39,6 +39,7 @@ import { SeatLegend, priceText } from "./seat_legend";
 import { SeatOffers } from "./seat_offers";
 import { SeatOrder } from "./seat_order";
 import { SeatView, useCanViewSeats } from "./seat_view";
+import { cn } from "@/lib/utils";
 import { useSeatSales } from "./use_seat_sales";
 
 const CLICKABLE = new Set(["available", "selected", "accessible", "restricted"]);
@@ -63,6 +64,7 @@ const offerName = (sale) => sale?.level?.name || (sale?.tickets.length === 1 ? s
 const kindOf = (level, ticketId) => (level ? `level:${level.id}` : `ticket:${ticketId}`);
 const kindOfSale = (sale) => kindOf(sale.level, sale.tickets[0].id);
 
+const VIEW_OUT_MS = 300;
 const NONE_HIDDEN = new Set();
 const NOTHING_TAKEN = new Set();
 const rowOf = (seat) => `${seat.sectionId}::${seat.rowLabel}`;
@@ -106,7 +108,25 @@ export function SeatPicker({
   const chartRef = useRef(null);
   // The chosen seat whose view is open over the map.
   const [viewingId, setViewingId] = useState(null);
-  const closeView = useCallback(() => setViewingId(null), []);
+  // The view shrinks back into the map before it goes; VIEW_OUT_MS matches .seat-view-out in motion.css.
+  const [viewLeaving, setViewLeaving] = useState(false);
+  const leaveTimer = useRef(0);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  const openView = (seat) => {
+    clearTimeout(leaveTimer.current);
+    setViewLeaving(false);
+    chartRef.current?.focusSeats([seat]);
+    setViewingId(seat.id);
+  };
+  const closeView = useCallback(() => {
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    clearTimeout(leaveTimer.current);
+    setViewLeaving(true);
+    leaveTimer.current = setTimeout(() => {
+      setViewingId(null);
+      setViewLeaving(false);
+    }, still ? 0 : VIEW_OUT_MS);
+  }, []);
   const canView = useCanViewSeats();
 
   const mode = modeOverride || seating?.mode || "map-first";
@@ -637,7 +657,7 @@ export function SeatPicker({
           kinds={kinds}
           hidden={hiddenKinds}
           onHiddenChange={setHiddenKinds}
-          onView={hasView && picks.length ? () => setViewingId(picks[0].seat.id) : undefined}
+          onView={hasView && picks.length ? () => openView(picks[0].seat) : undefined}
           formatPrice={currency}
         />
         <SeatLegend bands={onSale.legend} kinds={shapes} formatPrice={currency} className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[55%]" />
@@ -701,13 +721,17 @@ export function SeatPicker({
 
       {hasView && viewing ? (
         <SeatView
-          className="absolute inset-0 z-30 col-start-1 col-end-2 row-start-1 row-end-3"
+          className={cn("absolute inset-0 z-30 col-start-1 col-end-2 row-start-1 row-end-3", viewLeaving ? "seat-view-out" : "seat-view-in")}
           venue={data}
           picture={picture}
           focus={seating.seatView.focus}
           seats={picks.map((pick) => pick.seat)}
           seat={viewing}
-          onSeat={setViewingId}
+          onSeat={(id) => {
+            // The map keeps up underneath, so closing lands on the seat last looked from.
+            chartRef.current?.focusSeats([seatsById.get(id)].filter(Boolean));
+            setViewingId(id);
+          }}
           onClose={closeView}
         />
       ) : null}

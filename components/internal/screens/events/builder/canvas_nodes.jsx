@@ -253,7 +253,7 @@ export function useEditingChrome({
           className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border py-6 text-xs text-text-tertiary transition-colors hover:border-primary hover:text-foreground"
         >
           <Plus className="h-4 w-4" />
-          Add a block
+          Add A Block
         </button>
       );
     },

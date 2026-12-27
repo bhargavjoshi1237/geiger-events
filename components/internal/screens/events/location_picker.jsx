@@ -472,7 +472,7 @@ function SelectedLocationPanel({ address, coords, photo: storedPhoto, onPhoto })
         </div>
       ) : (
         <p className="text-sm text-text-secondary">
-          No location set yet — search an address, drop a pin on the map, or
+          No location set yet. Search an address, drop a pin on the map, or
           enter coordinates.
         </p>
       )}
@@ -509,8 +509,7 @@ export function LocationPicker({
 
       {mode === "pin" ? (
         <p className="text-sm text-text-secondary">
-          Click anywhere on the map to drop a pin, then drag it to fine-tune —
-          we&apos;ll fill in the address for you.
+          Click anywhere on the map to drop a pin, then drag it to fine-tune. We&apos;ll fill in the address for you.
         </p>
       ) : null}
 

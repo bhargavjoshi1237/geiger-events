@@ -96,7 +96,7 @@ export const ATTRIBUTION_REASONS = {
   ended: "The program has ended.",
   invalid: "The link or code didn't match an affiliate.",
   suspended: "That affiliate is paused.",
-  self_referral: "The buyer is the affiliate — self-referral is blocked.",
+  self_referral: "The buyer is the affiliate: self-referral is blocked.",
   free_ticket: "Free tickets are excluded from this program.",
   discounted: "Already-discounted orders are excluded.",
   excluded_ticket_type: "That ticket type is excluded.",

@@ -453,7 +453,7 @@ export function AudienceBuilder({
                 disabled={!shown.length}
                 className="shrink-0 text-[11px] font-medium text-primary hover:underline disabled:opacity-40"
               >
-                Select all ({shown.length})
+                Select All ({shown.length})
               </button>
               {selected.size ? (
                 <button

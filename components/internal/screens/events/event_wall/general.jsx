@@ -84,7 +84,7 @@ export function WallGeneralSection({ wall, onWallChange }) {
 
       <SectionCard
         title="Call to action"
-        description="An extra button under Follow at the top of your events page — link a venue tour, a sponsor deck, or your mailing list."
+        description="An extra button under Follow at the top of your events page. Link a venue tour, a sponsor deck, or your mailing list."
       >
         <div className="grid gap-4">
           <Field

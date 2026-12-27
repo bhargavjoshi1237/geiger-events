@@ -54,7 +54,7 @@ export function PackagesLeadForm({
       return;
     }
     if (!live) {
-      toast.success("Looks right — this is a preview, so nothing was sent.");
+      toast.success("Looks right. This is a preview, so nothing was sent.");
       return;
     }
 
@@ -84,7 +84,7 @@ export function PackagesLeadForm({
       <div className="rounded-2xl border border-border bg-surface-subtle px-6 py-10 text-center">
         <h2 className="text-lg font-semibold text-foreground">Thank you</h2>
         <p className="mt-1 text-sm text-text-secondary">
-          Your enquiry is with us — we&apos;ll be in touch shortly.
+          Your enquiry is with us. We&apos;ll be in touch shortly.
         </p>
       </div>
     );

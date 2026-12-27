@@ -77,7 +77,7 @@ export function UidCapture({
         if (uid) captureRef.current?.(uid);
         else toast.error("That tag didn't report a UID.");
       };
-      reader.onreadingerror = () => toast.error("Couldn't read that chip — hold it still and try again.");
+      reader.onreadingerror = () => toast.error("Couldn't read that chip. Hold it still and try again.");
       await reader.scan({ signal: ctrl.signal });
       setScanning(true);
     } catch (e) {
@@ -86,7 +86,7 @@ export function UidCapture({
       toast.error(
         e?.name === "NotAllowedError"
           ? "NFC permission was denied for this site."
-          : "Couldn't start NFC on this device — check NFC is switched on.",
+          : "Couldn't start NFC on this device. Check NFC is switched on.",
       );
     }
   };
@@ -126,7 +126,7 @@ export function UidCapture({
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             <SmartphoneNfc className="h-4 w-4" />
-            {scanning ? "Stop NFC" : "Tap on phone"}
+            {scanning ? "Stop NFC" : "Tap On Phone"}
           </Button>
         ) : null}
       </div>
@@ -134,7 +134,7 @@ export function UidCapture({
         <span className="inline-flex items-center gap-1.5">
           <Keyboard className="h-3.5 w-3.5" />
           {scanning
-            ? "Listening — hold a badge to the back of this phone."
+            ? "Listening. Hold a badge to the back of this phone."
             : "USB readers type into this box and press Enter."}
         </span>
         <Select value={format} onValueChange={setFormat}>

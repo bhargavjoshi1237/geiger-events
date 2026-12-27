@@ -301,13 +301,13 @@ export function SegmentsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Segments"
-        description="Saved audience filters. Membership recomputes live as your contacts change — build a rule, reuse it anywhere."
+        description="Saved audience filters. Membership recomputes live as your contacts change. Build a rule, reuse it anywhere."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={openCreate}
           >
-            <Plus className="h-4 w-4" /> New segment
+            <Plus className="h-4 w-4" /> New Segment
           </Button>
         }
       />
@@ -343,7 +343,7 @@ export function SegmentsScreen() {
                   description={
                     segments.length
                       ? "Try a different search."
-                      : "Group your contacts by status, tags, consent, or event attendance — then reuse the segment for exports and campaigns."
+                      : "Group your contacts by status, tags, consent, or event attendance, then reuse the segment for exports and campaigns."
                   }
                   action={
                     segments.length ? (
@@ -352,14 +352,14 @@ export function SegmentsScreen() {
                         className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                         onClick={() => setSearch("")}
                       >
-                        Clear search
+                        Clear Search
                       </Button>
                     ) : (
                       <Button
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={openCreate}
                       >
-                        <Plus className="h-4 w-4" /> New segment
+                        <Plus className="h-4 w-4" /> New Segment
                       </Button>
                     )
                   }
@@ -433,7 +433,7 @@ export function SegmentsScreen() {
               <span className="font-medium text-foreground">
                 {deleteTarget?.name}
               </span>
-              ? Your contacts aren&apos;t affected — only this saved filter.
+              ? Your contacts aren&apos;t affected, only this saved filter.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -559,7 +559,7 @@ function SegmentEditor({ open, onOpenChange, editing, events, onSave }) {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={addRule}
             >
-              <Plus className="h-4 w-4" /> Add rule
+              <Plus className="h-4 w-4" /> Add Rule
             </Button>
           </div>
         </div>
@@ -576,7 +576,7 @@ function SegmentEditor({ open, onOpenChange, editing, events, onSave }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => onSave(draft)}
           >
-            {draft.id ? "Save segment" : "Create segment"}
+            {draft.id ? "Save Segment" : "Create Segment"}
           </Button>
         </DialogFooter>
       </DialogContent>

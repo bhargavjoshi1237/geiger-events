@@ -33,7 +33,7 @@ function FormScene({ view }) {
               );
             })}
           </div>
-          <Button data-part="add-field" variant="outline" size="sm" className="mt-2 w-full"><Plus className="size-3.5" />Add question</Button>
+          <Button data-part="add-field" variant="outline" size="sm" className="mt-2 w-full"><Plus className="size-3.5" />Add Question</Button>
         </div>
       ) : (
         <Part id="responses" view={view} className="min-h-[236px] space-y-2 motion-safe:animate-in motion-safe:fade-in">
@@ -107,7 +107,7 @@ function WaitlistScene({ view }) {
         </div>
       </Part>
       {state.accepted ? <Notice tone="success" icon={Ticket} className="mt-3">Priya Raman bought the place. Next in line: Marco Silva.</Notice>
-        : <Button data-part="release" className="mt-3 w-full" variant={state.released ? "outline" : "default"}>{state.released ? "Place released" : "Release a place"}</Button>}
+        : <Button data-part="release" className="mt-3 w-full" variant={state.released ? "outline" : "default"}>{state.released ? "Place Released" : "Release A Place"}</Button>}
     </SceneCard>
   );
 }
@@ -173,7 +173,7 @@ function RefundScene({ view }) {
           <span className="text-muted-foreground">Refund under policy</span><span className="font-semibold tabular-nums">{money(amount)}</span>
         </Part>
       </div>
-      <Button data-part="record" className="mt-4 w-full" variant={state.recorded ? "outline" : "default"} disabled={!amount}>{state.recorded ? <><Check className="size-3.5" />{money(amount)} refund recorded</> : "Record refund"}</Button>
+      <Button data-part="record" className="mt-4 w-full" variant={state.recorded ? "outline" : "default"} disabled={!amount}>{state.recorded ? <><Check className="size-3.5" />{money(amount)} Refund Recorded</> : "Record Refund"}</Button>
     </SceneCard>
   );
 }
@@ -194,7 +194,7 @@ function DisputeScene({ view }) {
         ))}
       </Part>
       <Notice tone="neutral" icon={ScanLine} show={state.found === 2} className="mt-3">The scan shows the ticket was used at the door, so the guest did attend.</Notice>
-      <Button data-part="submit" className="mt-3 w-full" variant={state.submitted ? "outline" : "default"}>{state.submitted ? <><Check className="size-3.5" />Evidence submitted</> : "Submit evidence"}</Button>
+      <Button data-part="submit" className="mt-3 w-full" variant={state.submitted ? "outline" : "default"}>{state.submitted ? <><Check className="size-3.5" />Evidence Submitted</> : "Submit Evidence"}</Button>
     </SceneCard>
   );
 }

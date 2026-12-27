@@ -187,6 +187,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
             onPatch={patch}
             onCommit={commit}
             onNavigate={setActive}
+            onLeave={leave}
             onPreview={() => setPreviewOpen(true)}
             onViewLive={viewLive}
           />

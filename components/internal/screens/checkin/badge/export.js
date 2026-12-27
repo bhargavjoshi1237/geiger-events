@@ -69,7 +69,7 @@ export async function exportPassPng({ template, event, attendee, qrSettings, sid
       downloadBlob(blob, sides.length > 1 ? `${base}-${side}.png` : `${base}.png`);
     }
     return failed
-      ? "Exported, but an image couldn't be loaded — check that its host allows cross-origin reads."
+      ? "Exported, but an image couldn't be loaded. Check that its host allows cross-origin reads."
       : null;
   } catch (e) {
     console.error("[passes.png]", e);
@@ -131,7 +131,7 @@ export async function exportPassesZip({
 
     downloadBlob(zipStore(files), `${slug(event?.name)}-passes.zip`);
     return logoFailed
-      ? "Exported, but a logo couldn't be loaded — check that its host allows cross-origin reads."
+      ? "Exported, but a logo couldn't be loaded. Check that its host allows cross-origin reads."
       : null;
   } catch (e) {
     console.error("[passes.zip]", e);

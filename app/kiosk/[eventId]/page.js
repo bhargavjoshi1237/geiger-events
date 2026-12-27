@@ -108,7 +108,7 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
     else if (res.kind === "blocked") setMsg(`${blockedMessage(res.reason)}. Please see staff.`);
     else if (res.kind === "already") setMsg(alreadyIn(row, false));
     else if (res.kind === "capacity") setMsg("The venue is at capacity right now. Please see staff.");
-    else setMsg("Couldn't check in — please see staff.");
+    else setMsg("Couldn't check in. Please see staff.");
   };
 
   const run = async (text) => {
@@ -123,8 +123,8 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
     if (exact && !exact.admissible) setMsg(`${blockedMessage(exact.status.toLowerCase())}. Please see staff.`);
     else if (exact && !exact.checkedIn) admit(exact, "self");
     else if (exact?.checkedIn) setMsg(alreadyIn(exact, !!id));
-    else if (res.unavailable) setMsg("Check-in is offline right now — please see staff.");
-    else if (!res.rows?.length || id) setMsg("No match — try your name or see staff.");
+    else if (res.unavailable) setMsg("Check-in is offline right now. Please see staff.");
+    else if (!res.rows?.length || id) setMsg("No match. Try your name or see staff.");
   };
 
   const onScan = (text) => {
@@ -154,7 +154,7 @@ function CheckinAction({ engine, status, role, onDone, onBack }) {
           ) : r.checkedIn ? (
             <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Checked in</span>
           ) : (
-            <Button className="h-10 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => admit(r, "self")}>Check in</Button>
+            <Button className="h-10 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => admit(r, "self")}>Check In</Button>
           )}
         </div>
       ))}
@@ -175,7 +175,7 @@ function RegisterAction({ eventId, engine, role, onDone, onBack }) {
     const res = await registerForEvent({ eventId, name, email, source: "Kiosk" });
     if (!res?.ok) {
       setBusy(false);
-      return setErr(res?.full ? "This event is full." : "Couldn't register — see staff.");
+      return setErr(res?.full ? "This event is full." : "Couldn't register. See staff.");
     }
     const status = res.registration?.status;
     if (res.registration?.id && status === "Confirmed") {
@@ -198,7 +198,7 @@ function RegisterAction({ eventId, engine, role, onDone, onBack }) {
       {err ? <p className={AMBER_ALERT}>{err}</p> : null}
       <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {busy ? "Registering…" : "Register & check in"}
+        {busy ? "Registering…" : "Register & Check In"}
       </Button>
     </div>
   );
@@ -232,7 +232,7 @@ function BuyAction({ eventId, code, engine, role, event, onDone, onBack }) {
       { method: "kiosk", staff: role?.name || null, trustUnknown: true },
     );
     setBusy(false);
-    onDone(`Enjoy, ${name.split(" ")[0]}!`, `${ticket.name} — you're in.`);
+    onDone(`Enjoy, ${name.split(" ")[0]}!`, `${ticket.name}, you're in.`);
   };
 
   return (
@@ -255,7 +255,7 @@ function BuyAction({ eventId, code, engine, role, event, onDone, onBack }) {
           {err ? <p className={AMBER_ALERT}>{err}</p> : null}
           <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={submit}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {busy ? "Processing…" : "Get ticket"}
+            {busy ? "Processing…" : "Get Ticket"}
           </Button>
         </>
       ) : (
@@ -339,7 +339,7 @@ function Kiosk({ eventId, code, role, exit, event }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-lg font-semibold text-foreground">{a.label}</p>
-                  <p className="text-sm text-text-secondary">{off ? "Needs a connection — please see staff" : a.desc}</p>
+                  <p className="text-sm text-text-secondary">{off ? "Needs a connection. Please see staff" : a.desc}</p>
                 </div>
               </button>
             );

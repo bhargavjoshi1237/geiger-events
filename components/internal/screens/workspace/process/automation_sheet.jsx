@@ -271,7 +271,7 @@ function TryIt({ eventId, process, automation, catalog }) {
             : <span className="text-sm text-text-secondary">Runs once, not for a record.</span>}
         </div>
         <Button type="button" size="sm" onClick={run} disabled={state.busy || (objectId && !records.length)}>
-          {state.busy ? <Loader2 className="animate-spin" /> : <Play />}Run now
+          {state.busy ? <Loader2 className="animate-spin" /> : <Play />}Run Now
         </Button>
       </div>
       {state.runs ? (
@@ -347,7 +347,7 @@ function AutomationBody({ eventId, ws, process, automation, documents, onOpenCha
         ) : null}
         <Section title="Do" action={(
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button type="button" size="sm" variant="outline"><Plus className="h-4 w-4" />Add step</Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button type="button" size="sm" variant="outline"><Plus className="h-4 w-4" />Add Step</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               {available.map(([kind, meta]) => (
                 <DropdownMenuItem key={kind} onSelect={() => setSteps([...steps, blankStep(kind, ctx)])}><LucideIcon name={meta.icon} className="h-4 w-4" />{meta.label}</DropdownMenuItem>
@@ -372,7 +372,7 @@ function AutomationBody({ eventId, ws, process, automation, documents, onOpenCha
           ) : <p className="text-sm text-text-secondary">No steps yet. Add what should happen.</p>}
         </Section>
         {automation ? (
-          <Section title="Try it" hint={automation.trigger.objectId ? "Runs the saved version on the records you choose — for real, including emails." : "Runs the saved version once now — for real, including emails."}>
+          <Section title="Try it" hint={automation.trigger.objectId ? "Runs the saved version on the records you choose, for real, including emails." : "Runs the saved version once now, for real, including emails."}>
             <TryIt eventId={eventId} process={process} automation={automation} catalog={catalog.steps} />
           </Section>
         ) : null}

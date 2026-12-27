@@ -289,7 +289,7 @@ export function RealTimeAttendanceScreen({ demo = false }) {
                           setStatus("all");
                         }}
                       >
-                        Clear filters
+                        Clear Filters
                       </Button>
                     ) : null
                   }

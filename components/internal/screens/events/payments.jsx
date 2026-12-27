@@ -29,9 +29,9 @@ const DEFAULT_PAYMENTS = {
 };
 
 const CURRENCIES = [
-  { value: "usd", label: "USD — US Dollar" },
-  { value: "eur", label: "EUR — Euro" },
-  { value: "gbp", label: "GBP — British Pound" },
+  { value: "usd", label: "USD: US Dollar" },
+  { value: "eur", label: "EUR: Euro" },
+  { value: "gbp", label: "GBP: British Pound" },
 ];
 
 export function PaymentsSection({ event, headerItem }) {

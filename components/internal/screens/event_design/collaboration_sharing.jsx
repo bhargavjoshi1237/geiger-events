@@ -165,7 +165,7 @@ export function CollaborationSharingScreen() {
   const restore = async (version) => {
     const res = await restorePlanVersion(version.planId, version);
     if (res === "conflict") {
-      toast.error("Someone saved this plan a moment ago — try again.");
+      toast.error("Someone saved this plan a moment ago. Try again.");
       return;
     }
     if (!res) {
@@ -199,7 +199,7 @@ export function CollaborationSharingScreen() {
         description="Send floor plans to caterers, venues and clients as private links, gather their comments on the plan, and step back through every saved version."
         actions={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setNewOpen(true)}>
-            <Plus className="h-4 w-4" /> New link
+            <Plus className="h-4 w-4" /> New Link
           </Button>
         }
       />

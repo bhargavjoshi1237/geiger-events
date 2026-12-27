@@ -98,7 +98,7 @@ export function PersonalizationScreen() {
 
           <SectionCard
             title="Merge tags"
-            description="Drop these into any subject or body — they're replaced per recipient at send time."
+            description="Drop these into any subject or body. They're replaced per recipient at send time."
           >
             <div className="grid gap-2 sm:grid-cols-2">
               {MERGE_TAGS.map((m) => (

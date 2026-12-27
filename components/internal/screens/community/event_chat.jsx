@@ -120,7 +120,7 @@ function ChannelCard({ channel, onSelect }) {
           ) : null}
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">
-          {channel.lastPreview || "No messages yet — start the conversation."}
+          {channel.lastPreview || "No messages yet. Start the conversation."}
         </p>
       </div>
 
@@ -457,7 +457,7 @@ export function EventChatScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Event Chat"
-        description="Group chats for your events. Attendees join automatically when they buy a ticket — configure each chat in the event's Communication settings."
+        description="Group chats for your events. Attendees join automatically when they buy a ticket. Configure each chat in the event's Communication settings."
       />
 
       {loadingList ? (
@@ -505,7 +505,7 @@ export function EventChatScreen() {
                     onClick={clearFilters}
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 }
               />

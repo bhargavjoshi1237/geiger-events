@@ -282,7 +282,7 @@ export function AffiliatesRosterScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Affiliates"
-        description="Everyone who can earn commission on this project's ticket sales. Invite-only — an affiliate becomes active once they claim their invite in the members portal."
+        description="Everyone who can earn commission on this project's ticket sales. Invite-only: an affiliate becomes active once they claim their invite in the members portal."
         actions={inviteButton}
       />
 
@@ -376,7 +376,7 @@ export function AffiliatesRosterScreen() {
                 placeholder={slugify(draft.name) || "jamie-rivers"}
               />
             </Field>
-            <Field label="Notes" hint="Internal only — the affiliate never sees this.">
+            <Field label="Notes" hint="Internal only: the affiliate never sees this.">
               <Textarea
                 value={draft.notes}
                 onChange={(e) => set("notes")(e.target.value)}

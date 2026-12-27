@@ -175,7 +175,7 @@ export function NameSearchLookupScreen() {
         description: seat ? `${seat}. ${PAYMENT_DUE}` : PAYMENT_DUE,
         duration: 7000,
       });
-      else toast.success(res.override ? `Checked in ${name} — capacity override recorded.` : `Checked in ${name}.`, { description: seat || undefined });
+      else toast.success(res.override ? `Checked in ${name}, capacity override recorded.` : `Checked in ${name}.`, { description: seat || undefined });
     } else if (res.already) {
       markIn(reg.id);
       toast.warning(`${name} is already checked in.`, { description: seat || undefined });
@@ -199,7 +199,7 @@ export function NameSearchLookupScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Name-search Lookup"
-        description="Find an attendee by name, email, or ticket number when they don’t have their QR code — lost ticket, dead phone — and check them in on the spot."
+        description="Find an attendee by name, email, or ticket number when they don’t have their QR code (lost ticket, dead phone) and check them in on the spot."
       />
 
       <Toolbar>
@@ -306,7 +306,7 @@ export function NameSearchLookupScreen() {
                       ) : (
                         <UserCheck className="h-4 w-4" />
                       )}
-                      Check in
+                      Check In
                     </Button>
                   )}
                 </div>
@@ -335,7 +335,7 @@ export function NameSearchLookupScreen() {
                     setCheckinFilter("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : undefined
             }

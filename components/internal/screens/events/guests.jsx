@@ -24,6 +24,7 @@ import {
   Field,
   SettingsList,
   SettingRow,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
@@ -65,7 +66,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ChoiceRow } from "./schedule_style";
 import { initials } from "./sample_data";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingCard } from "./section_heading";
 import { Segmented } from "./theme_controls";
 
 const EMPTY_GUEST = { name: "", role: "", company: "", bio: "", bioFormat: "text", bioHtml: "", image: "" };
@@ -130,7 +131,7 @@ function GuestCropEditor({ image, crop, display, custom, onChange, onReset }) {
               onClick={onReset}
               className="font-medium text-text-secondary underline-offset-2 hover:text-foreground hover:underline"
             >
-              Use section crop
+              Use Section Crop
             </button>
           ) : null}
         </p>
@@ -164,7 +165,7 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
     const res = await uploadEventImage(eventId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add images.");
+      toast.error("Upload failed. Only the event's creator can add images.");
       return;
     }
     const old = draft.image;
@@ -342,7 +343,7 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
                 />
                 <p className="text-xs text-text-tertiary">
                   Rendered as written under the guest&apos;s name. Scripts don&apos;t run; inline
-                  styles and a &lt;style&gt; block do — prefix class names so they can&apos;t clash.
+                  styles and a &lt;style&gt; block do. Prefix class names so they can&apos;t clash.
                   Your plain-text bio is kept for when you switch back.
                 </p>
                 {String(draft.bioHtml || "").trim() ? (
@@ -381,7 +382,7 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {initial ? "Save guest" : "Add guest"}
+            {initial ? "Save Guest" : "Add Guest"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -742,7 +743,7 @@ function GuestDisplayDialog({ open, onOpenChange, display, onChange, onReset, gu
               <CropOnly active={display.imageFit === "cover"}>
                 <ChoiceRow
                   label="Focus"
-                  hint="Where the crop anchors — Face suits full-length portraits"
+                  hint="Where the crop anchors. Face suits full-length portraits"
                   value={display.focusY}
                   onChange={onChange("focusY")}
                   options={GUEST_FOCUS_OPTIONS}
@@ -801,7 +802,7 @@ function GuestDisplayDialog({ open, onOpenChange, display, onChange, onReset, gu
             onClick={onReset}
             className="text-muted-foreground hover:bg-surface-active hover:text-foreground disabled:opacity-40"
           >
-            <RotateCcw className="h-4 w-4" /> Reset to default
+            <RotateCcw className="h-4 w-4" /> Reset To Default
           </Button>
           <div className="flex items-center gap-4">
             <span className="hidden items-center gap-1.5 text-xs text-text-tertiary sm:flex">
@@ -866,11 +867,8 @@ export function GuestsSection({ event, headerItem, onPatch }) {
       <EditorSectionHeader
         title={headerItem?.label || "Guests"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Feature speakers and special guests on your public event page."}
-            <PageHeadingLine event={event} section="guests" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Feature speakers and special guests on your public event page."
         }
         action={
           <>
@@ -878,7 +876,7 @@ export function GuestsSection({ event, headerItem, onPatch }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => setAddOpen(true)}
             >
-              <Plus className="h-4 w-4" /> Add guest
+              <Plus className="h-4 w-4" /> Add Guest
             </Button>
             <Button
               variant="outline"
@@ -892,6 +890,8 @@ export function GuestsSection({ event, headerItem, onPatch }) {
           </>
         }
       />
+
+      {guests.length ? <PageHeadingCard event={event} section="guests" onPatch={onPatch} /> : null}
 
       {guests.length ? (
         <div className="space-y-2">
@@ -975,14 +975,13 @@ export function GuestsSection({ event, headerItem, onPatch }) {
           ))}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card py-10 text-text-secondary transition-colors hover:border-border-strong hover:text-muted-foreground"
-        >
-          <Users className="h-6 w-6" />
-          <p className="text-sm">Add your first featured guest</p>
-        </button>
+        <SectionEmpty
+          icon={Users}
+          title="No guests yet"
+          description="Feature the people worth coming for, with a photo, role and short bio."
+          actionLabel="Add Guest"
+          onAction={() => setAddOpen(true)}
+        />
       )}
 
       <GuestDisplayDialog

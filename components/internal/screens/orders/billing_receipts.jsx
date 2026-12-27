@@ -199,7 +199,7 @@ export function BillingReceiptsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Billing & Receipts"
-        description="Receipts and invoices for every order — resend a receipt or generate a VAT invoice on request."
+        description="Receipts and invoices for every order. Resend a receipt or generate a VAT invoice on request."
       />
 
       <StatsBar stats={stats} columns={3} />

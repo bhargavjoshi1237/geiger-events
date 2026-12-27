@@ -81,7 +81,7 @@ export const VENUE_NAV = [
   { key: "contracts", label: "Contracts", icon: FileSignature, desc: "Rates and terms agreed with this venue through Smart Custom Proposals. Awarding an RFP saves the winning bid here." },
   { key: "hallmaps", label: "Exhibitor halls", icon: Store, desc: "Expo floors at this venue. They're drawn under Sponsors & Expo → Floor Plan & Booths and sold from an event's Exhibitor Floor tab.", ownHeader: true },
   { key: "contact", label: "Contact", icon: Contact, desc: "Who to reach and where to find them online." },
-  { key: "guidelines", label: "Dietary & Accessibility", icon: Accessibility, desc: "Notes shown on the public page of every event at this venue — e.g. step-free access, allergen policy. Events can add their own on top.", ownHeader: true },
+  { key: "guidelines", label: "Dietary & Accessibility", icon: Accessibility, desc: "Notes shown on the public page of every event at this venue, e.g. step-free access, allergen policy. Events can add their own on top.", ownHeader: true },
   { key: "media", label: "Media", icon: ImageIcon, desc: "The cover image and photo gallery for this venue." },
 ];
 
@@ -249,7 +249,7 @@ function LocationSection({ venue, patch, commit }) {
 
       {isVirtual ? (
         <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-4 py-8 text-center text-sm text-text-secondary">
-          This is a virtual venue — there&apos;s no physical location to pin.
+          This is a virtual venue. There&apos;s no physical location to pin.
           Timezone and contact details still apply.
         </div>
       ) : (
@@ -318,7 +318,7 @@ function LocationSection({ venue, patch, commit }) {
       {!isVirtual ? (
         <SectionCard
           title="Map & directions"
-          description="A pinned map and auto-detected nearby transport, parking and food — reused on every event held here."
+          description="A pinned map and auto-detected nearby transport, parking and food, reused on every event held here."
           action={
             <Button
               size="sm"
@@ -332,7 +332,7 @@ function LocationSection({ venue, patch, commit }) {
               ) : (
                 <LocateFixed className="h-4 w-4" />
               )}
-              {detecting ? "Detecting…" : "Nearby amenities"}
+              {detecting ? "Detecting…" : "Nearby Amenities"}
             </Button>
           }
         >
@@ -570,7 +570,7 @@ function MediaSection({ venue, commit }) {
     const res = await uploadVenueImage(venue.id, file);
     setCoverBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the venue's creator can add images.");
+      toast.error("Upload failed. Only the venue's creator can add images.");
       return;
     }
     const old = cover;
@@ -600,7 +600,7 @@ function MediaSection({ venue, commit }) {
     }
     setGalleryBusy(false);
     if (!urls.length) {
-      toast.error("Upload failed — only the venue's creator can add images.");
+      toast.error("Upload failed. Only the venue's creator can add images.");
       return;
     }
     if (!(await commit({ gallery: [...gallery, ...urls] }))) return;
@@ -662,7 +662,7 @@ function MediaSection({ venue, commit }) {
             ) : (
               <UploadCloud className="h-5 w-5" />
             )}
-            Upload a cover image
+            Upload A Cover Image
           </button>
         )}
       </SectionCard>
@@ -702,7 +702,7 @@ function MediaSection({ venue, commit }) {
             ) : (
               <Star className="h-4 w-4" />
             )}
-            Add photos
+            Add Photos
           </button>
         </div>
       </SectionCard>
@@ -741,7 +741,7 @@ function GuidelinesSection({ venue, patch, headerItem }) {
             onClick={save}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save guidelines"}
+            {saving ? "Saving…" : "Save Guidelines"}
           </Button>
         }
       />

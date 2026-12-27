@@ -295,7 +295,7 @@ export function DiscountRuleEditor({ rules, onChange, baseLabel }) {
           onClick={() => addRule()}
           className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
-          <Plus className="h-4 w-4" /> Add rule
+          <Plus className="h-4 w-4" /> Add Rule
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -305,7 +305,7 @@ export function DiscountRuleEditor({ rules, onChange, baseLabel }) {
               variant="ghost"
               className="text-text-secondary hover:bg-surface-active hover:text-foreground"
             >
-              <Sparkles className="h-4 w-4" /> Start from a preset{" "}
+              <Sparkles className="h-4 w-4" /> Start From A Preset{" "}
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>

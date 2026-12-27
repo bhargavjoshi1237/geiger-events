@@ -24,7 +24,7 @@ export const SPONSOR_MODULE = {
   singular: "Sponsor",
   icon: Handshake,
   description:
-    "Companies backing your events — their logo, a short description, the amount committed, and who to contact.",
+    "Companies backing your events: their logo, a short description, the amount committed, and who to contact.",
   createLabel: "Add sponsor",
   searchPlaceholder: "Search sponsors, contacts…",
   search: (r) =>

@@ -125,11 +125,11 @@ function DoorPos({ eventId, code, role, exit, event }) {
               </div>
               <div className="space-y-1">
                 <p className="text-lg font-semibold text-foreground">
-                  {receipt.admitted ? "Sold & checked in" : "Sold — not checked in"}
+                  {receipt.admitted ? "Sold & checked in" : "Sold, not checked in"}
                 </p>
                 <p className="text-sm text-text-secondary">
                   {receipt.qty}× {receipt.ticket} · {currency(receipt.total)} ({receipt.method})
-                  {receipt.admitted ? ` — ${receipt.name} admitted.` : "."}
+                  {receipt.admitted ? `: ${receipt.name} admitted.` : "."}
                 </p>
                 {receipt.admitNote ? (
                   <p className="text-xs text-amber-700 dark:text-amber-300">{receipt.admitNote}</p>
@@ -148,7 +148,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
             </div>
           )}
           <Button className="h-12 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" onClick={() => setReceipt(null)}>
-            New sale
+            New Sale
           </Button>
         </div>
       </RouteShell>
@@ -255,7 +255,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
             </div>
             <Button className="h-12 shrink-0 bg-primary px-6 text-base text-primary-foreground hover:bg-primary/90" disabled={submitting || !status.online} onClick={requestSell}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              {submitting ? "Selling…" : "Sell & check in"}
+              {submitting ? "Selling…" : "Sell & Check In"}
             </Button>
           </div>
         </div>
@@ -266,7 +266,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
           <DialogHeader>
             <DialogTitle>Issue comp admission?</DialogTitle>
             <DialogDescription>
-              This issues {qty}× {ticket.name} free of charge — no payment will be
+              This issues {qty}× {ticket.name} free of charge. No payment will be
               taken. Continue?
             </DialogDescription>
           </DialogHeader>
@@ -288,7 +288,7 @@ function DoorPos({ eventId, code, role, exit, event }) {
               }}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Issue free admission
+              Issue Free Admission
             </Button>
           </DialogFooter>
         </DialogContent>

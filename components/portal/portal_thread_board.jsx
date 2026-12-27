@@ -87,7 +87,7 @@ function ThreadCard({ channel, onSelect }) {
           <ModeBadge mode={channel.postingMode} />
         </div>
         <p className="mt-0.5 truncate text-xs text-text-secondary">
-          {channel.lastPreview || "No messages yet — join the conversation."}
+          {channel.lastPreview || "No messages yet. Join the conversation."}
         </p>
       </div>
 

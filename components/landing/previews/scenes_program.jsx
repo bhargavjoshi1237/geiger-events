@@ -140,7 +140,7 @@ function PollScene({ view }) {
   const total = state.votes.reduce((sum, count) => sum + count, 0) || 1;
   const winner = state.votes.indexOf(Math.max(...state.votes));
   return (
-    <SceneCard title="Which workshop should run next?" meta={`Live poll · ${state.votes.reduce((a, b) => a + b, 0)} votes`} aside={<Button data-part="close" size="sm" variant={state.closed ? "outline" : "default"}>{state.closed ? "Closed" : "Close poll"}</Button>}>
+    <SceneCard title="Which workshop should run next?" meta={`Live poll · ${state.votes.reduce((a, b) => a + b, 0)} votes`} aside={<Button data-part="close" size="sm" variant={state.closed ? "outline" : "default"}>{state.closed ? "Closed" : "Close Poll"}</Button>}>
       <Part id="results" view={view} className="space-y-2">
         {OPTIONS.map(([id, label], index) => {
           const won = state.closed && index === winner;
@@ -167,7 +167,7 @@ function MeetingScene({ view }) {
       <div className="grid grid-cols-2 gap-2">
         {MEETING_SLOTS.map((slot) => <Button key={slot} data-part={`slot-${slot}`} variant={state.slot === slot ? "default" : "outline"} disabled={slot === "11:00"} className="tabular-nums">{slot === "11:00" ? "11:00 · taken" : slot}</Button>)}
       </div>
-      <Button data-part="book" className="mt-3 w-full" variant={state.booked ? "outline" : "default"} disabled={!state.slot}>{state.booked ? <><Check className="size-3.5" />Booked</> : "Book meeting"}</Button>
+      <Button data-part="book" className="mt-3 w-full" variant={state.booked ? "outline" : "default"} disabled={!state.slot}>{state.booked ? <><Check className="size-3.5" />Booked</> : "Book Meeting"}</Button>
       <Part id="agendas" view={view} className="mt-3">
         <Notice tone="success" show={state.booked}>
           <span className="flex items-center gap-2"><span className="flex -space-x-2"><Avatar name="Ada Chen" /><Avatar name="Jordan Lee" /></span>Added to both agendas · {state.slot} · Sponsor lounge</span>
@@ -221,7 +221,7 @@ function ReplayScene({ view }) {
             </div>
             {replay.ready ? (
               <Button data-part={`access-${index}`} variant="ghost" size="sm" className="h-7 gap-1 text-xs text-muted-foreground">
-                {replay.fresh && state.vip ? <><Lock className="size-3" />VIP only</> : <><Unlock className="size-3" />Ticket holders</>}
+                {replay.fresh && state.vip ? <><Lock className="size-3" />VIP Only</> : <><Unlock className="size-3" />Ticket Holders</>}
               </Button>
             ) : null}
           </Row>

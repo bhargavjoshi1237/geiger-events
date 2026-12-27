@@ -59,7 +59,7 @@ export function PortalMeetings({ member, initialEventId = null }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Networking"
-        description="Meet other attendees 1:1 — browse who's coming, request a meeting, and keep your schedule in one place."
+        description="Meet other attendees 1:1: browse who's coming, request a meeting, and keep your schedule in one place."
       />
       {events.length ? (
         <div className="space-y-3">

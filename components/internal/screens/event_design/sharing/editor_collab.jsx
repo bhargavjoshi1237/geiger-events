@@ -74,7 +74,7 @@ function useCommentActions(plan, store, state) {
 function TeamOnlySwitch({ checked, onChange }) {
   return (
     <label className="flex items-center justify-between gap-3 text-xs text-text-secondary">
-      <span>Team only — hidden from share links</span>
+      <span>Team only, hidden from share links</span>
       <Switch checked={checked} onCheckedChange={onChange} />
     </label>
   );
@@ -457,7 +457,7 @@ function CommentsSection({ plan, doc, state, store, now }) {
           className="text-xs font-medium text-text-secondary hover:text-foreground"
           onClick={() => store.set((s) => ({ showResolved: !s.showResolved }))}
         >
-          {state.showResolved ? "Hide resolved" : `Show resolved (${resolvedCount})`}
+          {state.showResolved ? "Hide Resolved" : `Show Resolved (${resolvedCount})`}
         </button>
       ) : null}
     </Section>
@@ -480,19 +480,19 @@ function HistorySection({ plan, dirty, apply, state, store, now }) {
       apply((d) => ({ ...d, ...content }));
       store.set({ pendingRestore: { from: version.version, atVersion: plan.version, signature: JSON.stringify(content) } });
       setPreview(null);
-      toast.success(`Version ${version.version} is back in the editor — save to keep it, or undo.`);
+      toast.success(`Version ${version.version} is back in the editor. Save to keep it, or undo.`);
       return;
     }
     const res = await restorePlanVersion(plan.id, version);
     if (res === "conflict") {
-      toast.error("Someone saved a newer version — reload the editor and try again.");
+      toast.error("Someone saved a newer version. Reload the editor and try again.");
       return;
     }
     if (!res) {
       toast.error("Couldn't restore that version.");
       return;
     }
-    toast.success(`Restored version ${version.version} as version ${res.plan.version} — reloading…`);
+    toast.success(`Restored version ${version.version} as version ${res.plan.version}. Reloading…`);
     setPreview(null);
     window.location.reload();
   };
@@ -547,7 +547,7 @@ function HistorySection({ plan, dirty, apply, state, store, now }) {
           className="text-xs font-medium text-text-secondary hover:text-foreground"
           onClick={() => setAll((a) => !a)}
         >
-          {all ? "Show fewer" : `Show all ${versions.length}`}
+          {all ? "Show Fewer" : `Show All ${versions.length}`}
         </button>
       ) : null}
 

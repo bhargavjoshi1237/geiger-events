@@ -94,7 +94,7 @@ export function SeatingChartsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Seating Charts"
-        description="Seat your event's guests at tables on its floor plan — parties together, meals tallied, place cards ready to print."
+        description="Seat your event's guests at tables on its floor plan: parties together, meals tallied, place cards ready to print."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -132,7 +132,7 @@ export function SeatingChartsScreen() {
             ) : null}
             {eventId ? (
               <Button variant="outline" className={OUTLINE} onClick={() => setAttachOpen(true)}>
-                <Link2 className="h-4 w-4" /> Attach plan
+                <Link2 className="h-4 w-4" /> Attach Plan
               </Button>
             ) : null}
           </div>
@@ -160,10 +160,10 @@ export function SeatingChartsScreen() {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" className={OUTLINE} onClick={() => setTab("Floor Plans")}>
-                  Go to Floor Plans
+                  Go To Floor Plans
                 </Button>
                 <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setAttachOpen(true)}>
-                  <Link2 className="h-4 w-4" /> Attach a plan
+                  <Link2 className="h-4 w-4" /> Attach A Plan
                 </Button>
               </div>
             }

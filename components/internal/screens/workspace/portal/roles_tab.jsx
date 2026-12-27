@@ -113,7 +113,7 @@ function RoleBody({ eventId, ws, portal, role, onOpenChange }) {
       </div>
       <SheetFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3">
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button onClick={save} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{role ? "Save role" : "Add role"}</Button>
+        <Button onClick={save} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{role ? "Save Role" : "Add Role"}</Button>
       </SheetFooter>
     </>
   );
@@ -141,7 +141,7 @@ export function RolesTab({ eventId, ws, portal }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-text-secondary">A person can have several roles; they get everything each one allows. Click a cell to choose what a role can do with a list.</p>
-        <Button onClick={() => setEditing({ role: null })}><Plus className="h-4 w-4" />New role</Button>
+        <Button onClick={() => setEditing({ role: null })}><Plus className="h-4 w-4" />New Role</Button>
       </div>
       <div className="overflow-x-auto rounded-xl border border-border bg-surface-subtle">
         <table className="w-full min-w-max border-collapse text-sm">
@@ -157,7 +157,7 @@ export function RolesTab({ eventId, ws, portal }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-foreground">{role.name}</span>
                       <span className="block truncate text-xs font-normal text-text-tertiary">
-                        {role.builtin ? BUILTIN_HINT[role.key] : role.membership ? "Has a rule" : "Nobody yet — add a rule"}
+                        {role.builtin ? BUILTIN_HINT[role.key] : role.membership ? "Has a rule" : "Nobody yet. Add a rule"}
                       </span>
                     </span>
                     <DropdownMenu>

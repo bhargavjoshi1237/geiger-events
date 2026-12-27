@@ -84,7 +84,7 @@ export function EventCommunicationSection({ event, headerItem }) {
               onClick={() => setTab("Event Chat")}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              Open chat <ArrowRight className="h-4 w-4" />
+              Open Chat <ArrowRight className="h-4 w-4" />
             </Button>
           ) : null
         }
@@ -97,7 +97,7 @@ export function EventCommunicationSection({ event, headerItem }) {
       ) : !channel ? (
         <SectionCard
           title="Open the event chat"
-          description="Choose how attendees participate — you can change this any time. The chat also opens automatically when the event is published and tickets sell."
+          description="Choose how attendees participate. You can change this any time. The chat also opens automatically when the event is published and tickets sell."
         >
           <EmptyState
             icon={MessagesSquare}
@@ -111,7 +111,7 @@ export function EventCommunicationSection({ event, headerItem }) {
                   className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Open discussion
+                  Open Discussion
                 </Button>
                 <Button
                   disabled={busy}
@@ -131,7 +131,7 @@ export function EventCommunicationSection({ event, headerItem }) {
             <SettingsList>
               <SettingRow
                 title="Allow attendees to post"
-                description="On: a group discussion everyone can join. Off: announce-only — attendees can react but only you post."
+                description="On: a group discussion everyone can join. Off: announce-only. Attendees can react but only you post."
                 checked={isOpen}
                 onCheckedChange={setPostingMode}
               />
@@ -158,7 +158,7 @@ export function EventCommunicationSection({ event, headerItem }) {
                 onClick={() => setTab("Event Chat")}
                 className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                Open in Community <ArrowRight className="h-4 w-4" />
+                Open In Community <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </SectionCard>

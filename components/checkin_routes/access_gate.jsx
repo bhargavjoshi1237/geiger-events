@@ -37,7 +37,7 @@ async function checkCode(eventId, code, codeType) {
     if (remembered) return { role: remembered, offline: true };
     return { role: null, error: "You're offline, and this code hasn't been used on this device before." };
   }
-  if (network) return { role: null, error: "No connection — try again when you're back online." };
+  if (network) return { role: null, error: "No connection. Try again when you're back online." };
   if (OFFLINE_TYPES.includes(codeType)) forgetUnlock(eventId, codeType, code);
   return { role: null, error: "That code isn't valid for this event." };
 }

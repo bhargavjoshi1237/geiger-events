@@ -30,8 +30,8 @@ const STATUS_OPTIONS = [
 ];
 
 const SORT_OPTIONS = [
-  { value: "date_asc", label: "Date — soonest first" },
-  { value: "date_desc", label: "Date — latest first" },
+  { value: "date_asc", label: "Date: soonest first" },
+  { value: "date_desc", label: "Date: latest first" },
   { value: "recent", label: "Recently added" },
 ];
 
@@ -190,7 +190,7 @@ export function WallEventsSection({ wall }) {
               </div>
             ) : (
               <p className="text-sm text-text-secondary">
-                No featured events yet — pin one below to spotlight it.
+                No featured events yet. Pin one below to spotlight it.
               </p>
             )}
 

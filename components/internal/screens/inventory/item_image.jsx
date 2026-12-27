@@ -116,7 +116,7 @@ export function ItemImageCard({ item, items, onChange }) {
     const res = await uploadInventoryImage(item.id, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the item's creator can add a photo.");
+      toast.error("Upload failed, only the item's creator can add a photo.");
       return;
     }
     const previous = item.imageUrl;
@@ -163,7 +163,7 @@ export function ItemImageCard({ item, items, onChange }) {
                 ) : (
                   <UploadCloud className="h-3.5 w-3.5" />
                 )}
-                {inherited ? "Use own" : "Replace"}
+                {inherited ? "Use Own" : "Replace"}
               </Button>
               {item.imageUrl ? (
                 <Button
@@ -193,7 +193,7 @@ export function ItemImageCard({ item, items, onChange }) {
               className="h-6 w-6 text-text-tertiary"
             />
           )}
-          Add a product photo
+          Add A Product Photo
         </button>
       )}
     </div>
@@ -256,7 +256,7 @@ export function ItemImagePicker({ file, onFile, category }) {
             className="gap-1.5"
           >
             <ImagePlus className="h-3.5 w-3.5" />
-            {file ? "Change" : "Add photo"}
+            {file ? "Change" : "Add Photo"}
           </Button>
           {file ? (
             <Button

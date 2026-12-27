@@ -255,7 +255,7 @@ export function PortalLive() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Live"
-        description="Rooms, webinars and breakouts happening now or coming up — open one when it goes live."
+        description="Rooms, webinars and breakouts happening now or coming up. Open one when it goes live."
       />
 
       {loading ? (

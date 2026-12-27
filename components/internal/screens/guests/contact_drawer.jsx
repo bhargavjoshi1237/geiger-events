@@ -221,7 +221,7 @@ function ContactDrawerBody({
                 variant="outline"
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               >
-                <Plus className="h-4 w-4" /> Add to segment
+                <Plus className="h-4 w-4" /> Add To Segment
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -326,7 +326,7 @@ function ContactDrawerBody({
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={addQuickNote}
             >
-              <StickyNote className="h-4 w-4" /> Add note
+              <StickyNote className="h-4 w-4" /> Add Note
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -408,7 +408,7 @@ function OverviewTab({ contact, onPatch, onDirtyChange }) {
           className="bg-primary text-primary-foreground hover:bg-primary/90"
           onClick={save}
         >
-          Save changes
+          Save Changes
         </Button>
       </div>
     </div>
@@ -513,7 +513,7 @@ function TagsNotesTab({ contact, userId, onPatch }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={addNote}
             >
-              Add note
+              Add Note
             </Button>
           </div>
         </div>
@@ -639,7 +639,7 @@ function ActivityTab({ contact, projectId, userId }) {
             onClick={log}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Log interaction
+            Log Interaction
           </Button>
         </div>
       </div>
@@ -682,7 +682,7 @@ function ActivityTab({ contact, projectId, userId }) {
         </div>
       ) : (
         <p className="py-6 text-center text-sm text-text-tertiary">
-          No history yet. Log a call, email, or note above — automatic capture
+          No history yet. Log a call, email, or note above. Automatic capture
           arrives with messaging.
         </p>
       )}

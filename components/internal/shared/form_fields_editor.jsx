@@ -59,7 +59,7 @@ export function FormFieldsEditor({
       className="bg-primary text-primary-foreground hover:bg-primary/90"
       onClick={addField}
     >
-      <Plus className="h-4 w-4" /> Add question
+      <Plus className="h-4 w-4" /> Add Question
     </Button>
   );
 
@@ -228,7 +228,7 @@ export function FormFieldsEditor({
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={addField}
             >
-              <Plus className="h-4 w-4" /> Add question
+              <Plus className="h-4 w-4" /> Add Question
             </Button>
           }
         />

@@ -115,7 +115,7 @@ export function RefundPanel({ ticket, onRequestRefund }) {
         onClick={() => setOpen(true)}
         className="border-border bg-surface-card text-foreground hover:bg-surface-hover"
       >
-        <RotateCcw className="h-4 w-4" /> Request refund
+        <RotateCcw className="h-4 w-4" /> Request Refund
       </Button>
     );
   }
@@ -146,7 +146,7 @@ export function RefundPanel({ ticket, onRequestRefund }) {
           }}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit request"}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit Request"}
         </Button>
       </div>
     </div>
@@ -416,7 +416,7 @@ export function PortalTickets({ tickets, onMessage, onRequestRefund }) {
     <MainScreenWrapper>
       <ScreenHeader
         title="Tickets"
-        description="Your tickets, ready to scan at the door — tap one for the QR, calendar and directions."
+        description="Your tickets, ready to scan at the door. Tap one for the QR, calendar and directions."
       />
 
       {!tickets?.length ? (

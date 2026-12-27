@@ -154,7 +154,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
     setImporting(false);
     setResult({ created, failed, total: drafts.length, noDb });
     setStep(3);
-    if (noDb) toast.error("No database connected — nothing was imported.");
+    if (noDb) toast.error("No database connected. Nothing was imported.");
     else {
       toast.success(`Imported ${created} contact${created === 1 ? "" : "s"}.`);
       if (created) onImported?.();
@@ -174,7 +174,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
       <EditorHeader
         back={onBack ? { label: "Back to contacts", onClick: onBack } : null}
         title="Import contacts"
-        meta="Bring contacts in from a CSV — map your columns, preview, and import into the contact book."
+        meta="Bring contacts in from a CSV. Map your columns, preview, and import into the contact book."
       />
 
       <Stepper step={step} />
@@ -229,7 +229,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE}>— Not imported —</SelectItem>
+                      <SelectItem value={NONE}>Not imported</SelectItem>
                       {parsed.headers.map((h, i) => (
                         <SelectItem key={i} value={String(i)}>
                           {h || `Column ${i + 1}`}
@@ -247,7 +247,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
               className="text-muted-foreground"
               onClick={reset}
             >
-              <ArrowLeft className="h-4 w-4" /> Start over
+              <ArrowLeft className="h-4 w-4" /> Start Over
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -325,7 +325,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
 
           {dupeCount ? (
             <p className="text-xs text-text-tertiary">
-              Duplicates are imported as new records — resolve them afterwards in
+              Duplicates are imported as new records. Resolve them afterwards in
               Dedupe &amp; Merge.
             </p>
           ) : null}
@@ -348,7 +348,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
               ) : (
                 <Upload className="h-4 w-4" />
               )}
-              Import {drafts.length} contact{drafts.length === 1 ? "" : "s"}
+              Import {drafts.length} Contact{drafts.length === 1 ? "" : "s"}
             </Button>
           </div>
         </div>
@@ -385,7 +385,7 @@ export function GuestImportScreen({ onBack, onImported } = {}) {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={reset}
           >
-            Import another file
+            Import Another File
           </Button>
         </div>
       ) : null}

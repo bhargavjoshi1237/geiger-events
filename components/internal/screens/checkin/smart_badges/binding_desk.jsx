@@ -111,7 +111,7 @@ export function BindingDesk({ eventId, roster, batches, liveByHolder, onChanged 
   return (
     <div className="min-w-0 space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title="Who is it for" description="Search the roster — attendees, guests, speakers, sponsors, exhibitors and team.">
+        <SectionCard title="Who is it for" description="Search the roster. Attendees, guests, speakers, sponsors, exhibitors and team.">
           <AttendeePicker
             roster={roster}
             liveByHolder={liveByHolder}
@@ -121,7 +121,7 @@ export function BindingDesk({ eventId, roster, batches, liveByHolder, onChanged 
           />
         </SectionCard>
 
-        <SectionCard title="Tap the badge" description="The chip UID is read straight off the badge — no typing needed with a reader.">
+        <SectionCard title="Tap the badge" description="The chip UID is read straight off the badge, no typing needed with a reader.">
           <div className="space-y-4">
             {person ? (
               <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-card px-4 py-3">
@@ -162,7 +162,7 @@ export function BindingDesk({ eventId, roster, batches, liveByHolder, onChanged 
             ) : null}
             <ToggleRow
               title="Move to the next person automatically"
-              description="For a queue in guest-list order — skips anyone who already has a badge."
+              description="For a queue in guest-list order. Skips anyone who already has a badge."
               checked={autoNext}
               onCheckedChange={setAutoNext}
             />

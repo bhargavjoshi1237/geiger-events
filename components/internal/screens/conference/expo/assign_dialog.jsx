@@ -41,7 +41,7 @@ export function AssignBoothDialog({ target, onOpenChange, onAssign }) {
         <DialogHeader>
           <DialogTitle>Assign booth {target?.booth?.code || ""}</DialogTitle>
           <DialogDescription>
-            Gives the booth to an exhibitor for {target?.event?.name || "this event"} without a checkout — it comes off sale
+            Gives the booth to an exhibitor for {target?.event?.name || "this event"} without a checkout. It comes off sale
             straight away.
           </DialogDescription>
         </DialogHeader>
@@ -69,7 +69,7 @@ export function AssignBoothDialog({ target, onOpenChange, onAssign }) {
             onClick={submit}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Assign booth
+            Assign Booth
           </Button>
         </DialogFooter>
       </DialogContent>

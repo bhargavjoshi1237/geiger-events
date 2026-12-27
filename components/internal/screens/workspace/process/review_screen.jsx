@@ -42,7 +42,7 @@ function AssignDialog({ process, setupId, onClose, onDone }) {
             <p className="text-sm text-text-secondary">{plan.pairs.length} new review{plan.pairs.length === 1 ? "" : "s"} from {plan.reviewers} reviewers · {plan.conflicts} conflicts avoided</p>
             {plan.unfilled.length ? (
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
-                {plan.unfilled.map((item) => <p key={item.submissionId}>{item.submission}: {item.missing} short — {item.reason.toLowerCase()}</p>)}
+                {plan.unfilled.map((item) => <p key={item.submissionId}>{item.submission}: {item.missing} short: {item.reason.toLowerCase()}</p>)}
               </div>
             ) : null}
             <ul className="divide-y divide-border rounded-lg border border-border text-sm">
@@ -57,7 +57,7 @@ function AssignDialog({ process, setupId, onClose, onDone }) {
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={apply} disabled={busy || !plan?.pairs.length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Create reviews</Button>
+          <Button onClick={apply} disabled={busy || !plan?.pairs.length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Create Reviews</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -96,8 +96,8 @@ export function ReviewScreen({ eventId, ws }) {
   const bar = (
     <PageBar icon={Users} title="Review" actions={canConfigure && setup ? (
       <>
-        <Button variant="outline" size="sm" onClick={() => setEditing(setup)}><Pencil className="h-3.5 w-3.5" />Edit setup</Button>
-        <Button size="sm" onClick={() => setAssigning(true)}><Users className="h-4 w-4" />Assign reviewers</Button>
+        <Button variant="outline" size="sm" onClick={() => setEditing(setup)}><Pencil className="h-3.5 w-3.5" />Edit Setup</Button>
+        <Button size="sm" onClick={() => setAssigning(true)}><Users className="h-4 w-4" />Assign Reviewers</Button>
       </>
     ) : null} />
   );
@@ -111,7 +111,7 @@ export function ReviewScreen({ eventId, ws }) {
         {bar}
         <PageBody className="flex items-center justify-center">
           <EmptyState icon={Users} title="No review set up yet" description="Connect your submissions, reviews and reviewers lists to assign reviewers, score with a rubric and decide."
-            action={canConfigure ? <Button onClick={() => setEditing({})}><Plus className="h-4 w-4" />Set up review</Button> : null} />
+            action={canConfigure ? <Button onClick={() => setEditing({})}><Plus className="h-4 w-4" />Set Up Review</Button> : null} />
         </PageBody>
         {sheet}
       </WorkspacePage>
@@ -167,7 +167,7 @@ export function ReviewScreen({ eventId, ws }) {
             <SelectTrigger aria-label="Review setup" className="h-8 w-60 shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>{process.setups.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
           </Select>
-          {canConfigure ? <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New setup</Button> : null}
+          {canConfigure ? <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New Setup</Button> : null}
         </div>
         <SegmentedTabs {...TOOLBAR_TABS} value={show} onChange={setShow} tabs={[
           { label: <span className="inline-flex items-center gap-1.5">All<span className="text-xs text-text-secondary">{results.length}</span></span>, value: "all" },
@@ -177,7 +177,7 @@ export function ReviewScreen({ eventId, ws }) {
       </PageToolbar>
       <PageBody padded>
         {loading ? <LoadingArea size={48} label="Loading results" />
-          : state.error ? <EmptyState title="Couldn't load the results" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try again</Button>} />
+          : state.error ? <EmptyState title="Couldn't load the results" description={state.error.message} action={<Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Try Again</Button>} />
             : (
               <div className="grid gap-4">
                 <StatsBar stats={[

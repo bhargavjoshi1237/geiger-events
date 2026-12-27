@@ -25,8 +25,8 @@ import {
 
 export const PAGE_MODES = [
   { key: "standard", label: "Standard", desc: "Geiger's optimized, ready-to-go layout. No setup needed." },
-  { key: "themed", label: "Themed", desc: "Your brand — colors, fonts, cover, header, footer, and sections." },
-  { key: "imported", label: "Import", desc: "Match a website — we pull its logo, colors, and fonts for you." },
+  { key: "themed", label: "Themed", desc: "Your brand: colors, fonts, cover, header, footer, and sections." },
+  { key: "imported", label: "Import", desc: "Match a website. We pull its logo, colors, and fonts for you." },
   { key: "custom", label: "Custom", desc: "Everything in Themed, plus the full drag-and-drop page builder." },
 ];
 

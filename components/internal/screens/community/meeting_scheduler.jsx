@@ -213,7 +213,7 @@ export function MeetingSchedulerScreen() {
   const handleCancelRequest = async (request) => {
     const saved = await cancelMeetingRequest(request.id);
     if (!saved) {
-      toast.error("Couldn't cancel the request — it may have been answered already.");
+      toast.error("Couldn't cancel the request. It may have been answered already.");
       await refreshBookings();
       return;
     }
@@ -273,7 +273,7 @@ export function MeetingSchedulerScreen() {
   const header = (
     <ScreenHeader
       title="Meeting Scheduler"
-      description="1:1 networking for your attendees — they opt in, request each other from the members portal, and every meeting lands on a slot that avoids the agenda."
+      description="1:1 networking for your attendees. They opt in, request each other from the members portal, and every meeting lands on a slot that avoids the agenda."
       actions={
         <Button
           variant="outline"
@@ -308,7 +308,7 @@ export function MeetingSchedulerScreen() {
           <EmptyState
             icon={CalendarClock}
             title="No events yet"
-            description="Create an event first — networking is set up per event."
+            description="Create an event first. Networking is set up per event."
           />
         </div>
       </MainScreenWrapper>

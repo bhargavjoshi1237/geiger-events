@@ -145,7 +145,7 @@ export function TopicList({ boardId, onBack, onOpenTopic }) {
     }
     setComposing(false);
     if (d.pending) {
-      toast.success("Sent for approval — it appears once the organiser approves it.");
+      toast.success("Sent for approval. It appears once the organiser approves it.");
       setData((prev) => (prev ? { ...prev, topics: [d.topic, ...prev.topics] } : prev));
     } else {
       toast.success("Topic posted.");
@@ -162,7 +162,7 @@ export function TopicList({ boardId, onBack, onOpenTopic }) {
           description="This board was closed or you no longer have access."
           action={
             <Button variant="outline" onClick={onBack}>
-              <ArrowLeft className="h-4 w-4" /> All boards
+              <ArrowLeft className="h-4 w-4" /> All Boards
             </Button>
           }
         />
@@ -200,7 +200,7 @@ export function TopicList({ boardId, onBack, onOpenTopic }) {
             className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">New topic</span>
+            <span className="hidden sm:inline">New Topic</span>
           </Button>
         ) : null}
       </div>
@@ -210,7 +210,7 @@ export function TopicList({ boardId, onBack, onOpenTopic }) {
           You&apos;ve been restricted from posting in these discussions. You can still read them.
         </p>
       ) : board && board.postingPolicy === "moderators_only" ? (
-        <p className="text-xs text-text-tertiary">Only the organiser starts topics here — you can reply to them.</p>
+        <p className="text-xs text-text-tertiary">Only the organiser starts topics here. You can reply to them.</p>
       ) : null}
 
       <Toolbar>
@@ -272,7 +272,7 @@ export function TopicList({ boardId, onBack, onOpenTopic }) {
         busy={busy}
         onSubmit={createTopic}
         title="New topic"
-        submitLabel="Post topic"
+        submitLabel="Post Topic"
       />
     </div>
   );

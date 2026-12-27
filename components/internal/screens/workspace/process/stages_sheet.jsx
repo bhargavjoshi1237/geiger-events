@@ -111,7 +111,7 @@ function StagesForm({ ws, object, process, onOpenChange }) {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label className="text-sm font-medium">Allowed moves</Label>
-                <Button type="button" variant="ghost" size="sm" onClick={allowLinear}>Allow each status to move to the next</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={allowLinear}>Allow Each Status To Move To The Next</Button>
               </div>
               <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-sm">
@@ -155,7 +155,7 @@ function StagesForm({ ws, object, process, onOpenChange }) {
       </div>
       <SheetFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3">
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button onClick={save} disabled={busy || !statuses.length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save rules</Button>
+        <Button onClick={save} disabled={busy || !statuses.length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Rules</Button>
       </SheetFooter>
     </>
   );

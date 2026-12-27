@@ -101,14 +101,14 @@ export function EventWallScreen() {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={copyLink}
             >
-              <Copy className="h-4 w-4" /> Copy link
+              <Copy className="h-4 w-4" /> Copy Link
             </Button>
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={viewLive}
             >
-              <ExternalLink className="h-4 w-4" /> View live
+              <ExternalLink className="h-4 w-4" /> View Live
             </Button>
           </>
         }

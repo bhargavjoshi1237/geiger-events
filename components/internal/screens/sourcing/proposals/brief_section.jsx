@@ -69,7 +69,7 @@ export function BriefSection({ form, patch, locked, final, events }) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Location" hint="City or area — drives the suggested venues.">
+        <Field label="Location" hint="City or area. Drives the suggested venues.">
           <Input
             value={form.location}
             disabled={locked}
@@ -126,7 +126,7 @@ export function BriefSection({ form, patch, locked, final, events }) {
         <div className="space-y-2">
           <p className="text-sm font-medium text-muted-foreground">Alternate dates</p>
           {alternates.length === 0 ? (
-            <p className="text-xs text-text-tertiary">None — add a fallback window venues can quote against.</p>
+            <p className="text-xs text-text-tertiary">None. Add a fallback window venues can quote against.</p>
           ) : null}
           {alternates.map((d, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
@@ -151,7 +151,7 @@ export function BriefSection({ form, patch, locked, final, events }) {
               size="sm"
               onClick={() => patch({ alternateDates: [...alternates, { start: "", end: "" }] })}
             >
-              <Plus className="h-4 w-4" /> Add alternate dates
+              <Plus className="h-4 w-4" /> Add Alternate Dates
             </Button>
           ) : null}
         </div>
@@ -198,7 +198,7 @@ export function BriefSection({ form, patch, locked, final, events }) {
         <SettingsList>
           <SettingRow
             title="Show the budget to venues"
-            description="Off keeps it internal — used only for the comparison."
+            description="Off keeps it internal. Used only for the comparison."
             control={<Switch checked={form.shareBudget} disabled={locked} onCheckedChange={(v) => patch({ shareBudget: v })} />}
           />
         </SettingsList>

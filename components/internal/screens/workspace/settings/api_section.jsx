@@ -38,7 +38,7 @@ export function ApiSection({ eventId, ws }) {
           Send an Idempotency-Key header to make a write safe to retry. Webhook endpoints can subscribe to workspace.record.created, .updated, .deleted and workspace.status.changed.
         </p>
         {project?.id ? (
-          <Button asChild variant="outline" size="sm"><Link href={`/project/${project.id}/apiwebhooks`} onClick={(e) => followPath(e, router, `/project/${project.id}/apiwebhooks`)}><ExternalLink className="h-4 w-4" />Keys and webhook endpoints</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href={`/project/${project.id}/apiwebhooks`} onClick={(e) => followPath(e, router, `/project/${project.id}/apiwebhooks`)}><ExternalLink className="h-4 w-4" />Keys And Webhook Endpoints</Link></Button>
         ) : null}
       </div>
     </SectionCard>

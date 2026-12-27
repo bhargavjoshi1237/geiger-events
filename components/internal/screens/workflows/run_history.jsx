@@ -279,7 +279,7 @@ export function RunHistoryScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Run History"
-        description="Every time a workflow fires, its outcome lands here — the trigger, timing, and a per-step log so you can see exactly what happened."
+        description="Every time a workflow fires, its outcome lands here: the trigger, timing, and a per-step log so you can see exactly what happened."
       />
 
       <StatsBar stats={stats} />

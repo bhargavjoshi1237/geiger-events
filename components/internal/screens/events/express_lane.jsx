@@ -58,7 +58,7 @@ function ClickBudget({ clicks, ready, onNavigate }) {
         <p className="mt-0.5 text-xs text-text-secondary">
           {clicks > 2
             ? "Your purchase disclaimer's tick-box adds one. Turn the tick-box off there to get back to 2."
-            : "One to open Express Lane, one to pay — name, email and card are taken by Stripe."}
+            : "One to open Express Lane, one to pay. Name, email and card are taken by Stripe."}
           {clicks > 2 && onNavigate ? (
             <button
               type="button"
@@ -195,7 +195,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
           <ReadinessRow
             ok
             label="Required per-ticket questions"
-            hint="Checked when a buyer pays — a ticket that has them hops to the full checkout."
+            hint="Checked when a buyer pays. A ticket that has them hops to the full checkout."
           />
         </ul>
       </SectionCard>
@@ -228,14 +228,14 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
         </div>
         <p className="mt-3 text-xs text-text-secondary">
           {view.placement === "replace"
-            ? "Every Get Tickets button — sidebar, sticky bar, hero — opens Express Lane first, with a link to the full checkout."
+            ? "Every Get Tickets button (sidebar, sticky bar, hero) opens Express Lane first, with a link to the full checkout."
             : "A second button sits under Get Tickets on the tickets card. Get Tickets keeps the full checkout."}
         </p>
       </SectionCard>
 
       <SectionCard
         title="Express screen"
-        description="What buyers can adjust before paying. Each adjustment is optional — the 2-click path never needs them."
+        description="What buyers can adjust before paying. Each adjustment is optional. The 2-click path never needs them."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tagline">
@@ -257,7 +257,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
                 <SelectItem value="selected">Whichever is selected on the page</SelectItem>
                 {eligible.map((t) => (
                   <SelectItem key={t.id} value={String(t.id)}>
-                    {t.name} — ${t.price}
+                    {t.name}: ${t.price}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -322,7 +322,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
         ) : null}
       </SectionCard>
 
-      <SectionCard bare title="Preview" description="The express screen exactly as buyers get it — click 2 is the Pay button.">
+      <SectionCard bare title="Preview" description="The express screen exactly as buyers get it. Click 2 is the Pay button.">
         <div className="rounded-xl border border-border bg-surface-subtle p-6">
           <div
             className="ev-glow-pulse mx-auto w-full max-w-md rounded-2xl border border-border bg-surface-card p-5"

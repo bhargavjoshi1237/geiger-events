@@ -126,7 +126,7 @@ export function BanDialog({ target, onOpenChange, onConfirm }) {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Reason" hint="Optional — for your team's records.">
+          <Field label="Reason" hint="Optional, for your team's records.">
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -141,7 +141,7 @@ export function BanDialog({ target, onOpenChange, onConfirm }) {
           </Button>
           <Button onClick={submit} disabled={busy} className="bg-red-500/90 text-white hover:bg-red-500">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
-            Ban member
+            Ban Member
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -214,7 +214,7 @@ export function MoveTopicDialog({ topic, boards, onOpenChange, onMove }) {
             }}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            Move topic
+            Move Topic
           </Button>
         </DialogFooter>
       </DialogContent>

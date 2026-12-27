@@ -38,6 +38,23 @@ export {
   Toolbar,
 };
 
+// The one placeholder for a section with nothing in it yet: no box, in the middle of the space it has. `compact` is for inside a card.
+export function SectionEmpty({ actionLabel, onAction, compact = false, className, ...props }) {
+  return (
+    <EmptyState
+      action={
+        actionLabel ? (
+          <Button variant="outline" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        ) : null
+      }
+      {...props}
+      className={cn("h-auto py-10 [&_p:nth-child(2)]:normal-case", !compact && "min-h-[45vh]", className)}
+    />
+  );
+}
+
 // Labelled form row: ties the label, hint and inline `error` to the control inside.
 export function Field({ label, hint, error: ownError, htmlFor, children, ...props }) {
   const flag = useFlaggedError(label);

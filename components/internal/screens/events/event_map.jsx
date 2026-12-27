@@ -466,8 +466,8 @@ function NearbyGroup({ group, collapse, limit = COLLAPSE_LIMIT }) {
           className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text-secondary"
         >
           {expanded
-            ? "Show less"
-            : `Show all ${items.length}`}
+            ? "Show Less"
+            : `Show All ${items.length}`}
           <ChevronDown
             className={cn(
               "h-3.5 w-3.5 transition-transform",
@@ -539,7 +539,7 @@ export function NearbyList({ groups = [], className, collapse = false, columns =
             onClick={() => setExpanded((e) => !e)}
             className="mt-3 flex w-full items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text-secondary"
           >
-            {expanded ? "Show fewer categories" : `Show ${rest.length} More Categories`}
+            {expanded ? "Show Fewer Categories" : `Show ${rest.length} More Categories`}
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 transition-transform",

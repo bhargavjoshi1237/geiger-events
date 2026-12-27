@@ -59,7 +59,7 @@ export function MatchTicketsDialog({ open, onOpenChange, eventId, object, fields
         <label className="flex items-center gap-2 text-sm"><Switch checked={overwrite} onCheckedChange={setOverwrite} />Replace tickets that are already linked</label>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={run} disabled={busy || !fieldId || !emailFieldId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Match tickets</Button>
+          <Button onClick={run} disabled={busy || !fieldId || !emailFieldId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Match Tickets</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

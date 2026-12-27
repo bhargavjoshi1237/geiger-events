@@ -28,7 +28,7 @@ function duration(seconds) {
 
 // The schedule in plain words, so the organiser sees what drives the state.
 function scheduleWords(startsAt, endsAt) {
-  if (!startsAt) return "No schedule set — this room only opens when you do.";
+  if (!startsAt) return "No schedule set. This room only opens when you do.";
   const fmt = (ms) =>
     new Date(ms).toLocaleString("en-US", {
       weekday: "short",
@@ -78,7 +78,7 @@ export function LiveControl({ record, commit }) {
     // commit patches and persists; the records screen toasts if the write fails.
     if (!(await commit({ config }))) return;
     toast.success(
-      manualState ? `Room forced to ${manualState}.` : "Override cleared — back on schedule.",
+      manualState ? `Room forced to ${manualState}.` : "Override cleared. Back on schedule.",
     );
   };
 
@@ -102,7 +102,7 @@ export function LiveControl({ record, commit }) {
           </p>
           {forced ? (
             <p className="text-sm text-amber-600 dark:text-amber-400">
-              Overridden to <span className="font-medium">{forced}</span> — the schedule is ignored
+              Overridden to <span className="font-medium">{forced}</span>. The schedule is ignored
               until you clear it.
             </p>
           ) : null}
@@ -112,7 +112,7 @@ export function LiveControl({ record, commit }) {
               onClick={() => setOverride("Live")}
               disabled={forced === "Live"}
             >
-              <Radio className="h-4 w-4" /> Go live
+              <Radio className="h-4 w-4" /> Go Live
             </Button>
             <Button
               variant="outline"
@@ -120,7 +120,7 @@ export function LiveControl({ record, commit }) {
               onClick={() => setOverride("Ended")}
               disabled={forced === "Ended"}
             >
-              <Square className="h-4 w-4" /> End room
+              <Square className="h-4 w-4" /> End Room
             </Button>
             <Button
               variant="ghost"
@@ -128,7 +128,7 @@ export function LiveControl({ record, commit }) {
               onClick={() => setOverride("")}
               disabled={!forced}
             >
-              <RotateCcw className="h-4 w-4" /> Clear override
+              <RotateCcw className="h-4 w-4" /> Clear Override
             </Button>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function LiveControl({ record, commit }) {
       <SectionCard
         bare
         title="Who's in the room"
-        description="Measured from attendee heartbeats — refreshes every 15 seconds."
+        description="Measured from attendee heartbeats. Refreshes every 15 seconds."
       >
         <div className="grid gap-4 sm:grid-cols-3">
           {readout.map(({ icon: Icon, label, value }) => (

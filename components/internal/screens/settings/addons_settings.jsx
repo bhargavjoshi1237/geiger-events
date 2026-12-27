@@ -121,7 +121,7 @@ function AddonCard({
         ) : (
           <ChevronRight className="h-3.5 w-3.5" />
         )}
-        {expanded ? "Less details" : "More details"}
+        {expanded ? "Less Details" : "More Details"}
       </Button>
 
       {expanded ? (

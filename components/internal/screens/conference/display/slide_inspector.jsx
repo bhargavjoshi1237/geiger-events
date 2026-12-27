@@ -65,7 +65,7 @@ function ImageField({ eventId, value, onChange }) {
     const res = await uploadEventImage(eventId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the event's creator can add images.");
+      toast.error("Upload failed. Only the event's creator can add images.");
       return;
     }
     const oldPath = pathFromPublicUrl(value);
@@ -129,7 +129,7 @@ function ImageField({ eventId, value, onChange }) {
           ) : (
             <UploadCloud className="h-5 w-5" />
           )}
-          <span className="text-xs">{busy ? "Uploading…" : "Upload an image"}</span>
+          <span className="text-xs">{busy ? "Uploading…" : "Upload An Image"}</span>
         </button>
       )}
     </>
@@ -360,7 +360,7 @@ export function SlideInspector({ slide, sessions, eventId, onChange, onDelete })
         onClick={() => onDelete(slide)}
         className="mt-auto justify-start text-red-700 dark:text-red-300 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
       >
-        <Trash2 className="h-4 w-4" /> Remove this slide
+        <Trash2 className="h-4 w-4" /> Remove This Slide
       </Button>
     </div>
   );

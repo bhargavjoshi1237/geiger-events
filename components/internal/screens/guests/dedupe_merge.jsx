@@ -129,7 +129,7 @@ export function DedupeMergeScreen({ onBack } = {}) {
       <EditorHeader
         back={onBack ? { label: "Back to contacts", onClick: onBack } : null}
         title="Find duplicates"
-        meta="Find duplicate contacts and fold them into a single record — tags, notes, consent, and history are preserved."
+        meta="Find duplicate contacts and fold them into a single record. Tags, notes, consent, and history are preserved."
       />
 
       <StatsBar stats={stats} columns={3} />
@@ -197,7 +197,7 @@ export function DedupeMergeScreen({ onBack } = {}) {
                         {isSurvivor ? (
                           <Badge variant="success">Keep</Badge>
                         ) : (
-                          <span className="text-xs text-text-tertiary">Merge in</span>
+                          <span className="text-xs text-text-tertiary">Merge In</span>
                         )}
                       </button>
                     );

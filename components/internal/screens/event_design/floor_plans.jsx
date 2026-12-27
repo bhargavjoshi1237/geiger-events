@@ -108,7 +108,7 @@ export function FloorPlansScreen() {
     }
     setPlans((prev) => [created, ...prev]);
     if (input.outsideCount) {
-      toast.warning(`${input.outsideCount} object${input.outsideCount === 1 ? "" : "s"} fall outside this room — flagged in the editor.`);
+      toast.warning(`${input.outsideCount} object${input.outsideCount === 1 ? "" : "s"} fall outside this room, flagged in the editor.`);
     } else {
       toast.success("Plan created.");
     }
@@ -176,10 +176,10 @@ export function FloorPlansScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Floor Plans"
-        description="To-scale room diagrams — real dimensions, real furniture sizes, seat counts that add up."
+        description="To-scale room diagrams: real dimensions, real furniture sizes, seat counts that add up."
         actions={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" /> New plan
+            <Plus className="h-4 w-4" /> New Plan
           </Button>
         }
       />
@@ -208,7 +208,7 @@ export function FloorPlansScreen() {
             description={
               plans.length
                 ? "Try clearing the search or filters."
-                : "Draw your first room to scale — start blank, from a venue space, or from a template."
+                : "Draw your first room to scale. Start blank, from a venue space, or from a template."
             }
             action={
               plans.length && hasFilters ? (
@@ -220,11 +220,11 @@ export function FloorPlansScreen() {
                     setStatusFilter("all");
                   }}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : (
                 <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setCreateOpen(true)}>
-                  <Plus className="h-4 w-4" /> New plan
+                  <Plus className="h-4 w-4" /> New Plan
                 </Button>
               )
             }

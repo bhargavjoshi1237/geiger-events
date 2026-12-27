@@ -172,10 +172,10 @@ export function BatchesTab({ batches, badges, batchesById, rosterByKey, loading,
             <EmptyState
               icon={Layers}
               title="No batches yet"
-              description="A batch is one delivery of badges — a vendor's UID file or a serial range you number up front."
+              description="A batch is one delivery of badges: a vendor's UID file or a serial range you number up front."
               action={
                 <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={onAdd}>
-                  <Plus className="h-4 w-4" /> Add badges
+                  <Plus className="h-4 w-4" /> Add Badges
                 </Button>
               }
             />

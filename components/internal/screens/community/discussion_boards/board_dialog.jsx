@@ -121,7 +121,7 @@ export function BoardDialog({ open, onOpenChange, projectId, board, emailDefault
             </Field>
           </div>
 
-          <Field label="Description" hint="Optional — one line on what belongs here.">
+          <Field label="Description" hint="Optional: one line on what belongs here.">
             <Textarea
               rows={2}
               maxLength={300}
@@ -177,7 +177,7 @@ export function BoardDialog({ open, onOpenChange, projectId, board, emailDefault
           </Button>
           <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary/90">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {board ? "Save board" : "Create board"}
+            {board ? "Save Board" : "Create Board"}
           </Button>
         </DialogFooter>
       </DialogContent>

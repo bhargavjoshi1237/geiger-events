@@ -129,7 +129,7 @@ function ImageField({ field, value, onValue, values }) {
     const res = await field.upload(recordId, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — please try again.");
+      toast.error("Upload failed. Please try again.");
       return;
     }
     const old = typeof value === "string" ? value : "";
@@ -203,7 +203,7 @@ function ImageField({ field, value, onValue, values }) {
           ) : (
             <UploadCloud className="h-4 w-4" />
           )}
-          {field.placeholder || "Upload an image"}
+          {field.placeholder || "Upload An Image"}
         </button>
       )}
     </div>
@@ -239,7 +239,7 @@ function RecordRefField({ field, value, onValue, projectId, ...control }) {
   if (!options.length) {
     return (
       <p className="py-2 text-xs text-text-tertiary">
-        No {field.refModule} records yet — create one first.
+        No {field.refModule} records yet. Create one first.
       </p>
     );
   }
@@ -493,7 +493,7 @@ export function CoverImageCard({ record, commit, upload, aspect = "aspect-[16/9]
     const res = await upload(record.id, file);
     setBusy(false);
     if (!res?.url) {
-      toast.error("Upload failed — only the record's creator can add an image.");
+      toast.error("Upload failed. Only the record's creator can add an image.");
       return;
     }
     const old = cover;
@@ -556,7 +556,7 @@ export function CoverImageCard({ record, commit, upload, aspect = "aspect-[16/9]
           )}
         >
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <UploadCloud className="h-5 w-5" />}
-          Upload an image
+          Upload An Image
         </button>
       )}
     </>

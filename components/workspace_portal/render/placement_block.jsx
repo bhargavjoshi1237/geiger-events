@@ -64,7 +64,7 @@ export function PlacementBlock({ block, fill }) {
   const runAutoPlace = async () => {
     const editable = rows.filter(canMove);
     const pairs = autoPlace({ items: editable, places, linkFieldId: config.linkField, capacityFieldId: config.capacityField, match: config.match, limit: 200 });
-    if (!pairs.length) { toast.info("Nothing to place — there's no open room that fits."); return; }
+    if (!pairs.length) { toast.info("Nothing to place. There's no open room that fits."); return; }
     let done = 0;
     for (const pair of pairs) {
       setPlacing({ done, total: pairs.length });

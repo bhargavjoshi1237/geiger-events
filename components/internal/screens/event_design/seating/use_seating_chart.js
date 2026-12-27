@@ -190,7 +190,7 @@ export function useSeatingChart({ projectId, eventId, plan, onPlanChange }) {
       setChart((c) => (c.planId === planId ? { ...c, rows: mergeRows(c.rows, changes) } : c));
       const saved = await applyChartChanges(planId, changes);
       if (!saved) {
-        toast.error("Couldn't save the seating — reloaded the chart.");
+        toast.error("Couldn't save the seating. Reloaded the chart.");
         await reloadChart();
         return false;
       }

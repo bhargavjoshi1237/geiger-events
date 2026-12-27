@@ -85,7 +85,7 @@ function LineItemRow({ item, currency, onChange, onRemove, canRemove }) {
         <Input
           value={item.label}
           onChange={(e) => onChange({ label: e.target.value })}
-          placeholder={`${lineCategoryLabel(item.category)} — what's included`}
+          placeholder={`${lineCategoryLabel(item.category)}: what's included`}
           aria-label="Description"
           className="bg-surface-card"
         />
@@ -221,10 +221,10 @@ export function BidForm({ rfp, initialDraft, submitting, onSubmit, onCancel, onD
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => addItem()}>
-            <Plus className="h-4 w-4" /> Add line
+            <Plus className="h-4 w-4" /> Add Line
           </Button>
           <Button type="button" variant="ghost" size="sm" className="text-text-secondary" onClick={prefill}>
-            <Sparkles className="h-4 w-4" /> Add lines from the brief
+            <Sparkles className="h-4 w-4" /> Add Lines From The Brief
           </Button>
         </div>
 
@@ -285,7 +285,7 @@ export function BidForm({ rfp, initialDraft, submitting, onSubmit, onCancel, onD
             />
           </Field>
         </div>
-        <Field label="Concessions" hint="One per line — e.g. complimentary Wi-Fi, 1 comp room per 40 booked, free parking.">
+        <Field label="Concessions" hint="One per line, e.g. complimentary Wi-Fi, 1 comp room per 40 booked, free parking.">
           <Textarea
             rows={4}
             value={draft.concessionsText}
@@ -377,7 +377,7 @@ export function BidForm({ rfp, initialDraft, submitting, onSubmit, onCancel, onD
           ) : null}
           {onDecline ? (
             <Button type="button" variant="ghost" className="text-text-secondary" onClick={onDecline} disabled={submitting}>
-              Decline to bid
+              Decline To Bid
             </Button>
           ) : null}
         </div>
@@ -387,7 +387,7 @@ export function BidForm({ rfp, initialDraft, submitting, onSubmit, onCancel, onD
           className={cn("bg-primary text-primary-foreground hover:bg-primary/90")}
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Submit proposal · {formatMoney(totals.total, currency)}
+          Submit Proposal · {formatMoney(totals.total, currency)}
         </Button>
       </div>
     </form>

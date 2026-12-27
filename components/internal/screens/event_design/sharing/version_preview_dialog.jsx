@@ -51,7 +51,7 @@ export function VersionPreviewDialog({ version, planName, isCurrent, restoreBloc
           <DialogDescription suppressHydrationWarning>
             Saved {formatAgo(version?.createdAt, now || undefined)}
             {version?.authorName ? ` by ${version.authorName}` : ""}
-            {version?.note ? ` — ${version.note}` : ""}
+            {version?.note ? `: ${version.note}` : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -94,7 +94,7 @@ export function VersionPreviewDialog({ version, planName, isCurrent, restoreBloc
               }}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
-              Restore this version
+              Restore This Version
             </Button>
           ) : null}
         </DialogFooter>
@@ -112,7 +112,7 @@ export function VersionNoteDialog({ version, onOpenChange, onSaved }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Note on version {version?.version}</DialogTitle>
-          <DialogDescription>What changed, or why this version matters — shown in the history.</DialogDescription>
+          <DialogDescription>What changed, or why this version matters. Shown in the history.</DialogDescription>
         </DialogHeader>
         <Input autoFocus value={note} maxLength={500} placeholder="e.g. Sent to the venue for sign-off" onChange={(e) => setNote(e.target.value)} />
         <DialogFooter>
@@ -134,7 +134,7 @@ export function VersionNoteDialog({ version, onOpenChange, onSaved }) {
               onOpenChange(false);
             }}
           >
-            Save note
+            Save Note
           </Button>
         </DialogFooter>
       </DialogContent>

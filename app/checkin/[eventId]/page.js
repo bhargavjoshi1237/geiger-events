@@ -151,7 +151,7 @@ function Scanner({ eventId, code, role, exit, event }) {
       if (res.row) await act(res.row, "qr");
       else if (res.unavailable) show({ kind: "error", message: "No connection, and this device has no offline guest list" });
       else if (res.offline && (!res.rows?.length || res.byId)) {
-        show({ kind: "error", message: "Not in this device's offline guest list — it may be newer than the last refresh" });
+        show({ kind: "error", message: "Not in this device's offline guest list. It may be newer than the last refresh" });
       } else if (!res.rows?.length || res.byId) show({ kind: "error", message: "No match for that code" });
     } finally {
       setTimeout(() => setPaused(false), 1200);

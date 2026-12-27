@@ -80,7 +80,7 @@ function PackageCard({ pkg, currency, primaryBtnStyle, ctaHover, closed, onBuy, 
             onClick={() => setOpen((v) => !v)}
             className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary transition-colors hover:text-foreground"
           >
-            More details
+            More Details
             {open ? (
               <ChevronDown className="h-4 w-4" />
             ) : (
@@ -116,9 +116,9 @@ function PackageCard({ pkg, currency, primaryBtnStyle, ctaHover, closed, onBuy, 
           onClick={() => (pkg.mode === "enquire" ? onEnquire(pkg) : onBuy(pkg))}
         >
           {soldOut
-            ? salesOff || "Sold out"
+            ? salesOff || "Sold Out"
             : pkg.ctaLabel ||
-              (pkg.mode === "enquire" ? "Enquire" : "Buy package")}
+              (pkg.mode === "enquire" ? "Enquire" : "Buy Package")}
         </Button>
       </div>
     </div>

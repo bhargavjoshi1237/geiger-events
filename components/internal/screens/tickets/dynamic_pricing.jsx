@@ -309,7 +309,7 @@ function GuardrailsSection({ record, config, setConfig }) {
     return (
       <SectionCard bare>
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-text-secondary">
-          A resale rule caps what a buyer may list a ticket for — it never moves
+          A resale rule caps what a buyer may list a ticket for. It never moves
           the ticket&apos;s own price, so there is nothing to bound here.
         </p>
       </SectionCard>
@@ -381,7 +381,7 @@ export function DynamicPricingScreen() {
     <RecordsScreen
       module="pricing_rule"
       title="Dynamic Pricing"
-      description="Reusable pricing rules — by sell-through, by date, or by how many tickets a buyer takes. Create one here, then attach it to any event."
+      description="Reusable pricing rules, by sell-through, by date, or by how many tickets a buyer takes. Create one here, then attach it to any event."
       singular="rule"
       icon={TrendingUp}
       kinds={KINDS}

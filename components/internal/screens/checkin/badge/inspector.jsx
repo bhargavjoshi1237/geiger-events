@@ -133,7 +133,7 @@ function AdjustControls({ el, patch }) {
         className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         onClick={() => patch({ adjust: defaultAdjust() })}
       >
-        Reset adjustments
+        Reset Adjustments
       </Button>
     </>
   );
@@ -190,7 +190,7 @@ function EffectControls({ effects, onChange }) {
       </p>
       <ColorField
         label="Glow colour"
-        hint="Neon ink along the card's edge — how crew badges read across a room."
+        hint="Neon ink along the card's edge, how crew badges read across a room."
         value={e.glowColor}
         fallback="#39ff14"
         onChange={(glowColor) => set({ glowColor })}
@@ -249,7 +249,7 @@ function EffectControls({ effects, onChange }) {
         className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         onClick={() => onChange({ effects: defaultEffects() })}
       >
-        Reset finish
+        Reset Finish
       </Button>
     </>
   );
@@ -375,7 +375,7 @@ function QrElementForm({ el, patch, qrSettings, onUpload, maxSize }) {
       />
       {el.bgTransparent ? (
         <p className="text-xs text-amber-600 dark:text-amber-400">
-          Scanners need contrast — keep the code dark on a light background behind it, or
+          Scanners need contrast. Keep the code dark on a light background behind it, or
           invert the code colour on dark artwork.
         </p>
       ) : (
@@ -394,7 +394,7 @@ function QrElementForm({ el, patch, qrSettings, onUpload, maxSize }) {
       />
       {!centreLogoAllowed && el.logoUrl ? (
         <p className="text-xs text-amber-600 dark:text-amber-400">
-          Error correction {ec} is too low to print a centre mark safely — raise it to Q or H
+          Error correction {ec} is too low to print a centre mark safely. Raise it to Q or H
           under Check-in → QR Tickets.
         </p>
       ) : (
@@ -652,7 +652,7 @@ export function Inspector({
                   className="w-full border-border bg-transparent text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
                   onClick={() => setPendingDelete(element)}
                 >
-                  <Trash2 className="h-4 w-4" /> Remove from card
+                  <Trash2 className="h-4 w-4" /> Remove From Card
                 </Button>
               </PanelSection>
 
@@ -750,7 +750,7 @@ export function Inspector({
 
           <PanelSection label="Pass roles">
             <p className="text-xs leading-snug text-text-tertiary">
-              Who wears this pass — speakers, crew, press, and the other people an event prints
+              Who wears this pass: speakers, crew, press, and the other people an event prints
               badges for. A role binding beats a tier binding, so a speaker who also bought a
               ticket still gets the speaker card.
             </p>
@@ -932,7 +932,7 @@ export function Inspector({
               description={
                 backUsed
                   ? "A mirrored back sheet after every front sheet"
-                  : "The back is blank — nothing to print"
+                  : "The back is blank. Nothing to print"
               }
               muted={!backUsed}
               control={
@@ -944,7 +944,7 @@ export function Inspector({
               }
             />
             <p className="text-xs text-text-tertiary">
-              {grid.cols} across × {grid.rows} down — {grid.perPage} Per Page.
+              {grid.cols} across × {grid.rows} down: {grid.perPage} Per Page.
               {backUsed && sheet.printBacks !== false
                 ? " Back sheets are column-mirrored for a long-edge duplex flip."
                 : ""}

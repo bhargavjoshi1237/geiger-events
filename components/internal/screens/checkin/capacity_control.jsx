@@ -186,7 +186,7 @@ export function CapacityControlScreen() {
               Refresh
             </Button>
             <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={!eventId} onClick={enterDesk}>
-              <Maximize className="h-4 w-4" /> Ops desk
+              <Maximize className="h-4 w-4" /> Ops Desk
             </Button>
           </>
         }

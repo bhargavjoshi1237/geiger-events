@@ -97,7 +97,7 @@ function SpotCard({ spot, onEdit, onDelete, onFill, onEditFill, onRemoveFill }) 
         </div>
         <div className="flex items-center gap-1">
           <Button size="sm" variant="outline" disabled={!left} onClick={onFill} className={OUTLINE_BTN}>
-            <UserPlus className="h-4 w-4" /> {left ? "Fill spot" : "Full"}
+            <UserPlus className="h-4 w-4" /> {left ? "Fill Spot" : "Full"}
           </Button>
           <ActionMenu
             label={`Actions for ${spot.name || "spot"}`}
@@ -149,7 +149,7 @@ function LegacyBanner({ count, onAdopt }) {
         {count} sponsor{count === 1 ? " was" : "s were"} attached to this event before spots existed.
       </p>
       <Button size="sm" variant="outline" onClick={onAdopt} className={OUTLINE_BTN}>
-        Add as a &quot;Sponsors&quot; spot
+        Add As A &quot;Sponsors&quot; Spot
       </Button>
     </div>
   );
@@ -203,7 +203,7 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className={OUTLINE_BTN}>
-          <Package className="h-4 w-4" /> From package <ChevronDown className="h-3.5 w-3.5" />
+          <Package className="h-4 w-4" /> From Package <ChevronDown className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -220,7 +220,7 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
 
   const addButton = (
     <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setSpotEditor({})}>
-      <Plus className="h-4 w-4" /> Add spot
+      <Plus className="h-4 w-4" /> Add Spot
     </Button>
   );
 
@@ -293,14 +293,14 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
                 ))}
               </div>
               <p className="text-xs text-text-tertiary">
-                Order is prominence — the top spot leads the sponsor strip on your event page.
+                Order is prominence. The top spot leads the sponsor strip on your event page.
               </p>
             </>
           ) : (
             <EmptyState
               icon={Handshake}
               title="No sponsorship spots yet"
-              description="Add the spots you're selling — a title sponsor, a lanyard sponsor, a few Gold slots — then fill them as deals close."
+              description="Add the spots you're selling (a title sponsor, a lanyard sponsor, a few Gold slots) then fill them as deals close."
               action={addButton}
             />
           )}

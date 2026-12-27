@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 const BLOCK_PREFIX_RE = /^(#{1,4}\s+|>\s+|[-*]\s+)/;
 
 const BLOCKS = [
-  { key: "h1", prefix: "# ", icon: Heading1, title: "Display heading — the biggest type on the page" },
+  { key: "h1", prefix: "# ", icon: Heading1, title: "Display heading: the biggest type on the page" },
   { key: "h2", prefix: "## ", icon: Heading2, title: "Section heading" },
   { key: "h3", prefix: "### ", icon: Heading3, title: "Sub-heading" },
   { key: "h4", prefix: "#### ", icon: Tag, title: "Small label" },
-  { key: "lead", prefix: "> ", icon: Pilcrow, title: "Lead paragraph — larger body text" },
+  { key: "lead", prefix: "> ", icon: Pilcrow, title: "Lead paragraph: larger body text" },
   { key: "list", prefix: "- ", icon: List, title: "Bullet list" },
 ];
 

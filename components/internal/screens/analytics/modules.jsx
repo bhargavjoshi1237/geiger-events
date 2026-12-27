@@ -36,7 +36,7 @@ export const MODULES = {
     title: "Scheduled Reports",
     singular: "Report",
     icon: CalendarClock,
-    description: "Automated reports emailed on a schedule — pick the data, cadence, format, and recipients.",
+    description: "Automated reports emailed on a schedule. Pick the data, cadence, format, and recipients.",
     createLabel: "Add report",
     searchPlaceholder: "Search reports…",
     search: (r) => `${r.name} ${r.config.type || ""}`,

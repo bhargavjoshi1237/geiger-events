@@ -405,7 +405,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "send.sms",
-        config: { message: "You're on the waitlist — we'll be in touch soon." },
+        config: { message: "You're on the waitlist. We'll be in touch soon." },
       },
       { kind: "action", type: "tag.add", config: { tag: "Waitlisted" } },
     ],
@@ -443,7 +443,7 @@ export const WORKFLOW_TEMPLATES = [
       {
         kind: "action",
         type: "staff.notify",
-        config: { channel: "#payments", message: "A payment failed — check the order." },
+        config: { channel: "#payments", message: "A payment failed. Check the order." },
       },
     ],
   },

@@ -267,7 +267,7 @@ function PointDialogBody({ initial, sessions, exhibitors, onSave, onClose }) {
         </Button>
         <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving} onClick={save}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {initial ? "Save" : "Create point"}
+          {initial ? "Save" : "Create Point"}
         </Button>
       </DialogFooter>
     </>
@@ -322,8 +322,8 @@ export function EntryPointsTab({ eventId, projectId, event, points, userId, load
       }
       toast.success(
         patch.purpose === "payment"
-          ? "Point created — set its price in RFID / NFC, then copy the device key onto the reader."
-          : "Point created — copy its device key onto the reader.",
+          ? "Point created. Set its price in RFID / NFC, then copy the device key onto the reader."
+          : "Point created. Copy its device key onto the reader.",
       );
     }
     setEditing(null);
@@ -333,9 +333,9 @@ export function EntryPointsTab({ eventId, projectId, event, points, userId, load
   const copyKey = async (point) => {
     try {
       await navigator.clipboard.writeText(point.deviceKey);
-      toast.success("Device key copied — paste it onto the reader.");
+      toast.success("Device key copied. Paste it onto the reader.");
     } catch {
-      toast.error("Couldn't copy — open RFID / NFC to reveal the key.");
+      toast.error("Couldn't copy. Open RFID / NFC to reveal the key.");
     }
   };
 
@@ -411,7 +411,7 @@ export function EntryPointsTab({ eventId, projectId, event, points, userId, load
             disabled={!eventId || !refs}
             onClick={() => setEditing({ point: null })}
           >
-            <Plus className="h-4 w-4" /> New point
+            <Plus className="h-4 w-4" /> New Point
           </Button>
         </div>
       </div>
@@ -431,7 +431,7 @@ export function EntryPointsTab({ eventId, projectId, event, points, userId, load
               <EmptyState
                 icon={Radio}
                 title="No readers on this event"
-                description="Add a point for each reader — a door, a session room, an exhibitor's stand or a bar."
+                description="Add a point for each reader: a door, a session room, an exhibitor's stand or a bar."
               />
             </div>
           }

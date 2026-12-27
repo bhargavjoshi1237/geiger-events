@@ -282,7 +282,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
             className="h-12 w-full border-border bg-transparent text-foreground hover:bg-surface-active"
             onClick={() => onCheckout("price")}
           >
-            {selection.priceLabel || "Selection by price"}
+            {selection.priceLabel || "Selection By Price"}
           </Button>
         ) : null}
         {express && express.placement !== "replace" && !soldOut ? (
@@ -291,7 +291,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
             className="h-12 w-full border-border bg-transparent text-foreground hover:bg-surface-active"
             onClick={() => onCheckout("express")}
           >
-            {express.buttonLabel || "Express checkout"}, {expressClicks(event)} clicks
+            {express.buttonLabel || "Express Checkout"}, {expressClicks(event)} Clicks
           </Button>
         ) : null}
         {footnotes.map((t) => (
@@ -374,7 +374,7 @@ export function Dock({ ctx, picked }) {
               soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
           >
-            <span className="truncate">{soldOut ? cta.closedLabel : !tickets.length ? "Enter code" : label}</span>
+            <span className="truncate">{soldOut ? cta.closedLabel : !tickets.length ? "Enter Code" : label}</span>
           </Button>
         ) : null}
       </div>

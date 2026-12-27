@@ -157,7 +157,7 @@ export function DiscussionBoardsScreen() {
       return false;
     }
     setBoards((prev) => [...prev, saved]);
-    toast.success("Board created — members in its audience can see it now.");
+    toast.success("Board created. Members in its audience can see it now.");
     refreshStats();
     return true;
   };
@@ -170,7 +170,7 @@ export function DiscussionBoardsScreen() {
       refreshBoards();
       return;
     }
-    toast.success(archived ? "Board archived — hidden from members." : "Board restored.");
+    toast.success(archived ? "Board archived. Hidden from members." : "Board restored.");
     refreshStats();
   };
 
@@ -308,7 +308,7 @@ export function DiscussionBoardsScreen() {
       expiresAt,
     });
     if (!saved) {
-      toast.error("Couldn't ban this member — they may already be banned.");
+      toast.error("Couldn't ban this member. They may already be banned.");
       return false;
     }
     setBans((prev) => [saved, ...prev]);
@@ -357,7 +357,7 @@ export function DiscussionBoardsScreen() {
         className="bg-primary text-primary-foreground hover:bg-primary/90"
         onClick={() => setBoardDialog((d) => ({ open: true, board: null, key: d.key + 1 }))}
       >
-        <Plus className="h-4 w-4" /> New board
+        <Plus className="h-4 w-4" /> New Board
       </Button>
     ) : tab === "topics" ? (
       <Button
@@ -365,7 +365,7 @@ export function DiscussionBoardsScreen() {
         disabled={!boards.some((b) => !b.archived)}
         onClick={() => setNewTopic((d) => ({ open: true, key: d.key + 1 }))}
       >
-        <Plus className="h-4 w-4" /> New topic
+        <Plus className="h-4 w-4" /> New Topic
       </Button>
     ) : null;
 
@@ -387,7 +387,7 @@ export function DiscussionBoardsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Discussion Boards"
-        description="Persistent, threaded topic boards your members use between events — moderated by you, read in their portal."
+        description="Persistent, threaded topic boards your members use between events, moderated by you, read in their portal."
         actions={headerAction}
       />
 

@@ -32,7 +32,7 @@ export const ROOM_MODULE = {
   singular: "Room",
   icon: Radio,
   description:
-    "Where sessions stream from — an on-site room, a digital broadcast, or both. Track capacity, the stream source, and the watch link.",
+    "Where sessions stream from: an on-site room, a digital broadcast, or both. Track capacity, the stream source, and the watch link.",
   createLabel: "Add room",
   searchPlaceholder: "Search rooms, locations, providers…",
   search: (r) => `${r.name} ${r.config.location || ""} ${r.config.streamProvider || ""}`,
@@ -95,7 +95,7 @@ export const ROOM_MODULE = {
         desc: "Go live, end the room, and watch who's in it.",
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
-      accessSection("How attendees unlock this room — free, membership, purchase, or rental."),
+      accessSection("How attendees unlock this room: free, membership, purchase, or rental."),
       {
         key: "event",
         label: "Event",
@@ -109,7 +109,7 @@ export const ROOM_MODULE = {
         key: "location",
         label: "Location",
         icon: Building2,
-        desc: "For on-site or hybrid rooms — where the physical room is.",
+        desc: "For on-site or hybrid rooms, where the physical room is.",
         fields: [
           c("location", "Location", "text", { placeholder: "e.g. Hall B, Level 2" }),
         ],

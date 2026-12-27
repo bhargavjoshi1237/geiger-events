@@ -245,13 +245,13 @@ export function DataRequestsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Data Requests"
-        description="Track GDPR/CCPA export, erasure, and rectification requests to resolution — each with a 30-day due date."
+        description="Track GDPR/CCPA export, erasure, and rectification requests to resolution. Each with a 30-day due date."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <ShieldAlert className="h-4 w-4" /> New request
+            <ShieldAlert className="h-4 w-4" /> New Request
           </Button>
         }
       />
@@ -297,7 +297,7 @@ export function DataRequestsScreen() {
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                     onClick={() => setCreateOpen(true)}
                   >
-                    <ShieldAlert className="h-4 w-4" /> New request
+                    <ShieldAlert className="h-4 w-4" /> New Request
                   </Button>
                 )
               }
@@ -425,7 +425,7 @@ function NewRequestDialog({ open, onOpenChange, onCreate }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Log request
+            Log Request
           </Button>
         </DialogFooter>
       </DialogContent>

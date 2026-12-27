@@ -35,7 +35,7 @@ function normalizeScreen(addonId, screen, index) {
   if (typeof load !== "function") {
     fail(
       addonId,
-      `screens[${index}].load must be a () => import(...) thunk — a manifest must not import components directly`,
+      `screens[${index}].load must be a () => import(...) thunk. A manifest must not import components directly`,
     );
   }
   return Object.freeze({
@@ -60,7 +60,7 @@ export function defineAddon(input) {
     fail(id, "at least one screen is required");
   }
   if (input.accent && !ADDON_ACCENTS[input.accent]) {
-    fail(id, `unknown accent "${input.accent}" — use one of ${Object.keys(ADDON_ACCENTS).join(", ")}`);
+    fail(id, `unknown accent "${input.accent}", use one of ${Object.keys(ADDON_ACCENTS).join(", ")}`);
   }
 
   const screens = input.screens.map((s, i) => normalizeScreen(id, s, i));

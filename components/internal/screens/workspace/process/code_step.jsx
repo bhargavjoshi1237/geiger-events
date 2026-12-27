@@ -58,7 +58,7 @@ export function CodeStepEditor({ ctx, step, onChange }) {
       </div>
       {test ? (
         <div className={cn("space-y-2 rounded-lg border p-3 text-xs", test.ok ? "border-border" : "border-red-500/30 bg-red-500/5")}>
-          <p className={cn("font-medium", test.ok ? "text-foreground" : "text-red-700 dark:text-red-300")}>{test.ok ? `Ran in ${test.ms} ms — nothing was changed` : test.error}</p>
+          <p className={cn("font-medium", test.ok ? "text-foreground" : "text-red-700 dark:text-red-300")}>{test.ok ? `Ran in ${test.ms} ms. Nothing was changed` : test.error}</p>
           {test.ok ? <pre className="max-h-48 overflow-auto rounded bg-surface-subtle p-2">{JSON.stringify(test.result, null, 2)}</pre> : null}
           {test.logs?.length ? <pre className="max-h-32 overflow-auto rounded bg-surface-subtle p-2 text-text-secondary">{test.logs.join("\n")}</pre> : null}
         </div>

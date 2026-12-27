@@ -22,7 +22,7 @@ function copyFor(status, to, orderNo) {
         tone: "border-emerald-500/25 bg-emerald-500/10",
         iconTone: "text-emerald-600 dark:text-emerald-400",
         title: `Tickets sent to ${to}`,
-        note: "Check your inbox — and your spam folder if they aren't there in a few minutes.",
+        note: "Check your inbox, and your spam folder if they aren't there in a few minutes.",
         resend: true,
       };
     case "failed":
@@ -40,7 +40,7 @@ function copyFor(status, to, orderNo) {
         tone: "border-border bg-surface-card",
         iconTone: "text-text-tertiary",
         title: "This event doesn't email tickets",
-        note: `Your order${orderNo ? ` ${orderNo}` : ""} is confirmed — keep the number for the door.`,
+        note: `Your order${orderNo ? ` ${orderNo}` : ""} is confirmed. Keep the number for the door.`,
       };
     case "slow":
       return {

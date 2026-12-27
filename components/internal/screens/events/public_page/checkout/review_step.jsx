@@ -57,11 +57,11 @@ export function ReviewStep({ event, checkout, accentStyle }) {
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : approval ? (
-              "Request to register"
+              "Request To Register"
             ) : isFree ? (
-              "Complete registration"
+              "Complete Registration"
             ) : gateCfg && !gateCfg.requireCheck ? (
-              gateCfg.confirmLabel || "Agree & continue"
+              gateCfg.confirmLabel || "Agree & Continue"
             ) : (
               <>
                 Continue To Payment <ChevronRight className="h-4 w-4" />

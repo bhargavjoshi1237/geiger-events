@@ -92,7 +92,7 @@ export function EventsHomeScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Events"
-        description="Your event command center — create, organize, and keep momentum across everything you're running."
+        description="Your event command center. Create, organize, and keep momentum across everything you're running."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -140,7 +140,7 @@ export function EventsHomeScreen() {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => setTab("All Events")}
           >
-            View all
+            View All
           </Button>
         }
         bodyPadding={false}

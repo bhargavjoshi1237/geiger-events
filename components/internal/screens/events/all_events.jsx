@@ -141,7 +141,7 @@ function CreateEventDialog({ open, onOpenChange, onCreate, venues = [] }) {
         <DialogHeader>
           <DialogTitle>Create Event</DialogTitle>
           <DialogDescription>
-            Set the essentials now — you can flesh out tickets, the page, and
+            Set the essentials now. You can flesh out tickets, the page, and
             settings in the Event Builder.
           </DialogDescription>
         </DialogHeader>
@@ -465,7 +465,7 @@ export function AllEventsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="All Events"
-        description="Every event in your workspace — drafts, on sale, and past. Search, filter, and manage them all from here."
+        description="Every event in your workspace: drafts, on sale, and past. Search, filter, and manage them all from here."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"

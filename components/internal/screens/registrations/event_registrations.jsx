@@ -429,7 +429,7 @@ export function EventRegistrationsDetail({
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => setLimit((l) => l + PAGE_ROWS)}
           >
-            Show more ({filtered.length - limit} left)
+            Show More ({filtered.length - limit} Left)
           </Button>
         </div>
       ) : null}

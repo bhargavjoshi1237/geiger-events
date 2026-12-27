@@ -177,7 +177,7 @@ function SetupBody({ eventId, ws, process, setup, onOpenChange, onSaved }) {
                 ))}
                 <Button type="button" variant="outline" size="sm" disabled={!submissionFields.some((field) => MATCHABLE.has(field.type)) || !reviewerFields.some((field) => MATCHABLE.has(field.type))}
                   onClick={() => set({ conflicts: { ...config.conflicts, sameValue: [...sameValue, { submissionFieldId: submissionFields.find((field) => MATCHABLE.has(field.type))?.id, reviewerFieldId: reviewerFields.find((field) => MATCHABLE.has(field.type))?.id }] } })}>
-                  <Plus className="h-4 w-4" />Add a rule
+                  <Plus className="h-4 w-4" />Add A Rule
                 </Button>
               </div>
             </Group>
@@ -226,7 +226,7 @@ function SetupBody({ eventId, ws, process, setup, onOpenChange, onSaved }) {
       </div>
       <SheetFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3">
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button onClick={save} disabled={busy || !config.submissionFieldId || !config.reviewerFieldId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save setup</Button>
+        <Button onClick={save} disabled={busy || !config.submissionFieldId || !config.reviewerFieldId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Setup</Button>
       </SheetFooter>
     </>
   );

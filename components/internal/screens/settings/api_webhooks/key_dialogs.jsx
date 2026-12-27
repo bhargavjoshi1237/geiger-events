@@ -121,7 +121,7 @@ export function CreateKeyDialog({ open, onOpenChange, onCreate }) {
             </Button>
             <Button type="submit" className="bg-primary text-primary-foreground" disabled={!canSubmit}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              Create key
+              Create Key
             </Button>
           </DialogFooter>
         </form>
@@ -157,7 +157,7 @@ export function RevokeKeyDialog({ apiKey, onOpenChange, onRevoke }) {
           </Button>
           <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={revoke} disabled={saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-            Revoke key
+            Revoke Key
           </Button>
         </DialogFooter>
       </DialogContent>

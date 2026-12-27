@@ -29,7 +29,7 @@ export const BACKSTAGE_MODULE = {
   singular: "Backstage room",
   icon: Clapperboard,
   description:
-    "The green room for each session — line up speakers, run tech checks, and keep the run-of-show handy so nobody goes live unprepared.",
+    "The green room for each session: line up speakers, run tech checks, and keep the run-of-show handy so nobody goes live unprepared.",
   createLabel: "Add backstage room",
   searchPlaceholder: "Search sessions, speakers, stage managers…",
   search: (r) => `${r.name} ${r.config.sessionTitle || ""} ${(r.config.speakers || []).join(" ")} ${r.config.stageManager || ""}`,
@@ -61,7 +61,7 @@ export const BACKSTAGE_MODULE = {
     },
   },
   createFields: [
-    nameField("Room Name", "e.g. Main Stage — Backstage"),
+    nameField("Room Name", "e.g. Main Stage: Backstage"),
     c("sessionTitle", "Session", "text", { placeholder: "e.g. Opening Keynote" }),
     c("callTime", "Call time", "text", { placeholder: "e.g. 08:30" }),
   ],

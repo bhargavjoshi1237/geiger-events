@@ -9,7 +9,7 @@ import { assignBooth, blockBooths, releaseBoothAssignment, unblockBooths } from 
 export async function assignBoothTo(event, booth, exhibitor) {
   const saved = await assignBooth(event.id, booth.id, exhibitor);
   if (!saved) {
-    toast.error(`Couldn't assign ${booth.code || "the booth"} — it may have just been sold or held.`);
+    toast.error(`Couldn't assign ${booth.code || "the booth"}. It may have just been sold or held.`);
     return false;
   }
   toast.success(`${booth.code || "Booth"} assigned to ${exhibitor.name}.`);
@@ -19,7 +19,7 @@ export async function assignBoothTo(event, booth, exhibitor) {
 export async function blockBooth(event, booth) {
   const ok = await blockBooths(event.id, [booth.id], "Blocked from Expo Booths");
   if (!ok) {
-    toast.error(`Couldn't block ${booth.code || "the booth"} — it may have just been taken.`);
+    toast.error(`Couldn't block ${booth.code || "the booth"}. It may have just been taken.`);
     return false;
   }
   toast.success(`${booth.code || "Booth"} is off sale for ${event.name || "the event"}.`);

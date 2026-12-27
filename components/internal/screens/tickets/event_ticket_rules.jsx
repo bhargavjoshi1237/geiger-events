@@ -76,7 +76,7 @@ const RULES = [
     tab: "releases",
     icon: Layers,
     title: "Batched releases",
-    description: "Split tickets into waves — on dates, after sell-outs, or by hand.",
+    description: "Split tickets into waves, on dates, after sell-outs, or by hand.",
   },
 ];
 

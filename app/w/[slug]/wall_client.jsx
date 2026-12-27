@@ -81,7 +81,7 @@ export default function WallClient({ slug }) {
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             <Link href="/">
-              <ArrowLeft className="h-4 w-4" /> Back to home
+              <ArrowLeft className="h-4 w-4" /> Back To Home
             </Link>
           </Button>
         </div>

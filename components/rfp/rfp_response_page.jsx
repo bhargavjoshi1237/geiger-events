@@ -129,7 +129,7 @@ const REASON_COPY = {
   expired: "The response deadline has passed, so this proposal can't be sent.",
   closed: "The organiser has closed this request to new proposals.",
   not_found: "This link is no longer active. Open the most recent email from the organiser.",
-  unavailable: "We couldn't reach the server. Your proposal wasn't sent — try again.",
+  unavailable: "We couldn't reach the server. Your proposal wasn't sent. Try again.",
 };
 
 export function RfpResponsePage({ token, initial, serverNow }) {
@@ -196,7 +196,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
     setDeclineOpen(false);
     setEditing(false);
     setSent(null);
-    toast.success("Thanks — the organiser has been told you're passing.");
+    toast.success("Thanks. The organiser has been told you're passing.");
   };
 
   const organiser = rfp.organizerName || rfp.contactName || "The organiser";
@@ -223,7 +223,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
       </div>
 
       {sent ? (
-        <Notice icon={CheckCircle2} tone="success" title={`Proposal sent — revision ${sent.revision}`}>
+        <Notice icon={CheckCircle2} tone="success" title={`Proposal sent: revision ${sent.revision}`}>
           {formatMoney(sent.total, rfp.currency, { cents: true })} total. You can revise it any time before the deadline;
           the organiser always sees your latest version.
         </Notice>
@@ -245,7 +245,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
       ) : null}
       {state === "closed" ? (
         <Notice icon={Ban} title="Closed to new proposals">
-          {organiser} has stopped taking proposals{bid ? " — your latest one is still on file" : ""}.
+          {organiser} has stopped taking proposals{bid ? ". Your latest one is still on file" : ""}.
         </Notice>
       ) : null}
       {state === "expired" ? (
@@ -260,7 +260,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
           until the deadline.
           <div className="mt-2">
             <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-              <PencilLine className="h-4 w-4" /> Send a proposal
+              <PencilLine className="h-4 w-4" /> Send A Proposal
             </Button>
           </div>
         </Notice>
@@ -317,7 +317,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
           {open && !declined ? (
             <div className="mt-5 border-t border-border pt-4">
               <Button variant="ghost" size="sm" className="text-text-secondary" onClick={() => setDeclineOpen(true)}>
-                Withdraw and decline
+                Withdraw And Decline
               </Button>
             </div>
           ) : null}
@@ -327,7 +327,7 @@ export function RfpResponsePage({ token, initial, serverNow }) {
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-text-secondary">Price the brief line by line. No account is needed.</p>
             <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setEditing(true)}>
-              <FileText className="h-4 w-4" /> Start your proposal
+              <FileText className="h-4 w-4" /> Start Your Proposal
             </Button>
           </div>
         </Card>
@@ -346,11 +346,11 @@ export function RfpResponsePage({ token, initial, serverNow }) {
             rows={3}
             value={declineReason}
             onChange={(e) => setDeclineReason(e.target.value)}
-            placeholder="Optional — e.g. fully booked on those dates."
+            placeholder="Optional, e.g. fully booked on those dates."
           />
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeclineOpen(false)} disabled={declining}>
-              Keep it open
+              Keep It Open
             </Button>
             <Button className="bg-red-500/90 text-white hover:bg-red-500" onClick={decline} disabled={declining}>
               {declining ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}

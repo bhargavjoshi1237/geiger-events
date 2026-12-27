@@ -196,7 +196,7 @@ export function ObjectLibraryScreen() {
     }
     setRows((prev) => [...prev, created]);
     setDrawer({ mode: "edit", object: created });
-    toast.success("Duplicated — adjust it to suit.");
+    toast.success("Duplicated. Adjust it to suit.");
   };
 
   const remove = async (object) => {
@@ -227,10 +227,10 @@ export function ObjectLibraryScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Object Library"
-        description="Tables, staging, bars, AV and decor at their real sizes — the pieces every floor plan is built from."
+        description="Tables, staging, bars, AV and decor at their real sizes: the pieces every floor plan is built from."
         actions={
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setDrawer({ mode: "new" })}>
-            <Plus className="h-4 w-4" /> New object
+            <Plus className="h-4 w-4" /> New Object
           </Button>
         }
       />
@@ -278,7 +278,7 @@ export function ObjectLibraryScreen() {
             }
             action={
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setDrawer({ mode: "new" })}>
-                <Plus className="h-4 w-4" /> New object
+                <Plus className="h-4 w-4" /> New Object
               </Button>
             }
           />

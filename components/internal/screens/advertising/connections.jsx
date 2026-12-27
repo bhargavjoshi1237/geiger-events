@@ -124,7 +124,7 @@ export function ConnectionsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Connections"
-        description="Link your ad platforms once, then control campaigns, budgets, and insights from here — no jumping between dashboards."
+        description="Link your ad platforms once, then control campaigns, budgets, and insights from here, no jumping between dashboards."
       />
 
       <StatsBar stats={stats} columns={3} />
@@ -220,7 +220,7 @@ export function ConnectionsScreen() {
               <Input
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
-                placeholder="e.g. Acme Events — Main"
+                placeholder="e.g. Acme Events: Main"
                 autoFocus
               />
             </Field>

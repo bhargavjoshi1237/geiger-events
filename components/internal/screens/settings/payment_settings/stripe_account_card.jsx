@@ -108,7 +108,7 @@ export function StripeAccountCard({ account, canManage, stripe }) {
                 disabled={stripe.isPending}
               >
                 {stripe.busy("connect") ? <Loader2 className="animate-spin" /> : null}
-                Continue setup
+                Continue Setup
               </Button>
             ) : null}
             {connected && account.dashboardUrl ? (

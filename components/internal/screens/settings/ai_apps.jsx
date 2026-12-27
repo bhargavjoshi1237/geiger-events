@@ -156,7 +156,7 @@ function AddAppDialog({ open, onOpenChange, onAdd }) {
             </Button>
             <Button type="submit" className="bg-primary text-primary-foreground" disabled={saving || !name || !callback.ok}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              Add app
+              Add App
             </Button>
           </DialogFooter>
         </form>
@@ -253,7 +253,7 @@ export function AiAppsScreen() {
         action={
           <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="size-3.5" />
-            Add app
+            Add App
           </Button>
         }
       >
@@ -278,7 +278,7 @@ export function AiAppsScreen() {
               >
                 <Button variant="outline" size="sm" onClick={() => copyText(MCP_RESOURCE_URL, "Address copied")}>
                   <Copy className="size-3.5" />
-                  Copy address
+                  Copy Address
                 </Button>
                 <Button
                   variant="ghost"

@@ -57,8 +57,8 @@ export function DiscardDialog({ open, onOpenChange, onDiscard }) {
           <DialogDescription>Your changes to this document haven&apos;t been saved.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Keep editing</Button>
-          <Button variant="destructive" onClick={() => { onOpenChange(false); onDiscard(); }}>Discard changes</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Keep Editing</Button>
+          <Button variant="destructive" onClick={() => { onOpenChange(false); onDiscard(); }}>Discard Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

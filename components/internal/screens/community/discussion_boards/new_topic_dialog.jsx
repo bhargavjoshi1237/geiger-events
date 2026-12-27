@@ -75,7 +75,7 @@ export function NewTopicDialog({ open, onOpenChange, boards, defaultBoardId = ""
               value={draft.title}
               maxLength={LIMITS.title}
               onChange={(e) => set("title")(e.target.value)}
-              placeholder="e.g. Welcome — introduce yourself"
+              placeholder="e.g. Welcome: introduce yourself"
               className="bg-surface-card"
             />
           </Field>
@@ -88,7 +88,7 @@ export function NewTopicDialog({ open, onOpenChange, boards, defaultBoardId = ""
               className="resize-y bg-surface-card"
             />
           </Field>
-          <Field label="Tags" hint="Optional — up to five, separated by commas.">
+          <Field label="Tags" hint="Optional: up to five, separated by commas.">
             <Input
               value={draft.tags}
               onChange={(e) => set("tags")(e.target.value)}
@@ -113,7 +113,7 @@ export function NewTopicDialog({ open, onOpenChange, boards, defaultBoardId = ""
           </Button>
           <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary/90">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Post topic
+            Post Topic
           </Button>
         </DialogFooter>
       </DialogContent>

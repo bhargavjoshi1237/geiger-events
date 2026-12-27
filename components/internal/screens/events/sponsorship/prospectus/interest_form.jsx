@@ -66,7 +66,7 @@ export function SponsorInterestForm({ event, page, spots, spotId, onSpotChange, 
         <CheckCircle2 className="h-8 w-8 text-emerald-400" />
         <h2 className="text-lg font-semibold text-foreground">Thank you</h2>
         <p className="max-w-sm text-sm text-text-secondary">
-          {page.successMessage || "Your interest is with the organiser — they'll be in touch shortly."}
+          {page.successMessage || "Your interest is with the organiser. They'll be in touch shortly."}
         </p>
       </div>
     );

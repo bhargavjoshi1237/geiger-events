@@ -185,7 +185,7 @@ export function PortalChannels({
                   onClick={back}
                   className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text-secondary transition-colors hover:text-foreground md:hidden"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" /> All threads
+                  <ArrowLeft className="h-3.5 w-3.5" /> All Threads
                 </button>
                 <div className="min-h-0 flex-1">
                   <ChatThread

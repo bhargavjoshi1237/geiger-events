@@ -28,7 +28,7 @@ export function LinksDialog({ result, onOpenChange }) {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied.");
     } catch {
-      toast.error("Couldn't copy — select the link and copy it manually.");
+      toast.error("Couldn't copy. Select the link and copy it manually.");
     }
   };
   const emailed = rows.filter((r) => r.emailed).length;
@@ -39,7 +39,7 @@ export function LinksDialog({ result, onOpenChange }) {
         <DialogHeader>
           <DialogTitle>{result?.mode === "reminder" ? "Reminders sent" : "Invitations sent"}</DialogTitle>
           <DialogDescription>
-            {emailed} of {rows.length} emailed. Each venue has a private link — copy one to share it another way. Sending
+            {emailed} of {rows.length} emailed. Each venue has a private link. Copy one to share it another way. Sending
             again issues a new link and retires the old one.
           </DialogDescription>
         </DialogHeader>
@@ -60,13 +60,13 @@ export function LinksDialog({ result, onOpenChange }) {
                     {r.emailed
                       ? `Emailed to ${r.email}`
                       : r.emailStatus?.status === "off"
-                        ? "Not emailed — RFP emails are switched off in Notifications"
-                        : `Not emailed — ${ERROR_COPY[r.emailStatus?.error] || r.error || r.emailStatus?.error || "send failed"}`}
+                        ? "Not emailed. RFP emails are switched off in Notifications"
+                        : `Not emailed: ${ERROR_COPY[r.emailStatus?.error] || r.error || r.emailStatus?.error || "send failed"}`}
                   </p>
                 </div>
                 {r.url ? (
                   <Button size="sm" variant="outline" onClick={() => copy(r.url)}>
-                    <Copy className="h-3.5 w-3.5" /> Copy link
+                    <Copy className="h-3.5 w-3.5" /> Copy Link
                   </Button>
                 ) : null}
               </div>
@@ -75,7 +75,7 @@ export function LinksDialog({ result, onOpenChange }) {
           ))}
           {skipped.length ? (
             <p className="text-xs text-text-secondary">
-              Skipped {skipped.map((s) => s.name).join(", ")} — no valid email address.
+              Skipped {skipped.map((s) => s.name).join(", ")}, no valid email address.
             </p>
           ) : null}
         </div>

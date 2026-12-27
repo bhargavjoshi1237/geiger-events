@@ -80,7 +80,7 @@ const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o?.[k]]));
 const editableKeys = (rfp) => (isFinal(rfp) ? FINAL_KEYS : isBriefLocked(rfp) ? LOCKED_KEYS : EDIT_KEYS);
 
 const NAV = [
-  { key: "brief", label: "Brief", icon: FileText, desc: "Dates, size, budget and the deadline — what every venue prices against." },
+  { key: "brief", label: "Brief", icon: FileText, desc: "Dates, size, budget and the deadline: what every venue prices against." },
   { key: "requirements", label: "Requirements", icon: ClipboardList, desc: "Meeting space, the sleeping-room block, F&B and AV." },
   { key: "recipients", label: "Recipients", icon: Users, desc: "Who's invited, who has opened it, and who has bid." },
   { key: "bids", label: "Bid comparison", icon: Scale, desc: "Every current bid side by side, scored on your weights." },
@@ -226,7 +226,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
   const onAdd = async (list) => {
     const rows = await addRecipients(rfpId, projectId, list, saved.createdBy);
     if (!rows) {
-      toast.error("Couldn't add — that email may already be on this RFP.");
+      toast.error("Couldn't add. That email may already be on this RFP.");
       return false;
     }
     setRecipients((prev) => [...prev, ...rows]);
@@ -236,7 +236,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
   const onUpdateRecipient = async (r, p) => {
     const row = await updateRecipient(r.id, p);
     if (!row) {
-      toast.error("Couldn't save — that email may already be on this RFP.");
+      toast.error("Couldn't save. That email may already be on this RFP.");
       return false;
     }
     setRecipients((prev) => prev.map((x) => (x.id === row.id ? row : x)));
@@ -279,7 +279,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
     }
     const total = res.results?.length || 0;
     const sent = (res.results || []).filter((r) => r.emailed).length;
-    if (total && sent < total) toast.error(`${sent} of ${total} notices sent — check the Award section.`);
+    if (total && sent < total) toast.error(`${sent} of ${total} notices sent. Check the Award section.`);
     else if (total) toast.success(`Award and regret notices sent to ${total} venue${total === 1 ? "" : "s"}.`);
     const r = await listRecipients(rfpId);
     if (r) setRecipients(r);
@@ -293,7 +293,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
       return false;
     }
     toast.success(
-      res.venueCreated ? `Awarded — ${res.venueName} added to your Venues book.` : `Awarded to ${res.venueName}.`,
+      res.venueCreated ? `Awarded: ${res.venueName} added to your Venues book.` : `Awarded to ${res.venueName}.`,
     );
     if (res.eventLinked && event) toast.message(`${res.venueName} is now ${event.name}'s venue.`);
     await refresh();
@@ -326,7 +326,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
   );
 
   const menu = [
-    saved.status === "sent" && { icon: Lock, label: "Close bidding", onSelect: () => setStatus("closed", "Bidding closed — venues can no longer submit.") },
+    saved.status === "sent" && { icon: Lock, label: "Close bidding", onSelect: () => setStatus("closed", "Bidding closed. Venues can no longer submit.") },
     saved.status === "closed" && { icon: LockOpen, label: "Reopen bidding", onSelect: () => setStatus("sent", "Bidding reopened.") },
     { icon: Copy, label: "Duplicate", onSelect: () => onDuplicate?.(form) },
     !final && { separator: true },
@@ -426,7 +426,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
                 onClick={save}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Save changes
+                Save Changes
               </Button>
             ) : null}
             {saved.status === "draft" ? (
@@ -462,7 +462,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
             ))}
           </ul>
           <DialogFooter>
-            <Button onClick={() => setIssues(null)}>Got it</Button>
+            <Button onClick={() => setIssues(null)}>Got It</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -520,7 +520,7 @@ export function RfpDetail({ rfp: initialRfp, events, presets, onBack, onChange, 
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Keep it
+              Keep It
             </Button>
             <Button
               className="bg-red-500/90 text-white hover:bg-red-500"

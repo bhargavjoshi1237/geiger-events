@@ -113,13 +113,13 @@ function GuestPanel({ guest, index, meals, rules, actions, onRemove, onMove }) {
         {!onMove && !guest.stale ? (
           <p className="text-xs text-text-tertiary">
             {guest.seated
-              ? "Click another seat to move them — an occupied seat swaps."
+              ? "Click another seat to move them. An occupied seat swaps."
               : "Click a seat or table on the chart, or drag the guest onto it."}
           </p>
         ) : null}
         {guest.stale ? (
           <p className="text-xs text-amber-700 dark:text-amber-400">
-            This ticket or registration is no longer on the event — remove the guest or keep them by hand.
+            This ticket or registration is no longer on the event. Remove the guest or keep them by hand.
           </p>
         ) : null}
       </Section>
@@ -176,7 +176,7 @@ function GuestPanel({ guest, index, meals, rules, actions, onRemove, onMove }) {
             className="w-full text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400"
             onClick={() => onRemove(guest)}
           >
-            <Trash2 className="h-4 w-4" /> Remove from chart
+            <Trash2 className="h-4 w-4" /> Remove From Chart
           </Button>
         ) : null}
       </Section>
@@ -256,7 +256,7 @@ function TablePanel({ block, guests, occ, rules, actions, onSelect }) {
               <Switch checked={vip} onCheckedChange={(on) => actions.setTableRule("vip_table", itemId, on)} />
             </label>
             <label className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-              Reserved — skip in auto-seat
+              Reserved: skip in auto-seat
               <Switch checked={reserved} onCheckedChange={(on) => actions.setTableRule("reserved_table", itemId, on)} />
             </label>
           </div>
@@ -357,7 +357,7 @@ function Overview({ guests, occ, rules, violations, settings, onSelect, onEditRu
           title="Needs reseating"
           action={
             <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={onClearOrphans}>
-              Clear all
+              Clear All
             </Button>
           }
         >
@@ -383,7 +383,7 @@ function Overview({ guests, occ, rules, violations, settings, onSelect, onEditRu
         title="Meals"
         action={
           <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={onEditMenu}>
-            <UtensilsCrossed className="h-3.5 w-3.5" /> {settings.meals.length ? "Edit menu" : "Set menu"}
+            <UtensilsCrossed className="h-3.5 w-3.5" /> {settings.meals.length ? "Edit Menu" : "Set Menu"}
           </Button>
         }
       >
@@ -394,7 +394,7 @@ function Overview({ guests, occ, rules, violations, settings, onSelect, onEditRu
         title="Rules"
         action={
           <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={() => onEditRule({ kind: "together" })}>
-            <Plus className="h-3.5 w-3.5" /> Add rule
+            <Plus className="h-3.5 w-3.5" /> Add Rule
           </Button>
         }
       >

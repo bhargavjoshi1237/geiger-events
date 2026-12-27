@@ -143,7 +143,7 @@ export function GuidelineListEditor({ items = [], onChange }) {
         onClick={add}
         className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
       >
-        <Plus className="h-4 w-4" /> Add guideline
+        <Plus className="h-4 w-4" /> Add Guideline
       </Button>
     </div>
   );

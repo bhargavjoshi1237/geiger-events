@@ -74,7 +74,7 @@ const TABS = [
     key: "events",
     label: "Events",
     icon: CalendarDays,
-    desc: "Add existing events or spin up a new one. Reorder with the arrows — that's the order attendees follow.",
+    desc: "Add existing events or spin up a new one. Reorder with the arrows. That's the order attendees follow.",
     ownHeader: true,
   },
   {
@@ -391,13 +391,13 @@ function EventsTab({
               onClick={onAdd}
               disabled={available.length === 0}
             >
-              <Plus className="h-4 w-4" /> Add existing
+              <Plus className="h-4 w-4" /> Add Existing
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={onCreate}
             >
-              <CalendarPlus className="h-4 w-4" /> New event
+              <CalendarPlus className="h-4 w-4" /> New Event
             </Button>
           </>
         }
@@ -418,7 +418,7 @@ function EventsTab({
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={onCreate}
               >
-                <CalendarPlus className="h-4 w-4" /> New event
+                <CalendarPlus className="h-4 w-4" /> New Event
               </Button>
             }
           />
@@ -583,13 +583,13 @@ function DefaultsTab({ series, members, onMergeSettings, onPatchEvent }) {
             onClick={applyToAll}
             disabled={members.length === 0}
           >
-            Apply to all {members.length} events
+            Apply To All {members.length} Events
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={save}
           >
-            Save defaults
+            Save Defaults
           </Button>
         </div>
       </div>
@@ -658,7 +658,7 @@ function CadenceTab({ series, onPatchSeries, onMergeSettings }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={save}
             >
-              Save cadence
+              Save Cadence
             </Button>
           </div>
         </div>

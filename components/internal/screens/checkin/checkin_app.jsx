@@ -15,7 +15,7 @@ export function CheckinAppScreen() {
   return (
     <CheckinSettingsScreen
       title="Check-in App"
-      description="Operate and manage the staff check-in app — the surface your team uses to scan and admit attendees at the door."
+      description="Operate and manage the staff check-in app, the surface your team uses to scan and admit attendees at the door."
       icon={ScanLine}
       feature="checkinApp"
       enableLabel="Check-in app"

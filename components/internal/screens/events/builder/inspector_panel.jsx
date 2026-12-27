@@ -119,7 +119,7 @@ const NUDGE_FIELDS = [
     step: 4,
     default: 0,
     suffix: "px",
-    hint: "Shifts this visually without moving anything around it. Set it per device — a nudge that works on desktop rarely works on a phone.",
+    hint: "Shifts this visually without moving anything around it. Set it per device. A nudge that works on desktop rarely works on a phone.",
   },
 ];
 
@@ -295,7 +295,7 @@ export function InspectorPanel({
           <p className="text-xs leading-relaxed text-text-tertiary">
             {meta.slot
               ? "This card is generated from live registration data. Position and style it here; its contents come from the event."
-              : "This block draws entirely from the event record — edit it in the event's own sections."}
+              : "This block draws entirely from the event record. Edit it in the event's own sections."}
           </p>
         );
       }
@@ -319,7 +319,7 @@ export function InspectorPanel({
             className="bg-surface-card"
           />
           <p className="text-[11px] text-text-tertiary">
-            Shown in the layers list only — visitors never see it.
+            Shown in the layers list only. Visitors never see it.
           </p>
         </div>
       );
@@ -349,7 +349,7 @@ export function InspectorPanel({
         ))}
         {!styleFields.length && !HAS_BACKGROUND[kind] ? (
           <p className="text-xs text-text-tertiary">
-            A row has no styling of its own — style its section or its columns.
+            A row has no styling of its own. Style its section or its columns.
           </p>
         ) : null}
       </div>

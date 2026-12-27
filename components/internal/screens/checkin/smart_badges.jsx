@@ -204,7 +204,7 @@ export function SmartBadgesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Smart Badges"
-        description="NFC chip badges bound to every attendee — issue them in bulk, follow each tap across gates and sessions, and let exhibitors tap to collect leads."
+        description="NFC chip badges bound to every attendee. Issue them in bulk, follow each tap across gates and sessions, and let exhibitors tap to collect leads."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={eventId} onValueChange={pickEvent} disabled={!eventList.length}>
@@ -232,7 +232,7 @@ export function SmartBadgesScreen() {
               disabled={!eventId}
               onClick={() => setAdding(true)}
             >
-              <Plus className="h-4 w-4" /> Add badges
+              <Plus className="h-4 w-4" /> Add Badges
             </Button>
           </div>
         }

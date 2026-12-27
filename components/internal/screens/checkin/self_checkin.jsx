@@ -7,6 +7,7 @@ import {
   SectionCard,
   SettingsList,
   SettingRow,
+  SectionEmpty,
 } from "@/components/internal/shared/screen_kit";
 import { CheckinSettingsScreen } from "./checkin_kit";
 
@@ -22,11 +23,7 @@ export function SelfCheckinScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle px-6 py-12">
-            <p className="text-center text-sm text-text-secondary">
-              Turn on Self check-in to configure how attendees admit themselves.
-            </p>
-          </div>
+          <SectionEmpty icon={UserCheck} title="Self check-in is off" description="Turn on Self check-in to configure how attendees admit themselves." />
         ) : (
           <div className="space-y-6">
             <SectionCard title="Options" description="How self check-in behaves.">

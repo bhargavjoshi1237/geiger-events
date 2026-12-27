@@ -130,7 +130,7 @@ function SessionDialog({ open, onOpenChange, initial, isEdit, onSave }) {
               {isEdit ? "Edit session" : "Add session"}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              One item on the running order — its time, track, room, and speaker.
+              One item on the running order: its time, track, room, and speaker.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -259,10 +259,10 @@ function SessionDialog({ open, onOpenChange, initial, isEdit, onSave }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isEdit ? (
-                "Save session"
+                "Save Session"
               ) : (
                 <>
-                  <Plus className="h-4 w-4" /> Add session
+                  <Plus className="h-4 w-4" /> Add Session
                 </>
               )}
             </Button>
@@ -373,7 +373,7 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setAddOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Add session
+            <Plus className="h-4 w-4" /> Add Session
           </Button>
         }
       />
@@ -416,7 +416,7 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => setAddOpen(true)}
               >
-                <Plus className="h-4 w-4" /> Add session
+                <Plus className="h-4 w-4" /> Add Session
               </Button>
             }
           />
@@ -433,7 +433,7 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 onClick={clearFilters}
               >
-                Clear filters
+                Clear Filters
               </Button>
             }
           />
@@ -751,7 +751,7 @@ export function AgendaBuilderScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Agenda Builder"
-        description="Pick an event to build its running order — sessions, tracks, rooms, and speakers, sequenced day by day."
+        description="Pick an event to build its running order: sessions, tracks, rooms, and speakers, sequenced day by day."
       />
 
       <StatsBar stats={stats} />
@@ -805,7 +805,7 @@ export function AgendaBuilderScreen() {
                   className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   onClick={clearEventFilters}
                 >
-                  Clear filters
+                  Clear Filters
                 </Button>
               ) : null
             }
@@ -838,7 +838,7 @@ export function AgendaBuilderScreen() {
                   {count} session{count === 1 ? "" : "s"}
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-foreground">
-                  {count ? "Edit agenda" : "Build agenda"}
+                  {count ? "Edit Agenda" : "Build Agenda"}
                   <Plus className="h-3.5 w-3.5" />
                 </span>
               </button>

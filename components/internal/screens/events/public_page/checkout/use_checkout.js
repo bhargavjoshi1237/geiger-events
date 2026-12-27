@@ -707,7 +707,7 @@ export function useCheckout({
       setBusy(false);
       if (already) {
         toast.error(
-          "You're already on the waitlist for this event — you can't book again.",
+          "You're already on the waitlist for this event. You can't book again.",
         );
         return;
       }
@@ -754,7 +754,7 @@ export function useCheckout({
       setBusy(false);
       if (already) {
         toast.error(
-          "You're already on the waitlist for this event — you can't book again.",
+          "You're already on the waitlist for this event. You can't book again.",
         );
         return;
       }

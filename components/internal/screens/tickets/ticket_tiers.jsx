@@ -113,7 +113,7 @@ const SECTIONS = [
     key: "tier",
     label: "Tier",
     icon: Layers,
-    desc: "A reusable level events group their tickets into — General, VIP, Platinum.",
+    desc: "A reusable level events group their tickets into: General, VIP, Platinum.",
     render: TierSection,
   },
   {

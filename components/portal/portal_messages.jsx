@@ -77,7 +77,7 @@ function Composer({ initial, onCancel, onCreated }) {
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Send message
+          Send Message
         </Button>
       </form>
     </Card>
@@ -260,7 +260,7 @@ export function PortalMessages({ threads = [], loading, initialCompose, onRefres
             onClick={() => setComposing(true)}
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <MessageSquarePlus className="h-4 w-4" /> New message
+            <MessageSquarePlus className="h-4 w-4" /> New Message
           </Button>
         }
       />
@@ -295,7 +295,7 @@ export function PortalMessages({ threads = [], loading, initialCompose, onRefres
               onClick={() => setComposing(true)}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <MessageSquarePlus className="h-4 w-4" /> New message
+              <MessageSquarePlus className="h-4 w-4" /> New Message
             </Button>
           }
         />

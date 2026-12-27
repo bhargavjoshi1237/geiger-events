@@ -132,7 +132,7 @@ function DeliverySection({ config, set }) {
         <SettingRow
           icon={Mail}
           title="Send transactional emails"
-          description="The master switch. Off, this project sends no automated mail at all — every type below is suppressed."
+          description="The master switch. Off, this project sends no automated mail at all. Every type below is suppressed."
           checked={config.enabled !== false}
           onCheckedChange={(v) => set({ enabled: v })}
         />
@@ -166,7 +166,7 @@ function DeliverySection({ config, set }) {
       </div>
 
       <p className="text-xs leading-relaxed text-text-tertiary">
-        Delivery itself is handled by the shared Geiger email service — templates,
+        Delivery itself is handled by the shared Geiger email service. Templates,
         sending domain and the send log all live there. This screen only decides
         which of this project&apos;s emails are allowed to go out. Types marked
         Planned are reserved: the preference is saved now and honoured as soon as
@@ -330,7 +330,7 @@ export function NotificationsSettingsScreen() {
     headerAction = (
       <Button className="bg-primary text-primary-foreground" onClick={handleTest} disabled={testing}>
         {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        Send test push
+        Send Test Push
       </Button>
     );
   }

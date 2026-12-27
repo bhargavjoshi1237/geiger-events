@@ -207,7 +207,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
       toast.success("Affiliate enrolled");
     } else {
       setEnrolments((prev) => prev.filter((e) => e.id !== optimistic.id));
-      toast.error("Couldn't enrol that affiliate — the link token or code may already be taken.");
+      toast.error("Couldn't enrol that affiliate. The link token or code may already be taken.");
     }
   };
 
@@ -372,7 +372,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
               <EmptyState
                 icon={BadgeDollarSign}
                 title="No tiers yet"
-                description="Add at least one tier — an affiliate with no tier and no rate override earns nothing."
+                description="Add at least one tier. An affiliate with no tier and no rate override earns nothing."
               />
             ) : (
               <div className="space-y-3">
@@ -542,7 +542,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
 
           <SectionCard
             title="Rules & rails"
-            description="Checked server-side at attribution time — the cookie half of attribution is untrusted input."
+            description="Checked server-side at attribution time. The cookie half of attribution is untrusted input."
           >
             <SettingsList>
               <SettingRow
@@ -612,7 +612,7 @@ function ProgramDetail({ program, events, onBack, onChange, onDeleted }) {
           <DialogHeader>
             <DialogTitle>Enrol an affiliate</DialogTitle>
             <DialogDescription>
-              They get a tracked link for this event. A code is optional — when
+              They get a tracked link for this event. A code is optional. When
               set, it also discounts the buyer.
             </DialogDescription>
           </DialogHeader>
@@ -949,7 +949,7 @@ export function ProgramsScreen() {
             <DialogTitle>New affiliate program</DialogTitle>
             <DialogDescription>
               A program belongs to exactly one event. Picking a template copies
-              its ladder and rules — the program evolves on its own afterwards.
+              its ladder and rules. The program evolves on its own afterwards.
             </DialogDescription>
           </DialogHeader>
 

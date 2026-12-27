@@ -314,14 +314,14 @@ function FieldSheetBody({ onOpenChange, data, objectId, field, run, onDeleted })
             <div>
               {field ? (
                 <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-600 dark:text-red-400" onClick={remove}>
-                  <Trash2 className="h-4 w-4" />Delete field
+                  <Trash2 className="h-4 w-4" />Delete Field
                 </Button>
               ) : null}
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button onClick={() => submit(false)} disabled={busy || !name.trim()}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{field ? "Save" : "Add field"}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{field ? "Save" : "Add Field"}
               </Button>
             </div>
           </SheetFooter>

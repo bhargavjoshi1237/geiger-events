@@ -202,7 +202,7 @@ export function AccessControlField({ projectId, value, onChange }) {
               </div>
             ) : (
               <p className="text-xs text-text-secondary">
-                No membership plans yet — create one under Memberships to grant members access.
+                No membership plans yet. Create one under Memberships to grant members access.
               </p>
             )}
           </MethodCard>

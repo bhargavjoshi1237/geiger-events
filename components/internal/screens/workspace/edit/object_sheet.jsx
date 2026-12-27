@@ -111,20 +111,20 @@ function ObjectSheetBody({ onOpenChange, data, object, run, onCreated, onDeleted
           <div className="space-y-1.5">
             <Label>Statuses</Label>
             <p className="text-xs text-text-tertiary">Optional stages a record moves through, like Submitted, Under review, Accepted.</p>
-            <OptionsEditor items={statuses} idKey="key" makeId={tempKey} onChange={setStatuses} addLabel="Add status" placeholder="Status name" />
+            <OptionsEditor items={statuses} idKey="key" makeId={tempKey} onChange={setStatuses} addLabel="Add Status" placeholder="Status name" />
           </div>
         </div>
         <SheetFooter className={cn("flex-row items-center justify-between gap-2 border-t border-border", inline ? "px-4 py-3" : "px-5 py-3")}>
           <div>
             {object ? (
               <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-600 dark:text-red-400" onClick={remove}>
-                <Trash2 className="h-4 w-4" />Delete list
+                <Trash2 className="h-4 w-4" />Delete List
               </Button>
             ) : null}
           </div>
           <div className="flex gap-2">
             {inline ? null : <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>}
-            <Button size={inline ? "sm" : "default"} onClick={submit} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{object ? "Save" : "Create list"}</Button>
+            <Button size={inline ? "sm" : "default"} onClick={submit} disabled={busy || !name.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{object ? "Save" : "Create List"}</Button>
           </div>
         </SheetFooter>
     </>

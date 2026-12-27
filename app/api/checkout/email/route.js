@@ -53,14 +53,14 @@ export async function POST(request) {
     return NextResponse.json({ error: "This event doesn't send ticket emails." }, { status: 409 });
   }
   if (!last && since(order.created_at) < IN_FLIGHT_MS) {
-    return NextResponse.json({ error: "Your tickets are still being sent — give it a moment." }, { status: 409 });
+    return NextResponse.json({ error: "Your tickets are still being sent. Give it a moment." }, { status: 409 });
   }
   if (last?.at && since(last.at) < RESEND_GAP_MS) {
-    return NextResponse.json({ error: "Just sent — give it a minute before trying again." }, { status: 429 });
+    return NextResponse.json({ error: "Just sent. Give it a minute before trying again." }, { status: 429 });
   }
   if ((Number(last?.attempts) || 0) >= MAX_ATTEMPTS) {
     return NextResponse.json(
-      { error: "We've tried several times — contact the organiser with your order number." },
+      { error: "We've tried several times. Contact the organiser with your order number." },
       { status: 429 },
     );
   }

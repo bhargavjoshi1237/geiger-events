@@ -45,7 +45,7 @@ function ReturnContent() {
         description="This page finishes signing in to the Geiger Events desktop app."
       >
         <Button asChild variant="outline">
-          <a href={suiteUrl("/org")}>Open the dashboard</a>
+          <a href={suiteUrl("/org")}>Open The Dashboard</a>
         </Button>
       </StatePanel>
     );

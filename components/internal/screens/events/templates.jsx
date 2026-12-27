@@ -162,7 +162,7 @@ function TemplateDialog({
             {mode === "edit" ? "Edit template" : "New template"}
           </DialogTitle>
           <DialogDescription>
-            Save a starting point — its blueprint pre-fills format, capacity, and
+            Save a starting point. Its blueprint pre-fills format, capacity, and
             visibility every time you use it.
           </DialogDescription>
         </DialogHeader>
@@ -315,7 +315,7 @@ function TemplateDialog({
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            {mode === "edit" ? "Save template" : "Create template"}
+            {mode === "edit" ? "Save Template" : "Create Template"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -480,13 +480,13 @@ export function TemplatesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Templates"
-        description="Reusable event setups — format, capacity, and visibility — so you launch a new event in minutes."
+        description="Reusable event setups (format, capacity, and visibility) so you launch a new event in minutes."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={openCreate}
           >
-            <Plus className="h-4 w-4" /> New template
+            <Plus className="h-4 w-4" /> New Template
           </Button>
         }
       />
@@ -528,7 +528,7 @@ export function TemplatesScreen() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={openCreate}
               >
-                <Plus className="h-4 w-4" /> New template
+                <Plus className="h-4 w-4" /> New Template
               </Button>
             }
           />

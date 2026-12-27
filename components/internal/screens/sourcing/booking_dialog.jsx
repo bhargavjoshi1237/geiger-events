@@ -213,7 +213,7 @@ function BookingForm({ seed, spaces, venueById, events, bookings, now, user, onD
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Linked event" hint="Optional — shown on the booking.">
+          <Field label="Linked event" hint="Optional: shown on the booking.">
             <Select value={form.eventId} onValueChange={(v) => set({ eventId: v })}>
               <SelectTrigger>
                 <SelectValue />
@@ -295,7 +295,7 @@ function BookingForm({ seed, spaces, venueById, events, bookings, now, user, onD
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             {pending === "hold" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Place hold
+            Place Hold
           </Button>
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -303,7 +303,7 @@ function BookingForm({ seed, spaces, venueById, events, bookings, now, user, onD
             onClick={() => submit("confirmed")}
           >
             {pending === "confirmed" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-            Book now{check.quote?.priced ? ` · ${formatMoney(check.quote.total, check.quote.currency)}` : ""}
+            Book Now{check.quote?.priced ? ` · ${formatMoney(check.quote.total, check.quote.currency)}` : ""}
           </Button>
         </div>
       </DialogFooter>
@@ -314,7 +314,7 @@ function BookingForm({ seed, spaces, venueById, events, bookings, now, user, onD
 export function BookingDialog({ open, onOpenChange, seed, spaces, venueById, events, bookings, now, user, onBooked }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-2xl gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
             <CalendarCheck className="h-5 w-5" />

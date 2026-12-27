@@ -182,7 +182,7 @@ export default function MemberDrawer({
             label="Role"
             hint={
               isLastOwner
-                ? "The workspace's last owner — hand Owner to someone else before changing this."
+                ? "The workspace's last owner. Hand Owner to someone else before changing this."
                 : undefined
             }
           >

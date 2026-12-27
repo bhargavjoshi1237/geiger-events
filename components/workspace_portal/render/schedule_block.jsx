@@ -130,7 +130,7 @@ export function ScheduleBlock({ block, fill }) {
     };
     if (config.view === "agenda") return state ? <BlockFrame title={config.title} fill={fill}>{state}</BlockFrame> : <AgendaView {...views} />;
     const more = config.more?.page && api.navigate ? (
-      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => api.navigate(config.more.page)}>{config.more.label || "See all"}<ArrowRight className="h-3.5 w-3.5" /></Button>
+      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => api.navigate(config.more.page)}>{config.more.label || "See All"}<ArrowRight className="h-3.5 w-3.5" /></Button>
     ) : null;
     return <BlockFrame title={config.title} note={zoneNote(timeZone)} actions={more} fill={fill}>{state ?? <GlanceView {...views} />}</BlockFrame>;
   }

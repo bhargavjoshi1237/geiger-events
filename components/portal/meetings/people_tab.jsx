@@ -107,7 +107,7 @@ function RequestDialog({ eventId, person, settings, tz, windowOpen, onClose, onS
               <DialogTitle>Meet {person.name}</DialogTitle>
               <DialogDescription>
                 {instant
-                  ? "Pick a time — it's booked straight away."
+                  ? "Pick a time. It's booked straight away."
                   : `Suggest up to ${MAX_PROPOSED_SLOTS} times. ${person.name.split(" ")[0]} picks one to confirm.`}{" "}
                 Times in {tzAbbrev(tz)}.
               </DialogDescription>
@@ -160,7 +160,7 @@ function RequestDialog({ eventId, person, settings, tz, windowOpen, onClose, onS
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {instant ? "Book meeting" : "Send request"}
+                {instant ? "Book Meeting" : "Send Request"}
               </Button>
             </div>
           </>
@@ -198,15 +198,15 @@ function PersonDialog({ person, windowOpen, onClose, onRequest, onGoRequests }) 
         <div className="pt-1">
           {rel === "meeting" ? (
             <Button disabled className="w-full">
-              <CalendarCheck className="h-4 w-4" /> You&apos;re already meeting
+              <CalendarCheck className="h-4 w-4" /> You&apos;re Already Meeting
             </Button>
           ) : rel === "requested" ? (
             <Button disabled className="w-full">
-              <Send className="h-4 w-4" /> Request sent
+              <Send className="h-4 w-4" /> Request Sent
             </Button>
           ) : rel === "incoming" ? (
             <Button onClick={onGoRequests} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
-              <Inbox className="h-4 w-4" /> They asked to meet you — answer
+              <Inbox className="h-4 w-4" /> They Asked To Meet You: Answer
             </Button>
           ) : (
             <Button
@@ -214,7 +214,7 @@ function PersonDialog({ person, windowOpen, onClose, onRequest, onGoRequests }) 
               onClick={() => onRequest(person)}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <Handshake className="h-4 w-4" /> Request a meeting
+              <Handshake className="h-4 w-4" /> Request A Meeting
             </Button>
           )}
         </div>
@@ -273,12 +273,12 @@ export function PeopleTab({ tabs, eventId, state, tz, onChanged, onGoProfile, on
             description={
               state.profile.hidden
                 ? "The organiser has paused your profile. Contact them if you think this is a mistake."
-                : "Create your profile so other attendees can find you — then browse everyone who's open to meeting."
+                : "Create your profile so other attendees can find you, then browse everyone who's open to meeting."
             }
             action={
               state.profile.hidden ? null : (
                 <Button onClick={onGoProfile} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                  Set up my profile
+                  Set Up My Profile
                 </Button>
               )
             }

@@ -172,7 +172,7 @@ function SupplierDialog({ open, onOpenChange, onCreate, pending }) {
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Add supplier
+            Add Supplier
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -284,7 +284,7 @@ function PurchaseOrderDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Reference" hint="Optional — a code is generated if blank">
+            <Field label="Reference" hint="Optional. A code is generated if blank">
               <Input
                 value={code}
                 placeholder="PO-2026-014"
@@ -384,7 +384,7 @@ function PurchaseOrderDialog({
                 </div>
               ))}
               <Button variant="outline" className="w-full gap-2" onClick={addLine}>
-                <Plus className="h-4 w-4" /> Add line
+                <Plus className="h-4 w-4" /> Add Line
               </Button>
             </div>
           </Field>
@@ -415,7 +415,7 @@ function PurchaseOrderDialog({
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Create purchase order
+            Create Purchase Order
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -500,7 +500,7 @@ function ReceiveDialog({ open, onOpenChange, po, items, onConfirm, pending }) {
             disabled={pending}
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Receive into stock
+            Receive Into Stock
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -928,14 +928,14 @@ export function SuppliersPurchaseOrdersScreen() {
               onClick={() => setPoOpen(true)}
               disabled={!stocked.length}
             >
-              <Plus className="h-4 w-4" /> New purchase order
+              <Plus className="h-4 w-4" /> New Purchase Order
             </Button>
           ) : (
             <Button
               className="bg-primary gap-2 text-primary-foreground hover:bg-primary/90"
               onClick={() => setSupplierOpen(true)}
             >
-              <Plus className="h-4 w-4" /> New supplier
+              <Plus className="h-4 w-4" /> New Supplier
             </Button>
           )
         }

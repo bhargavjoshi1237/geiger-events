@@ -225,13 +225,13 @@ export function ApprovalGatesScreen() {
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 onClick={() => setDeclineTarget({ group: openGroup.list })}
               >
-                <X className="h-4 w-4" /> Decline all
+                <X className="h-4 w-4" /> Decline All
               </Button>
               <Button
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => setApproveTarget({ group: openGroup.list })}
               >
-                <CheckCheck className="h-4 w-4" /> Approve all
+                <CheckCheck className="h-4 w-4" /> Approve All
               </Button>
             </>
           }
@@ -289,7 +289,7 @@ export function ApprovalGatesScreen() {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => setDetailLimit((l) => l + PAGE_CARDS)}
             >
-              Show more ({matches.length - shown.length} left)
+              Show More ({matches.length - shown.length} Left)
             </Button>
           </div>
         ) : null}
@@ -387,7 +387,7 @@ export function ApprovalGatesScreen() {
                     className="hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 sm:inline-flex"
                     onClick={() => setApproveTarget({ group: g.list })}
                   >
-                    <CheckCheck className="h-4 w-4" /> Approve all
+                    <CheckCheck className="h-4 w-4" /> Approve All
                   </Button>
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" />
                 </div>
@@ -402,7 +402,7 @@ export function ApprovalGatesScreen() {
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 onClick={() => setListLimit((l) => l + PAGE_EVENTS)}
               >
-                Show more events ({listMatches.length - listShown.length} left)
+                Show More Events ({listMatches.length - listShown.length} Left)
               </Button>
             </div>
           ) : null}
@@ -455,7 +455,7 @@ function ApproveAllDialog({ target, onCancel, onConfirm }) {
             className="bg-emerald-500/90 text-white hover:bg-emerald-500"
             onClick={onConfirm}
           >
-            <CheckCheck className="h-4 w-4" /> Approve all
+            <CheckCheck className="h-4 w-4" /> Approve All
           </Button>
         </DialogFooter>
       </DialogContent>

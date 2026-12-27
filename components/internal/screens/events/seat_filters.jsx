@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Theater } from "lucide-react";
 
 import { Checkbox, Popover, PopoverContent, PopoverTrigger, Slider } from "@geiger/ui";
 import { cn } from "@/lib/utils";
@@ -131,13 +131,14 @@ export function SeatFilters({ onBack, busy, quantity, onQuantityChange, maxQuant
       ) : null}
       {onQuantityChange ? <PartyMenu quantity={quantity} max={maxQuantity} onChange={onQuantityChange} /> : null}
       {range.max > range.min ? <PriceMenu range={range} maxPrice={maxPrice} onChange={onMaxPriceChange} formatPrice={formatPrice} /> : null}
-      <div className="relative ml-auto">
-        {hasKinds ? <KindMenu kinds={kinds} hidden={hidden} onChange={onHiddenChange} formatPrice={formatPrice} /> : null}
+      <div className="ml-auto flex gap-2">
+        {/* On the left, so Ticket types stays where it is when this appears. */}
         {onView ? (
-          <Pill onClick={onView} className={hasKinds ? "absolute right-0 top-full mt-2" : undefined}>
-            <Eye className="h-4 w-4" /> View from seat
+          <Pill onClick={onView} aria-label="See the view from your seat" title="See the view from your seat" className="w-9 justify-center px-0">
+            <Theater className="h-4 w-4" />
           </Pill>
         ) : null}
+        {hasKinds ? <KindMenu kinds={kinds} hidden={hidden} onChange={onHiddenChange} formatPrice={formatPrice} /> : null}
       </div>
     </div>
   );

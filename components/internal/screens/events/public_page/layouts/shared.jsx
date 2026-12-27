@@ -65,7 +65,7 @@ export function StickyBuyBar({ ctx }) {
           onClick={() => onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {soldOut ? cta.closedLabel : "Get tickets"}
+          {soldOut ? cta.closedLabel : "Get Tickets"}
         </Button>
       </div>
     </div>

@@ -146,7 +146,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
               />
             </Field>
           </div>
-          <Field label="Reason" hint="Optional — the reason the bank gave.">
+          <Field label="Reason" hint="Optional: the reason the bank gave.">
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -167,7 +167,7 @@ function NewDisputeDialog({ open, onOpenChange, orders, onCreate }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Log dispute
+            Log Dispute
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -379,7 +379,7 @@ export function DisputesScreen() {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Log dispute
+            <Plus className="h-4 w-4" /> Log Dispute
           </Button>
         }
       />
@@ -434,7 +434,7 @@ export function DisputesScreen() {
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => setCreateOpen(true)}
                       >
-                        <Plus className="h-4 w-4" /> Log dispute
+                        <Plus className="h-4 w-4" /> Log Dispute
                       </Button>
                     )
                   }

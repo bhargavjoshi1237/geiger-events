@@ -46,7 +46,7 @@ import {
   AROUND_VENUE_GROUPS,
 } from "./event_map";
 import { LocationPicker, LocationModeTabs, photoKey } from "./location_picker";
-import { PageHeadingLine } from "./section_heading";
+import { PageHeadingCard } from "./section_heading";
 import { ChoiceRow } from "./schedule_style";
 import { cn } from "@/lib/utils";
 import {
@@ -204,7 +204,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
 
       {isRemote ? (
         <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-4 py-8 text-center text-sm text-text-secondary">
-          This is a remote event — an access link is sent on registration, so
+          This is a remote event. An access link is sent on registration, so
           there&apos;s no physical location to pin.
         </div>
       ) : (
@@ -220,7 +220,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
       {venues.length ? (
         <SectionCard
           title="Saved venue"
-          description="Attach one to prefill the location, map pin, arrival notes and nearby places — or type a name below."
+          description="Attach one to prefill the location, map pin, arrival notes and nearby places, or type a name below."
           action={
             linkedVenue ? (
               <Button
@@ -304,7 +304,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
               onChange={(time) => setLocField("doorsOpen")(time)}
             />
           </Field>
-          <Field label="Ends" hint="Optional — set for multi-day events.">
+          <Field label="Ends" hint="Optional. Set for multi-day events.">
             <div className="flex gap-2">
               <EventDatePicker
                 value={(loc.ends || "").split("T")[0] || ""}
@@ -493,11 +493,8 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
       <EditorSectionHeader
         title={headerItem?.label || "Map & Directions"}
         description={
-          <>
-            {headerItem?.desc ||
-              "Help attendees arrive — a pinned map, getting-there notes, and directions."}
-            <PageHeadingLine event={event} section="location" onPatch={onPatch} />
-          </>
+          headerItem?.desc ||
+          "Help attendees arrive: a pinned map, getting-there notes, and directions."
         }
         action={
           <Button
@@ -516,6 +513,8 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
           </Button>
         }
       />
+
+      <PageHeadingCard event={event} section="location" onPatch={onPatch} />
 
       <div>
         <EventMap

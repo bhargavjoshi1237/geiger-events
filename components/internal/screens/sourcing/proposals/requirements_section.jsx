@@ -117,7 +117,7 @@ function RoomsEditor({ rooms, locked, onChange, defaultDays, attendees }) {
       ))}
       {!locked ? (
         <Button type="button" variant="outline" size="sm" onClick={add}>
-          <Plus className="h-4 w-4" /> Add room
+          <Plus className="h-4 w-4" /> Add Room
         </Button>
       ) : null}
     </div>
@@ -155,7 +155,7 @@ function NightsEditor({ sleeping, locked, onChange, startDate, endDate }) {
             />
           </Field>
           <Button type="button" variant="outline" onClick={generate}>
-            <CalendarRange className="h-4 w-4" /> Fill from event dates
+            <CalendarRange className="h-4 w-4" /> Fill From Event Dates
           </Button>
         </div>
       ) : null}
@@ -199,7 +199,7 @@ function NightsEditor({ sleeping, locked, onChange, startDate, endDate }) {
               })
             }
           >
-            <Plus className="h-4 w-4" /> Add night
+            <Plus className="h-4 w-4" /> Add Night
           </Button>
         ) : (
           <span />
@@ -253,7 +253,7 @@ function SavePresetDialog({ open, onOpenChange, onSave }) {
             </Button>
             <Button type="submit" disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary/90">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookmarkPlus className="h-4 w-4" />}
-              Save preset
+              Save Preset
             </Button>
           </DialogFooter>
         </form>
@@ -280,7 +280,7 @@ export function RequirementsSection({ form, patch, locked, presets, onSavePreset
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline">
-                <Wand2 className="h-4 w-4" /> Apply preset
+                <Wand2 className="h-4 w-4" /> Apply Preset
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
@@ -305,7 +305,7 @@ export function RequirementsSection({ form, patch, locked, presets, onSavePreset
           </DropdownMenu>
         ) : null}
         <Button type="button" variant="outline" onClick={() => setSaveOpen(true)}>
-          <BookmarkPlus className="h-4 w-4" /> Save as preset
+          <BookmarkPlus className="h-4 w-4" /> Save As Preset
         </Button>
       </div>
 

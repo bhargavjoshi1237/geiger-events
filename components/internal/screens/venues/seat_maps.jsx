@@ -73,7 +73,7 @@ function CreateDialog({ open, onOpenChange, onCreate }) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden bg-background p-0">
+      <DialogContent className="max-w-md gap-0 overflow-y-auto bg-background p-0">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
             <Armchair className="h-5 w-5" />
@@ -81,7 +81,7 @@ function CreateDialog({ open, onOpenChange, onCreate }) {
           <div className="min-w-0 space-y-0.5">
             <DialogTitle className="text-base">New configuration</DialogTitle>
             <DialogDescription className="text-xs">
-              One layout of this room — you can build several and pick one per event.
+              One layout of this room. You can build several and pick one per event.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -225,7 +225,7 @@ export function SeatMapsSection({ venue, headerItem }) {
           disabled={loadFailed || loading}
           onClick={() => setCreateOpen(true)}
         >
-          <Plus className="h-4 w-4" /> New configuration
+          <Plus className="h-4 w-4" /> New Configuration
         </Button>
       }
     />
@@ -265,7 +265,7 @@ export function SeatMapsSection({ venue, headerItem }) {
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => setCreateOpen(true)}
               >
-                <Plus className="h-4 w-4" /> New configuration
+                <Plus className="h-4 w-4" /> New Configuration
               </Button>
             }
           />
@@ -282,7 +282,7 @@ export function SeatMapsSection({ venue, headerItem }) {
                     {map.name || "Untitled configuration"}
                   </span>
                   <span className="mt-0.5 block text-xs text-text-secondary">
-                    Open the floor editor
+                    Open The Floor Editor
                   </span>
                 </button>
                 <StatusPill status={map.status} map={SEAT_MAP_STATUS_MAP} />

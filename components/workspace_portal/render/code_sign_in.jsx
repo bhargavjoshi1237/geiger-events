@@ -82,10 +82,10 @@ export function CodeSignIn({ signIn, onDone, email: initialEmail = "", submitLab
       </Button>
       <div className="flex items-center justify-between gap-3 text-sm">
         <button type="button" className="inline-flex items-center gap-1 text-text-secondary hover:text-foreground" onClick={() => { setStep("email"); setError(null); }}>
-          <ArrowLeft className="h-3.5 w-3.5" />Use another email
+          <ArrowLeft className="h-3.5 w-3.5" />Use Another Email
         </button>
         <button type="button" disabled={wait > 0 || busy} className="text-text-secondary hover:text-foreground disabled:opacity-50" onClick={() => send()}>
-          {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
+          {wait > 0 ? `Resend In ${wait}s` : "Resend Code"}
         </button>
       </div>
     </div>

@@ -206,7 +206,7 @@ export default function DeliveriesTab({
               action={
                 !deliveries.length && !endpoints.length && canManage ? (
                   <Button variant="outline" size="sm" onClick={onAddEndpoint}>
-                    Add endpoint
+                    Add Endpoint
                   </Button>
                 ) : null
               }

@@ -4,11 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Plus,
-  Crown,
-  ShieldCheck,
   Users,
-  ScanLine,
-  Eye,
   Loader2,
   UserPlus,
   Check,
@@ -21,7 +17,7 @@ import {
   DataTable,
   Field,
   EditorSectionHeader,
-  EmptyState,
+  SectionEmpty,
   Toolbar,
   SearchInput,
   LoadError,
@@ -48,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import {
   EVENT_TEAM_ROLES,
@@ -71,7 +68,6 @@ import {
 } from "@/lib/notifications/client";
 
 import { LogoLoading } from "@geiger/ui";
-const ROLE_ICONS = { Crown, ShieldCheck, Users, ScanLine, Eye };
 const FALLBACK_ROLE = EVENT_TEAM_ROLE_MAP.Viewer;
 
 function roleStyle(role) {
@@ -79,14 +75,7 @@ function roleStyle(role) {
 }
 
 function RoleBadge({ role }) {
-  const style = roleStyle(role);
-  const Icon = ROLE_ICONS[style.icon] || Eye;
-  return (
-    <Badge variant={style.variant}>
-      <Icon className="h-3 w-3" />
-      {role}
-    </Badge>
-  );
+  return <Badge variant="neutral">{role}</Badge>;
 }
 
 function displayName(m) {
@@ -227,7 +216,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
         .map((m) => byId.get(m.id) || m);
     });
     if (failed.length) {
-      toast.error("Couldn't add everyone — please try again.");
+      toast.error("Couldn't add everyone. Please try again.");
     } else {
       toast.success(
         picks.length === 1 ? "Teammate added." : `${picks.length} teammates added.`,
@@ -324,7 +313,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
       toast.success(`${displayName(saved)} added.`);
     } else {
       setTeam((prev) => prev.filter((m) => m.id !== optimistic.id));
-      toast.error("Couldn't add them — please try again.");
+      toast.error("Couldn't add them. Please try again.");
     }
   };
 
@@ -352,7 +341,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
       toast.success(msg);
     } else {
       setTeam(before);
-      toast.error("Couldn't remove them — please try again.");
+      toast.error("Couldn't remove them. Please try again.");
     }
   };
 
@@ -373,7 +362,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
           <Avatar className="h-8 w-8">
             {m.avatarUrl ? <AvatarImage src={m.avatarUrl} alt="" /> : null}
             <AvatarFallback
-              className={`border text-xs font-medium ${roleStyle(m.role).avatar}`}
+              className="border border-border bg-surface-card text-xs font-medium text-muted-foreground"
             >
               {initials(displayName(m))}
             </AvatarFallback>
@@ -429,7 +418,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
     },
   ];
 
-  const filtering = search.trim() || roleFilter !== "all";
+  const pager = usePagination(filtered, { pageSize: 10, resetKey: `${search}|${roleFilter}` });
 
   return (
     <div className="space-y-6">
@@ -447,13 +436,13 @@ export function CoHostsAdminsSection({ event, headerItem }) {
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => setRosterOpen(true)}
             >
-              <UserPlus className="h-4 w-4" /> Add from team
+              <UserPlus className="h-4 w-4" /> Add From Team
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={openAdd}
             >
-              <Plus className="h-4 w-4" /> Add member
+              <Plus className="h-4 w-4" /> Add Member
             </Button>
           </div>
         }
@@ -481,10 +470,11 @@ export function CoHostsAdminsSection({ event, headerItem }) {
           </Toolbar>
           <DataTable
             columns={columns}
-            data={filtered}
+            data={pager.pageItems}
             getRowKey={(m) => m.id}
             empty={
-              <EmptyState
+              <SectionEmpty
+                compact
                 icon={Users}
                 title="No people match"
                 description="Try a different role or search term."
@@ -497,29 +487,22 @@ export function CoHostsAdminsSection({ event, headerItem }) {
                       setRoleFilter("all");
                     }}
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 }
               />
             }
           />
+          <ListPagination {...pager} itemLabel="people" />
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-surface-subtle">
-          <EmptyState
-            icon={Users}
-            title="No one has access yet"
-            description="Add a teammate from your project roster, or add a co-host directly."
-            action={
-              <Button
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                onClick={openAdd}
-              >
-                <Plus className="h-4 w-4" /> Add member
-              </Button>
-            }
-          />
-        </div>
+        <SectionEmpty
+          icon={Users}
+          title="No one has access yet"
+          description="Add a teammate from your project roster, or add a co-host directly."
+          actionLabel="Add Member"
+          onAction={openAdd}
+        />
       )}
 
       <Dialog open={rosterOpen} onOpenChange={setRosterOpen}>
@@ -626,13 +609,13 @@ export function CoHostsAdminsSection({ event, headerItem }) {
             <DialogDescription>
               {editingId
                 ? "Update how this person appears on the event team."
-                : "Give someone access to help run this event. They get it straight away — there's nothing to accept."}
+                : "Give someone access to help run this event. They get it straight away. There's nothing to accept."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
             <Field
               label="Photo"
-              hint="Optional — their initials are used when there's no photo."
+              hint="Optional. Their initials are used when there's no photo."
             >
               <div className="flex items-center gap-3">
                 <Avatar className="h-14 w-14">
@@ -751,7 +734,7 @@ export function CoHostsAdminsSection({ event, headerItem }) {
               onClick={saveMember}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {editingId ? "Save changes" : "Add member"}
+              {editingId ? "Save Changes" : "Add Member"}
             </Button>
           </DialogFooter>
         </DialogContent>

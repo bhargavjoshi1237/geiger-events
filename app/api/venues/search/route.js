@@ -28,7 +28,7 @@ export async function GET(request) {
   if (!center) {
     return NextResponse.json(
       {
-        error: q ? `Couldn't find "${q}" — try a city, neighbourhood or full address.` : "Enter a city or area to search near.",
+        error: q ? `Couldn't find "${q}", try a city, neighbourhood or full address.` : "Enter a city or area to search near.",
         results: [],
       },
       { status: 400 },
@@ -47,7 +47,7 @@ export async function GET(request) {
   // Every provider failing is an outage, not an empty area — say so instead of "no venues".
   if (settled.every((s) => s.status === "rejected")) {
     return NextResponse.json(
-      { error: "OpenStreetMap's venue search is busy right now — try again in a moment.", center, label, results: [] },
+      { error: "OpenStreetMap's venue search is busy right now. Try again in a moment.", center, label, results: [] },
       { status: 502 },
     );
   }

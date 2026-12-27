@@ -286,7 +286,7 @@ export function TicketTypesScreen() {
     <RecordsScreen
       module="ticket_type"
       title="Ticket Types"
-      description="Reusable rule sets — refund policy, sales window, visibility, and questions. Apply one to an event's tickets from the event editor."
+      description="Reusable rule sets: refund policy, sales window, visibility, and questions. Apply one to an event's tickets from the event editor."
       singular="ticket"
       icon={Ticket}
       kinds={KINDS}

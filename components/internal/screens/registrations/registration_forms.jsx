@@ -64,7 +64,7 @@ import {
 
 const DEFAULT_CONFIRMATION = {
   title: "You're in!",
-  body: "Thanks for registering — we've emailed your confirmation.",
+  body: "Thanks for registering. We've emailed your confirmation.",
   showCalendar: true,
   showShare: true,
 };
@@ -158,7 +158,7 @@ function FormBuilder({ form, onBack, onSave, onStatusChange }) {
               onClick={save}
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save form"}
+              {saving ? "Saving…" : "Save Form"}
             </Button>
           </>
         }
@@ -342,7 +342,7 @@ function CreateFormDialog({ open, onOpenChange, onCreate }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={submit}
           >
-            Create form
+            Create Form
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -564,13 +564,13 @@ export function RegistrationFormsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Registration Forms"
-        description="Reusable field sets your events share — questions, conditional logic, access rules, and the confirmation page."
+        description="Reusable field sets your events share: questions, conditional logic, access rules, and the confirmation page."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
             onClick={() => setCreateOpen(true)}
           >
-            <Plus className="h-4 w-4" /> New form
+            <Plus className="h-4 w-4" /> New Form
           </Button>
         }
       />
@@ -616,7 +616,7 @@ export function RegistrationFormsScreen() {
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
                     onClick={() => setCreateOpen(true)}
                   >
-                    <Plus className="h-4 w-4" /> New form
+                    <Plus className="h-4 w-4" /> New Form
                   </Button>
                 }
               />

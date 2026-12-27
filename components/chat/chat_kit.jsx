@@ -227,7 +227,7 @@ export function PollComposerDialog({ open, onOpenChange, onCreate }) {
         onOpenChange(o);
       }}
     >
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent className="max-w-md gap-0 overflow-y-auto p-0">
         <DialogHeader className="border-b border-border p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -299,7 +299,7 @@ export function PollComposerDialog({ open, onOpenChange, onCreate }) {
                 onClick={addOpt}
                 className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-foreground"
               >
-                <Plus className="h-4 w-4" /> Add option
+                <Plus className="h-4 w-4" /> Add Option
               </button>
             ) : null}
           </div>
@@ -330,7 +330,7 @@ export function PollComposerDialog({ open, onOpenChange, onCreate }) {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
-            Post poll
+            Post Poll
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -462,7 +462,7 @@ export function MessageList({ messages = [], meKey, onReact, onDelete, onVote, e
   if (!messages.length) {
     return (
       <div className="flex flex-1 items-center justify-center py-16 text-sm text-text-secondary">
-        {emptyLabel || "No messages yet — say hello."}
+        {emptyLabel || "No messages yet. Say hello."}
       </div>
     );
   }

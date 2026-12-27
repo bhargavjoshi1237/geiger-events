@@ -81,7 +81,7 @@ export function SettingsTab({ event, settings, sessions, tz, onSave }) {
           onClick={save}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {saving ? "Saving…" : "Save settings"}
+          {saving ? "Saving…" : "Save Settings"}
         </Button>
       </div>
 
@@ -200,7 +200,7 @@ export function SettingsTab({ event, settings, sessions, tz, onSave }) {
               });
             }}
           >
-            <Plus className="h-4 w-4" /> Add day
+            <Plus className="h-4 w-4" /> Add Day
           </Button>
         }
       >
@@ -277,7 +277,7 @@ export function SettingsTab({ event, settings, sessions, tz, onSave }) {
               })
             }
           >
-            <Plus className="h-4 w-4" /> Add location
+            <Plus className="h-4 w-4" /> Add Location
           </Button>
         }
       >
