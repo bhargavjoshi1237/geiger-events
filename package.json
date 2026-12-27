@@ -23,7 +23,7 @@
     "@geiger/orm": "github:bhargavjoshi1237/geiger-orm#master",
     "@geiger/pay": "github:bhargavjoshi1237/geiger-pay#6e95eff9cdc339440fcd7c9ac7bf783c2663d6bc",
     "@geiger/rbac": "github:bhargavjoshi1237/geiger-rbac#1835de3735cf9c86df5adebdbc7458dd4302e40d",
-    "@geiger/ui": "github:bhargavjoshi1237/geiger-ui#cc787811817c6e9bbaaf9f49f0c2283e30a55317",
+    "@geiger/ui": "github:bhargavjoshi1237/geiger-ui#ed2f981276b9ca54008c2d8c8367e075b35b847f",
     "@jitl/quickjs-singlefile-cjs-release-sync": "^0.32.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@modelcontextprotocol/server": "^2.4.0",
