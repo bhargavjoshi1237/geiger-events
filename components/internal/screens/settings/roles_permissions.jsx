@@ -166,12 +166,8 @@ export function RolesPermissionsScreen() {
       setUserName(u?.name || "");
     });
     (async () => {
-      // Fill in whichever system roles this project is missing. The adopt_rbac
-      // migration seeds only Owner (its "*" is stable); the rest are defined in
-      // geiger-rbac.config.js, so seeding them here keeps the catalog their
-      // single source of truth. Idempotent per key, so this is a no-op once the
-      // project has them all.
-      const rows = await ensureSystemRoles(projectId, null);
+      // Fills any missing system role; a no-op once the project has them all.
+      const rows = await ensureSystemRoles(projectId);
       if (!alive) return;
       setRoles(rows ?? []);
       setLoadFailed(Boolean(projectId) && !rows);

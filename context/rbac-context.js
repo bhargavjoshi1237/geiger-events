@@ -81,7 +81,7 @@ export function RbacProvider({ children }) {
     ]);
 
     if (grantRows && grantRows.length === 0) {
-      const seeded = await ensureSystemRoles(projectId, uid);
+      const seeded = await ensureSystemRoles(projectId);
       if (seeded?.length) roleRows = seeded;
       const fallback = (roleRows || []).find((r) => r.key === "member") || null;
       if (await ensureMembership(projectId, fallback?.id ?? null)) {
