@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
+import { same } from "@/lib/events/rebase";
 import { useEventConfig, useReportEdits } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { getSetting } from "@/lib/supabase/ticketing_settings";
@@ -902,7 +903,6 @@ export function EventReleasesSection({ event, headerItem }) {
   const [openId, setOpenId] = useState(null);
   const [drafts, setDrafts] = useState({}); // ticketId -> unsaved waves
   const [copyFrom, setCopyFrom] = useState(null);
-  useReportEdits(Object.keys(drafts).length > 0);
 
   useEffect(() => {
     let alive = true;
@@ -927,6 +927,8 @@ export function EventReleasesSection({ event, headerItem }) {
     [event],
   );
 
+  // Opening a card starts a draft, so only one that differs counts as typed.
+  useReportEdits(list.some((t) => t.id in drafts && !same(drafts[t.id], getTicketReleases(t))));
   const wavesOf = (t) => (t && t.id in drafts ? drafts[t.id] : getTicketReleases(t));
 
   // Ticket cards page with the shared list pagination, so events with many

@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { builderApi } from "@/lib/ai_builder/api";
-import { clearStart, readStart } from "@/lib/ai_builder/handoff";
+import { clearStart, readStart, returnToDraft } from "@/lib/ai_builder/handoff";
 import { createRunner } from "@/lib/ai_builder/runner";
 
 // One conversation per open builder. The hooks can change between renders, so the runner is handed the latest ones.
@@ -14,7 +14,7 @@ export function useBuilder(eventId, hooks) {
 
   useEffect(() => {
     runner.open({ resume: !readStart(eventId) });
-    return () => runner.close();
+    return () => returnToDraft(eventId, runner.close());
   }, [eventId, runner]);
 
   const state = useSyncExternalStore(runner.subscribe, runner.getState, runner.getState);

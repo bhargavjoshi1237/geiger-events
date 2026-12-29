@@ -7,7 +7,7 @@ import { Input } from "@geiger/ui/input";
 
 import { InlineTitleInput, SectionCard, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
-import { useEventConfig } from "@/lib/events/use-event-config";
+import { useEventConfig, useReportEdits } from "@/lib/events/use-event-config";
 import {
   SECTION_TITLE_DEFAULTS,
   SECTION_TITLE_MAX,
@@ -61,6 +61,7 @@ export function PageHeadingRow({ event, section, onPatch }) {
   const [draft, setDraft] = useState(null);
   const dirty = draft !== null && (draft.trim() || fallback) !== shown;
   useUnsavedGuard(dirty);
+  useReportEdits(dirty);
 
   const save = async (next, successMsg) => {
     // A failed save keeps what was typed, so it can be tried again.
@@ -89,7 +90,9 @@ export function PageHeadingRow({ event, section, onPatch }) {
             disabled={saving}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") setDraft(null);
+              if (e.key !== "Escape" || !dirty) return;
+              e.preventDefault();
+              setDraft(null);
             }}
             className="min-w-48 flex-1 lg:w-64 lg:flex-none"
           />

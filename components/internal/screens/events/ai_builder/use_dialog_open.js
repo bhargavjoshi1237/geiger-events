@@ -9,7 +9,8 @@ function subscribe(listener) {
   return () => observer.disconnect();
 }
 
-const isOpen = () => document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') !== null;
+// Menus and pickers are small dialogs to a screen reader, but nothing is typed in them that could be lost.
+const isOpen = () => document.querySelector('[role="dialog"][data-state="open"]:not([data-slot="popover-content"]), [role="alertdialog"][data-state="open"]') !== null;
 
 // Whether a dialog is open anywhere on the page, such as the one a section opens to edit a ticket.
 export const useDialogOpen = () => useSyncExternalStore(subscribe, isOpen, () => false);

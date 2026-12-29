@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Maximize2, X } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
@@ -48,9 +48,8 @@ function useDrag(box) {
 
 // One of the editor's own sections in a small window over the preview, so a change can be made without leaving the conversation.
 // The assistant can change the same section meanwhile: what the person typed stays, and the rest follows.
-export function SectionWindow({ section, event, dirty, saving, byPerson, onEdits, onDragging, onPatch, onCommit, onSave, onReload, onSaved, onNavigate, onFull, onViewLive, onDiscard, onClose }) {
+export function SectionWindow({ section, event, dirty, saving, byPerson, onRead, onEdits, onDragging, onPatch, onCommit, onSave, onReload, onSaved, onNavigate, onFull, onViewLive, onDiscard, onClose }) {
   const box = useRef(null);
-  const latest = useRef(event);
   const paused = useDialogOpen();
   const { offset, dragging, handle } = useDrag(box);
   const url = useWorkspaceUrl();
@@ -59,10 +58,6 @@ export function SectionWindow({ section, event, dirty, saving, byPerson, onEdits
   const Section = SECTIONS[section];
   const screen = findScreen(section);
   const label = item?.label || screen?.label;
-
-  useEffect(() => {
-    latest.current = event;
-  });
   useEffect(() => onDragging(dragging), [dragging, onDragging]);
   useEffect(() => {
     if (byPerson) box.current?.focus({ preventScroll: true });
@@ -75,8 +70,7 @@ export function SectionWindow({ section, event, dirty, saving, byPerson, onEdits
     onSaved();
   }, [parentSaved, onSaved]);
 
-  const stored = useCallback(() => latest.current, []);
-  const shared = useMemo(() => ({ stored, onEdits, paused }), [stored, onEdits, paused]);
+  const shared = useMemo(() => ({ stored: onRead, onEdits, paused }), [onRead, onEdits, paused]);
 
   const onKeyDown = (e) => {
     // Dialogs a section opens sit outside this box and close themselves.

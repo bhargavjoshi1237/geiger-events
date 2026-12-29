@@ -16,7 +16,7 @@ export const creditText = (amount) => {
   return `${value.toLocaleString("en-US")} ${value === 1 ? "credit" : "credits"}`;
 };
 
-export function PersonMessage({ text, files = [], waiting = false }) {
+export function PersonMessage({ text, files = [], waiting = false, unsent = false }) {
   return (
     <div className={cn("flex flex-col items-end gap-1.5", waiting && "opacity-60")}>
       {files.map((name, i) => (
@@ -28,7 +28,7 @@ export function PersonMessage({ text, files = [], waiting = false }) {
       {text ? (
         <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-surface-hover px-4 py-2.5 text-sm leading-relaxed text-foreground">{text}</p>
       ) : null}
-      {waiting ? <span className="text-xs text-text-secondary">Sends with the next step</span> : null}
+      {waiting || unsent ? <span className="text-xs text-text-secondary">{unsent ? "Not sent" : "Sends with the next step"}</span> : null}
     </div>
   );
 }
@@ -49,11 +49,11 @@ function StepLine({ step }) {
   );
 }
 
-// Finished lookups fold into one line; anything still running stays in view.
+// Finished lookups fold into one line; anything still running or gone wrong stays in view.
 function QuietSteps({ steps }) {
   const [open, setOpen] = useState(false);
-  const running = steps.filter((step) => step.state === "running");
-  const ended = steps.filter((step) => step.state !== "running");
+  const inView = steps.filter((step) => step.state === "running" || step.state === "failed");
+  const ended = steps.filter((step) => !inView.includes(step));
   const folded = ended.length > 1 && !open;
   return (
     <div className="space-y-1">
@@ -65,7 +65,7 @@ function QuietSteps({ steps }) {
         </button>
       ) : null}
       <ul className="space-y-1">
-        {(folded ? running : steps).map((step) => <StepLine key={step.id} step={step} />)}
+        {(folded ? inView : steps).map((step) => <StepLine key={step.id} step={step} />)}
       </ul>
     </div>
   );
@@ -148,7 +148,7 @@ export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish }
   const undoable = Boolean(onUndo) && openChanges(turn).length > 0;
   return (
     <div className="space-y-4">
-      {turn.text || turn.files.length ? <PersonMessage text={turn.text} files={turn.files} /> : null}
+      {turn.text || turn.files.length ? <PersonMessage text={turn.text} files={turn.files} unsent={turn.unsent} /> : null}
       <div className="space-y-3">
         {groupParts(turn.parts).map((group) => {
           if (group.type === "text") return <BoardMarkdown key={group.id} text={group.parts[0].text} />;

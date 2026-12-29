@@ -8,7 +8,7 @@ import { SegmentedTabs } from "@/components/internal/shared/screen_kit";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
-import { normalizeEvent } from "@/lib/supabase/events";
+import { getEvent, normalizeEvent } from "@/lib/supabase/events";
 import { cn } from "@/lib/utils";
 import { hasDraftCheck } from "../draft_check/nav";
 import { SECTIONS } from "../event_sections";
@@ -22,7 +22,10 @@ import { useDialogOpen } from "./use_dialog_open";
 
 const WIDTH = { min: 340, max: 560, start: 400, step: 24 };
 const NOT_ON_PAGE = "That section isn't on the page yet. It appears once it has something to show.";
-const PANES = [{ value: "chat", label: "Chat" }, { value: "page", label: "Page" }];
+const panes = (waiting) => [
+  { value: "chat", label: waiting ? <>Chat<span className="size-1.5 rounded-full bg-primary" /><span className="sr-only">, waiting for you</span></> : "Chat" },
+  { value: "page", label: "Page" },
+];
 
 // Gives the builder the whole width while it's open, and puts the app's sidebar back after.
 function useFullWidth() {
@@ -77,6 +80,13 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   const preview = useRef(null);
   const page = useRef(null);
   const opener = useRef(null);
+  const chat = useRef(null);
+
+  // Counts what was saved by hand. A change asked for before the last of these can come back older than what is saved, and so can one after leaving.
+  const saves = useRef(0);
+  useEffect(() => () => {
+    saves.current += 1;
+  }, []);
 
   // How many values the open section holds that nobody has saved, on top of the event's own fields.
   const [edits, setEdits] = useState(0);
@@ -94,7 +104,8 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   const open = (section, byPerson) => {
     if (byPerson && !shown) opener.current = document.activeElement;
     setShown({ section, byPerson });
-    setPane("page");
+    // Someone typing on a phone isn't pulled away from it.
+    if (byPerson || !chat.current?.contains(document.activeElement)) setPane("page");
   };
   const canOpen = (section) => Boolean(SECTIONS[section] || findScreen(section)?.full);
   const openSection = (section) => {
@@ -114,7 +125,8 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   };
 
   const hooks = {
-    onRow: (row) => onFollow(normalizeEvent(row)),
+    mark: () => saves.current,
+    onRow: async (row, mark) => onFollow((mark !== saves.current && (await getEvent(row.id))) || normalizeEvent(row)),
     openScreen: async (section) => {
       const screen = findScreen(section);
       if (!screen) return { content: "There is no section with that name.", is_error: true };
@@ -132,7 +144,12 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   const { state, runner } = useBuilder(form.id, hooks);
   const organizationId = state.organizationId;
 
-  const edited = () => runner.note(`The organizer edited ${findScreen(shown?.section)?.label || "the event"} by hand.`);
+  const edited = () => {
+    saves.current += 1;
+    runner.note(`The organizer edited ${findScreen(shown?.section)?.label || "the event"} by hand.`);
+  };
+  // While the assistant works, what is on screen can be a moment behind what is saved.
+  const readStored = async () => (state.working && (await getEvent(form.id))) || form;
 
   const undo = async (turnId) => {
     try {
@@ -165,11 +182,11 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   return (
     <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-background">
       <div className="border-b border-border/70 px-3 py-2 lg:hidden">
-        <SegmentedTabs tabs={PANES} value={pane} onChange={setPane} fullWidth />
+        <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem))} value={pane} onChange={setPane} fullWidth />
       </div>
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Conversation" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
-          <ChatHeader state={state} organizationId={organizationId} onBack={() => exitTo("overview")} onRestart={(modelId) => runner.open({ resume: false, modelId })} />
+        <section ref={chat} aria-label="Conversation" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
+          <ChatHeader state={state} organizationId={organizationId} onBack={() => exitTo("overview")} onRestart={runner.startOver} />
           <Chat state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} />
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />
@@ -178,7 +195,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
           <div className="relative flex min-h-0 flex-1 flex-col">
             <PreviewPane ref={preview} event={form} device={shownDevice} still={dragging} onEdit={(part) => openSection(editorFor(part))} />
             {shown ? (
-              <SectionWindow section={shown.section} byPerson={shown.byPerson} event={form} dirty={dirty} saving={saving} onEdits={onEdits} onDragging={setDragging}
+              <SectionWindow section={shown.section} byPerson={shown.byPerson} event={form} dirty={dirty} saving={saving} onRead={readStored} onEdits={onEdits} onDragging={setDragging}
                 onPatch={onPatch} onCommit={async (partial) => {
                   const ok = await onCommit(partial);
                   if (ok) edited();

@@ -91,6 +91,12 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
   const empty = !event.date && !event.summary && !event.tickets?.length;
   const lastText = turns.at(-1)?.parts.findLast((part) => part.type === "text")?.text;
 
+  // The card goes away with its answer, so typing goes on in the message box.
+  const answer = (words) => {
+    runner.answer(words);
+    if (window.matchMedia("(pointer: fine)").matches) composer.current?.focus();
+  };
+
   const onDrop = (e) => {
     e.preventDefault();
     setDropping(false);
@@ -131,10 +137,10 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
       </div>
 
       <div className="shrink-0 space-y-2.5 px-3 pb-3 pt-1">
-        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={runner.startOver} onSkipFile={runner.sendWithoutFile} /> : null}
-        {question ? <QuestionCard key={question.id} question={question} onAnswer={runner.answer} /> : null}
+        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={() => runner.startOver()} onSkipFile={runner.sendWithoutFile} /> : null}
+        {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
-        <Composer ref={composer} ready={phase === "ready"} working={working && !question} onSend={runner.send} onStop={runner.stop} placeholder={placeholderFor(state)} />
+        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner.send} onStop={runner.stop} placeholder={placeholderFor(state)} />
       </div>
 
       {dropping ? (

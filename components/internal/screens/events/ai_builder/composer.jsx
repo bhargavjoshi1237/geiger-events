@@ -5,6 +5,7 @@ import { ArrowUp, FileText, Paperclip, Square, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@geiger/ui/button";
+import { keepDraft, readDraft } from "@/lib/ai_builder/handoff";
 import { MAX_WORDS } from "@/lib/ai_builder/message";
 import { cn } from "@/lib/utils";
 
@@ -59,9 +60,9 @@ export function AttachButton({ onFiles, disabled, label }) {
 }
 
 // Enter sends, Shift+Enter adds a line, Esc stops. Typing stays open while a reply is running.
-export function Composer({ ref, onSend, onStop, working, ready: open, placeholder }) {
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState([]);
+export function Composer({ ref, eventId, onSend, onStop, working, ready: open, placeholder }) {
+  const [text, setText] = useState(() => readDraft(eventId).text);
+  const [files, setFiles] = useState(() => readDraft(eventId).files);
   const box = useRef(null);
   const ready = open && Boolean(text.trim() || files.length);
 
@@ -74,6 +75,8 @@ export function Composer({ ref, onSend, onStop, working, ready: open, placeholde
     },
     attach: (incoming) => add(incoming),
   }), []);
+
+  useEffect(() => keepDraft(eventId, { text, files }), [eventId, text, files]);
 
   // Ready to type on a computer; on a phone this would only throw up the keyboard.
   useEffect(() => {

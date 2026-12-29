@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useContext, useState, useEffect, useRef, useMemo } from "react";
 import { toast } from "sonner";
 import {
   Map as MapIcon,
@@ -32,7 +32,7 @@ import {
 } from "@geiger/ui/select";
 import { listVenues } from "@/lib/supabase/venues";
 import { venueFullAddress } from "@/components/internal/screens/venues/constants";
-import { useEventConfig } from "@/lib/events/use-event-config";
+import { EventSavedContext, useEventConfig } from "@/lib/events/use-event-config";
 import { updateEventMeta } from "@/lib/supabase/events";
 import { EventDatePicker, EventTimeField } from "./date_time_fields";
 import {
@@ -73,16 +73,22 @@ const EMPTY_NEARBY = {
   nearbyFood: [],
 };
 
-const TIMEZONES = [
+const COMMON_TIMEZONES = [
   { value: "Europe/London", label: "London" },
   { value: "America/New_York", label: "New York" },
   { value: "America/Los_Angeles", label: "Los Angeles" },
   { value: "Europe/Berlin", label: "Berlin" },
   { value: "Asia/Singapore", label: "Singapore" },
 ];
+// An event can be anywhere, so the zone it has is always in the list.
+const timezonesWith = (zone) =>
+  !zone || COMMON_TIMEZONES.some((item) => item.value === zone)
+    ? COMMON_TIMEZONES
+    : [{ value: zone, label: zone.split("/").pop().replaceAll("_", " ") }, ...COMMON_TIMEZONES];
 
 
 export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
+  const onSaved = useContext(EventSavedContext);
   const patch = onPatch || (() => {});
   const commit = onCommit || (() => {});
   const isRemote = event?.city === "Remote";
@@ -162,7 +168,8 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
       // Pin already saved: store the photo now (on top of the saved map only, so unsaved edits stay unsaved).
       const saved = event?.map;
       if (saved?.coords && photoKey(saved.coords) === photo?.key) {
-        updateEventMeta(event.id, { map: { ...saved, photo } });
+        const map = { ...saved, photo };
+        updateEventMeta(event.id, { map }).then((ok) => ok && onSaved?.({ map }));
       }
     }
   };
@@ -275,7 +282,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TIMEZONES.map((t) => (
+                {timezonesWith(event?.timezone).map((t) => (
                   <SelectItem key={t.value} value={t.value}>
                     {t.label}
                   </SelectItem>
@@ -658,7 +665,7 @@ export function TimezoneSupportSection({ event, headerItem }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {TIMEZONES.map((t) => (
+              {timezonesWith(tz.default).map((t) => (
                 <SelectItem key={t.value} value={t.value}>
                   {t.label}
                 </SelectItem>

@@ -27,6 +27,11 @@ import { WorkspaceShell } from "../workspace/shell/workspace_shell";
 // What Save Changes writes. Sections that save themselves keep other keys on the form, and those never count as unsaved.
 const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId", "address", "city", "timezone", "visibility", "organizer", "summary", "coverUrl", "gallery", "seriesId", "capacity", "isListable"];
 const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
+// A saved state with `partial` saved on top.
+function savedOver(saved, partial) {
+  const values = JSON.parse(saved);
+  return JSON.stringify(SAVED_KEYS.map((key, i) => (key in partial ? partial[key] ?? "" : values[i])));
+}
 // The fields of `form` that differ from a saved state, so a save never sends back values nobody touched here.
 function changedFields(form, saved) {
   const before = JSON.parse(saved);
@@ -61,9 +66,9 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     setBaseline(savedState(event, event?.pageDesign || defaultPageDesign()));
   }
 
-  const openRef = useRef(null);
+  const onScreen = useRef(null);
   useEffect(() => {
-    openRef.current = form?.id;
+    onScreen.current = { id: form?.id, baseline };
   });
 
   if (!event) return null;
@@ -78,6 +83,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   const patch = (partial) => setForm((f) => ({ ...f, ...partial }));
   const mirrorSaved = (partial) => {
     patch(partial);
+    setBaseline((prev) => ({ ...prev, form: savedOver(prev.form, partial) }));
     onSaved?.(form.id, partial);
   };
   // Shows the event exactly as saved, with nothing left unsaved. Whoever calls this has saved everything first.
@@ -92,11 +98,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   // The last answer can land after the person has moved on, even to another event, so it goes by what is on screen by then.
   const follow = (saved) => {
     const nextDesign = saved.pageDesign || defaultPageDesign();
-    const since = baseline.form;
     onSaved?.(saved.id, saved);
-    if (openRef.current !== saved.id) return;
-    setForm((now) => ({ ...saved, ...changedFields(now, since) }));
-    setDesign(nextDesign);
+    if (onScreen.current?.id !== saved.id) return;
+    const since = onScreen.current.baseline;
+    setForm((now) => ({ ...saved, ...changedFields(now, since.form) }));
+    setDesign((now) => (JSON.stringify(now) === since.design ? nextDesign : now));
     setBaseline(savedState(saved, nextDesign));
   };
   const revert = () => patch(Object.fromEntries(JSON.parse(baseline.form).map((value, i) => [SAVED_KEYS[i], SAVED_KEYS[i].endsWith("Id") ? value || null : value])));
@@ -113,7 +119,10 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
 
   const saveFields = async (next) => {
     const changed = changedFields(next, baseline.form);
-    return Object.keys(changed).length ? onUpdate?.(next.id, changed) : true;
+    const ok = Object.keys(changed).length ? await onUpdate?.(next.id, changed) : true;
+    // Only what went out counts as saved: more may have changed while it was on its way.
+    if (ok) setBaseline((prev) => ({ ...prev, form: savedOver(prev.form, changed) }));
+    return ok;
   };
 
   // Saves everything typed so far together with `partial`.
@@ -123,9 +132,8 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     const designSaved = !designUnsaved || (await persistDesign(design));
     if (!designSaved) toast.error("Couldn't save the page design. Try again.");
     const ok = designSaved ? await saveFields(next) : null;
-    if (ok) setBaseline((prev) => ({ ...prev, form: savedState(next).form }));
     // A status that wasn't saved goes back, so the checklist stays in reach; `false` means the checklist is what stopped it.
-    else if (partial.status) {
+    if (!ok && partial.status) {
       patch({ status: form.status });
       if (ok === false) {
         const saved = await getEvent(form.id);
@@ -148,16 +156,12 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     setSaving(true);
     const [eventSaved, designSaved] = await Promise.all([
       saveFields(form),
-      designUnsaved ? updateEventMeta(form.id, { pageDesign: design }) : true,
+      designUnsaved ? persistDesign(design) : true,
     ]);
     setSaving(false);
-    if (designSaved && designUnsaved) mirrorSaved({ pageDesign: design });
     // A failed event save has already been reported by onUpdate.
     if (!designSaved) toast.error("Couldn't save the page design. Try again.");
-    else if (eventSaved) {
-      setBaseline(current);
-      toast.success("Changes saved.");
-    }
+    else if (eventSaved) toast.success("Changes saved.");
     return Boolean(designSaved && eventSaved);
   };
 
