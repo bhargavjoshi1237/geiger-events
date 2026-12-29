@@ -44,8 +44,7 @@ import { getUser } from "@/lib/supabase/user";
 import {
   uploadEventImage,
   uploadEventVideo,
-  removeEventImage,
-  pathFromPublicUrl,
+  removeOwnEventImage,
 } from "@/lib/supabase/storage";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
@@ -515,15 +514,13 @@ export function CoverMediaSection({ event, onCommit }) {
     const old = cover;
     if (!(await commit({ coverUrl: res.url }))) return;
     toast.success(isVideo ? "Cover video updated." : "Cover image updated.");
-    const oldPath = pathFromPublicUrl(old);
-    if (oldPath) removeEventImage(oldPath);
+    removeOwnEventImage(event.id, old);
   };
 
   const removeCover = async () => {
-    const path = pathFromPublicUrl(cover);
     if (!(await commit({ coverUrl: "" }))) return;
     toast.success("Cover removed.");
-    if (path) removeEventImage(path);
+    removeOwnEventImage(event.id, cover);
   };
 
   const onGalleryFiles = async (e) => {
@@ -571,9 +568,8 @@ export function CoverMediaSection({ event, onCommit }) {
   };
 
   const removeGalleryImage = async (url) => {
-    const path = pathFromPublicUrl(url);
     const ok = await commit({ gallery: gallery.filter((g) => entryUrl(g) !== url) });
-    if (ok && path) removeEventImage(path);
+    if (ok) removeOwnEventImage(event.id, url);
   };
 
   const [removeTarget, setRemoveTarget] = useState(null);

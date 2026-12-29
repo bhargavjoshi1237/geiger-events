@@ -23,7 +23,6 @@ import {
 } from "@geiger/ui/dialog";
 import { cn } from "@/lib/utils";
 import { extractClip } from "@/lib/clip/extract";
-import { removeClipAssets } from "@/lib/clip/assets";
 import { CLIP_PAGE_PATH } from "@/lib/clip/rewrite";
 import { normalizeUrl } from "@/lib/net/url_safety";
 import { ElementPicker } from "./element_picker";
@@ -49,7 +48,6 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
   const [busy, setBusy] = useState("");
   const [clip, setClip] = useState(null);
   const pickedRef = useRef(null);
-  const handedOff = useRef(false);
 
   const reset = () => {
     setStep("url");
@@ -73,7 +71,6 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
       return;
     }
     pickedRef.current = null;
-    handedOff.current = false;
     setUrl(target.toString());
     setLoadState(null);
     setFrameSrc(`${CLIP_PAGE_PATH}?url=${encodeURIComponent(target.toString())}`);
@@ -118,24 +115,14 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
   const confirm = () => {
     if (!clip) return;
     const { assets, oversize, unresolvedAssets, ...stored } = clip;
-    handedOff.current = true;
     onClip?.(stored);
-    onOpenChange(false);
-  };
-
-  const discardUnused = () => {
-    if (clip && !handedOff.current) removeClipAssets(clip);
-  };
-
-  const close = () => {
-    discardUnused();
     onOpenChange(false);
   };
 
   const hint = loadState ? LOAD_HINTS[loadState.status] : null;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex h-[88vh] max-h-[88vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden bg-background p-0"
         showCloseButton={false}
@@ -153,7 +140,6 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
                 size="icon-sm"
                 onClick={() => {
                   if (step !== "review") return reset();
-                  discardUnused();
                   setClip(null);
                   setStep("pick");
                 }}
@@ -274,7 +260,6 @@ export function WebClipDialog({ open, onOpenChange, onClip }) {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    discardUnused();
                     setClip(null);
                     setStep("pick");
                   }}

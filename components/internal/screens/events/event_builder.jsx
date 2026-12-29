@@ -25,8 +25,7 @@ import { useEventConfig } from "@/lib/events/use-event-config";
 import { updateEventMeta } from "@/lib/supabase/events";
 import {
   uploadEventImage,
-  removeEventImage,
-  pathFromPublicUrl,
+  removeOwnEventImage,
 } from "@/lib/supabase/storage";
 import { EventDatePicker, EventTimeField } from "./date_time_fields";
 import { initials } from "./sample_data";
@@ -47,8 +46,7 @@ export function BasicsSection({ event, headerItem, onPatch }) {
       return;
     }
     toast.success(successMsg);
-    const oldPath = pathFromPublicUrl(previous);
-    if (oldPath) removeEventImage(oldPath);
+    removeOwnEventImage(event?.id, previous);
   };
 
   const onAvatarFile = async (e) => {
