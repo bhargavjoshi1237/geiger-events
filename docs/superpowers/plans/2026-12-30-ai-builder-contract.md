@@ -62,7 +62,7 @@ The definitions of all of them live in `lib/agent/tools.js`, because the session
 
 Both can change the same section. `useEventConfig` joins the two: a field only the assistant changed follows the assistant, a field the person typed in keeps what they typed, and list items are matched by id (`lib/events/rebase.js`). The event editor sends only the fields that changed, never the whole event.
 
-What the person typed and never sent, with its files, is kept per event in the browser tab and goes back into the message box.
+What the person typed and never sent, with its files, is kept per event until the page is reloaded, and goes back into the message box.
 
 Each step keeps one `request_id` through every retry. When the gateway answers `duplicate`, the page reads the saved conversation again and carries on from there.
 
