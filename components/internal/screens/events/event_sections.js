@@ -432,6 +432,14 @@ export const NAV_GROUPS = [
         showIf: (e) => !!e.ticketRules?.groupPurchase,
       },
       {
+        key: "bundles",
+        label: "Bundles",
+        icon: Package,
+        desc: "Sell several tickets together as one purchase.",
+        ownHeader: true,
+        showIf: (e) => !!e.ticketRules?.bundles,
+      },
+      {
         key: "releases",
         label: "Batched Releases",
         icon: Layers,
