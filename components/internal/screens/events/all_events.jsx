@@ -16,14 +16,11 @@ import {
   StatsBar,
   StatusPill,
   Toolbar,
-  Field,
   LoadError,
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
-import { Input } from "@geiger/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -32,21 +29,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@geiger/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
 import { ActionMenu } from "@geiger/ui/action-menu";
 import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
-import { EventDatePicker, EventTimeField } from "./date_time_fields";
 import {
   EVENT_STATUS_MAP,
   EVENT_TYPE_MAP,
-  VENUES,
   currency,
   formatDate,
   newEventId,
@@ -54,16 +42,16 @@ import {
 import {
   listEvents,
   createEvent,
-  duplicateEvent,
+  reuseEvent,
   updateEvent,
   softDeleteEvent,
 } from "@/lib/supabase/events";
-import { listVenues } from "@/lib/supabase/venues";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
+import { CreateEventDialog } from "./create_event/create_event_dialog";
 import { EventDetailScreen } from "./event_detail";
 
 const STATUS_FILTER_OPTIONS = [
@@ -93,133 +81,6 @@ function ProgressFill({ pct }) {
   );
 }
 
-const EMPTY_DRAFT = {
-  name: "",
-  type: "In-person",
-  date: "",
-  time: "",
-  venue: "",
-  venueId: null,
-  address: "",
-  city: "",
-  capacity: "",
-  visibility: "Public",
-};
-
-function CreateEventDialog({ open, onOpenChange, onCreate, venues = [] }) {
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
-
-  const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
-
-  const pickVenue = (id) => {
-    const v = venues.find((x) => x.id === id);
-    setDraft((d) => ({
-      ...d,
-      venueId: v?.id || null,
-      venue: v?.name || "",
-      address: v?.address || "",
-      city: v?.city || d.city,
-    }));
-  };
-
-  const submit = () => {
-    if (!draft.name.trim()) {
-      flagField("Event name", "Give your event a name first.");
-      return;
-    }
-    onCreate({
-      ...draft,
-      capacity: Number(draft.capacity) || 0,
-    });
-    setDraft(EMPTY_DRAFT);
-    onOpenChange(false);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl bg-background">
-        <DialogHeader>
-          <DialogTitle>Create Event</DialogTitle>
-          <DialogDescription>
-            Set the essentials now. You can flesh out tickets, the page, and
-            settings in the Event Builder.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-4">
-          <Field label="Event name" htmlFor="evt-name">
-            <Input
-              id="evt-name"
-              value={draft.name}
-              onChange={(e) => set("name")(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              placeholder="e.g. Autumn Design Meetup"
-              autoFocus
-            />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Format">
-              <Select value={draft.type} onValueChange={set("type")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="In-person">In-person</SelectItem>
-                  <SelectItem value="Online">Online</SelectItem>
-                  <SelectItem value="Hybrid">Hybrid</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Visibility">
-              <Select value={draft.visibility} onValueChange={set("visibility")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Public">Public</SelectItem>
-                  <SelectItem value="Unlisted">Unlisted</SelectItem>
-                  <SelectItem value="Private">Private</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Date">
-              <EventDatePicker value={draft.date} onChange={set("date")} />
-            </Field>
-            <Field label="Start time">
-              <EventTimeField value={draft.time} onChange={set("time")} />
-            </Field>
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={submit}
-          >
-            Create Event
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function AllEventsScreen() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -228,9 +89,9 @@ export function AllEventsScreen() {
   const [status, setStatus] = useState("all");
   const [type, setType] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
+  const [createStart, setCreateStart] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [venues, setVenues] = useState([]);
-  const { eventId, openEvent, closeEvent } = useWorkspaceUrl();
+  const { eventId, openEvent, openEventSection, closeEvent } = useWorkspaceUrl();
   const { projectId } = useProject();
   const [userId, setUserId] = useState(null);
   const defaultOrganizer = useDefaultOrganizer();
@@ -249,7 +110,6 @@ export function AllEventsScreen() {
       setLoading(false);
     });
     getUser().then((u) => alive && setUserId(u?.id || null));
-    listVenues(projectId).then((rows) => alive && setVenues(rows ?? []));
     return () => {
       alive = false;
     };
@@ -286,6 +146,11 @@ export function AllEventsScreen() {
     ];
   }, [events]);
 
+  const openCreate = (start = null) => {
+    setCreateStart(start);
+    setCreateOpen(true);
+  };
+
   const persistCreate = (event, success) => {
     settle(createEvent(event), {
       success,
@@ -304,12 +169,12 @@ export function AllEventsScreen() {
       type: draft.type,
       date: draft.date || "",
       time: draft.time || "",
-      venue: draft.venue || "TBD",
-      venueId: draft.venueId || null,
-      address: draft.address || "",
-      city: draft.city || "",
+      venue: "TBD",
+      venueId: null,
+      address: "",
+      city: "",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
-      capacity: draft.capacity,
+      capacity: 0,
       sold: 0,
       revenue: 0,
       visibility: draft.visibility,
@@ -344,18 +209,16 @@ export function AllEventsScreen() {
     });
   };
 
-  const handleDuplicate = (event) => {
-    const id = newEventId();
-    const name = `${event.name} (copy)`;
-    const copy = { ...event, id, name, status: "Draft", sold: 0, revenue: 0, isListable: false, coverUrl: "", gallery: [] };
-    setEvents((prev) => [copy, ...prev]);
-    settle(duplicateEvent(event, { id, name, createdBy: userId }), {
-      success: `Duplicated "${event.name}" as a draft.`,
-      error: `Couldn't duplicate "${event.name}". Try again.`,
-      undo: () => setEvents((prev) => prev.filter((e) => e.id !== id)),
-      onSaved: (saved) => setEvents((prev) => prev.map((e) => (e.id === id ? saved : e))),
+  // Waits for the server, then opens the new draft on its checklist.
+  const handleReuse = (event, { name, date }) =>
+    settle(reuseEvent(event, { id: newEventId(), name, date, createdBy: userId }), {
+      success: `"${name}" created as a draft.`,
+      error: `Couldn't bring back "${event.name}". Try again.`,
+      onSaved: (saved) => {
+        setEvents((prev) => [saved, ...prev]);
+        openEventSection(saved.id, "draftcheck");
+      },
     });
-  };
 
   const handleViewPage = (event) => {
     if (typeof window !== "undefined") {
@@ -430,7 +293,7 @@ export function AllEventsScreen() {
           label={`Actions for ${e.name}`}
           items={[
             { icon: Pencil, label: "Edit", onSelect: () => openEvent(e.id) },
-            { icon: Copy, label: "Duplicate", onSelect: () => handleDuplicate(e) },
+            { icon: Copy, label: "Duplicate", onSelect: () => openCreate({ way: "reuse", eventId: e.id }) },
             { icon: ExternalLink, label: "View page", onSelect: () => handleViewPage(e) },
             { separator: true },
             {
@@ -469,7 +332,7 @@ export function AllEventsScreen() {
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => openCreate()}
           >
             <Plus className="h-4 w-4" /> Create Event
           </Button>
@@ -528,7 +391,7 @@ export function AllEventsScreen() {
                   action={
                     <Button
                       className="bg-primary text-primary-foreground hover:bg-primary/90"
-                      onClick={() => setCreateOpen(true)}
+                      onClick={() => openCreate()}
                     >
                       <Plus className="h-4 w-4" /> Create Event
                     </Button>
@@ -544,8 +407,10 @@ export function AllEventsScreen() {
       <CreateEventDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
+        start={createStart}
+        events={events}
         onCreate={handleCreate}
-        venues={venues}
+        onReuse={handleReuse}
       />
 
       <Dialog
