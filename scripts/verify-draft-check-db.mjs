@@ -16,7 +16,7 @@ await db.exec(`
   create schema events;
   create table events.events (
     id uuid primary key default gen_random_uuid(), name text, status text not null default 'Draft',
-    event_date date, event_time text, venue text, sold integer not null default 0,
+    event_date date, event_time text, timezone text not null default 'Europe/London', venue text, sold integer not null default 0,
     metadata jsonb not null default '{}', deleted_at timestamptz
   );
   grant usage on schema events to authenticated;
@@ -69,7 +69,7 @@ await setMeta(kept, { tickets: GALA.tickets, ...confirmed(["a", "b", "c"].map((i
 assert.equal((await publish(kept)).rows[0].status, "On Sale");
 
 // What was confirmed has to be what gets published, even when both change in one write.
-for (const change of ["event_date = '2027-06-13'", "event_time = null", "venue = 'Town Hall'", "metadata = jsonb_set(metadata, '{tickets,0,price}', '13')"]) {
+for (const change of ["event_date = '2027-06-13'", "event_time = null", "venue = 'Town Hall'", "timezone = 'Europe/Berlin'", "metadata = jsonb_set(metadata, '{tickets,0,price}', '13')", `metadata = metadata || '{"payments":{"currency":"EUR"}}'`]) {
   const id = await make(confirmed([item({ state: "done" })]));
   await refused(db.query(`update events.events set ${change}, status = 'On Sale' where id = $1`, [id]));
   await db.query(`update events.events set ${change} where id = $1`, [id]);

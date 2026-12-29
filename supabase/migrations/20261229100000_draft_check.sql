@@ -30,11 +30,13 @@ begin
     v_open := v_open
       or new.metadata #>> '{draftCheck,final}' is distinct from 'done'
       or jsonb_path_exists(new.metadata, '$.draftCheck.items[*] ? (@.blocking == true && @.state == "open")')
-      -- The same four values as factsOf() in lib/events/draft_check.js.
+      -- The same values as factsOf() in lib/events/draft_check.js.
       or new.metadata #> '{draftCheck,confirmed}' is distinct from jsonb_build_object(
         'date', new.event_date,
         'time', nullif(new.event_time, ''),
+        'timezone', new.timezone,
         'venue', nullif(new.venue, ''),
+        'currency', lower(coalesce(nullif(new.metadata #>> '{payments,currency}', ''), 'usd')),
         'prices', jsonb_path_query_array(new.metadata, '$.tickets[*].price')
       );
   end if;
