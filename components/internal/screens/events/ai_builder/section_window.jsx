@@ -48,7 +48,7 @@ function useDrag(box) {
 
 // One of the editor's own sections in a small window over the preview, so a change can be made without leaving the conversation.
 // `revision` goes up when the assistant changes this section, which reloads it from what is saved.
-export function SectionWindow({ section, revision, event, dirty, saving, byPerson, onDragging, onPatch, onCommit, onSave, onRevert, onSaved, onNavigate, onFull, onPreview, onViewLive, onDiscard, onClose }) {
+export function SectionWindow({ section, revision, event, dirty, saving, byPerson, onDragging, onPatch, onCommit, onSave, onRevert, onReload, onSaved, onNavigate, onFull, onPreview, onViewLive, onDiscard, onClose }) {
   const box = useRef(null);
   const { offset, dragging, handle } = useDrag(box);
   const { leave, dialog } = useUnsavedGuard(dirty);
@@ -102,7 +102,7 @@ export function SectionWindow({ section, revision, event, dirty, saving, byPerso
           <WorkspaceUrlContext.Provider value={urlHere}>
             <EventSavedContext.Provider value={saved}>
               <Section key={`${section}-${revision}`} event={event} headerItem={item} onPatch={onPatch} onCommit={onCommit} onNavigate={onNavigate}
-                onLeave={leave} onPreview={onPreview} onViewLive={onViewLive} onDiscard={onDiscard} />
+                onLeave={leave} unsaved={dirty} onReload={onReload} onPreview={onPreview} onViewLive={onViewLive} onDiscard={onDiscard} />
             </EventSavedContext.Provider>
           </WorkspaceUrlContext.Provider>
         )}

@@ -78,6 +78,10 @@ for (const change of ["event_date = '2027-06-13'", "event_time = null", "venue =
 // Once it has been published, a new price doesn't lock its status.
 await db.query("update events.events set venue = 'Town Hall' where id = $1", [kept]);
 assert.equal((await publish(kept, "Sold out")).rows[0].status, "Sold out");
+// An answer that arrives just after publishing can't lock the live event either.
+await setMeta(kept, { tickets: GALA.tickets, ...check([item()]) });
+for (const status of ["On Sale", "Sold out"]) assert.equal((await publish(kept, status)).rows[0].status, status);
+await setMeta(kept, { tickets: GALA.tickets, ...confirmed([item({ state: "done" })]) });
 // Back in Draft it needs a new final look.
 await publish(kept, "Draft");
 await refused(publish(kept));

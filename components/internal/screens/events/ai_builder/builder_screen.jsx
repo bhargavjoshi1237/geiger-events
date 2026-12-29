@@ -60,7 +60,7 @@ function Divider({ width, onChange, onDragging }) {
 }
 
 // Talk on the left, the event page on the right. `form` is the editor's own copy of the event, so both screens always agree.
-export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit, onSave, onRevert, onExit, onDiscard, onViewLive }) {
+export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit, onSave, onRevert, onReload, onExit, onDiscard, onViewLive }) {
   useFullWidth();
   const [device, setDevice] = useState("lg");
   const [pane, setPane] = useState("chat");
@@ -152,7 +152,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
                 }} onSave={async () => {
                   await onSave();
                   edited(shown.section);
-                }} onRevert={onRevert} onSaved={onSectionSaved}
+                }} onRevert={onRevert} onReload={onReload} onSaved={onSectionSaved}
                 onNavigate={openSection} onFull={onExit} onPreview={() => !dirty && setShown(null)} onViewLive={onViewLive} onDiscard={onDiscard} onClose={() => setShown(null)} />
             ) : null}
           </div>

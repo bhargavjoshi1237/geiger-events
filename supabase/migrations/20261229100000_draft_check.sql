@@ -14,13 +14,14 @@ declare
   v_has_check boolean;
   v_open boolean := false;
 begin
-  if not v_from_draft and new.status is not distinct from old.status then
+  -- Once an event has left Draft its checklist is history and never holds up a change.
+  if not v_from_draft then
     return new;
   end if;
   v_has_check := coalesce(jsonb_typeof(new.metadata -> 'draftCheck') = 'object', false);
 
   -- A draft keeps its checklist: no write may drop it or take a blocking item out of it.
-  if v_from_draft and jsonb_typeof(old.metadata -> 'draftCheck') = 'object' then
+  if jsonb_typeof(old.metadata -> 'draftCheck') = 'object' then
     v_open := not v_has_check
       or not jsonb_path_query_array(new.metadata, c_blocking) @> jsonb_path_query_array(old.metadata, c_blocking);
   end if;
@@ -30,12 +31,12 @@ begin
       or new.metadata #>> '{draftCheck,final}' is distinct from 'done'
       or jsonb_path_exists(new.metadata, '$.draftCheck.items[*] ? (@.blocking == true && @.state == "open")')
       -- The same four values as factsOf() in lib/events/draft_check.js.
-      or (v_from_draft and new.metadata #> '{draftCheck,confirmed}' is distinct from jsonb_build_object(
+      or new.metadata #> '{draftCheck,confirmed}' is distinct from jsonb_build_object(
         'date', new.event_date,
         'time', nullif(new.event_time, ''),
         'venue', nullif(new.venue, ''),
         'prices', jsonb_path_query_array(new.metadata, '$.tickets[*].price')
-      ));
+      );
   end if;
 
   if v_open then
@@ -43,7 +44,7 @@ begin
   end if;
 
   -- An event with sales was public before this stamp existed, so its first time is unknown.
-  if tg_op = 'UPDATE' and v_from_draft and new.status not in ('Draft', 'Ended', 'Cancelled') and new.sold = 0
+  if tg_op = 'UPDATE' and new.status not in ('Draft', 'Ended', 'Cancelled') and new.sold = 0
     and jsonb_typeof(new.metadata) = 'object' and not new.metadata ? 'firstPublished' then
     new.metadata := new.metadata || jsonb_build_object('firstPublished', jsonb_build_object(
       'at', now(),

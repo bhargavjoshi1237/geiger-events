@@ -22,7 +22,6 @@ import {
   sectionSettings,
 } from "@/lib/events/schedule_items";
 import { clipHostLabel } from "@/lib/clip/model";
-import { removeClipAssets } from "@/lib/clip/assets";
 import { ScheduleStyleButton } from "./schedule_style";
 import { EMPTY_ITEM, ScheduleItemDialog } from "./schedule_item_dialog";
 import { PageHeadingCard } from "./section_heading";
@@ -138,14 +137,12 @@ export function ScheduleSection({ event, headerItem, onPatch }) {
       items.map((it, i) => (i === index ? { ...it, ...item } : it)),
       { successMsg: "Schedule item updated." },
     );
-    if (previous?.clip) removeClipAssets(event.id, previous.clip, { keep: item.clip });
   };
 
   const removeItem = (index) => {
     const target = items[index];
     saveItems(items.filter((_, i) => i !== index));
     removeOwnEventImage(event.id, target?.image);
-    if (target?.clip) removeClipAssets(event.id, target.clip);
   };
 
   const move = (index, dir) => {
