@@ -95,7 +95,7 @@ export function DraftCheckSection({ event, headerItem, unsaved, onReload, onNavi
 
   const finalNote = () => {
     if (open.length) return `${open.length} left to check above before you can confirm this.`;
-    if (check.final === "done" && !confirmed) return "The date, venue or prices changed since you confirmed them. Read them once more.";
+    if (check.final === "done" && !confirmed) return "The date, time, venue or prices changed since you confirmed them. Read them once more.";
     return "This is what buyers will see. Read it once more before you publish.";
   };
 
