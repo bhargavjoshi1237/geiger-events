@@ -51,6 +51,8 @@ import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
+import { leaveStart } from "@/lib/ai_builder/handoff";
+import { useAiReady } from "./ai_builder/use_ai_status";
 import { CreateEventDialog } from "./create_event/create_event_dialog";
 import { EventDetailScreen } from "./event_detail";
 
@@ -95,6 +97,7 @@ export function AllEventsScreen() {
   const { projectId } = useProject();
   const [userId, setUserId] = useState(null);
   const defaultOrganizer = useDefaultOrganizer();
+  const aiReady = useAiReady(projectId);
 
   const selectedEvent = useMemo(
     () => (eventId ? events.find((e) => e.id === eventId) || null : null),
@@ -160,31 +163,33 @@ export function AllEventsScreen() {
     });
   };
 
+  const newDraft = (fields) => ({
+    id: newEventId(),
+    name: "Untitled Event",
+    status: "Draft",
+    type: "In-person",
+    date: "",
+    time: "",
+    venue: "TBD",
+    venueId: null,
+    address: "",
+    city: "",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
+    capacity: 0,
+    sold: 0,
+    revenue: 0,
+    visibility: "Public",
+    organizer: defaultOrganizer,
+    summary: "",
+    coverUrl: "",
+    gallery: [],
+    createdBy: userId,
+    projectId,
+    ...fields,
+  });
+
   const handleCreate = (draft) => {
-    const name = draft.name.trim();
-    const newEvent = {
-      id: newEventId(),
-      name,
-      status: "Draft",
-      type: draft.type,
-      date: draft.date || "",
-      time: draft.time || "",
-      venue: "TBD",
-      venueId: null,
-      address: "",
-      city: "",
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London",
-      capacity: 0,
-      sold: 0,
-      revenue: 0,
-      visibility: draft.visibility,
-      organizer: defaultOrganizer,
-      summary: "",
-      coverUrl: "",
-      gallery: [],
-      createdBy: userId,
-      projectId,
-    };
+    const newEvent = newDraft({ name: draft.name.trim(), type: draft.type, date: draft.date || "", time: draft.time || "", visibility: draft.visibility });
     setEvents((prev) => [newEvent, ...prev]);
     persistCreate(newEvent, `"${newEvent.name}" created as a draft.`);
   };
@@ -224,6 +229,17 @@ export function AllEventsScreen() {
       onSaved: (saved) => {
         setEvents((prev) => [saved, ...prev]);
         openEventSection(saved.id, "draftcheck");
+      },
+    });
+
+  // The builder works on a saved draft, so this waits for one, then hands over what the person wrote and attached.
+  const handleBuild = (message) =>
+    settle(createEvent(newDraft()), {
+      error: "Couldn't start the event. Try again.",
+      onSaved: (saved) => {
+        leaveStart(saved.id, message);
+        setEvents((prev) => [saved, ...prev]);
+        openEventSection(saved.id, "builder");
       },
     });
 
@@ -416,6 +432,8 @@ export function AllEventsScreen() {
         onOpenChange={setCreateOpen}
         start={createStart}
         events={events}
+        aiReady={aiReady}
+        onBuild={handleBuild}
         onCreate={handleCreate}
         onReuse={handleReuse}
       />

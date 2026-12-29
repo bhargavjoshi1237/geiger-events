@@ -1,0 +1,149 @@
+"use client";
+
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown } from "lucide-react";
+
+import { SectionEmpty } from "@/components/internal/shared/screen_kit";
+import { LogoLoading } from "@geiger/ui";
+import { Button } from "@geiger/ui/button";
+import { Composer } from "./composer";
+import { Notice } from "./notice";
+import { QuestionCard } from "./question_card";
+import { PersonMessage, Turn } from "./turn";
+
+// Within this distance of the end, the conversation follows new text.
+const FOLLOW_PX = 120;
+
+const STARTS = {
+  empty: {
+    title: "Describe your event",
+    text: "Say what it is, when and where, and what tickets cost. You can also paste a link, or attach a poster or PDF.",
+    ideas: ["Start from one of my past events", "Use the details on this page: ", "Ask me what you need, one question at a time"],
+  },
+  filled: {
+    title: "What should change?",
+    text: "Ask for a change, or ask a question about this event.",
+    ideas: ["What's missing before I can publish?", "Add a ticket type", "Write a short description for the page"],
+  },
+};
+
+function Start({ empty, onPick }) {
+  const { title, text, ideas } = STARTS[empty ? "empty" : "filled"];
+  return (
+    <div className="flex min-h-full flex-col justify-end gap-4">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <p className="text-sm leading-relaxed text-text-secondary">{text}</p>
+      </div>
+      <ul className="divide-y divide-border border-y border-border">
+        {ideas.map((idea) => (
+          <li key={idea}>
+            <button type="button" onClick={() => onPick(idea)} className="w-full py-2.5 text-left text-sm text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+              {idea.replace(/: $/, "")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function useFollow(signal, sent) {
+  const scroller = useRef(null);
+  const following = useRef(true);
+  const [away, setAway] = useState(false);
+
+  // A message the person just sent always brings the conversation back to its end.
+  useLayoutEffect(() => {
+    following.current = true;
+  }, [sent]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && following.current) el.scrollTop = el.scrollHeight;
+  }, [signal, sent]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+    following.current = left < FOLLOW_PX;
+    setAway(left > FOLLOW_PX * 2);
+  };
+  const toEnd = () => {
+    following.current = true;
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+  };
+  return { scroller, away, onScroll, toEnd };
+}
+
+function placeholderFor({ question, working, turns }) {
+  if (question) return "Or type your own answer";
+  if (working) return "Add something while it works";
+  return turns.length ? "Ask for a change" : "Describe your event";
+}
+
+// The conversation: everything said so far, whatever it's waiting on, and the message box.
+export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish }) {
+  const { phase, turns, working, question, problem, queued } = state;
+  const composer = useRef(null);
+  const [dropping, setDropping] = useState(false);
+  const { scroller, away, onScroll, toEnd } = useFollow(turns, turns.length + queued.length);
+  const draft = event.status === "Draft";
+  const empty = !event.date && !event.summary && !event.tickets?.length;
+  const lastText = turns.at(-1)?.parts.findLast((part) => part.type === "text")?.text;
+
+  if (phase === "opening") {
+    return <div className="flex flex-1 items-center justify-center"><LogoLoading size={40} aria-label="Opening the conversation" /></div>;
+  }
+  if (phase === "failed") {
+    return <SectionEmpty compact className="my-auto" title="Couldn't open the conversation" description={problem?.message} actionLabel="Try Again" onAction={runner.retry} />;
+  }
+
+  const onDrop = (e) => {
+    e.preventDefault();
+    setDropping(false);
+    if (!question) composer.current?.attach([...e.dataTransfer.files]);
+  };
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false);
+      }}
+      onDrop={onDrop}>
+      <div className="relative min-h-0 flex-1">
+        <div ref={scroller} onScroll={onScroll} className="scrollbar-subtle h-full overflow-y-auto px-4 py-5">
+          {turns.length ? (
+            <div className="space-y-7">
+              {turns.map((turn, i) => (
+                <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} draft={draft} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish} />
+              ))}
+              {queued.map((item) => <PersonMessage key={item.id} text={item.text} files={item.files.map((file) => file.name)} waiting />)}
+            </div>
+          ) : <Start empty={empty} onPick={(idea) => composer.current?.fill(idea)} />}
+        </div>
+        {away ? (
+          <Button size="sm" variant="outline" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full" onClick={toEnd}><ArrowDown />Jump to Latest</Button>
+        ) : null}
+      </div>
+
+      <div className="shrink-0 space-y-2.5 px-3 pb-3 pt-1">
+        {problem ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={() => runner.open({ resume: false })} /> : null}
+        {question ? <QuestionCard key={question.id} question={question} onAnswer={runner.answer} /> : null}
+        {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
+        <Composer ref={composer} working={working && !question} asking={Boolean(question)} onSend={runner.send} onStop={runner.stop} placeholder={placeholderFor(state)} />
+      </div>
+
+      {dropping ? (
+        <div className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-border-strong bg-background/90 text-sm font-medium text-foreground">
+          Drop a poster or PDF
+        </div>
+      ) : null}
+      <p className="sr-only" role="status">{working ? (question ? question.question : "") : lastText?.slice(0, 400)}</p>
+    </div>
+  );
+}

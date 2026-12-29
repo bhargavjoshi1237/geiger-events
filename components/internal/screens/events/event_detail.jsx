@@ -15,6 +15,8 @@ import { EventPublicPage } from "./event_public_page";
 import { EventCardViewerButton } from "./event_card_viewer";
 import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
+import { BuilderScreen } from "./ai_builder/builder_screen";
+import { useAiReady } from "./ai_builder/use_ai_status";
 import { hasDraftCheck, withDraftCheckNav } from "./draft_check/nav";
 import { getEvent, updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
@@ -30,6 +32,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   const { section, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
   const workspace = useWorkspace(event?.id);
+  const aiReady = useAiReady(event?.projectId);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [design, setDesign] = useState(
     () => event?.pageDesign || defaultPageDesign(),
@@ -70,6 +73,19 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     mirrorSaved(saved);
     setBaseline((prev) => ({ ...prev, form: savedState(saved).form }));
   };
+
+  // The builder saves on the server: show what it saved, and keep whatever is typed but not saved yet.
+  const was = () => JSON.parse(baseline.form);
+  const follow = (saved) => {
+    const before = was();
+    const typed = SAVED_KEYS.filter((key, i) => JSON.stringify(form[key] ?? "") !== JSON.stringify(before[i]));
+    const nextDesign = saved.pageDesign || defaultPageDesign();
+    setForm({ ...saved, ...Object.fromEntries(typed.map((key) => [key, form[key]])) });
+    setDesign(nextDesign);
+    setBaseline(savedState(saved, nextDesign));
+    onSaved?.(saved.id, saved);
+  };
+  const revert = () => patch(Object.fromEntries(was().map((value, i) => [SAVED_KEYS[i], SAVED_KEYS[i].endsWith("Id") ? value || null : value])));
 
   const commit = async (partial) => {
     const next = { ...form, ...partial };
@@ -132,6 +148,22 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     }
   };
 
+  if (active === "builder") {
+    return (
+      <EventSavedContext.Provider value={mirrorSaved}>
+        <BuilderScreen key={form.id} form={form} dirty={unsaved} saving={saving} onFollow={follow} onPatch={patch} onCommit={commit} onSave={save}
+          onRevert={revert} onExit={setActive} onDiscard={discardDraft} onViewLive={viewLive} />
+      </EventSavedContext.Provider>
+    );
+  }
+
+  // The builder starts from what is saved, because that is what the assistant can see.
+  const openBuilder = () => leave(() => {
+    revert();
+    setDesign(form.pageDesign || defaultPageDesign());
+    setActive("builder");
+  });
+
   return (
     <EventSavedContext.Provider value={mirrorSaved}>
     <EditorShell
@@ -148,6 +180,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
       actions={
         <>
           <EventCardViewerButton key={form.id} event={form} />
+          {aiReady ? (
+            <Button variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground" onClick={openBuilder}>
+              Build with AI
+            </Button>
+          ) : null}
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"

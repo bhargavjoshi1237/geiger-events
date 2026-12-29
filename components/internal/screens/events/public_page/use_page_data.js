@@ -139,15 +139,21 @@ export function usePageData({ event: loaded, live }) {
     if (event.venueId) {
       getVenue(event.venueId).then((v) => alive && setVenueData(v));
     }
-    if (event.id) {
-      listEventTicketsResolved(event.id).then(
-        (rows) => alive && setResolvedTickets(rows ?? []),
-      );
-    }
     return () => {
       alive = false;
     };
-  }, [event.projectId, event.venueId, event.id]);
+  }, [event.projectId, event.venueId]);
+
+  // Read again when the event's own ticket list changes, so a preview follows edits.
+  const savedTickets = loaded.tickets;
+  useEffect(() => {
+    if (!event.id) return undefined;
+    let alive = true;
+    listEventTicketsResolved(event.id).then((rows) => alive && setResolvedTickets(rows ?? []));
+    return () => {
+      alive = false;
+    };
+  }, [event.id, savedTickets]);
 
   const guidelines = [
     ...(Array.isArray(venueData?.guidelines) ? venueData.guidelines : []),
