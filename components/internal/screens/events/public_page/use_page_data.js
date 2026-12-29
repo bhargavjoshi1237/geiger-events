@@ -145,7 +145,7 @@ export function usePageData({ event: loaded, live }) {
   }, [event.projectId, event.venueId]);
 
   // Read again when the event's own ticket list changes, so a preview follows edits.
-  const savedTickets = loaded.tickets;
+  const savedTickets = JSON.stringify(loaded.tickets ?? null);
   useEffect(() => {
     if (!event.id) return undefined;
     let alive = true;

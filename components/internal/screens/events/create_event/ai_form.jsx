@@ -34,8 +34,7 @@ export function AiForm({ busy, setBusy, onBuild, onClose }) {
           placeholder="e.g. A design meetup on 14 May at 6pm in Leeds. 80 people, free, with two talks and drinks after. Or paste a link." />
       </Field>
       <div className="-mt-1 flex flex-wrap items-center gap-2">
-        <AttachButton disabled={busy} onFiles={(incoming) => setFiles((prev) => acceptFiles(prev, incoming))} />
-        {files.length ? null : <span className="text-sm text-text-secondary">Attach a poster or PDF</span>}
+        <AttachButton label="Attach a Poster or PDF" disabled={busy} onFiles={(incoming) => setFiles((prev) => acceptFiles(prev, incoming))} />
         <FileChips className="p-0" files={files} onRemove={(index) => setFiles((prev) => prev.filter((_, i) => i !== index))} />
       </div>
       <DialogFooter>

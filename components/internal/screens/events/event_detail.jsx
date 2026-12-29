@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Eye, ExternalLink, Loader2 } from "lucide-react";
 
@@ -27,6 +27,11 @@ import { WorkspaceShell } from "../workspace/shell/workspace_shell";
 // What Save Changes writes. Sections that save themselves keep other keys on the form, and those never count as unsaved.
 const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId", "address", "city", "timezone", "visibility", "organizer", "summary", "coverUrl", "gallery", "seriesId", "capacity", "isListable"];
 const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
+// The fields of `form` that differ from a saved state, so a save never sends back values nobody touched here.
+function changedFields(form, saved) {
+  const before = JSON.parse(saved);
+  return Object.fromEntries(SAVED_KEYS.filter((key, i) => JSON.stringify(form[key] ?? "") !== JSON.stringify(before[i])).map((key) => [key, form[key]]));
+}
 
 export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, onDelete }) {
   const { section, setSection: setActive, openEventSection } = useWorkspaceUrl();
@@ -38,8 +43,9 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     () => event?.pageDesign || defaultPageDesign(),
   );
   const [form, setForm] = useState(event);
-  // The checklist only exists on a draft; an old link to it opens Overview.
-  const active = section === "draftcheck" && !hasDraftCheck(form) ? "overview" : section;
+  // The checklist only exists on a draft and the builder only where AI is set up; an old link to either opens Overview.
+  const missing = (section === "draftcheck" && !hasDraftCheck(form)) || (section === "builder" && aiReady === false);
+  const active = missing ? "overview" : section;
   const nav = withDraftCheckNav(withWorkspaceNav(NAV_GROUPS, workspace), form);
   const [saving, setSaving] = useState(false);
   const [baseline, setBaseline] = useState(() => savedState(form, design));
@@ -54,6 +60,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     setDesign(event?.pageDesign || defaultPageDesign());
     setBaseline(savedState(event, event?.pageDesign || defaultPageDesign()));
   }
+
+  const openRef = useRef(null);
+  useEffect(() => {
+    openRef.current = form?.id;
+  });
 
   if (!event) return null;
 
@@ -78,17 +89,17 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   };
 
   // The builder saves on the server: show what it saved, and keep whatever is typed but not saved yet.
-  const was = () => JSON.parse(baseline.form);
+  // The last answer can land after the person has moved on, even to another event, so it goes by what is on screen by then.
   const follow = (saved) => {
-    const before = was();
-    const typed = SAVED_KEYS.filter((key, i) => JSON.stringify(form[key] ?? "") !== JSON.stringify(before[i]));
     const nextDesign = saved.pageDesign || defaultPageDesign();
-    setForm({ ...saved, ...Object.fromEntries(typed.map((key) => [key, form[key]])) });
+    const since = baseline.form;
+    onSaved?.(saved.id, saved);
+    if (openRef.current !== saved.id) return;
+    setForm((now) => ({ ...saved, ...changedFields(now, since) }));
     setDesign(nextDesign);
     setBaseline(savedState(saved, nextDesign));
-    onSaved?.(saved.id, saved);
   };
-  const revert = () => patch(Object.fromEntries(was().map((value, i) => [SAVED_KEYS[i], SAVED_KEYS[i].endsWith("Id") ? value || null : value])));
+  const revert = () => patch(Object.fromEntries(JSON.parse(baseline.form).map((value, i) => [SAVED_KEYS[i], SAVED_KEYS[i].endsWith("Id") ? value || null : value])));
 
   const persistDesign = async (next) => {
     setDesign(next);
@@ -100,13 +111,18 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     return ok;
   };
 
+  const saveFields = async (next) => {
+    const changed = changedFields(next, baseline.form);
+    return Object.keys(changed).length ? onUpdate?.(next.id, changed) : true;
+  };
+
   // Saves everything typed so far together with `partial`.
   const commit = async (partial) => {
     const next = { ...form, ...partial, ...(designUnsaved ? { pageDesign: design } : null) };
     setForm(next);
     const designSaved = !designUnsaved || (await persistDesign(design));
     if (!designSaved) toast.error("Couldn't save the page design. Try again.");
-    const ok = designSaved ? await onUpdate?.(next) : null;
+    const ok = designSaved ? await saveFields(next) : null;
     if (ok) setBaseline((prev) => ({ ...prev, form: savedState(next).form }));
     // A status that wasn't saved goes back, so the checklist stays in reach; `false` means the checklist is what stopped it.
     else if (partial.status) {
@@ -131,17 +147,18 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   const save = async () => {
     setSaving(true);
     const [eventSaved, designSaved] = await Promise.all([
-      onUpdate?.(form),
-      updateEventMeta(form.id, { pageDesign: design }),
+      saveFields(form),
+      designUnsaved ? updateEventMeta(form.id, { pageDesign: design }) : true,
     ]);
     setSaving(false);
-    if (designSaved) mirrorSaved({ pageDesign: design });
+    if (designSaved && designUnsaved) mirrorSaved({ pageDesign: design });
     // A failed event save has already been reported by onUpdate.
     if (!designSaved) toast.error("Couldn't save the page design. Try again.");
     else if (eventSaved) {
       setBaseline(current);
       toast.success("Changes saved.");
     }
+    return Boolean(designSaved && eventSaved);
   };
 
   const viewLive = () => {

@@ -20,8 +20,9 @@ function readStatus(projectId) {
   return promise;
 }
 
+// Null until it's known.
 export function useAiReady(projectId) {
-  const [ready, setReady] = useState({ projectId: null, value: false });
+  const [ready, setReady] = useState({ projectId: null, value: null });
   useEffect(() => {
     if (!projectId || isPlaygroundActive()) return undefined;
     let alive = true;
@@ -30,5 +31,6 @@ export function useAiReady(projectId) {
       alive = false;
     };
   }, [projectId]);
-  return ready.projectId === projectId && ready.value;
+  if (isPlaygroundActive()) return false;
+  return ready.projectId === projectId ? ready.value : null;
 }

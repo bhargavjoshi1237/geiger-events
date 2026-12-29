@@ -14,7 +14,7 @@ const DEVICES = [{ key: "lg", label: "Desktop", icon: Monitor }, { key: "sm", la
 
 function DeviceSwitch({ value, onChange }) {
   return (
-    <div className="flex shrink-0 items-center rounded-lg border border-border bg-surface-card p-0.5">
+    <div className="hidden shrink-0 items-center rounded-lg border border-border bg-surface-card p-0.5 md:flex">
       {DEVICES.map(({ key, label, icon: Icon }) => (
         <button key={key} type="button" aria-label={`${label} preview`} title={label} aria-pressed={value === key} onClick={() => onChange(key)}
           className={cn("rounded-md px-2 py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", value === key ? "bg-surface-active text-foreground" : "text-text-secondary hover:text-foreground")}>
@@ -65,7 +65,7 @@ export function PreviewHeader({ event, device, onDevice, onEdit, onPublish, onVi
       <DeviceSwitch value={device} onChange={onDevice} />
       <EditMenu onEdit={onEdit} />
       {event.status === "Draft" ? (
-        <Button size="sm" onClick={onPublish}>Check and Publish</Button>
+        <Button size="sm" aria-label="Check and Publish" onClick={onPublish}><span className="hidden sm:inline">Check and Publish</span><span className="sm:hidden">Publish</span></Button>
       ) : (
         <Button size="sm" variant="outline" onClick={onViewLive}><ExternalLink />View Page</Button>
       )}

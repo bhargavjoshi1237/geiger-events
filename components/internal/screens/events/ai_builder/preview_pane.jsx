@@ -8,10 +8,10 @@ import { BREAKPOINTS } from "@/lib/events/page_tree";
 import { cn } from "@/lib/utils";
 import { useFitZoom } from "../builder/use_fit_zoom";
 
-const ANSWER_MS = 1000;
+const ANSWER_MS = 1500;
 const widthOf = (device) => BREAKPOINTS.find((item) => item.key === device).width;
 
-// The event page as visitors get it, in a frame that follows every change. `ref.show(part)` scrolls to a section and says whether it's there.
+// The event page as visitors get it, in a frame that follows every change. `ref.show(part)` scrolls to a section and says whether it's there; null when the page itself is out of view.
 export function PreviewPane({ ref, event, device, onEdit, still }) {
   const frame = useRef(null);
   const waiting = useRef(new Map());
@@ -31,6 +31,10 @@ export function PreviewPane({ ref, event, device, onEdit, still }) {
 
   useImperativeHandle(ref, () => ({
     show: (part) => new Promise((resolve) => {
+      if (!frame.current?.offsetParent) {
+        resolve(null);
+        return;
+      }
       const request = crypto.randomUUID();
       const settle = (found) => {
         waiting.current.delete(request);

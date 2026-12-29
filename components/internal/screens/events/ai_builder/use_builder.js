@@ -13,17 +13,16 @@ export function useBuilder(eventId, hooks) {
   useEffect(() => runner.use(hooks));
 
   useEffect(() => {
-    let alive = true;
-    const start = readStart(eventId);
-    runner.open({ resume: !start }).then(() => {
-      if (alive && start && runner.send(start)) clearStart(eventId);
-    });
-    return () => {
-      alive = false;
-      runner.close();
-    };
+    runner.open({ resume: !readStart(eventId) });
+    return () => runner.close();
   }, [eventId, runner]);
 
   const state = useSyncExternalStore(runner.subscribe, runner.getState, runner.getState);
+  // Whatever was written in Create Event goes as soon as a conversation is open, also when opening took a second try.
+  useEffect(() => {
+    const start = state.phase === "ready" ? readStart(eventId) : null;
+    if (start && runner.send(start)) clearStart(eventId);
+  }, [eventId, runner, state.phase]);
+
   return { state, runner };
 }

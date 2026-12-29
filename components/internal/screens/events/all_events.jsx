@@ -195,17 +195,16 @@ export function AllEventsScreen() {
   };
 
   // Returns true, null when the save failed, or false when the checklist kept the event a draft.
-  const handleUpdate = async (updated) => {
-    const before = events.find((e) => e.id === updated.id);
-    setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-    // An unchanged status isn't sent, so an older copy of the event can't undo someone else's.
-    const { status: newStatus, ...rest } = updated;
-    const result = await updateEvent(updated.id, newStatus === before?.status ? rest : updated);
+  const handleUpdate = async (id, changed) => {
+    const before = events.find((e) => e.id === id) || {};
+    const show = (values) => setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, ...values } : e)));
+    show(changed);
+    const result = await updateEvent(id, changed);
     const ok = await settle(result, {
       error: result === false
         ? "This draft still has things to check, so it stays a draft."
         : "Couldn't save the event. Your edits are still in the editor, so try again.",
-      undo: () => setEvents((prev) => prev.map((e) => (e === updated ? before : e))),
+      undo: () => show(Object.fromEntries(Object.keys(changed).map((key) => [key, before[key]]))),
     });
     return ok || result;
   };

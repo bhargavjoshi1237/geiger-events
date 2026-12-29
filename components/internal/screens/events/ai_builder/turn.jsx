@@ -58,7 +58,7 @@ function QuietSteps({ steps }) {
   return (
     <div className="space-y-1">
       {folded ? (
-        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-sm text-left text-sm leading-5 text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-6 items-center gap-2 rounded-sm text-left text-sm leading-5 text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex h-5 w-4 shrink-0 items-center justify-center"><Check className="h-3.5 w-3.5" /></span>
           <span className="min-w-0">{ended.at(-1).label} and {ended.length - 1} more</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0" />
@@ -79,7 +79,7 @@ function ChangeRow({ change, onShow, onEdit }) {
     <li className="flex items-start gap-2 py-2.5 pl-3.5 pr-2">
       <div className={cn("min-w-0 flex-1", change.undone && "text-text-tertiary")}>
         <button type="button" disabled={change.undone} onClick={() => onShow(change)} title="Show on the page"
-          className={cn("rounded-sm text-left text-sm font-medium leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring", change.undone ? "line-through" : "text-foreground hover:underline hover:underline-offset-2")}>
+          className={cn("-my-0.5 min-h-6 rounded-sm text-left text-sm font-medium leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring", change.undone ? "line-through" : "text-foreground hover:underline hover:underline-offset-2")}>
           {change.title}
         </button>
         {shown.length ? (
@@ -88,7 +88,7 @@ function ChangeRow({ change, onShow, onEdit }) {
           </ul>
         ) : null}
         {details.length > shown.length ? (
-          <button type="button" onClick={() => setAll(true)} className="mt-0.5 rounded-sm text-xs leading-5 text-text-secondary underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" onClick={() => setAll(true)} className="min-h-6 rounded-sm text-xs leading-5 text-text-secondary underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             Show {details.length - shown.length} more
           </button>
         ) : null}
@@ -136,6 +136,12 @@ function Publish({ draft, onPublish }) {
 }
 
 export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish }) {
+  const [undoing, setUndoing] = useState(false);
+  const undo = async () => {
+    setUndoing(true);
+    await onUndo(turn.id);
+    setUndoing(false);
+  };
   const last = turn.parts.at(-1);
   // Between steps nothing else on screen moves, so say it's still going.
   const quiet = working && last?.state !== "running" && last?.state !== "waiting" && last?.type !== "text";
@@ -154,7 +160,7 @@ export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish }
         {!working && (turn.charged !== null || undoable) ? (
           <div className="flex min-h-6 items-center gap-3 text-xs text-text-secondary">
             {undoable ? (
-              <Button size="xs" variant="ghost" className="-ml-1.5 text-text-secondary hover:text-foreground" onClick={() => onUndo(turn.id)}><Undo2 />Undo Changes</Button>
+              <Button size="xs" variant="ghost" className="-ml-1.5 text-text-secondary hover:text-foreground" disabled={undoing} onClick={undo}>{undoing ? <Loader2 className="animate-spin" /> : <Undo2 />}Undo Changes</Button>
             ) : null}
             {turn.charged !== null ? <span className="tabular-nums">{creditText(turn.charged)}</span> : null}
           </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { SegmentedTabs } from "@/components/internal/shared/screen_kit";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
 import { normalizeEvent } from "@/lib/supabase/events";
@@ -16,8 +18,10 @@ import { PreviewHeader } from "./preview_header";
 import { PreviewPane } from "./preview_pane";
 import { SectionWindow } from "./section_window";
 import { useBuilder } from "./use_builder";
+import { useDialogOpen } from "./use_dialog_open";
 
 const WIDTH = { min: 340, max: 560, start: 400, step: 24 };
+const NOT_ON_PAGE = "That section isn't on the page yet. It appears once it has something to show.";
 const PANES = [{ value: "chat", label: "Chat" }, { value: "page", label: "Page" }];
 
 // Gives the builder the whole width while it's open, and puts the app's sidebar back after.
@@ -62,45 +66,73 @@ function Divider({ width, onChange, onDragging }) {
 // Talk on the left, the event page on the right. `form` is the editor's own copy of the event, so both screens always agree.
 export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit, onSave, onRevert, onReload, onExit, onDiscard, onViewLive }) {
   useFullWidth();
+  const { isMobile } = useSidebar();
   const [device, setDevice] = useState("lg");
   const [pane, setPane] = useState("chat");
   const [width, setWidth] = useState(WIDTH.start);
   const [dragging, setDragging] = useState(false);
-  const [shown, setShown] = useState(null);
+  const [picked, setShown] = useState(null);
+  // Publishing ends the checklist, so the window moves on to Overview.
+  const shown = picked?.section === "draftcheck" && !hasDraftCheck(form) ? { ...picked, section: "overview" } : picked;
   const preview = useRef(null);
+  const page = useRef(null);
+  const opener = useRef(null);
 
-  const openSection = useCallback((section, byPerson = true) => {
-    if (!SECTIONS[section]) return onExit(section);
+  // How many values the open section holds that nobody has saved, on top of the event's own fields.
+  const [edits, setEdits] = useState(0);
+  const onEdits = useCallback((change) => setEdits((count) => count + change), []);
+  const typing = dirty || edits > 0;
+  const { leave, dialog } = useUnsavedGuard(typing);
+  const dialogOpen = useDialogOpen();
+  // Everything the person does that puts the open section away asks first when something in it isn't saved.
+  const putAway = (next) => leave(() => {
+    if (dirty) onRevert();
+    next();
+  });
+  const exitTo = (section) => putAway(() => onExit(section));
+
+  const open = (section, byPerson) => {
+    if (byPerson && !shown) opener.current = document.activeElement;
     setShown({ section, byPerson });
     setPane("page");
-  }, [onExit]);
+  };
+  const canOpen = (section) => Boolean(SECTIONS[section] || findScreen(section)?.full);
+  const openSection = (section) => {
+    if (section === shown?.section) return setPane("page");
+    return putAway(() => (canOpen(section) ? open(section, true) : onExit(section)));
+  };
+  const closeSection = () => putAway(() => {
+    (opener.current?.isConnected ? opener.current : page.current)?.focus({ preventScroll: true });
+    opener.current = null;
+    setShown(null);
+  });
 
-  const showSection = useCallback(async (section) => {
-    const screen = findScreen(section);
-    return Boolean(screen?.part && (await preview.current?.show(screen.part)));
-  }, []);
+  // True or false for whether the part is on the page; null when the page isn't on screen at all.
+  const showSection = async (section) => {
+    const part = findScreen(section)?.part;
+    return part ? preview.current?.show(part) : false;
+  };
 
-  const hooks = useMemo(() => ({
+  const hooks = {
     onRow: (row) => onFollow(normalizeEvent(row)),
     openScreen: async (section) => {
       const screen = findScreen(section);
       if (!screen) return { content: "There is no section with that name.", is_error: true };
-      openSection(section, false);
+      if (section !== shown?.section && (typing || (shown && dialogOpen))) {
+        return { content: `They are still editing ${findScreen(shown?.section)?.label || "another section"} and haven't saved, so ${screen.label} wasn't opened. Tell them they can open it from Edit when they're done.`, is_error: true };
+      }
+      open(section, false);
       return { content: `${screen.label} is open for them. They can edit it there while you talk.` };
     },
-    showSection: async (section) => ({
-      content: (await showSection(section)) ? "It's in view on the page preview." : "That section isn't on the page yet. It appears once it has something to show.",
-    }),
-  }), [onFollow, openSection, showSection]);
+    showSection: async (section) => {
+      const found = await showSection(section);
+      return { content: found ? "It's in view on the page preview." : found === null ? "The page isn't on their screen right now, so nothing scrolled. They can switch to Page to see it." : NOT_ON_PAGE };
+    },
+  };
   const { state, runner } = useBuilder(form.id, hooks);
   const organizationId = state.organizationId;
 
-  // A section open in the window reloads when the assistant or an undo changes it, so saving there can't bring old values back.
-  const changes = useMemo(() => state.turns.flatMap((turn) => turn.parts.map((part) => part.change).filter(Boolean)), [state.turns]);
-  const revision = useMemo(() => changes.filter((change) => change.section === shown?.section).map((change) => `${change.id}${change.undone ? "u" : ""}`).join(","), [changes, shown?.section]);
-
-  const edited = useCallback((section) => runner.note(`The organizer edited ${findScreen(section)?.label || "the event"} by hand.`), [runner]);
-  const onSectionSaved = useCallback(() => shown && edited(shown.section), [edited, shown]);
+  const edited = () => runner.note(`The organizer edited ${findScreen(shown?.section)?.label || "the event"} by hand.`);
 
   const undo = async (turnId) => {
     try {
@@ -122,9 +154,11 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     return () => document.removeEventListener("visibilitychange", check);
   }, [runner, waitingForCredits]);
 
+  const shownDevice = isMobile ? "sm" : device;
   const publish = () => openSection(hasDraftCheck(form) ? "draftcheck" : "overview");
   const showChange = async (change) => {
-    setPane("page");
+    // On a phone the page has to be on screen before it can scroll.
+    flushSync(() => setPane("page"));
     if (!(await showSection(change.section))) openSection(change.section);
   };
 
@@ -135,29 +169,29 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
       </div>
       <div className="flex min-h-0 flex-1">
         <section aria-label="Conversation" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
-          <ChatHeader state={state} organizationId={organizationId} onBack={() => onExit("overview")} onRestart={(modelId) => runner.open({ resume: false, modelId })} />
+          <ChatHeader state={state} organizationId={organizationId} onBack={() => exitTo("overview")} onRestart={(modelId) => runner.open({ resume: false, modelId })} />
           <Chat state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} />
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />
-        <section aria-label="Event page" className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex", pane === "page" ? "flex" : "hidden")}>
-          <PreviewHeader event={form} device={device} onDevice={setDevice} onEdit={openSection} onPublish={publish} onViewLive={onViewLive} />
+        <section ref={page} tabIndex={-1} aria-label="Event page" className={cn("outline-none min-h-0 min-w-0 flex-1 flex-col lg:flex", pane === "page" ? "flex" : "hidden")}>
+          <PreviewHeader event={form} device={shownDevice} onDevice={setDevice} onEdit={openSection} onPublish={publish} onViewLive={onViewLive} />
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <PreviewPane ref={preview} event={form} device={device} still={dragging} onEdit={(part) => openSection(editorFor(part))} />
+            <PreviewPane ref={preview} event={form} device={shownDevice} still={dragging} onEdit={(part) => openSection(editorFor(part))} />
             {shown ? (
-              <SectionWindow section={shown.section} revision={revision} byPerson={shown.byPerson} event={form} dirty={dirty} saving={saving} onDragging={setDragging}
+              <SectionWindow section={shown.section} byPerson={shown.byPerson} event={form} dirty={dirty} saving={saving} onEdits={onEdits} onDragging={setDragging}
                 onPatch={onPatch} onCommit={async (partial) => {
                   const ok = await onCommit(partial);
-                  if (ok) edited(shown.section);
+                  if (ok) edited();
                   return ok;
                 }} onSave={async () => {
-                  await onSave();
-                  edited(shown.section);
-                }} onRevert={onRevert} onReload={onReload} onSaved={onSectionSaved}
-                onNavigate={openSection} onFull={onExit} onPreview={() => !dirty && setShown(null)} onViewLive={onViewLive} onDiscard={onDiscard} onClose={() => setShown(null)} />
+                  if (await onSave()) edited();
+                }} onReload={onReload} onSaved={edited}
+                onNavigate={openSection} onFull={exitTo} onViewLive={onViewLive} onDiscard={onDiscard} onClose={closeSection} />
             ) : null}
           </div>
         </section>
       </div>
+      {dialog}
     </div>
   );
 }

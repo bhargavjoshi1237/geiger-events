@@ -8,6 +8,9 @@ import { defaultPageDesign } from "../page_design";
 import { EventPublicPageContent } from "../public_page/page_content";
 
 const FLASH_MS = 1600;
+// A change that comes with "show me" needs a moment to be drawn first.
+const FIND_TRIES = 8;
+const FIND_MS = 100;
 
 function sectionAt(target, parts) {
   let el = target instanceof Element ? target.closest("[id]") : null;
@@ -48,12 +51,19 @@ export function PreviewFrame() {
 
   useEffect(() => {
     let timer;
-    const show = ({ request, part }) => {
+    const find = (part) => {
       const id = [...current.current].find(([key, type]) => type === part && document.getElementById(key))?.[0];
       const el = id ? document.getElementById(id) : null;
-      const found = Boolean(el && (part === "top" || el.offsetHeight > 0));
-      postTo(window.parent, { type: "shown", request, found });
-      if (!found) return;
+      return el && (part === "top" || el.offsetHeight > 0) ? el : null;
+    };
+    const show = async ({ request, part }) => {
+      let el = find(part);
+      for (let i = 0; !el && i < FIND_TRIES; i += 1) {
+        await new Promise((next) => setTimeout(next, FIND_MS));
+        el = find(part);
+      }
+      postTo(window.parent, { type: "shown", request, found: Boolean(el) });
+      if (!el) return;
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (part === "top") window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
       else el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -98,6 +108,17 @@ export function PreviewFrame() {
     const link = e.target.closest?.("a[href]");
     if (link && link.target !== "_blank" && !link.getAttribute("href").startsWith("#")) e.preventDefault();
   };
+
+  // A file dropped here would open in place of the page.
+  useEffect(() => {
+    const refuse = (e) => e.preventDefault();
+    window.addEventListener("dragover", refuse);
+    window.addEventListener("drop", refuse);
+    return () => {
+      window.removeEventListener("dragover", refuse);
+      window.removeEventListener("drop", refuse);
+    };
+  }, []);
 
   if (!event) return <div className="min-h-screen bg-background" />;
 

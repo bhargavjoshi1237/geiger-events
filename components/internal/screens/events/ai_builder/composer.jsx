@@ -42,7 +42,7 @@ export function FileChips({ files, onRemove, className }) {
   );
 }
 
-export function AttachButton({ onFiles, disabled }) {
+export function AttachButton({ onFiles, disabled, label }) {
   const input = useRef(null);
   return (
     <>
@@ -50,20 +50,20 @@ export function AttachButton({ onFiles, disabled }) {
         onFiles([...e.target.files]);
         e.target.value = "";
       }} />
-      <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" disabled={disabled}
-        aria-label="Attach a poster or PDF" title="Attach a poster or PDF" onClick={() => input.current?.click()}>
-        <Paperclip />
+      <Button type="button" variant="ghost" size={label ? "sm" : "icon-sm"} className="text-muted-foreground hover:text-foreground" disabled={disabled}
+        aria-label={label ? undefined : "Attach a poster or PDF"} title={label ? undefined : "Attach a poster or PDF"} onClick={() => input.current?.click()}>
+        <Paperclip />{label}
       </Button>
     </>
   );
 }
 
 // Enter sends, Shift+Enter adds a line, Esc stops. Typing stays open while a reply is running.
-export function Composer({ ref, onSend, onStop, working, asking, disabled, placeholder }) {
+export function Composer({ ref, onSend, onStop, working, ready: open, placeholder }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState([]);
   const box = useRef(null);
-  const ready = !disabled && Boolean(text.trim() || files.length);
+  const ready = open && Boolean(text.trim() || files.length);
 
   const add = (incoming) => setFiles((prev) => acceptFiles(prev, incoming));
   useImperativeHandle(ref, () => ({
@@ -106,7 +106,7 @@ export function Composer({ ref, onSend, onStop, working, asking, disabled, place
   const onPaste = (e) => {
     const pasted = [...e.clipboardData.files];
     // Copied rich text also carries a picture of itself; that stays text.
-    if (!pasted.length || e.clipboardData.getData("text/plain") || asking) return;
+    if (!pasted.length || e.clipboardData.getData("text/plain")) return;
     e.preventDefault();
     add(pasted);
   };
@@ -115,13 +115,13 @@ export function Composer({ ref, onSend, onStop, working, asking, disabled, place
     <form onSubmit={(e) => {
       e.preventDefault();
       submit();
-    }} className={cn("rounded-2xl border border-border bg-surface-card shadow-sm transition-colors focus-within:border-border-strong", disabled && "opacity-60")}>
+    }} className="rounded-2xl border border-border bg-surface-card shadow-sm transition-colors focus-within:border-border-strong">
       <FileChips files={files} onRemove={(index) => setFiles((prev) => prev.filter((_, i) => i !== index))} />
-      <textarea ref={box} rows={1} value={text} maxLength={MAX_WORDS} disabled={disabled} placeholder={placeholder} aria-label="Message"
+      <textarea ref={box} rows={1} value={text} maxLength={MAX_WORDS} placeholder={placeholder} aria-label="Message"
         onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}
-        className="scrollbar-subtle block w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-sm leading-6 text-foreground placeholder:text-text-tertiary focus:outline-none disabled:cursor-not-allowed" />
+        className="scrollbar-subtle block w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-base leading-6 text-foreground placeholder:text-text-tertiary focus:outline-none md:text-sm md:leading-6" />
       <div className="flex items-center gap-2 px-2 pb-2 pt-1">
-        <AttachButton onFiles={add} disabled={disabled || asking} />
+        <AttachButton onFiles={add} />
         <span className="flex-1" />
         {working ? (
           <Button type="button" size="icon-sm" variant="outline" className="rounded-full" aria-label="Stop" title="Stop (Esc)" onClick={onStop}><Square className="size-3 fill-current" /></Button>

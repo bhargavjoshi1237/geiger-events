@@ -40,22 +40,28 @@ Run by the server (`/api/agent/tool`):
 | `read_settings` | `{ ids: [] }` | Current values of up to 6 groups |
 | `update_basics` | `{ name?, type?, date?, time?, timezone?, venue?, address?, city?, capacity?, organizer?, summary? }` | Never status, visibility or listing |
 | `update_settings` | `{ id, values: {} }` | One group |
-| `update_list` | `{ id, add?: [], change?: [{ id, ... }], remove?: [id] }` | Tickets, schedule, guests, FAQ, highlights, questions and the other lists |
+| `update_list` | `{ id, add?: [], change?: [{ id, ... }], remove?: [id], order?: [id] }` | Tickets, schedule, guests, FAQ, highlights, questions and the other lists |
 | `update_design` | `{ ... }` | Layout, accent colour, font, page sections on or off and their order, from real options only |
-| `read_link` | `{ url }` | A public page as text, through the app's existing safe fetch |
+| `read_link` | `{ url }` | A public page as text, through the app's existing safe fetch. The page only runs it for an address the person typed or attached |
 
 Run by the page:
 
 | Tool | Input | Result sent back |
 |---|---|---|
 | `ask_options` | `{ question, options: [{ label, detail?, recommended? }], multiple? }` | What the person picked or typed, in words. 2 to 6 options, never an "Other" or "Skip" option: the page always offers both |
-| `open_screen` | `{ section }` | Opens that section in the small window over the preview. Any section in `SCREENS` |
-| `show_section` | `{ section }` | Scrolls the preview. Only sections in `SCREENS` with a `part` |
+| `open_screen` | `{ section }` | Opens that section in the small window over the preview. Any section in `SCREENS`. Refused while another section holds typed values nobody has saved |
+| `show_section` | `{ section }` | Scrolls the preview. Only sections in `SCREENS` with a `part`. It waits up to a second for a change made in the same reply to be drawn |
 | `offer_publish` | `{}` | Shows the checklist and a Publish button. The assistant can't publish |
 
 Attached files have no tool. The page reads each one through the gateway's `read` step before sending the message, and puts the text in it as `<attached name="...">...</attached>`. Facts from the app, such as a section edited by hand or an undo, arrive as `<note>...</note>`.
 
 The definitions of all of them live in `lib/agent/tools.js`, because the session saves the full list.
+
+## Editing by hand while the assistant works
+
+Both can change the same section. `useEventConfig` joins the two: a field only the assistant changed follows the assistant, a field the person typed in keeps what they typed, and list items are matched by id (`lib/events/rebase.js`). The event editor sends only the fields that changed, never the whole event.
+
+Each step keeps one `request_id` through every retry. When the gateway answers `duplicate`, the page reads the saved conversation again and carries on from there.
 
 ## Rules
 

@@ -50,7 +50,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
-import { useEventConfig } from "@/lib/events/use-event-config";
+import { useEventConfig, useReportEdits } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { getSetting } from "@/lib/supabase/ticketing_settings";
 import { defaultReleaseConfig } from "../tickets/constants";
@@ -902,6 +902,7 @@ export function EventReleasesSection({ event, headerItem }) {
   const [openId, setOpenId] = useState(null);
   const [drafts, setDrafts] = useState({}); // ticketId -> unsaved waves
   const [copyFrom, setCopyFrom] = useState(null);
+  useReportEdits(Object.keys(drafts).length > 0);
 
   useEffect(() => {
     let alive = true;

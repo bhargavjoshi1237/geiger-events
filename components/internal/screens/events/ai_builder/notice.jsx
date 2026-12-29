@@ -18,13 +18,14 @@ function textOf({ code, message, spent }) {
 }
 
 // Why the conversation stopped, and the one or two things that can be done about it.
-export function Notice({ problem, organizationId, onRetry, onDismiss, onRestart }) {
-  const { code, canRetry } = problem;
+export function Notice({ problem, organizationId, onRetry, onDismiss, onRestart, onSkipFile }) {
+  const { code, canRetry, canSkipFile } = problem;
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-border bg-surface-subtle py-2.5 pl-4 pr-2.5">
       <p className="min-w-0 flex-1 basis-48 text-sm leading-5 text-foreground">{textOf(problem)}</p>
       <div className="flex shrink-0 items-center gap-1.5">
         {code === "confirm_spend" ? <Button size="sm" variant="ghost" onClick={onDismiss}>Stop Here</Button> : null}
+        {canSkipFile ? <Button size="sm" variant="ghost" onClick={onSkipFile}>Send Without It</Button> : null}
         {code === "conversation_full" ? <Button size="sm" onClick={onRestart}>Start a New One</Button> : null}
         {canRetry ? <Button size="sm" variant={code === "no_credits" ? "ghost" : "default"} onClick={onRetry}>{RETRY[code] || "Try Again"}</Button> : null}
         {code === "no_credits" && organizationId ? (
