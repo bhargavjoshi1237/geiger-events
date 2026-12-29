@@ -1,6 +1,6 @@
 -- @up
--- Check Your Draft: a draft made from a past event or by AI can't go public while its checklist has open items.
--- Also stamps when any event first left Draft, so drafting time can be measured.
+-- Check Your Draft: a draft made from a past event or by AI can't leave Draft while its checklist has open items or its final look is out of date.
+-- Also stamps when any event first went public, so drafting time can be measured.
 
 create or replace function events.guard_draft_check()
 returns trigger
@@ -8,36 +8,46 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_check jsonb;
-  v_items jsonb;
+  c_blocking constant jsonpath := '$.draftCheck.items[*] ? (@.blocking == true).id';
+  -- On insert there is no old row, which counts as Draft.
+  v_from_draft boolean := coalesce(old.status, 'Draft') = 'Draft';
+  v_has_check boolean;
+  v_open boolean := false;
 begin
-  if coalesce(old.status, 'Draft') <> 'Draft' or new.status in ('Draft', 'Ended', 'Cancelled') then
+  if not v_from_draft and new.status is not distinct from old.status then
     return new;
   end if;
-  if jsonb_typeof(new.metadata) is distinct from 'object' then
-    return new;
+  v_has_check := coalesce(jsonb_typeof(new.metadata -> 'draftCheck') = 'object', false);
+
+  -- A draft keeps its checklist: no write may drop it or take a blocking item out of it.
+  if v_from_draft and jsonb_typeof(old.metadata -> 'draftCheck') = 'object' then
+    v_open := not v_has_check
+      or not jsonb_path_query_array(new.metadata, c_blocking) @> jsonb_path_query_array(old.metadata, c_blocking);
   end if;
 
-  v_check := new.metadata -> 'draftCheck';
-  v_items := case when jsonb_typeof(v_check -> 'items') = 'array' then v_check -> 'items' else '[]'::jsonb end;
+  if v_has_check and new.status <> 'Draft' then
+    v_open := v_open
+      or new.metadata #>> '{draftCheck,final}' is distinct from 'done'
+      or jsonb_path_exists(new.metadata, '$.draftCheck.items[*] ? (@.blocking == true && @.state == "open")')
+      -- The same four values as factsOf() in lib/events/draft_check.js.
+      or (v_from_draft and new.metadata #> '{draftCheck,confirmed}' is distinct from jsonb_build_object(
+        'date', new.event_date,
+        'time', nullif(new.event_time, ''),
+        'venue', nullif(new.venue, ''),
+        'prices', jsonb_path_query_array(new.metadata, '$.tickets[*].price')
+      ));
+  end if;
 
-  if jsonb_typeof(v_check) = 'object' and (
-    v_check ->> 'final' is distinct from 'done'
-    or exists (
-      select 1 from jsonb_array_elements(v_items) as item
-      where item ->> 'state' = 'open' and item -> 'blocking' = 'true'::jsonb
-    )
-  ) then
+  if v_open then
     raise exception 'Finish Check Your Draft on the dashboard before publishing this event.' using errcode = 'DC001';
   end if;
 
-  if not new.metadata ? 'firstPublished' then
+  -- An event with sales was public before this stamp existed, so its first time is unknown.
+  if tg_op = 'UPDATE' and v_from_draft and new.status not in ('Draft', 'Ended', 'Cancelled') and new.sold = 0
+    and jsonb_typeof(new.metadata) = 'object' and not new.metadata ? 'firstPublished' then
     new.metadata := new.metadata || jsonb_build_object('firstPublished', jsonb_build_object(
       'at', now(),
-      'corrected', (
-        select count(*) from jsonb_array_elements(v_items) as item
-        where item -> 'changed' = 'true'::jsonb and item ->> 'mark' <> 'needed'
-      )
+      'corrected', jsonb_array_length(jsonb_path_query_array(new.metadata, '$.draftCheck.items[*] ? (@.changed == true && @.mark != "needed")'))
     ));
   end if;
   return new;
@@ -46,7 +56,7 @@ $$;
 revoke all on function events.guard_draft_check() from public, anon, authenticated;
 
 drop trigger if exists events_draft_check on events.events;
-create trigger events_draft_check before update of status on events.events
+create trigger events_draft_check before insert or update of status, metadata on events.events
   for each row execute function events.guard_draft_check();
 
 -- @down
