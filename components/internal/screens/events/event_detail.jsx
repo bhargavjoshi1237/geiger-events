@@ -41,8 +41,9 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
   const [saving, setSaving] = useState(false);
   const [baseline, setBaseline] = useState(() => savedState(form, design));
   const current = savedState(form, design);
-  const unsaved = current.form !== baseline.form;
-  const { leave, dialog } = useUnsavedGuard(unsaved || current.design !== baseline.design);
+  const designUnsaved = current.design !== baseline.design;
+  const unsaved = current.form !== baseline.form || designUnsaved;
+  const { leave, dialog } = useUnsavedGuard(unsaved);
   const [seedId, setSeedId] = useState(event?.id);
   if (event && event.id !== seedId) {
     setSeedId(event.id);
@@ -65,16 +66,31 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     patch(partial);
     onSaved?.(form.id, partial);
   };
-  // Shows the event exactly as saved, with nothing left unsaved on the form.
+  // Shows the event exactly as saved, with nothing left unsaved. Whoever calls this has saved everything first.
   const adopt = (saved) => {
+    const nextDesign = saved.pageDesign || defaultPageDesign();
     mirrorSaved(saved);
-    setBaseline((prev) => ({ ...prev, form: savedState(saved).form }));
+    setDesign(nextDesign);
+    setBaseline(savedState(saved, nextDesign));
   };
 
+  const persistDesign = async (next) => {
+    setDesign(next);
+    const ok = Boolean(await updateEventMeta(form.id, { pageDesign: next }));
+    if (ok) {
+      mirrorSaved({ pageDesign: next });
+      setBaseline((prev) => ({ ...prev, design: JSON.stringify(next) }));
+    }
+    return ok;
+  };
+
+  // Saves everything typed so far together with `partial`.
   const commit = async (partial) => {
-    const next = { ...form, ...partial };
+    const next = { ...form, ...partial, ...(designUnsaved ? { pageDesign: design } : null) };
     setForm(next);
-    const ok = await onUpdate?.(next);
+    const designSaved = !designUnsaved || (await persistDesign(design));
+    if (!designSaved) toast.error("Couldn't save the page design. Try again.");
+    const ok = designSaved ? await onUpdate?.(next) : null;
     if (ok) setBaseline((prev) => ({ ...prev, form: savedState(next).form }));
     // A status that wasn't saved goes back, so the checklist stays in reach; `false` means the checklist is what stopped it.
     else if (partial.status) {
@@ -110,16 +126,6 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
       setBaseline(current);
       toast.success("Changes saved.");
     }
-  };
-
-  const persistDesign = async (next) => {
-    setDesign(next);
-    const ok = Boolean(await updateEventMeta(form.id, { pageDesign: next }));
-    if (ok) {
-      mirrorSaved({ pageDesign: next });
-      setBaseline((prev) => ({ ...prev, design: JSON.stringify(next) }));
-    }
-    return ok;
   };
 
   const viewLive = () => {
