@@ -8,6 +8,7 @@ create table if not exists events.agent_changes (
   session_id uuid not null,
   turn uuid not null,
   call_id text not null,
+  input_mark text not null default '',
   user_id uuid not null default auth.uid(),
   target text not null,
   title text not null,
@@ -19,10 +20,14 @@ create table if not exists events.agent_changes (
   undone_at timestamptz,
   created_at timestamptz not null default clock_timestamp(),
   -- A call sent twice is one change.
-  unique (session_id, call_id)
+  unique (event_id, session_id, call_id)
 );
 create index if not exists agent_changes_session_idx on events.agent_changes (session_id, created_at);
-create index if not exists agent_changes_event_idx on events.agent_changes (event_id);
+
+drop trigger if exists agent_changes_event_project on events.agent_changes;
+create trigger agent_changes_event_project
+  before insert or update of event_id, project_id on events.agent_changes
+  for each row execute function events.assert_event_in_project();
 
 alter table events.agent_changes enable row level security;
 revoke all on events.agent_changes from public, anon, authenticated;
@@ -95,8 +100,8 @@ begin
   returning * into v_row;
 
   if p_change is not null then
-    insert into events.agent_changes (event_id, project_id, session_id, turn, call_id, target, title, details, section, before, after, content)
-    select p_event, v_row.project_id, c.session_id, c.turn, c.call_id, c.target, c.title, c.details, c.section, c.before, c.after, c.content
+    insert into events.agent_changes (event_id, project_id, session_id, turn, call_id, input_mark, target, title, details, section, before, after, content)
+    select p_event, v_row.project_id, c.session_id, c.turn, c.call_id, coalesce(c.input_mark, ''), c.target, c.title, c.details, c.section, c.before, c.after, c.content
       from jsonb_populate_record(null::events.agent_changes, p_change) c
     returning * into v_change;
   end if;

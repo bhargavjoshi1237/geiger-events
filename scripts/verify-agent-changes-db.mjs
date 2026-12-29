@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import { undoChanges } from "../lib/agent/changes.js";
 import { runCall } from "../lib/agent/run.js";
-import { select } from "../lib/agent/testing/fake_event_db.js";
+import { fakeAdmin, select } from "../lib/agent/testing/fake_event_db.js";
 
 // An isolated PostgreSQL runtime; never connects to the configured Supabase.
 if (!process.env.PGLITE_MODULE) throw new Error("Set PGLITE_MODULE to an installed @electric-sql/pglite/dist/index.js path.");
@@ -13,6 +13,8 @@ const db = new PGlite();
 const parts = async (name) => (await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), "utf8")).split("-- @up")[1].split("-- @down");
 const [up, down] = await parts("20261230110000_agent_changes.sql");
 const [draftCheckUp] = await parts("20261229100000_draft_check.sql");
+// The existing guard for an event outside the row's project, without the tables it was first written for.
+const [guardUp] = (await parts("20261108200000_event_project_guards.sql"))[0].split("drop trigger");
 
 const MINE = "11111111-1111-4111-8111-111111111111";
 const THEIRS = "22222222-2222-4222-8222-222222222222";
@@ -37,6 +39,7 @@ await db.exec(`
   grant select, insert, update on events.events to authenticated;
 `);
 await db.exec(draftCheckUp);
+await db.exec(guardUp);
 await db.exec(up);
 
 const make = async (project, metadata = {}) =>
@@ -99,7 +102,7 @@ const rowNow = async () => (await rowsOf("events")).find((row) => row.id === par
 const start = await rowNow();
 const call = async (id, name, input) => {
   const scope = { projectId: MINE, eventId: party, allowed: { "events.event.edit": true }, db: await agentDb() };
-  return runCall({}, { eventId: party, sessionId: SESSION, turn: TURN, call: { id, name, input } }, { forEvent: async () => scope });
+  return runCall({}, { eventId: party, sessionId: SESSION, turn: TURN, call: { id, name, input } }, { forEvent: async () => scope, admin: fakeAdmin });
 };
 const steps = [
   ["p1", "update_basics", { date: "2027-06-12", venue: "Town Hall", summary: "A party." }],
@@ -125,9 +128,11 @@ assert.deepEqual({ ...back.row, metadata }, start);
 
 // Another project's event can be read when public, never changed, and its changes never seen.
 assert.deepEqual(await save(foreign, {}, { columns: { name: "Taken" } }, change("c")), { missing: true });
-const add = (project, user) => db.query("insert into events.agent_changes (event_id, project_id, session_id, turn, call_id, user_id, target, title, before, after) values ($1, $2, $3, $4, $5, $6, 't', 't', '[]', '[]')", [event, project, SESSION, TURN, `x-${project}-${user}`, user]);
-await assert.rejects(add(THEIRS, ME), (e) => e.code === "42501");
-await assert.rejects(add(MINE, THEIRS), (e) => e.code === "42501");
+const add = (id, project, user) => db.query("insert into events.agent_changes (event_id, project_id, session_id, turn, call_id, user_id, target, title, before, after) values ($1, $2, $3, $4, $5, $6, 't', 't', '[]', '[]')", [id, project, SESSION, TURN, `x-${project}-${user}`, user]);
+await assert.rejects(add(foreign, THEIRS, ME), (e) => e.code === "42501");
+await assert.rejects(add(event, MINE, THEIRS), (e) => e.code === "42501");
+// A change can't be filed under the person's own project for an event outside it.
+await assert.rejects(add(foreign, MINE, ME), (e) => e.code === "23514");
 await assert.rejects(db.query("update events.agent_changes set title = 'x'"), (e) => e.code === "42501");
 await assert.rejects(db.query("delete from events.agent_changes"), (e) => e.code === "42501");
 await db.exec("reset role");
