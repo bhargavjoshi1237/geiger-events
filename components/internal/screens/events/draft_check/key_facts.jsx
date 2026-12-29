@@ -42,7 +42,7 @@ export function KeyFacts({ event }) {
           <ul className="mt-1 space-y-2">
             {tickets.map((ticket) => (
               <li key={ticket.id} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 truncate text-base text-foreground">{ticket.name}</span>
+                <span className="min-w-0 break-words text-base text-foreground">{ticket.name}</span>
                 <span className="shrink-0 text-right">
                   <span className="text-xl font-semibold tabular-nums text-foreground">
                     {Number(ticket.price) > 0 ? priceText(ticket.price, currency) : "Free"}

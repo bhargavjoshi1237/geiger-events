@@ -189,13 +189,20 @@ export function AllEventsScreen() {
     persistCreate(newEvent, `"${newEvent.name}" created as a draft.`);
   };
 
-  const handleUpdate = (updated) => {
+  // Returns true, null when the save failed, or false when the checklist kept the event a draft.
+  const handleUpdate = async (updated) => {
     const before = events.find((e) => e.id === updated.id);
     setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-    return settle(updateEvent(updated.id, updated), {
-      error: "Couldn't save the event. Your edits are still in the editor, so try again.",
+    // An unchanged status isn't sent, so an older copy of the event can't undo someone else's.
+    const { status: newStatus, ...rest } = updated;
+    const result = await updateEvent(updated.id, newStatus === before?.status ? rest : updated);
+    const ok = await settle(result, {
+      error: result === false
+        ? "This draft still has things to check, so it stays a draft."
+        : "Couldn't save the event. Your edits are still in the editor, so try again.",
       undo: () => setEvents((prev) => prev.map((e) => (e === updated ? before : e))),
     });
+    return ok || result;
   };
 
   const handleDelete = (event) => {

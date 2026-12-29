@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Field } from "@/components/internal/shared/screen_kit";
@@ -9,25 +9,15 @@ import { Button } from "@geiger/ui/button";
 import { DialogFooter } from "@geiger/ui/dialog";
 import { Input } from "@geiger/ui/input";
 import { nextName } from "@/lib/events/reuse/plan";
-import { EventSelect } from "../../event_design/fields";
 import { EventDatePicker } from "../date_time_fields";
-import { formatDate } from "../sample_data";
+import { PastEventPicker } from "./past_event_picker";
 
-export function ReuseForm({ events, startId, onReuse, onClose }) {
+export function ReuseForm({ events, startId, busy, setBusy, onReuse, onClose }) {
   const [sourceId, setSourceId] = useState(startId || null);
   const [date, setDate] = useState("");
   const [typedName, setTypedName] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  // Newest first, with the date beside the name so two years of the same event can be told apart.
-  const options = useMemo(
-    () => [...events]
-      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-      .map((e) => ({ id: e.id, name: [e.name, formatDate(e.date)].filter(Boolean).join(" · ") })),
-    [events],
-  );
   const source = events.find((e) => e.id === sourceId) || null;
-  const name = typedName ?? (source ? nextName(source.name, source.date, date) : "");
+  const name = typedName ?? (source ? nextName(source.name, source.date, date, { copy: source.id === startId }) : "");
 
   const submit = async (e) => {
     e.preventDefault();
@@ -42,7 +32,7 @@ export function ReuseForm({ events, startId, onReuse, onClose }) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <Field label="Past event" hint="Tickets, questions and page settings come along. Sales, the cover image and the gallery stay behind.">
-        <EventSelect events={options} value={sourceId} onChange={setSourceId} allowNone={false} placeholder="Pick a past event" />
+        <PastEventPicker events={events} startId={startId} value={sourceId} onChange={setSourceId} disabled={busy} />
       </Field>
       <Field label="New date" hint="Leave it empty if you haven't picked one. We'll ask before you publish.">
         <EventDatePicker value={date} onChange={setDate} />

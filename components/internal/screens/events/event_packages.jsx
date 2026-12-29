@@ -42,8 +42,7 @@ import { cn } from "@/lib/utils";
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
   uploadEventImage,
-  removeEventImage,
-  pathFromPublicUrl,
+  removeOwnEventImage,
 } from "@/lib/supabase/storage";
 import {
   EMPTY_PACKAGES,
@@ -172,8 +171,7 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
     }
     const old = draft.image;
     set("image")(res.url);
-    const oldPath = pathFromPublicUrl(old);
-    if (oldPath) removeEventImage(oldPath);
+    removeOwnEventImage(eventId, old);
   };
 
   const submit = () => {
@@ -240,9 +238,8 @@ function PackageDialog({ open, onOpenChange, eventId, initial, onSave }) {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      const path = pathFromPublicUrl(draft.image);
                       set("image")("");
-                      if (path) removeEventImage(path);
+                      removeOwnEventImage(eventId, draft.image);
                     }}
                     className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                   >

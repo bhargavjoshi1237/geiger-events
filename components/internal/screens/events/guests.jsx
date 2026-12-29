@@ -42,8 +42,7 @@ import {
 import { useEventConfig } from "@/lib/events/use-event-config";
 import {
   uploadEventImage,
-  removeEventImage,
-  pathFromPublicUrl,
+  removeOwnEventImage,
 } from "@/lib/supabase/storage";
 import {
   GUEST_LAYOUTS,
@@ -170,14 +169,12 @@ function GuestDialog({ open, onOpenChange, eventId, initial, onSave, display }) 
     }
     const old = draft.image;
     set("image")(res.url);
-    const oldPath = pathFromPublicUrl(old);
-    if (oldPath) removeEventImage(oldPath);
+    removeOwnEventImage(eventId, old);
   };
 
   const removeImage = () => {
-    const path = pathFromPublicUrl(draft.image);
     set("image")("");
-    if (path) removeEventImage(path);
+    removeOwnEventImage(eventId, draft.image);
   };
 
   const htmlBio = draft.bioFormat === "html";
@@ -850,8 +847,7 @@ export function GuestsSection({ event, headerItem, onPatch }) {
   const removeGuest = (index) => {
     const target = guests[index];
     saveGuests(guests.filter((_, i) => i !== index));
-    const path = pathFromPublicUrl(target?.image);
-    if (path) removeEventImage(path);
+    removeOwnEventImage(event.id, target?.image);
   };
 
   const move = (index, dir) => {

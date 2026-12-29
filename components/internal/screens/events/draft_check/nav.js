@@ -8,8 +8,10 @@ const ITEM = {
   ownHeader: true,
 };
 
+export const hasDraftCheck = (event) => Boolean(event?.draftCheck) && event.status === "Draft";
+
 // Shows the checklist right under Overview while the event is still a draft that has one.
 export function withDraftCheckNav(groups, event) {
-  if (!event?.draftCheck || event.status !== "Draft") return groups;
+  if (!hasDraftCheck(event)) return groups;
   return groups.map((group, i) => (i === 0 ? { ...group, items: [group.items[0], ITEM, ...group.items.slice(1)] } : group));
 }

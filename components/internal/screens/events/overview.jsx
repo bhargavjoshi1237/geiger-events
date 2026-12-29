@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useContext, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Ticket, Wallet, Users, CalendarClock, UserCog, ExternalLink, MapPin, Plus, Trash2 } from "lucide-react";
 
@@ -36,9 +36,8 @@ import {
 import { cn } from "@/lib/utils";
 import { getEventNotes, saveEventNotes } from "@/lib/supabase/notes";
 import { settle } from "@/lib/settle";
-import { blocksPublishing, leavesDraft, openItems, syncCheck } from "@/lib/events/draft_check";
-import { EventSavedContext } from "@/lib/events/use-event-config";
-import { updateEventMeta } from "@/lib/supabase/events";
+import { blocksPublishing, leavesDraft, openItems } from "@/lib/events/draft_check";
+import { updateDraftCheck } from "@/lib/supabase/events";
 import { EventDatePicker } from "./date_time_fields";
 import { PassBackdrop, useEventPass } from "./event_badge";
 import { LogoLoading } from "@geiger/ui";
@@ -296,11 +295,12 @@ export function OverviewSection({
   event,
   onPatch,
   onCommit,
+  unsaved,
+  onReload,
   onNavigate,
   onViewLive,
 }) {
   const commit = onCommit || onPatch || (() => {});
-  const onSaved = useContext(EventSavedContext);
 
   // One resolve for both places the pass appears on this screen — the watermark
   // behind it and the panel within it.
@@ -333,27 +333,25 @@ export function OverviewSection({
     { label: "Days to go", value: daysValue, icon: CalendarClock, hint: daysHint },
   ];
 
-  // The database refuses to publish a draft with an open checklist, so point at the list instead of failing.
+  // The database keeps a draft with an open checklist a draft, so judge the saved event first and point at the list. Returns that event when it's ready.
   const readyToLeaveDraft = async () => {
-    const check = syncCheck(event.draftCheck, event);
-    if (blocksPublishing(check)) {
-      const left = openItems(check).length;
-      toast.error(left ? `${left} ${left === 1 ? "thing needs" : "things need"} checking before you publish.` : "Confirm the date, venue and prices before you publish.");
-      onNavigate?.("draftcheck");
-      return false;
+    if (unsaved && !(await commit({}))) return null;
+    const saved = await updateDraftCheck(event.id, ({ draftCheck }) => ({ draftCheck }));
+    if (!saved) {
+      toast.error("Couldn't read your checklist. Try again.");
+      return null;
     }
-    if (check === event.draftCheck) return true;
-    if (!(await updateEventMeta(event.id, { draftCheck: check }))) {
-      toast.error("Couldn't save your checklist. Try again.");
-      return false;
-    }
-    onSaved?.({ draftCheck: check });
-    return true;
+    onReload?.(saved);
+    if (!blocksPublishing(saved.draftCheck, saved)) return saved;
+    const left = openItems(saved.draftCheck).length;
+    toast.error(left ? `${left} ${left === 1 ? "thing needs" : "things need"} checking before you publish.` : "Confirm the date, venue and prices before you publish.");
+    onNavigate?.("draftcheck");
+    return null;
   };
 
   const setStatus = async (status) => {
-    if (leavesDraft(event.status, status) && !(await readyToLeaveDraft())) return;
-    if (await commit({ status })) toast.success(`Status set to "${status}".`);
+    const saved = event.draftCheck && leavesDraft(event.status, status) ? await readyToLeaveDraft() : {};
+    if (saved && (await commit({ ...saved, status }))) toast.success(`Status set to "${status}".`);
   };
   const setVisibility = async (visibility) => {
     if (await commit({ visibility })) toast.success(`Visibility set to ${visibility}.`);

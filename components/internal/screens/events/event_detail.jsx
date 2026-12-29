@@ -15,8 +15,8 @@ import { EventPublicPage } from "./event_public_page";
 import { EventCardViewerButton } from "./event_card_viewer";
 import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
-import { withDraftCheckNav } from "./draft_check/nav";
-import { updateEventMeta } from "@/lib/supabase/events";
+import { hasDraftCheck, withDraftCheckNav } from "./draft_check/nav";
+import { getEvent, updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
 import { useWorkspace } from "../workspace/state/use_workspace";
 import { isWorkspaceSection, withWorkspaceNav } from "../workspace/nav";
@@ -27,7 +27,7 @@ const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId"
 const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
 
 export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, onDelete }) {
-  const { section: active, setSection: setActive, openEventSection } = useWorkspaceUrl();
+  const { section, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
   const workspace = useWorkspace(event?.id);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -35,11 +35,14 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     () => event?.pageDesign || defaultPageDesign(),
   );
   const [form, setForm] = useState(event);
+  // The checklist only exists on a draft; an old link to it opens Overview.
+  const active = section === "draftcheck" && !hasDraftCheck(form) ? "overview" : section;
   const nav = withDraftCheckNav(withWorkspaceNav(NAV_GROUPS, workspace), form);
   const [saving, setSaving] = useState(false);
   const [baseline, setBaseline] = useState(() => savedState(form, design));
   const current = savedState(form, design);
-  const { leave, dialog } = useUnsavedGuard(current.form !== baseline.form || current.design !== baseline.design);
+  const unsaved = current.form !== baseline.form;
+  const { leave, dialog } = useUnsavedGuard(unsaved || current.design !== baseline.design);
   const [seedId, setSeedId] = useState(event?.id);
   if (event && event.id !== seedId) {
     setSeedId(event.id);
@@ -62,22 +65,45 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     patch(partial);
     onSaved?.(form.id, partial);
   };
+  // Shows the event exactly as saved, with nothing left unsaved on the form.
+  const adopt = (saved) => {
+    mirrorSaved(saved);
+    setBaseline((prev) => ({ ...prev, form: savedState(saved).form }));
+  };
 
   const commit = async (partial) => {
     const next = { ...form, ...partial };
     setForm(next);
     const ok = await onUpdate?.(next);
     if (ok) setBaseline((prev) => ({ ...prev, form: savedState(next).form }));
+    // A status that wasn't saved goes back, so the checklist stays in reach; `false` means the checklist is what stopped it.
+    else if (partial.status) {
+      patch({ status: form.status });
+      if (ok === false) {
+        const saved = await getEvent(form.id);
+        if (saved?.draftCheck) adopt(saved);
+        setActive("draftcheck");
+      }
+    }
     return ok;
+  };
+
+  // Someone may have published it since this page was opened, so look once more before it goes.
+  const discardDraft = async () => {
+    const saved = await getEvent(form.id);
+    if (saved?.status === "Draft") return onDelete?.(form);
+    if (saved) mirrorSaved({ status: saved.status });
+    toast.error(saved ? "This event isn't a draft any more, so it wasn't discarded." : "Couldn't discard the draft. Try again.");
   };
 
   const save = async () => {
     setSaving(true);
     const [eventSaved, designSaved] = await Promise.all([
-      onUpdate?.({ ...form, pageDesign: design }),
+      onUpdate?.(form),
       updateEventMeta(form.id, { pageDesign: design }),
     ]);
     setSaving(false);
+    if (designSaved) mirrorSaved({ pageDesign: design });
     // A failed event save has already been reported by onUpdate.
     if (!designSaved) toast.error("Couldn't save the page design. Try again.");
     else if (eventSaved) {
@@ -88,9 +114,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
 
   const persistDesign = async (next) => {
     setDesign(next);
-    onUpdate?.({ ...form, pageDesign: next });
     const ok = Boolean(await updateEventMeta(form.id, { pageDesign: next }));
-    if (ok) setBaseline((prev) => ({ ...prev, design: JSON.stringify(next) }));
+    if (ok) {
+      mirrorSaved({ pageDesign: next });
+      setBaseline((prev) => ({ ...prev, design: JSON.stringify(next) }));
+    }
     return ok;
   };
 
@@ -187,11 +215,13 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
             headerItem={activeItem}
             onPatch={patch}
             onCommit={commit}
+            unsaved={unsaved}
+            onReload={adopt}
             onNavigate={setActive}
             onLeave={leave}
             onPreview={() => setPreviewOpen(true)}
             onViewLive={viewLive}
-            onDiscard={() => onDelete?.(form)}
+            onDiscard={discardDraft}
           />
         );
       }}

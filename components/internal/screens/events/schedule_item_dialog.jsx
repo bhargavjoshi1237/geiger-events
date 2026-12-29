@@ -44,8 +44,7 @@ import {
 } from "@/components/internal/shared/web_clip";
 import {
   uploadEventImage,
-  removeEventImage,
-  pathFromPublicUrl,
+  removeOwnEventImage,
 } from "@/lib/supabase/storage";
 import { isClockTime } from "@/lib/events/schedule_items";
 import { ScheduleSlot } from "./page_blocks";
@@ -251,8 +250,7 @@ export function ScheduleItemDialog({
     }
     const old = draft.image;
     set("image")(res.url);
-    const oldPath = pathFromPublicUrl(old);
-    if (oldPath) removeEventImage(oldPath);
+    removeOwnEventImage(eventId, old);
   };
 
   const onFile = (e) => {
@@ -269,9 +267,8 @@ export function ScheduleItemDialog({
   };
 
   const removeImage = () => {
-    const path = pathFromPublicUrl(draft.image);
     set("image")("");
-    if (path) removeEventImage(path);
+    removeOwnEventImage(eventId, draft.image);
   };
 
   const submit = () => {
