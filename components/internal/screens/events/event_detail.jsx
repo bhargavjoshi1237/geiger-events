@@ -15,6 +15,7 @@ import { EventPublicPage } from "./event_public_page";
 import { EventCardViewerButton } from "./event_card_viewer";
 import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
+import { withDraftCheckNav } from "./draft_check/nav";
 import { updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
 import { useWorkspace } from "../workspace/state/use_workspace";
@@ -25,16 +26,16 @@ import { WorkspaceShell } from "../workspace/shell/workspace_shell";
 const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId", "address", "city", "timezone", "visibility", "organizer", "summary", "coverUrl", "gallery", "seriesId", "capacity", "isListable"];
 const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
 
-export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) {
+export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, onDelete }) {
   const { section: active, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
   const workspace = useWorkspace(event?.id);
-  const nav = withWorkspaceNav(NAV_GROUPS, workspace);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [design, setDesign] = useState(
     () => event?.pageDesign || defaultPageDesign(),
   );
   const [form, setForm] = useState(event);
+  const nav = withDraftCheckNav(withWorkspaceNav(NAV_GROUPS, workspace), form);
   const [saving, setSaving] = useState(false);
   const [baseline, setBaseline] = useState(() => savedState(form, design));
   const current = savedState(form, design);
@@ -190,6 +191,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved }) 
             onLeave={leave}
             onPreview={() => setPreviewOpen(true)}
             onViewLive={viewLive}
+            onDiscard={() => onDelete?.(form)}
           />
         );
       }}

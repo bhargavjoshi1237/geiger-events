@@ -104,6 +104,7 @@ import { PaymentsSection } from "./payments";
 import { RsvpOptionsSection } from "./rsvp";
 import { CoHostsAdminsSection } from "./people";
 import { OverviewSection } from "./overview";
+import { DraftCheckSection } from "./draft_check/draft_check";
 import { AlertsSection } from "./alerts";
 import { EventBadgeSection } from "./event_badge";
 import { GuidelinesSection } from "./guidelines";
@@ -705,6 +706,7 @@ export const NAV_GROUPS = [
 
 export const SECTIONS = {
   overview: OverviewSection,
+  draftcheck: DraftCheckSection,
   alerts: AlertsSection,
   basics: BasicsSection,
   cover: CoverMediaSection,

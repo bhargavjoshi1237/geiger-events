@@ -1,0 +1,15 @@
+import { ListChecks } from "lucide-react";
+
+const ITEM = {
+  key: "draftcheck",
+  label: "Check Your Draft",
+  icon: ListChecks,
+  desc: "What we filled in, where it came from, and what still needs you.",
+  ownHeader: true,
+};
+
+// Shows the checklist right under Overview while the event is still a draft that has one.
+export function withDraftCheckNav(groups, event) {
+  if (!event?.draftCheck || event.status !== "Draft") return groups;
+  return groups.map((group, i) => (i === 0 ? { ...group, items: [group.items[0], ITEM, ...group.items.slice(1)] } : group));
+}
