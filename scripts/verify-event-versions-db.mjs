@@ -318,7 +318,7 @@ for (const [args, value, clash] of [
   [[1, 1, 2], 2, false],
   [[3, 1, 1], 3, false],
   [[3, 1, 2], 3, true],
-  [[3, 1, 2, true], 2, false],
+  [[3, 1, 2, true], 2, true],
   [[{ a: 1, b: 9 }, { a: 1, b: 2 }, { a: 5 }], { a: 5, b: 9 }, true],
   [[{ a: 1, b: 2, c: 3 }, { a: 1, b: 2 }, { a: 5 }], { a: 5, c: 3 }, false],
   [[undefined, 1, 2], null, true],
@@ -393,6 +393,21 @@ assert.deepEqual((await schedule(flashId)).notes, { kept: ["tickets"], soldOut: 
 assert.equal((await rpc("event_version_list", { p_event: flash })).schedules.length, 1);
 assert.equal(await rpc("cancel_event_version_schedule", { p_schedule: flashId, p_state: "done" }), true);
 assert.equal((await rpc("event_version_list", { p_event: flash })).schedules.length, 0);
+
+// The version wins over an edit made after it was scheduled, and that is told too.
+const poster = await make({ metadata: { tickets: [GA], description: "Old" } });
+const posterVersion = (await rpc("save_event_version", { p_event: poster, p_name: "", p_patch: { columns: { name: "Poster" }, metadata: { description: "Ours" } } })).id;
+const { id: posterId } = await plan(posterVersion, "2099-01-01T10:00", "2099-01-02T10:00");
+await merge(poster, { description: "Theirs" });
+await due(posterId, "starts_at", "2 minutes");
+await run();
+assert.equal((await now(poster)).metadata.description, "Ours");
+assert.deepEqual((await rpc("event_version_list", { p_event: poster })).schedules[0].notes, { replaced: ["description"] });
+await due(posterId, "ends_at");
+await run();
+// Going back means back to what was there before, their edit included.
+assert.equal((await now(poster)).metadata.description, "Theirs");
+assert.deepEqual((await schedule(posterId)).notes, { replaced: ["description"] });
 
 // Refused at its time: shown with the reason, and nothing changed.
 const strict = await make({ metadata: { tickets: [GA, VIP] } });

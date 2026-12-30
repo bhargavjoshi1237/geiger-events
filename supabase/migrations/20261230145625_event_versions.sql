@@ -31,7 +31,7 @@ create table if not exists events.event_version_schedules (
   -- waiting: not live yet. live: live, and goes back at ends_at. refused: it couldn't, for `reason`.
   state text not null default 'waiting' check (state in ('waiting', 'live', 'done', 'refused', 'cancelled')),
   reason text not null default '',
-  -- What going back left alone: {"kept": [settings changed meanwhile], "soldOut": [names of tickets people hold]}.
+  -- {"replaced": [settings changed by hand before it went live], "kept": [settings changed since, left alone on going back], "soldOut": [names of tickets people hold]}.
   notes jsonb not null default '{}'::jsonb,
   -- The event when this was scheduled, just before it started, and just after.
   base jsonb,
@@ -247,7 +247,7 @@ as $$
 $$;
 
 -- Makes the change from p_from to p_to on top of p_now, down to a single field or list item. SQL null means "not there".
--- Where p_now was changed too, p_to wins only if p_to_wins; `clash` says that p_now was kept instead.
+-- Where p_now was changed too, `clash` is true and p_to wins only if p_to_wins.
 create or replace function events.merge_json(p_now jsonb, p_from jsonb, p_to jsonb, p_to_wins boolean, out value jsonb, out clash boolean)
 language plpgsql immutable set search_path = ''
 as $$
@@ -290,17 +290,15 @@ begin
         value := value || jsonb_build_array(v_part.value);
       end if;
     end loop;
-  elsif p_to_wins then
-    value := p_to;
   else
-    value := p_now;
+    value := case when p_to_wins then p_to else p_now end;
     clash := true;
   end if;
 end;
 $$;
 
--- The same for a whole version. `kept` names the settings where a later edit stayed.
-create or replace function events.merge_version(p_now jsonb, p_from jsonb, p_to jsonb, p_to_wins boolean, out content jsonb, out kept text[])
+-- The same for a whole version. `clashes` names the settings both sides changed.
+create or replace function events.merge_version(p_now jsonb, p_from jsonb, p_to jsonb, p_to_wins boolean, out content jsonb, out clashes text[])
 language plpgsql immutable set search_path = ''
 as $$
 declare
@@ -310,13 +308,13 @@ declare
   v_out jsonb;
 begin
   content := '{}'::jsonb;
-  kept := '{}';
+  clashes := '{}';
   foreach v_part in array array['columns', 'metadata'] loop
     v_out := '{}'::jsonb;
     for v_key in select jsonb_object_keys(p_now -> v_part) union select jsonb_object_keys(p_to -> v_part) order by 1 loop
       select * into v_merged from events.merge_json(p_now -> v_part -> v_key, p_from -> v_part -> v_key, p_to -> v_part -> v_key, p_to_wins);
       if v_merged.clash then
-        kept := kept || v_key;
+        clashes := clashes || v_key;
       end if;
       if v_merged.value is not null then
         v_out := v_out || jsonb_build_object(v_key, v_merged.value);
@@ -782,6 +780,7 @@ begin
     if v_why = '' then
       update events.event_version_schedules set
         state = case when s.ends_at is null then 'done' else 'live' end, started_at = now(), base = null,
+        notes = case when cardinality(v_merged.clashes) > 0 then jsonb_build_object('replaced', v_merged.clashes) else '{}'::jsonb end,
         before = case when s.ends_at is not null then v_live end,
         applied = case when s.ends_at is not null then (select events.version_content(e) from events.events e where e.id = v_row.id) end
        where id = s.id;
@@ -794,7 +793,7 @@ begin
     v_why := events.put_event_version(v_row, v_next, 'scheduled', s.created_by, null);
     if v_why = '' then
       update events.event_version_schedules set state = 'done', ended_at = now(), before = null, applied = null,
-        notes = case when cardinality(v_merged.kept) > 0 then jsonb_build_object('kept', v_merged.kept) else '{}'::jsonb end
+        notes = s.notes || case when cardinality(v_merged.clashes) > 0 then jsonb_build_object('kept', v_merged.clashes) else '{}'::jsonb end
           || case when cardinality(v_sold.names) > 0 then jsonb_build_object('soldOut', v_sold.names) else '{}'::jsonb end
        where id = s.id;
     end if;
