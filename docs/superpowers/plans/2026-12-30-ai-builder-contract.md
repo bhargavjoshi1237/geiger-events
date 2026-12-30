@@ -81,6 +81,12 @@ What the person typed and never sent, with its files, is kept per event until th
 
 Each step keeps one `request_id` through every retry. When the gateway answers `duplicate`, the page reads the saved chat again and carries on from there. An error that comes before `start` in the stream means the message was not saved, so the same step goes again.
 
+## Versions of the event
+
+- The database keeps a version on every save, by hand, from the Control app or by the assistant (`events.event_versions`). `agent_save` marks its own as made with AI. Saves by the same person from the same source within ten minutes share one version.
+- The Versions section of the editor, which the builder opens too, makes a version live now or at a set time, and can take it back at another. Undo in a chat takes back one reply; a version takes back everything at once.
+- Making a version live reaches the open chats as a `<note>`, like any edit by hand.
+
 ## Rules
 
 - An event that isn't a draft is live: changes show on its page at once. `read_event` says so, and price, date and place changes to it are confirmed first.

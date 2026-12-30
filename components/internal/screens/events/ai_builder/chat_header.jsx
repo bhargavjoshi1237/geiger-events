@@ -37,7 +37,7 @@ function Credits({ credits, organizationId }) {
   );
 }
 
-function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate }) {
+function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate, onVersions }) {
   const { model, models, working, turns } = state;
   const empty = !turns.length;
   return (
@@ -53,6 +53,8 @@ function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate }
           </>
         ) : null}
         <DropdownMenuItem disabled={empty} onSelect={onCopyText}>Copy Chat as Text</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onVersions}>Event Versions</DropdownMenuItem>
         {models.length > 1 ? (
           <>
             <DropdownMenuSeparator />
