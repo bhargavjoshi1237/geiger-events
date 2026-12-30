@@ -33,7 +33,7 @@ const STARTS = {
 function Start({ empty, onPick }) {
   const { title, text, ideas } = STARTS[empty ? "empty" : "filled"];
   return (
-    <div className="flex min-h-full flex-col justify-center gap-4">
+    <div className="flex min-h-full flex-col justify-center gap-4 text-center">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
         <p className="text-sm leading-relaxed text-text-secondary">{text}</p>
@@ -41,7 +41,7 @@ function Start({ empty, onPick }) {
       <ul className="divide-y divide-border border-y border-border">
         {ideas.map((idea) => (
           <li key={idea}>
-            <button type="button" onClick={() => onPick(idea)} className="w-full py-2.5 text-left text-sm text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" onClick={() => onPick(idea)} className="w-full py-2.5 text-center text-sm text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
               {idea.replace(/: $/, "")}
             </button>
           </li>
