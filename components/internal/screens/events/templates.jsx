@@ -52,6 +52,7 @@ import {
   incrementTemplateUses,
 } from "@/lib/supabase/templates";
 import { createEvent } from "@/lib/supabase/events";
+import { withDefaultDesign } from "@/lib/supabase/page_layouts";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
@@ -427,7 +428,7 @@ export function TemplatesScreen() {
     });
   };
 
-  const handleUse = (t) => {
+  const handleUse = async (t) => {
     const bp = t.blueprint || {};
     const id = newId();
     const draftEvent = {
@@ -458,9 +459,11 @@ export function TemplatesScreen() {
       prev.map((x) => (x.id === t.id ? { ...x, uses: (x.uses || 0) + 1 } : x)),
     );
 
-    createEvent(draftEvent).then((saved) => {
-      if (!saved) toast.error("Couldn't create the event on the server.");
-    });
+    const saved = await withDefaultDesign(draftEvent).then(createEvent);
+    if (!saved) {
+      toast.error("Couldn't create the event on the server.");
+      return;
+    }
     incrementTemplateUses(t.id, t.uses);
 
     toast.success(`Created a draft from "${t.name}".`);

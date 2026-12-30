@@ -46,6 +46,7 @@ import {
   updateEvent,
   softDeleteEvent,
 } from "@/lib/supabase/events";
+import { withDefaultDesign } from "@/lib/supabase/page_layouts";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
@@ -155,7 +156,7 @@ export function AllEventsScreen() {
   };
 
   const persistCreate = (event, success) => {
-    settle(createEvent(event), {
+    settle(withDefaultDesign(event).then(createEvent), {
       success,
       error: `Couldn't create "${event.name}". Try again.`,
       undo: () => setEvents((prev) => prev.filter((e) => e.id !== event.id)),
@@ -233,7 +234,7 @@ export function AllEventsScreen() {
 
   // The builder works on a saved draft, so this waits for one, then hands over what the person wrote and attached.
   const handleBuild = (message) =>
-    settle(createEvent(newDraft()), {
+    settle(withDefaultDesign(newDraft()).then(createEvent), {
       error: "Couldn't start the event. Try again.",
       onSaved: (saved) => {
         leaveStart(saved.id, message);

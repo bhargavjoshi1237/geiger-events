@@ -4,10 +4,12 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Check,
+  Bookmark,
   Eye,
   FilePlus2,
   Loader2,
   Pencil,
+  Star,
   Trash2,
   Wand2,
 } from "lucide-react";
@@ -24,10 +26,13 @@ import {
 import {
   incrementLayoutUses,
   listLayouts,
+  setDefaultLayout,
   softDeleteLayout,
 } from "@/lib/supabase/page_layouts";
+import { lookFromDesign } from "@/lib/events/saved_looks";
 import { cn } from "@/lib/utils";
 
+import { SaveLayoutDialog } from "./builder/save_layout_dialog";
 import { CLASSIC_THUMBS, TreeThumb } from "./layout_thumbs";
 
 const LayoutPreviewDialog = lazy(() =>
@@ -108,6 +113,7 @@ export function LayoutGallery({
   const [saved, setSaved] = useState([]);
   const [loadingSaved, setLoadingSaved] = useState(!!projectId);
   const [preview, setPreview] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const accent = theme?.colors?.brand || "currentColor";
   const current = design?.presetKey || null;
@@ -157,19 +163,29 @@ export function LayoutGallery({
 
   const removeSaved = async (layout) => {
     const sure = await confirm({
-      title: "Delete saved layout?",
+      title: layout.look ? "Delete saved design?" : "Delete saved layout?",
       description: `"${layout.name}" is removed from My layouts. Pages already using it keep their design.`,
-      action: "Delete Layout",
+      action: layout.look ? "Delete Design" : "Delete Layout",
       destructive: true,
     });
     if (!sure) return;
     const ok = await softDeleteLayout(layout.id);
     if (!ok) {
-      toast.error("Couldn't delete that layout.");
+      toast.error("Couldn't delete it. Try again.");
       return;
     }
     setSaved((rows) => rows.filter((r) => r.id !== layout.id));
-    toast.success("Layout deleted");
+    toast.success(`"${layout.name}" deleted`);
+  };
+
+  const makeDefault = async (layout) => {
+    const next = layout.isDefault ? null : layout;
+    if (!(await setDefaultLayout(saved, next))) {
+      toast.error("Couldn't change the default design. Try again.");
+      return;
+    }
+    setSaved((rows) => rows.map((r) => ({ ...r, isDefault: r.id === next?.id })));
+    toast.success(next ? `New events in this project start with "${layout.name}".` : "New events start with the standard page again.");
   };
 
   // A classic layout can't render while a tree does, so this steps the page back
@@ -224,11 +240,21 @@ export function LayoutGallery({
             {chip.label}
           </button>
         ))}
+        {projectId && !built ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSaving(true)}
+            className="ml-auto border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+          >
+            <Bookmark className="h-4 w-4" /> Save This Design
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="outline"
           onClick={startBlank}
-          className="ml-auto border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+          className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
         >
           <FilePlus2 className="h-4 w-4" /> Start From Blank
         </Button>
@@ -290,7 +316,7 @@ export function LayoutGallery({
           title="My layouts"
           description={
             projectId
-              ? "Arrangements saved from the page builder. Available to every event in this project."
+              ? "Designs and layouts you saved. Every event in this project can use them, and one can be the start of every new event."
               : "Saved layouts appear here once the page is opened inside a project."
           }
         >
@@ -306,10 +332,10 @@ export function LayoutGallery({
                 title={layout.name}
                 description={
                   layout.description ||
-                  `Saved layout${layout.uses ? ` · used ${layout.uses}×` : ""}`
+                  `Saved ${layout.look ? "design" : "layout"}${layout.uses ? ` · used ${layout.uses}×` : ""}`
                 }
-                badge="Saved"
-                thumb={<TreeThumb tree={layout.tree} accent={accent} />}
+                badge={layout.isDefault ? "Default" : "Saved"}
+                thumb={<SavedThumb layout={layout} accent={accent} />}
                 actions={
                   <>
                     <Button
@@ -319,22 +345,35 @@ export function LayoutGallery({
                     >
                       Use
                     </Button>
+                    {layout.tree ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => applySaved(layout, true)}
+                          className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={`Preview ${layout.name}`}
+                          onClick={() => setPreview(layout)}
+                          className="text-text-secondary hover:bg-surface-active hover:text-foreground"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => applySaved(layout, true)}
+                      aria-pressed={layout.isDefault}
+                      onClick={() => makeDefault(layout)}
                       className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                     >
-                      <Pencil className="h-3.5 w-3.5" /> Edit
-                    </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Preview ${layout.name}`}
-                      onClick={() => setPreview(layout)}
-                      className="text-text-secondary hover:bg-surface-active hover:text-foreground"
-                    >
-                      <Eye className="h-4 w-4" />
+                      <Star className={cn("h-3.5 w-3.5", layout.isDefault && "fill-current")} /> {layout.isDefault ? "Remove Default" : "Make Default"}
                     </Button>
                     <Button
                       size="icon-sm"
@@ -351,8 +390,8 @@ export function LayoutGallery({
             ))
           ) : (
             <div className="col-span-full rounded-xl border border-dashed border-border p-6 text-center text-sm text-text-tertiary">
-              Nothing saved yet. Open the builder, arrange a page, then use{" "}
-              <span className="text-text-secondary">Save as layout</span> to keep it.
+              Nothing saved yet. Use <span className="text-text-secondary">Save This Design</span> above, or{" "}
+              <span className="text-text-secondary">Save as layout</span> in the page builder.
             </div>
           )}
         </Group>
@@ -388,6 +427,17 @@ export function LayoutGallery({
         </Group>
       ) : null}
 
+      {saving ? (
+        <SaveLayoutDialog
+          open
+          onOpenChange={(open) => !open && setSaving(false)}
+          look={lookFromDesign(design)}
+          theme={theme}
+          defaultName={event?.name}
+          onSaved={(row) => setSaved((rows) => [row, ...rows])}
+        />
+      ) : null}
+
       {preview ? (
         <Suspense fallback={null}>
           <LayoutPreviewDialog
@@ -401,6 +451,13 @@ export function LayoutGallery({
       ) : null}
     </div>
   );
+}
+
+// A look shows its layout in its own colours.
+function SavedThumb({ layout, accent }) {
+  if (layout.tree) return <TreeThumb tree={layout.tree} accent={accent} />;
+  const Thumb = CLASSIC_THUMBS[layout.theme?.layout || "classic"];
+  return Thumb ? <Thumb /> : null;
 }
 
 // Presets are functions, not stored trees — build once for the thumbnail rather

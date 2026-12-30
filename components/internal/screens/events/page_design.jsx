@@ -78,6 +78,7 @@ import {
   designWithPreset,
   designWithSavedLayout,
 } from "@/lib/events/page_presets";
+import { designWithLook } from "@/lib/events/saved_looks";
 import { Segmented, ColorField, withIcons } from "./theme_controls";
 import { HeadingInput } from "./section_heading";
 import { RichTextToolbar, RICHTEXT_HINT } from "./rich_text_toolbar";
@@ -753,7 +754,7 @@ export function PageDesignSection({
   const applyLayoutPreset = (preset) =>
     onChange(designWithPreset(design, preset, theme));
   const applySavedLayout = (layout) =>
-    onChange(designWithSavedLayout(design, layout, theme));
+    onChange(layout.look ? designWithLook(design, layout.look, layout.id) : designWithSavedLayout(design, layout, theme));
   // Classic layouts only render when the page isn't built from a tree, so
   // picking one steps back out of custom mode. The tree stays in the design —
   // switching back to Custom brings it straight back.
@@ -962,7 +963,7 @@ export function PageDesignSection({
                   }
                 >
                   <p className="text-sm leading-relaxed text-text-secondary">
-                    This page is made in the page builder. Switch the builder to the phone size, and what you change there applies to phones only.
+                    This page is made in the page builder. Switch the builder to the phone size to set sizes, spacing and column widths for phones only, or to hide a part there. Texts and order stay the same on every screen.
                   </p>
                 </SectionCard>
               ) : (

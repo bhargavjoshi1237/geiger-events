@@ -20,15 +20,14 @@ import { createLayout } from "@/lib/supabase/page_layouts";
 import { getUser } from "@/lib/supabase/user";
 import { treeStats } from "@/lib/events/page_tree";
 
-// Keeps the arrangement, not the copy: the tree and the theme it was designed
-// against, saved to the project so the next event can start from it.
-export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName }) {
+// Keeps the arrangement, not the copy, so the next event can start from it: a built page's tree with its theme, or the `look` of any other page.
+export function SaveLayoutDialog({ open, onOpenChange, tree, theme, look, defaultName, onSaved }) {
   const project = useOptionalProject();
   const projectId = project?.projectId || null;
 
   // Remounted per opening by the caller's key, so the initialisers below are
   // the reset — no effect needed to clear the form.
-  const [name, setName] = useState(defaultName ? `${defaultName} layout` : "");
+  const [name, setName] = useState(defaultName ? `${defaultName} ${look ? "design" : "layout"}` : "");
   const [description, setDescription] = useState("");
   const [userId, setUserId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -46,7 +45,7 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error("Give the layout a name.");
+      toast.error("Give it a name.");
       return;
     }
     setSaving(true);
@@ -57,14 +56,16 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
       category: "Saved",
       tree,
       theme,
+      ...(look ? { look } : {}),
       createdBy: userId,
     });
     setSaving(false);
     if (!row) {
-      toast.error("Couldn't save the layout.");
+      toast.error(look ? "Couldn't save the design. Try again." : "Couldn't save the layout.");
       return;
     }
     toast.success(`"${row.name}" saved to this project`);
+    onSaved?.(row);
     onOpenChange(false);
   };
 
@@ -72,9 +73,11 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Save as layout</DialogTitle>
+          <DialogTitle>{look ? "Save This Design" : "Save as layout"}</DialogTitle>
           <DialogDescription>
-            {projectId
+            {projectId && look
+              ? "Keeps the colors, fonts, logo, layout, sections and phone settings, so any event in this project can use them. Texts and pictures stay with this event."
+              : projectId
               ? `Saves this arrangement: ${stats.sections} section${stats.sections === 1 ? "" : "s"}, ${stats.components} block${stats.components === 1 ? "" : "s"}, so any event in this project can start from it.`
               : "Saved layouts need a project. Open this page from inside a project to save it."}
           </DialogDescription>
@@ -119,7 +122,7 @@ export function SaveLayoutDialog({ open, onOpenChange, tree, theme, defaultName 
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Save Layout
+            {look ? "Save Design" : "Save Layout"}
           </Button>
         </DialogFooter>
       </DialogContent>

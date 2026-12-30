@@ -63,6 +63,7 @@ import {
   createEvent,
   updateEvent,
 } from "@/lib/supabase/events";
+import { withDefaultDesign } from "@/lib/supabase/page_layouts";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
@@ -386,7 +387,7 @@ export function EventSeriesScreen() {
       projectId,
     };
     setEvents((prev) => [draftEvent, ...prev]);
-    settle(createEvent(draftEvent), {
+    settle(withDefaultDesign(draftEvent).then(createEvent), {
       success: "Added a new draft event to the series.",
       error: "Couldn't add the draft event. Try again.",
       undo: () => setEvents((prev) => prev.filter((e) => e.id !== id)),

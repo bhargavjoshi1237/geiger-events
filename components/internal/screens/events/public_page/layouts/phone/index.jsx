@@ -362,7 +362,12 @@ function SidePhoto({ src, right }) {
 function usePhoneContext(page, pinnedBar) {
   const { event, theme, phone, hero } = page;
   const { coverUrl, cover, tagline } = phone;
-  const own = useMemo(() => (coverUrl || cover === false ? { ...event, coverUrl: cover === false ? "" : coverUrl } : event), [event, coverUrl, cover]);
+  // Some layouts show photos outside the gallery too, and hiding it on phones means all of them.
+  const photos = showsOnPhone(phone, { type: "gallery" });
+  const own = useMemo(() => {
+    if (!coverUrl && cover !== false && photos) return event;
+    return { ...event, coverUrl: cover === false ? "" : coverUrl || event.coverUrl, gallery: photos ? event.gallery : [] };
+  }, [event, coverUrl, cover, photos]);
   const look = useMemo(() => (tagline === false ? { ...theme, tagline: "" } : theme), [theme, tagline]);
   return { ...page, event: own, theme: look, hero: phone.hero || hero, pinnedBar };
 }
