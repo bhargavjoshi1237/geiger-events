@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
 
 const ROW = "flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover";
 
+export function Swatch({ colour, className }) {
+  return colour ? <span aria-hidden="true" className={cn("shrink-0 rounded-md border border-border-strong", className)} style={{ backgroundColor: colour }} /> : null;
+}
+
 function OptionText({ option }) {
   return (
     <span className="min-w-0 flex-1">
@@ -37,10 +41,12 @@ export function QuestionCard({ question, onAnswer }) {
             {question.multiple ? (
               <label className={cn(ROW, "cursor-pointer")}>
                 <Checkbox className="mt-0.5" checked={picked.includes(option.label)} onCheckedChange={() => toggle(option.label)} />
+                <Swatch colour={option.colour} className="size-9" />
                 <OptionText option={option} />
               </label>
             ) : (
               <button type="button" className={cn(ROW, "outline-none focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")} onClick={() => onAnswer(option.label)}>
+                <Swatch colour={option.colour} className="size-9" />
                 <OptionText option={option} />
               </button>
             )}

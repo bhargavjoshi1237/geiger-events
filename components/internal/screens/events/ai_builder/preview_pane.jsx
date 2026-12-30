@@ -9,15 +9,25 @@ import { cn } from "@/lib/utils";
 import { useFitZoom } from "../builder/use_fit_zoom";
 
 const ANSWER_MS = 1500;
+// A narrower room than this is a phone or a small window, where the page takes all of it.
+const SMALL_PX = 640;
 const widthOf = (device) => BREAKPOINTS.find((item) => item.key === device).width;
+
+// How wide the page is drawn: as wide as the room for a computer, and phone sized for a phone.
+export function pageWidth(device, room) {
+  if (device === "lg") return Math.max(widthOf(device), room);
+  return room && room < SMALL_PX ? room : widthOf(device);
+}
 
 // The event page as visitors get it, in a frame that follows every change. `ref.show(part)` scrolls to a section and says whether it's there; null when the page itself is out of view.
 export function PreviewPane({ ref, event, device, onEdit, still }) {
   const frame = useRef(null);
   const waiting = useRef(new Map());
   const [ready, setReady] = useState(false);
-  const width = widthOf(device);
-  const { attach, fit } = useFitZoom(width, 0);
+  const { attach, available } = useFitZoom(widthOf(device), 0);
+  const width = pageWidth(device, available);
+  const fit = available ? Math.min(1, available / width) : 1;
+  const whole = !available || width * fit >= available - 1;
 
   useEffect(() => listenTo(() => frame.current?.contentWindow, (message) => {
     if (message.type === "ready") setReady(true);
@@ -47,9 +57,9 @@ export function PreviewPane({ ref, event, device, onEdit, still }) {
   }), []);
 
   return (
-    <div className="min-h-0 flex-1 bg-surface-strong p-3 sm:p-4">
+    <div className="min-h-0 flex-1 bg-surface-strong">
       <div ref={attach} className="relative flex h-full justify-center overflow-hidden">
-        <div className="h-full overflow-hidden rounded-xl border border-border bg-background shadow-sm" style={{ width: width * fit }}>
+        <div className={cn("h-full shrink-0 overflow-hidden bg-background", !whole && "border-x border-border")} style={{ width: width * fit }}>
           <iframe ref={frame} title="Event page preview" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/preview`}
             className={cn("block border-0", (still || !ready) && "pointer-events-none")}
             style={{ width, height: `${100 / fit}%`, transform: fit === 1 ? undefined : `scale(${fit})`, transformOrigin: "top left" }} />

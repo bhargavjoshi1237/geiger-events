@@ -23,5 +23,5 @@ export function useFitZoom(width, gutter = 32) {
   }, []);
 
   const fit = available ? Math.min(1, Math.max(0.1, (available - gutter) / width)) : 1;
-  return { attach, fit };
+  return { attach, fit, available };
 }

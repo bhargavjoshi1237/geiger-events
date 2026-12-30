@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, CornerUpLeft, Split, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, Copy, CornerUpLeft, RotateCw, Split, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@geiger/ui/button";
@@ -25,8 +25,8 @@ function Action({ icon: Icon, label, on, onClick }) {
   );
 }
 
-// What can be done with one reply. Rating and copying the chat need the reply to be saved first.
-export function ReplyActions({ text, rating, saved, onReply, onRate, onBranch }) {
+// What can be done with one reply. Rating and copying the chat need the reply to be saved first; only the last message can run again.
+export function ReplyActions({ text, rating, saved, onReply, onRate, onBranch, onRerun }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (!(await copyText(text))) return;
@@ -36,15 +36,16 @@ export function ReplyActions({ text, rating, saved, onReply, onRate, onBranch })
   const rate = (value) => onRate(rating === value ? null : value);
   return (
     <div className="-ml-1.5 flex items-center gap-0.5">
-      <Action icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy"} onClick={copy} />
-      {saved ? (
+      {text ? <Action icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy"} onClick={copy} /> : null}
+      {text && saved ? (
         <>
           <Action icon={ThumbsUp} label="Like" on={rating === 1} onClick={() => rate(1)} />
           <Action icon={ThumbsDown} label="Dislike" on={rating === -1} onClick={() => rate(-1)} />
         </>
       ) : null}
-      <Action icon={CornerUpLeft} label="Reply" onClick={() => onReply(text)} />
-      {saved && onBranch ? <Action icon={Split} label="New Chat From Here" onClick={onBranch} /> : null}
+      {text ? <Action icon={CornerUpLeft} label="Reply" onClick={() => onReply(text)} /> : null}
+      {onRerun ? <Action icon={RotateCw} label="Run Again" onClick={onRerun} /> : null}
+      {text && saved && onBranch ? <Action icon={Split} label="New Chat From Here" onClick={onBranch} /> : null}
     </div>
   );
 }

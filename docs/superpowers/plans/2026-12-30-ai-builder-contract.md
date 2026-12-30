@@ -57,7 +57,8 @@ Run by the server (`/api/agent/tool`):
 | `update_basics` | `{ name?, type?, date?, time?, timezone?, venue?, address?, city?, capacity?, organizer?, summary? }` | Never status, visibility or listing |
 | `update_settings` | `{ id, values: {} }` | One group. A discount is refused until its amount and its end or number of seats are set |
 | `update_list` | `{ id, add?: [], change?: [{ id, ... }], remove?: [id], order?: [id] }` | Tickets, schedule, guests, FAQ, highlights, questions and the other lists |
-| `update_design` | `{ ... }` | Layout, accent colour, font, page sections on or off and their order, from real options only |
+| `update_design` | `{ ... }` | Layout, page background, accent colour, font, tagline, page sections on or off and their order, from real options only |
+| `read_colours` | `{ picture? }` | Main colours of the cover or logo, page colours and buttons that suit them, and whether the logo needs a dark or light page. Read on our server, so it costs no credits beyond the reply |
 | `read_link` | `{ url }` | A public page as text, through the app's existing safe fetch. The page only runs it for an address the person typed or attached |
 
 Run by the page:

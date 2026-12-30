@@ -158,16 +158,19 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   // While the assistant works, what is on screen can be a moment behind what is saved.
   const readStored = async () => (chats.working() && (await getEvent(form.id))) || form;
 
-  const undo = async (turnId) => {
+  const takeBack = async (run, quiet) => {
     try {
-      const outcome = await runner.undo(turnId);
+      const outcome = await run();
       if (!outcome) return;
       for (const item of outcome.skipped || []) toast.error(`${item.title} wasn't undone. ${item.reason}`);
-      if (outcome.undone.length) toast.success(outcome.skipped?.length ? "The rest was undone." : "Changes undone.");
+      if (outcome.undone.length && !quiet) toast.success(outcome.skipped?.length ? "The rest was undone." : "Changes undone.");
     } catch (error) {
       toast.error(error.message);
     }
   };
+
+  const undo = (turnId) => takeBack(() => runner.undo(turnId));
+  const rerun = () => takeBack(() => runner.rerun(), true);
 
   const rate = (turnId, rating) => runner.rate(turnId, rating).catch((error) => toast.error(error.message));
   const newChat = (modelId) => {
@@ -214,7 +217,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
             onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} onVersions={() => openSection("versions")} />
           {browsing ? <ChatList chats={chats} list={list} currentId={state.sessionId} renameFirst={browsing.rename} onClose={() => setBrowsing(false)} /> : (
             <Chat key={list.shown} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
-              onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
+              onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRerun={rerun} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
           )}
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />

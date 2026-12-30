@@ -84,7 +84,7 @@ function placeholderFor({ question, working, turns }) {
 }
 
 // One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way.
-export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRestart }) {
+export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRerun, onRestart }) {
   const { phase, turns, working, question, problem, queued, context } = state;
   const composer = useRef(null);
   const [dropping, setDropping] = useState(false);
@@ -98,6 +98,9 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
     runner.answer(words);
     if (window.matchMedia("(pointer: fine)").matches) composer.current?.focus();
   };
+
+  // A message that never arrived has its own way to go again.
+  const canRerun = phase === "ready" && !working && !problem && !queued.length && !turns.at(-1)?.unsent;
 
   const reply = (words) => composer.current?.reply(words);
 
@@ -130,7 +133,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
             <div className="space-y-7">
               {turns.map((turn, i) => (
                 <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} draft={draft} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
-                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} />
+                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} />
               ))}
               {queued.map((item) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.files.map((file) => file.name)} waiting />)}
             </div>
@@ -141,7 +144,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
         ) : null}
       </div>
 
-      <div className="shrink-0 space-y-2.5 px-3 pb-3 pt-1">
+      <div className="shrink-0 space-y-2.5 px-4 pb-4 pt-1">
         {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
         {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}

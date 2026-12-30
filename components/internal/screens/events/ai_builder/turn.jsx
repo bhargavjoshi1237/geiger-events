@@ -7,6 +7,7 @@ import { BoardMarkdown } from "@/components/boards/board_markdown";
 import { Button } from "@geiger/ui/button";
 import { groupParts, openChanges, replyText } from "@/lib/ai_builder/turns";
 import { cn } from "@/lib/utils";
+import { Swatch } from "./question_card";
 import { ReplyActions } from "./reply_actions";
 
 const SHOWN_DETAILS = 4;
@@ -120,10 +121,11 @@ function Steps({ parts, onShow, onEdit }) {
 // An answered question stays as a record; an open one is asked above the message box instead.
 function Question({ part }) {
   if (!part.question || !part.answer) return null;
+  const colour = part.options?.find((option) => option.label === part.answer)?.colour;
   return (
     <div className="text-sm leading-relaxed">
       <p className="text-text-secondary">{part.question}</p>
-      <p className="font-medium text-foreground">{part.answer}</p>
+      <p className="flex items-center gap-2 font-medium text-foreground"><Swatch colour={colour} className="size-4 rounded" />{part.answer}</p>
     </div>
   );
 }
@@ -138,7 +140,7 @@ function Publish({ draft, onPublish }) {
 }
 
 // `data-reply` marks what the selection menu may quote.
-export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish, onReply, onRate, onBranch }) {
+export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish, onReply, onRate, onBranch, onRerun }) {
   const [undoing, setUndoing] = useState(false);
   const undo = async () => {
     setUndoing(true);
@@ -164,12 +166,12 @@ export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish, 
             })}
           </div>
         ) : null}
-        {quiet ? <ul><StepLine step={{ state: "running", label: turn.parts.length ? "Working" : "Reading your message" }} /></ul> : null}
-        {!working && (said || turn.charged !== null || undoable) ? (
+        {quiet ? <ul><StepLine step={{ state: "running", label: "Thinking" }} /></ul> : null}
+        {!working && (said || onRerun || turn.charged !== null || undoable) ? (
           <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-            {said ? <ReplyActions text={said} rating={turn.rating} saved={Boolean(turn.position)} onReply={onReply} onRate={(rating) => onRate(turn.id, rating)} onBranch={onBranch && (() => onBranch(turn))} /> : null}
+            {said || onRerun ? <ReplyActions text={said} rating={turn.rating} saved={Boolean(turn.position)} onReply={onReply} onRate={(rating) => onRate(turn.id, rating)} onBranch={onBranch && (() => onBranch(turn))} onRerun={onRerun} /> : null}
             {undoable ? (
-              <Button size="xs" variant="ghost" className={cn("text-text-secondary hover:text-foreground", !said && "-ml-1.5")} disabled={undoing} onClick={undo}>{undoing ? <Loader2 className="animate-spin" /> : <Undo2 />}Undo Changes</Button>
+              <Button size="xs" variant="ghost" className={cn("text-text-secondary hover:text-foreground", !said && !onRerun && "-ml-1.5")} disabled={undoing} onClick={undo}>{undoing ? <Loader2 className="animate-spin" /> : <Undo2 />}Undo Changes</Button>
             ) : null}
             {turn.charged !== null ? <span className="tabular-nums">{creditText(turn.charged)}</span> : null}
           </div>
