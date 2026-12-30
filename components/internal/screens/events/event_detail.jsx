@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Eye, ExternalLink, Loader2 } from "lucide-react";
+import { Eye, ExternalLink } from "lucide-react";
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
@@ -17,6 +17,7 @@ import { PageDesignSection, defaultPageDesign } from "./page_design";
 import { NAV_GROUPS, SECTIONS } from "./event_sections";
 import { BuilderScreen } from "./ai_builder/builder_screen";
 import { useAiReady } from "./ai_builder/use_ai_status";
+import { SaveActions } from "./versions/save_actions";
 import { hasDraftCheck, withDraftCheckNav } from "./draft_check/nav";
 import { getEvent, updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
@@ -26,6 +27,8 @@ import { WorkspaceShell } from "../workspace/shell/workspace_shell";
 
 // What Save Changes writes. Sections that save themselves keep other keys on the form, and those never count as unsaved.
 const SAVED_KEYS = ["name", "status", "type", "date", "time", "venue", "venueId", "address", "city", "timezone", "visibility", "organizer", "summary", "coverUrl", "gallery", "seriesId", "capacity", "isListable"];
+// Of those, what a version doesn't hold.
+const NOT_IN_VERSIONS = ["status", "visibility", "seriesId", "isListable"];
 const savedState = (form, design) => ({ form: JSON.stringify(SAVED_KEYS.map((key) => form?.[key] ?? "")), design: JSON.stringify(design) });
 // A saved state with `partial` saved on top.
 function savedOver(saved, partial) {
@@ -106,6 +109,16 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     setBaseline(savedState(saved, nextDesign));
   };
   const revert = () => patch(Object.fromEntries(JSON.parse(baseline.form).map((value, i) => [SAVED_KEYS[i], SAVED_KEYS[i].endsWith("Id") ? value || null : value])));
+
+  // What is typed but not saved, for a version to hold, and taking that off the form once one does. Answers true when something stays unsaved.
+  const pending = () => ({ fields: changedFields(form, baseline.form), metadata: designUnsaved ? { pageDesign: design } : {} });
+  const putAside = () => {
+    const left = Object.fromEntries(Object.entries(changedFields(form, baseline.form)).filter(([key]) => NOT_IN_VERSIONS.includes(key)));
+    revert();
+    patch(left);
+    setDesign(JSON.parse(baseline.design));
+    return Object.keys(left).length > 0;
+  };
 
   const persistDesign = async (next) => {
     setDesign(next);
@@ -221,14 +234,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={save}
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Save Changes
-          </Button>
+          <SaveActions event={form} unsaved={unsaved} saving={saving} onSave={save} pending={pending} onPutAside={putAside} onReload={adopt} onNavigate={setActive} />
         </>
       }
       nav={nav}

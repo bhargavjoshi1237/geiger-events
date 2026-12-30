@@ -57,6 +57,7 @@ import {
   LayoutTemplate,
   Zap,
   ShieldCheck,
+  History,
 } from "lucide-react";
 
 import {
@@ -106,6 +107,7 @@ import { CoHostsAdminsSection } from "./people";
 import { OverviewSection } from "./overview";
 import { DraftCheckSection } from "./draft_check/draft_check";
 import { AlertsSection } from "./alerts";
+import { VersionsSection } from "./versions/versions_section";
 import { EventBadgeSection } from "./event_badge";
 import { GuidelinesSection } from "./guidelines";
 import { PageNotesSection } from "./page_notes";
@@ -154,6 +156,13 @@ export const NAV_GROUPS = [
         label: "Alerts",
         icon: BellRing,
         desc: "Get emailed when a milestone or threshold needs your attention.",
+        ownHeader: true,
+      },
+      {
+        key: "versions",
+        label: "Versions",
+        icon: History,
+        desc: "Every save is kept. Make any version live now or at a set time, and go back whenever you want.",
         ownHeader: true,
       },
     ],
@@ -716,6 +725,7 @@ export const SECTIONS = {
   overview: OverviewSection,
   draftcheck: DraftCheckSection,
   alerts: AlertsSection,
+  versions: VersionsSection,
   basics: BasicsSection,
   cover: CoverMediaSection,
   description: RichDescriptionsSection,
