@@ -3,26 +3,32 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { builderApi } from "@/lib/ai_builder/api";
+import { createChats } from "@/lib/ai_builder/chats";
 import { clearStart, readStart, returnToDraft } from "@/lib/ai_builder/handoff";
-import { createRunner } from "@/lib/ai_builder/runner";
+import { OPENING } from "@/lib/ai_builder/runner";
 
-// One conversation per open builder. The hooks can change between renders, so the runner is handed the latest ones.
+const nothing = () => () => {};
+const opening = () => OPENING;
+
+// The chats of one event for as long as the builder is open. The hooks can change between renders, so the chats are handed the latest ones.
 export function useBuilder(eventId, hooks) {
-  const [runner] = useState(() => createRunner({ api: builderApi, eventId }));
+  const [chats] = useState(() => createChats({ api: builderApi, eventId }));
 
-  useEffect(() => runner.use(hooks));
+  useEffect(() => chats.use(hooks));
 
   useEffect(() => {
-    runner.open({ resume: !readStart(eventId) });
-    return () => returnToDraft(eventId, runner.close());
-  }, [eventId, runner]);
+    chats.begin({ resume: !readStart(eventId) });
+    return () => returnToDraft(eventId, chats.close());
+  }, [eventId, chats]);
 
-  const state = useSyncExternalStore(runner.subscribe, runner.getState, runner.getState);
-  // Whatever was written in Create Event goes as soon as a conversation is open, also when opening took a second try.
+  const list = useSyncExternalStore(chats.subscribe, chats.getState, chats.getState);
+  const { runner } = list;
+  const state = useSyncExternalStore(runner?.subscribe ?? nothing, runner?.getState ?? opening, runner?.getState ?? opening);
+  // Whatever was written in Create Event goes as soon as a chat is open, also when opening took a second try.
   useEffect(() => {
     const start = state.phase === "ready" ? readStart(eventId) : null;
-    if (start && runner.send(start)) clearStart(eventId);
+    if (start && runner?.send(start)) clearStart(eventId);
   }, [eventId, runner, state.phase]);
 
-  return { state, runner };
+  return { chats, list, runner, state };
 }

@@ -7,15 +7,19 @@ import { toast } from "sonner";
 import { SegmentedTabs } from "@/components/internal/shared/screen_kit";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
+import { titleOf } from "@/lib/ai_builder/chat_list";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
+import { chatText } from "@/lib/ai_builder/turns";
 import { getEvent, normalizeEvent } from "@/lib/supabase/events";
 import { cn } from "@/lib/utils";
 import { hasDraftCheck } from "../draft_check/nav";
 import { SECTIONS } from "../event_sections";
 import { Chat } from "./chat";
 import { ChatHeader } from "./chat_header";
+import { ChatList } from "./chat_list";
 import { PreviewHeader } from "./preview_header";
 import { PreviewPane } from "./preview_pane";
+import { copyText } from "./reply_actions";
 import { SectionWindow } from "./section_window";
 import { useBuilder } from "./use_builder";
 import { useDialogOpen } from "./use_dialog_open";
@@ -47,7 +51,7 @@ function Divider({ width, onChange, onDragging }) {
     onDragging(false);
   };
   return (
-    <div role="separator" aria-orientation="vertical" aria-label="Resize the conversation" aria-valuenow={width} aria-valuemin={WIDTH.min} aria-valuemax={WIDTH.max} tabIndex={0}
+    <div role="separator" aria-orientation="vertical" aria-label="Resize the chat" aria-valuenow={width} aria-valuemin={WIDTH.min} aria-valuemax={WIDTH.max} tabIndex={0}
       className="relative hidden w-px shrink-0 cursor-col-resize touch-none bg-border outline-none transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-border-strong focus-visible:bg-ring lg:block"
       onPointerDown={(e) => {
         from.current = { x: e.clientX, width };
@@ -141,15 +145,18 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
       return { content: found ? "It's in view on the page preview." : found === null ? "The page isn't on their screen right now, so nothing scrolled. They can switch to Page to see it." : NOT_ON_PAGE };
     },
   };
-  const { state, runner } = useBuilder(form.id, hooks);
+  const { chats, list, runner, state } = useBuilder(form.id, hooks);
   const organizationId = state.organizationId;
+  // The list of chats in place of the open one: false, true, or `{ rename }` with the chat to rename.
+  const [browsing, setBrowsing] = useState(false);
+  const elsewhere = Object.entries(list.open).some(([id, chat]) => id !== state.sessionId && chat.status === "waiting");
 
   const edited = () => {
     saves.current += 1;
-    runner.note(`The organizer edited ${findScreen(shown?.section)?.label || "the event"} by hand.`);
+    chats.note(`The organizer edited ${findScreen(shown?.section)?.label || "the event"} by hand.`);
   };
   // While the assistant works, what is on screen can be a moment behind what is saved.
-  const readStored = async () => (state.working && (await getEvent(form.id))) || form;
+  const readStored = async () => (chats.working() && (await getEvent(form.id))) || form;
 
   const undo = async (turnId) => {
     try {
@@ -160,6 +167,23 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     } catch (error) {
       toast.error(error.message);
     }
+  };
+
+  const rate = (turnId, rating) => runner.rate(turnId, rating).catch((error) => toast.error(error.message));
+  const newChat = (modelId) => {
+    chats.start({ modelId });
+    setBrowsing(false);
+  };
+  // Up to one reply, or all of it.
+  const duplicate = async (position) => {
+    try {
+      await chats.copy(state.sessionId, { title: `${titleOf(state)} (copy)`, position });
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+  const copyChat = async () => {
+    if (await copyText(chatText(state.turns))) toast.success("Chat copied.");
   };
 
   // Credits are bought in another tab, so look again when the person comes back.
@@ -182,12 +206,16 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   return (
     <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-background">
       <div className="border-b border-border/70 px-3 py-2 lg:hidden">
-        <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem))} value={pane} onChange={setPane} fullWidth />
+        <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem || elsewhere))} value={pane} onChange={setPane} fullWidth />
       </div>
       <div className="flex min-h-0 flex-1">
-        <section ref={chat} aria-label="Conversation" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
-          <ChatHeader state={state} organizationId={organizationId} onBack={() => exitTo("overview")} onRestart={runner.startOver} />
-          <Chat state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} />
+        <section ref={chat} aria-label="Chat" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
+          <ChatHeader state={state} organizationId={organizationId} browsing={Boolean(browsing)} elsewhere={elsewhere} onBack={() => exitTo("overview")} onBrowse={setBrowsing} onNew={newChat}
+            onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} />
+          {browsing ? <ChatList chats={chats} list={list} currentId={state.sessionId} renameFirst={browsing.rename} onClose={() => setBrowsing(false)} /> : (
+            <Chat key={list.shown} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
+              onBranch={state.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
+          )}
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />
         <section ref={page} tabIndex={-1} aria-label="Event page" className={cn("outline-none min-h-0 min-w-0 flex-1 flex-col lg:flex", pane === "page" ? "flex" : "hidden")}>

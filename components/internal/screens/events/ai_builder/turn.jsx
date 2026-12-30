@@ -5,8 +5,9 @@ import { AlertTriangle, Check, ChevronDown, FileText, Loader2, Undo2 } from "luc
 
 import { BoardMarkdown } from "@/components/boards/board_markdown";
 import { Button } from "@geiger/ui/button";
-import { groupParts, openChanges } from "@/lib/ai_builder/turns";
+import { groupParts, openChanges, replyText } from "@/lib/ai_builder/turns";
 import { cn } from "@/lib/utils";
+import { ReplyActions } from "./reply_actions";
 
 const SHOWN_DETAILS = 4;
 
@@ -16,9 +17,10 @@ export const creditText = (amount) => {
   return `${value.toLocaleString("en-US")} ${value === 1 ? "credit" : "credits"}`;
 };
 
-export function PersonMessage({ text, files = [], waiting = false, unsent = false }) {
+export function PersonMessage({ text, quote = "", files = [], waiting = false, unsent = false }) {
   return (
     <div className={cn("flex flex-col items-end gap-1.5", waiting && "opacity-60")}>
+      {quote ? <blockquote className="line-clamp-3 max-w-[85%] break-words border-l-2 border-border-strong pl-3 text-xs leading-5 text-text-secondary">{quote}</blockquote> : null}
       {files.map((name, i) => (
         <span key={`${name}-${i}`} className="inline-flex h-7 max-w-[85%] items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 text-xs text-foreground">
           <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -135,7 +137,8 @@ function Publish({ draft, onPublish }) {
   );
 }
 
-export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish }) {
+// `data-reply` marks what the selection menu may quote.
+export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish, onReply, onRate, onBranch }) {
   const [undoing, setUndoing] = useState(false);
   const undo = async () => {
     setUndoing(true);
@@ -146,21 +149,27 @@ export function Turn({ turn, working, draft, onShow, onEdit, onUndo, onPublish }
   // Between steps nothing else on screen moves, so say it's still going.
   const quiet = working && last?.state !== "running" && last?.state !== "waiting" && last?.type !== "text";
   const undoable = Boolean(onUndo) && openChanges(turn).length > 0;
+  const said = working ? "" : replyText(turn);
   return (
     <div className="space-y-4">
-      {turn.text || turn.files.length ? <PersonMessage text={turn.text} files={turn.files} unsent={turn.unsent} /> : null}
+      {turn.text || turn.files.length ? <PersonMessage text={turn.text} quote={turn.quote} files={turn.files} unsent={turn.unsent} /> : null}
       <div className="space-y-3">
-        {groupParts(turn.parts).map((group) => {
-          if (group.type === "text") return <BoardMarkdown key={group.id} text={group.parts[0].text} />;
-          if (group.type === "question") return <Question key={group.id} part={group.parts[0]} />;
-          if (group.type === "publish") return <Publish key={group.id} draft={draft} onPublish={onPublish} />;
-          return <Steps key={group.id} parts={group.parts} onShow={onShow} onEdit={onEdit} />;
-        })}
+        {turn.parts.length ? (
+          <div data-reply="" className="space-y-3">
+            {groupParts(turn.parts).map((group) => {
+              if (group.type === "text") return <BoardMarkdown key={group.id} text={group.parts[0].text} />;
+              if (group.type === "question") return <Question key={group.id} part={group.parts[0]} />;
+              if (group.type === "publish") return <Publish key={group.id} draft={draft} onPublish={onPublish} />;
+              return <Steps key={group.id} parts={group.parts} onShow={onShow} onEdit={onEdit} />;
+            })}
+          </div>
+        ) : null}
         {quiet ? <ul><StepLine step={{ state: "running", label: turn.parts.length ? "Working" : "Reading your message" }} /></ul> : null}
-        {!working && (turn.charged !== null || undoable) ? (
-          <div className="flex min-h-6 items-center gap-3 text-xs text-text-secondary">
+        {!working && (said || turn.charged !== null || undoable) ? (
+          <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+            {said ? <ReplyActions text={said} rating={turn.rating} saved={Boolean(turn.position)} onReply={onReply} onRate={(rating) => onRate(turn.id, rating)} onBranch={onBranch && (() => onBranch(turn))} /> : null}
             {undoable ? (
-              <Button size="xs" variant="ghost" className="-ml-1.5 text-text-secondary hover:text-foreground" disabled={undoing} onClick={undo}>{undoing ? <Loader2 className="animate-spin" /> : <Undo2 />}Undo Changes</Button>
+              <Button size="xs" variant="ghost" className={cn("text-text-secondary hover:text-foreground", !said && "-ml-1.5")} disabled={undoing} onClick={undo}>{undoing ? <Loader2 className="animate-spin" /> : <Undo2 />}Undo Changes</Button>
             ) : null}
             {turn.charged !== null ? <span className="tabular-nums">{creditText(turn.charged)}</span> : null}
           </div>

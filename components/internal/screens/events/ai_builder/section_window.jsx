@@ -94,7 +94,7 @@ export function SectionWindow({ section, event, dirty, saving, byPerson, onRead,
       <div className="scrollbar-subtle @container min-h-0 flex-1 overflow-y-auto p-4 sm:p-5 [&>div>div:first-child_h2.text-lg]:hidden">
         {screen?.full ? (
           <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-text-secondary">{label} needs the whole page. This conversation will be here when you come back.</p>
+            <p className="text-sm text-text-secondary">{label} needs the whole page. Your chat will be here when you come back.</p>
             <Button size="sm" onClick={() => onFull(section)}>Open {label}</Button>
           </div>
         ) : (

@@ -17,7 +17,9 @@ All under `/api/agent`, signed in as team staff, JSON in and out, errors as `{ e
 | Route | Body | Answer |
 |---|---|---|
 | `GET /api/agent/status?projectId=` | | `{ ready, credits }`. Every entry point stays hidden until `ready` is true |
-| `POST /api/agent/session` | `{ eventId, resume, modelId? }` | `{ token, gatewayUrl, sessionId, organizationId, expiresAt, model: {id,label}, models: [{id,label,price}], messages: [{role, content, at}], credits, changes: [Change] }` |
+| `POST /api/agent/session` | `{ eventId, sessionId?, resume?, modelId? }` | `{ token, gatewayUrl, sessionId, organizationId, expiresAt, title, model: {id,label}, models: [{id,label,price}], messages: [{role, content, at, position, rating}], context: {used, limit}, summaries: [position], credits, changes: [Change], eventChanged }` |
+| `GET /api/agent/chats?eventId=` | | `{ chats: [{ id, title, pinned, updatedAt, messages, model }] }`, the person's own, pinned first |
+| `POST /api/agent/chats` | `{ eventId, sessionId, action, title?, pinned?, position?, rating? }` | `{ ok }`, or `{ sessionId }` for a copy. `action` is `rename`, `pin`, `rate`, `copy` or `delete` |
 | `POST /api/agent/tool` | `{ eventId, sessionId, turn, call: { id, name, input } }` | `{ content, isError, row, change }` |
 | `POST /api/agent/undo` | `{ eventId, sessionId, changeIds: [] }` | `{ row, undone: [id], skipped: [{ id, title, reason }] }` |
 | `POST /api/agent/material` | `{ eventId, sessionId, name, type, size }` | `{ path, uploadUrl }`, a signed one-time upload into the private bucket `ai-material` under `<sessionId>/` |
@@ -28,6 +30,19 @@ All under `/api/agent`, signed in as team staff, JSON in and out, errors as `{ e
 - `row` is the full `events` row after a change, or null. The page maps it with the same function the dashboard uses for any row.
 - `Change` = `{ id, turn, callId, title, details: [string], section, undone, at }`. `title` is what changed in plain words ("Tickets", "Date and place"). `details` has one short line per field or item: "Standard: £25, 200 tickets", "Date: 5 May 2027". `section` is the editor section that edits it, from `SCREENS` in `lib/ai_builder/sections.js`.
 - When AI isn't set up, `session` answers 503 `not_configured`. When the organisation has no plan or credits it still opens, with `credits.left` 0.
+
+## Chats
+
+- A person can have many chats about one event. `session` opens the one named by `sessionId`, the latest with `resume`, or a new one. Opening the same chat again always names it, so it can't turn into another.
+- `lib/ai_builder/chats.js` keeps a runner per open chat, so a reply goes on while the person reads another chat. A chat out of sight can't open a section or scroll the page; it is told so and says it in words.
+- A change made in one chat, by hand or by an undo reaches the others as a `<note>` with their next message. `eventChanged` does the same for a chat opened after the event moved on without it.
+- A new chat is named after its first message. A chat with no messages is never listed.
+- `copy` takes `position`, the place of a reply, and copies the chat up to it: that is "New Chat From Here". Without it, the whole chat is copied. The copy starts without the credits or the changes of the original, so an undo belongs to the original.
+- Chats nobody used for 90 days are deleted, unless they are pinned.
+- `rating` is 1, -1 or 0 to take it back, and is kept with the reply. No screen shows them yet.
+- Part of a reply the person answers goes first in their message as `<quote>...</quote>`, 1,200 characters at most.
+- `context` is how full a chat is. At 95,000 tokens the gateway sums up the older messages by itself and says so in the stream with `compacting` and `compacted`; `kind: "compact"` does it on request. The summary costs credits like any step. All messages stay readable.
+- Before the database update for chats is in, `session` has no `title`: the builder then works as before, with one chat and no list, meter or ratings.
 
 ## Tools
 
@@ -54,7 +69,7 @@ Run by the page:
 | `show_section` | `{ section }` | Scrolls the preview. Only sections in `SCREENS` with a `part`. It waits up to a second for a change made in the same reply to be drawn |
 | `offer_publish` | `{}` | Shows the checklist and a Publish button. The assistant can't publish |
 
-Attached files have no tool. The page reads each one through the gateway's `read` step before sending the message, and puts the text in it as `<attached name="...">...</attached>`. Facts from the app, such as a section edited by hand or an undo, arrive as `<note>...</note>`.
+Attached files have no tool. The page reads each one through the gateway's `read` step before sending the message, and puts the text in it as `<attached name="...">...</attached>`. Facts from the app, such as a section edited by hand or an undo, arrive as `<note>...</note>`, and a quoted part of a reply as `<quote>...</quote>`.
 
 The definitions of all of them live in `lib/agent/tools.js`, because the session saves the full list.
 
@@ -64,7 +79,7 @@ Both can change the same section. `useEventConfig` joins the two: a field only t
 
 What the person typed and never sent, with its files, is kept per event until the page is reloaded, and goes back into the message box.
 
-Each step keeps one `request_id` through every retry. When the gateway answers `duplicate`, the page reads the saved conversation again and carries on from there.
+Each step keeps one `request_id` through every retry. When the gateway answers `duplicate`, the page reads the saved chat again and carries on from there. An error that comes before `start` in the stream means the message was not saved, so the same step goes again.
 
 ## Rules
 

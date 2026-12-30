@@ -1,21 +1,24 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, ChevronDown, MoreHorizontal, SquarePen } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@geiger/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@geiger/ui/popover";
+import { titleOf } from "@/lib/ai_builder/chat_list";
 import { creditRows, creditsPath, wholeCredits } from "@/lib/ai_builder/credits";
+
+const ICON = "shrink-0 text-muted-foreground hover:text-foreground";
 
 function Credits({ credits, organizationId }) {
   if (!credits) return null;
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="ghost" className="tabular-nums text-text-secondary hover:text-foreground">{wholeCredits(credits.left)} credits</Button>
+        <Button size="sm" variant="ghost" className="shrink-0 px-2 tabular-nums text-text-secondary hover:text-foreground">{wholeCredits(credits.left)} credits</Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-3 p-3.5">
         <dl className="space-y-1.5 text-sm">
@@ -34,30 +37,65 @@ function Credits({ credits, organizationId }) {
   );
 }
 
-export function ChatHeader({ state, organizationId, onBack, onRestart }) {
-  const { credits, model, models, working, turns, phase } = state;
+function Options({ state, onNew, onRename, onCopyText, onDuplicate }) {
+  const { model, models, working, turns, keepsChats } = state;
+  const empty = !turns.length;
   return (
-    <div className="flex h-14 shrink-0 items-center gap-1 border-b border-border/70 pl-2 pr-2">
-      <Button size="sm" variant="ghost" className="text-text-secondary hover:text-foreground" onClick={onBack}><ArrowLeft />Event Editor</Button>
-      <span className="flex-1" />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" className={ICON} aria-label="Chat options"><MoreHorizontal /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {keepsChats ? (
+          <>
+            <DropdownMenuItem disabled={empty} onSelect={onRename}>Rename Chat</DropdownMenuItem>
+            <DropdownMenuItem disabled={empty || working} onSelect={onDuplicate}>Duplicate Chat</DropdownMenuItem>
+          </>
+        ) : null}
+        <DropdownMenuItem disabled={empty} onSelect={onCopyText}>Copy Chat as Text</DropdownMenuItem>
+        {models.length > 1 ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs font-normal text-text-secondary">Changing the model starts a new chat</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={model?.id} onValueChange={(id) => id !== model?.id && onNew(id)}>
+              {models.map((item) => <DropdownMenuRadioItem key={item.id} value={item.id}>{item.label}</DropdownMenuRadioItem>)}
+            </DropdownMenuRadioGroup>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// `browsing` is the list of chats taking the place of the open one. `elsewhere` is whether another chat waits for the person.
+export function ChatHeader({ state, organizationId, browsing, elsewhere, onBack, onBrowse, onNew, ...options }) {
+  const { credits, turns, title, keepsChats, phase } = state;
+  const name = turns.length || title ? titleOf({ title }) : "New Chat";
+  return (
+    <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border/70 px-2">
+      {browsing ? (
+        <>
+          <Button size="icon-sm" variant="ghost" className={ICON} aria-label="Back to the chat" title="Back to the chat" onClick={() => onBrowse(false)}><ArrowLeft /></Button>
+          <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium text-foreground">Chats</h2>
+        </>
+      ) : (
+        <>
+          <Button size="icon-sm" variant="ghost" className={ICON} aria-label="Back to the event editor" title="Event Editor" onClick={onBack}><ArrowLeft /></Button>
+          <div className="min-w-0 flex-1">
+            {keepsChats ? (
+              <Button size="sm" variant="ghost" className="max-w-full gap-1.5 px-2 text-foreground" title="All chats" onClick={() => onBrowse(true)}>
+                <span className="truncate">{name}</span>
+                {elsewhere ? <span className="size-1.5 shrink-0 rounded-full bg-primary" /> : null}
+                <span className="sr-only">{elsewhere ? ", show all chats, another one is waiting for you" : ", show all chats"}</span>
+                <ChevronDown className="shrink-0 text-muted-foreground" />
+              </Button>
+            ) : phase === "opening" ? null : <h2 className="truncate px-2 text-sm font-medium text-foreground">{name}</h2>}
+          </div>
+        </>
+      )}
       <Credits credits={credits} organizationId={organizationId} />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-foreground" aria-label="Conversation options"><MoreHorizontal /></Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem disabled={working || phase !== "ready" || !turns.length} onSelect={() => onRestart()}>New Conversation</DropdownMenuItem>
-          {models.length > 1 ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs font-normal text-text-secondary">Changing the model starts a new conversation</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={model?.id} onValueChange={(id) => id !== model?.id && onRestart(id)}>
-                {models.map((item) => <DropdownMenuRadioItem key={item.id} value={item.id} disabled={working}>{item.label}</DropdownMenuRadioItem>)}
-              </DropdownMenuRadioGroup>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button size="icon-sm" variant="ghost" className={ICON} aria-label="New chat" title="New Chat" disabled={phase === "opening"} onClick={() => onNew()}><SquarePen /></Button>
+      {browsing ? null : <Options state={state} onNew={onNew} {...options} />}
     </div>
   );
 }

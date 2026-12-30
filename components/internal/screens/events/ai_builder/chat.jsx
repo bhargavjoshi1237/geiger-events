@@ -7,8 +7,10 @@ import { SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { LogoLoading } from "@geiger/ui";
 import { Button } from "@geiger/ui/button";
 import { Composer } from "./composer";
+import { ContextMeter } from "./context_meter";
 import { Notice } from "./notice";
 import { QuestionCard } from "./question_card";
+import { SelectionMenu } from "./selection_menu";
 import { PersonMessage, Turn } from "./turn";
 
 // Within this distance of the end, the conversation follows new text.
@@ -81,9 +83,9 @@ function placeholderFor({ question, working, turns }) {
   return turns.length ? "Ask for a change" : "Describe your event";
 }
 
-// The conversation: everything said so far, whatever it's waiting on, and the message box.
-export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish }) {
-  const { phase, turns, working, question, problem, queued } = state;
+// One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way.
+export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRestart }) {
+  const { phase, turns, working, question, problem, queued, context } = state;
   const composer = useRef(null);
   const [dropping, setDropping] = useState(false);
   const { scroller, away, onScroll, toEnd } = useFollow(turns, turns.length + queued.length);
@@ -96,6 +98,8 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
     runner.answer(words);
     if (window.matchMedia("(pointer: fine)").matches) composer.current?.focus();
   };
+
+  const reply = (words) => composer.current?.reply(words);
 
   const onDrop = (e) => {
     e.preventDefault();
@@ -117,17 +121,18 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
       <div className="relative min-h-0 flex-1">
         <div ref={scroller} onScroll={onScroll} className="scrollbar-subtle h-full overflow-y-auto px-4 py-5">
           {phase === "opening" ? (
-            <div className="flex min-h-full items-center justify-center"><LogoLoading size={40} aria-label="Opening the conversation" /></div>
+            <div className="flex min-h-full items-center justify-center"><LogoLoading size={40} aria-label="Opening the chat" /></div>
           ) : phase === "failed" ? (
             <div className="flex min-h-full flex-col justify-center">
-              <SectionEmpty compact title="Couldn't open the conversation" description={problem?.message} actionLabel="Try Again" onAction={runner.retry} />
+              <SectionEmpty compact title="Couldn't open this chat" description={problem?.message} actionLabel="Try Again" onAction={runner.retry} />
             </div>
           ) : turns.length ? (
             <div className="space-y-7">
               {turns.map((turn, i) => (
-                <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} draft={draft} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish} />
+                <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} draft={draft} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
+                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} />
               ))}
-              {queued.map((item) => <PersonMessage key={item.id} text={item.text} files={item.files.map((file) => file.name)} waiting />)}
+              {queued.map((item) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.files.map((file) => file.name)} waiting />)}
             </div>
           ) : <Start empty={empty} onPick={(idea) => composer.current?.fill(idea)} />}
         </div>
@@ -137,11 +142,14 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
       </div>
 
       <div className="shrink-0 space-y-2.5 px-3 pb-3 pt-1">
-        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={() => runner.startOver()} onSkipFile={runner.sendWithoutFile} /> : null}
+        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
         {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
-        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner.send} onStop={runner.stop} placeholder={placeholderFor(state)} />
+        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state)}>
+          <ContextMeter context={context} working={working || phase !== "ready"} onCompact={runner?.compact} />
+        </Composer>
       </div>
+      <SelectionMenu root={scroller} onReply={reply} />
 
       {dropping ? (
         <div className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-border-strong bg-background/90 text-sm font-medium text-foreground">
