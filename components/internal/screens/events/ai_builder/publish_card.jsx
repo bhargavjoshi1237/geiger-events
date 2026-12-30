@@ -29,7 +29,7 @@ export function PublishCard({ event, onEdit, onPublish }) {
       </ul>
       <div className="flex items-center justify-between gap-3 border-t border-border py-2 pl-3 pr-2">
         <span className="text-xs leading-[18px] text-text-secondary">{left ? `${left} ${left === 1 ? "thing" : "things"} left` : "Everything is there"}</span>
-        <Button size="sm" className="shrink-0 text-[13px]" onClick={onPublish}>Check and Publish</Button>
+        <Button size="sm" className="shrink-0 text-[13px]" onClick={onPublish}>Publish</Button>
       </div>
     </section>
   );

@@ -9,16 +9,20 @@ import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
 import { titleOf } from "@/lib/ai_builder/chat_list";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
-import { chatText } from "@/lib/ai_builder/turns";
+import { changesAfter, chatText } from "@/lib/ai_builder/turns";
 import { getEvent, normalizeEvent } from "@/lib/supabase/events";
 import { cn } from "@/lib/utils";
+import { saveVersion } from "@/lib/supabase/event_versions";
 import { hasDraftCheck } from "../draft_check/nav";
 import { SECTIONS } from "../event_sections";
+import { NameDialog } from "../versions/name_dialog";
+import { versionsChanged } from "../versions/use_versions";
 import { Chat } from "./chat";
 import { ChatHeader } from "./chat_header";
 import { ChatList } from "./chat_list";
 import { PreviewHeader } from "./preview_header";
 import { PreviewPane } from "./preview_pane";
+import { PublishDialog } from "./publish_dialog";
 import { copyText } from "./reply_actions";
 import { SectionWindow } from "./section_window";
 import { useBuilder } from "./use_builder";
@@ -71,7 +75,7 @@ function Divider({ width, onChange, onDragging }) {
 }
 
 // Talk on the left, the event page on the right. `form` is the editor's own copy of the event, so both screens always agree.
-export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit, onSave, onRevert, onReload, onExit, onDiscard, onViewLive }) {
+export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit, onSave, onRevert, onReload, onExit, onDiscard, onViewLive, pending }) {
   useFullWidth();
   const { isMobile } = useSidebar();
   const [device, setDevice] = useState("lg");
@@ -128,7 +132,10 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     return part ? preview.current?.show(part) : false;
   };
 
+  const shownDevice = isMobile ? "sm" : device;
   const hooks = {
+    // On a phone everyone sees the phone page, so there it says nothing about what they mean.
+    seeing: () => (shownDevice === "sm" && !isMobile ? "They are looking at the phone page in the preview." : undefined),
     mark: () => saves.current,
     onRow: async (row, mark) => onFollow((mark !== saves.current && (await getEvent(row.id))) || normalizeEvent(row)),
     openScreen: async (section) => {
@@ -198,9 +205,46 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     return () => document.removeEventListener("visibilitychange", check);
   }, [runner, waitingForCredits]);
 
-  const shownDevice = isMobile ? "sm" : device;
-  const publish = () => openSection(hasDraftCheck(form) ? "draftcheck" : "overview");
+  const [publishing, setPublishing] = useState(false);
+  // An open section is put away first, so what is published is what was saved.
+  const publish = () => putAway(() => {
+    setShown(null);
+    setPublishing(true);
+  });
+
+  // What a version is being named for: { ask, turnId } for one reply, { ask } for the event as it is on screen.
+  const [keeping, setKeeping] = useState(null);
+  const keepNow = () => setKeeping({ ask: { title: "Save as Version", description: "Keeps the event as it is now, so you can go back to it. The event itself stays as it is.", action: "Save Version" } });
+  const keepReply = ({ turnId }) => {
+    const later = changesAfter(state.turns, turnId).length;
+    const without = later ? ` It leaves out ${later === 1 ? "the change" : `the ${later} changes`} this chat made after that.` : "";
+    setKeeping({ turnId, ask: { title: "Save as Version", description: `Keeps the event as it was after this reply.${without} The event itself stays as it is.`, action: "Save Version" } });
+  };
+  const keepVersion = async (at) => {
+    try {
+      const saved = await runner.keepVersion(at);
+      versionsChanged();
+      toast.success(`Kept as Version ${saved.number}.`, saved.skipped.length ? { description: `Changed again since, so it's in there as it is now: ${saved.skipped.join(", ")}.` } : undefined);
+      return saved;
+    } catch (error) {
+      toast.error(error.message);
+      return null;
+    }
+  };
+  const keep = async (name) => {
+    if (keeping.turnId) return Boolean(await keepVersion({ turnId: keeping.turnId, name }));
+    const saved = await saveVersion(form.id, { name, ...pending() });
+    if (!saved?.id) {
+      toast.error(saved?.absent ? "Versions aren't available yet." : "Couldn't save the version. Try again.");
+      return false;
+    }
+    versionsChanged();
+    toast.success(`Kept as Version ${saved.number}.`);
+    return true;
+  };
+
   const showChange = async (change) => {
+    if (change.title === "Phone page") setDevice("sm");
     // On a phone the page has to be on screen before it can scroll.
     flushSync(() => setPane("page"));
     if (!(await showSection(change.section))) openSection(change.section);
@@ -217,12 +261,12 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
             onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} onVersions={() => openSection("versions")} />
           {browsing ? <ChatList chats={chats} list={list} currentId={state.sessionId} renameFirst={browsing.rename} onClose={() => setBrowsing(false)} /> : (
             <Chat key={list.shown} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
-              onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRerun={rerun} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
+              onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRerun={rerun} onKeep={(at) => (at.partId ? keepVersion(at) : keepReply(at))} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
           )}
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />
         <section ref={page} tabIndex={-1} aria-label="Event page" className={cn("outline-none min-h-0 min-w-0 flex-1 flex-col lg:flex", pane === "page" ? "flex" : "hidden")}>
-          <PreviewHeader event={form} device={shownDevice} onDevice={setDevice} onEdit={openSection} onPublish={publish} onViewLive={onViewLive} />
+          <PreviewHeader event={form} device={shownDevice} onDevice={setDevice} onEdit={openSection} onKeep={keepNow} onPublish={publish} onViewLive={onViewLive} />
           <div className="relative flex min-h-0 flex-1 flex-col">
             <PreviewPane ref={preview} event={form} device={shownDevice} still={dragging} onEdit={(part) => openSection(editorFor(part))} />
             {shown ? (
@@ -242,6 +286,26 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
           </div>
         </section>
       </div>
+      <PublishDialog open={publishing} event={form} onClose={() => setPublishing(false)}
+        onReload={(saved) => {
+          saves.current += 1;
+          onReload(saved);
+        }}
+        onCommit={onCommit}
+        onCheck={() => {
+          setPublishing(false);
+          openSection("draftcheck");
+        }}
+        onVersions={() => {
+          setPublishing(false);
+          openSection("versions");
+        }}
+        onDone={() => {
+          saves.current += 1;
+          chats.note("The organizer published the event, so it is live now.");
+          setPublishing(false);
+        }} />
+      <NameDialog ask={keeping?.ask} hint="Optional. It gets a number either way." onSubmit={keep} onClose={() => setKeeping(null)} />
       {dialog}
     </div>
   );

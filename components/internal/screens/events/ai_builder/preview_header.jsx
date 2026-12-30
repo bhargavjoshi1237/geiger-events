@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ExternalLink, Monitor, Smartphone } from "lucide-react";
+import { ExternalLink, History, Monitor, Smartphone } from "lucide-react";
 
 import { SearchInput, StatusPill } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
@@ -56,16 +56,17 @@ function EditMenu({ onEdit }) {
   );
 }
 
-export function PreviewHeader({ event, device, onDevice, onEdit, onPublish, onViewLive }) {
+export function PreviewHeader({ event, device, onDevice, onEdit, onKeep, onPublish, onViewLive }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-4">
       <h1 className="hidden min-w-0 truncate text-sm font-medium text-foreground sm:block">{event.name || "Untitled Event"}</h1>
       <StatusPill status={event.status} map={EVENT_STATUS_MAP} className="shrink-0" />
       <span className="flex-1" />
       <DeviceSwitch value={device} onChange={onDevice} />
+      <Button variant="outline" size="icon" className="shrink-0 bg-transparent text-muted-foreground hover:text-foreground" title="Save as Version" aria-label="Save as Version" onClick={onKeep}><History /></Button>
       <EditMenu onEdit={onEdit} />
       {event.status === "Draft" ? (
-        <Button className="px-3 text-[13px]" aria-label="Check and Publish" onClick={onPublish}><span className="hidden sm:inline">Check and Publish</span><span className="sm:hidden">Publish</span></Button>
+        <Button className="px-3 text-[13px]" onClick={onPublish}>Publish</Button>
       ) : (
         <Button variant="outline" className="bg-transparent text-[13px]" onClick={onViewLive}><ExternalLink />View Page</Button>
       )}

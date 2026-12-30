@@ -12,6 +12,7 @@ import { PublishCard } from "./publish_card";
 import { AnsweredCard } from "./question_card";
 import { ReplyActions } from "./reply_actions";
 import { StepsCard, Thinking } from "./steps_card";
+import { VersionCard } from "./version_card";
 
 const creditText = (amount) => {
   const value = Math.round((Number(amount) || 0) * 10) / 10;
@@ -33,7 +34,7 @@ function Steps({ parts, live, ...actions }) {
 }
 
 // `data-reply` marks what the selection menu may quote.
-export function Turn({ turn, working, event, onShow, onEdit, onUndo, onPublish, onReply, onRate, onBranch, onRerun, onRetry }) {
+export function Turn({ turn, working, event, onShow, onEdit, onUndo, onPublish, onReply, onRate, onBranch, onRerun, onRetry, onKeep }) {
   const [undoing, setUndoing] = useState(false);
   const undoAll = async () => {
     setUndoing(true);
@@ -59,6 +60,7 @@ export function Turn({ turn, working, event, onShow, onEdit, onUndo, onPublish, 
               if (group.type === "text") return <BoardMarkdown key={group.id} text={group.parts[0].text} className="text-pretty leading-[22px]" />;
               if (group.type === "question") return <AnsweredCard key={group.id} part={group.parts[0]} />;
               if (group.type === "publish") return <PublishCard key={group.id} event={event} onEdit={onEdit} onPublish={onPublish} />;
+              if (group.type === "version") return group.parts[0].state === "done" ? <VersionCard key={group.id} offer={group.parts[0].input} onKeep={(name) => onKeep({ turnId: turn.id, partId: group.id, name })} /> : null;
               return <Steps key={group.id} parts={group.parts} live={i === groups.length - 1 && (busy || (thinking && inCard))} onShow={onShow} onEdit={onEdit} onUndo={onUndo && ((changeId) => onUndo(turn.id, changeId))} />;
             })}
           </div>
@@ -66,7 +68,7 @@ export function Turn({ turn, working, event, onShow, onEdit, onUndo, onPublish, 
         {thinking && !inCard ? <Thinking key={turn.askedAt} since={turn.askedAt} /> : null}
         {!working && (said || onRerun || several || turn.charged !== null) ? (
           <div className="flex min-h-7 flex-wrap items-center gap-x-0.5 gap-y-1">
-            {said || onRerun ? <ReplyActions text={said} rating={turn.rating} saved={Boolean(turn.position)} onReply={onReply} onRate={(rating) => onRate(turn.id, rating)} onBranch={onBranch && (() => onBranch(turn))} onRerun={onRerun} /> : null}
+            {said || onRerun ? <ReplyActions text={said} rating={turn.rating} saved={Boolean(turn.position)} onReply={onReply} onRate={(rating) => onRate(turn.id, rating)} onBranch={onBranch && (() => onBranch(turn))} onRerun={onRerun} onKeep={onKeep && turn.position ? () => onKeep({ turnId: turn.id }) : undefined} /> : null}
             {several ? <QuietButton className={said || onRerun ? undefined : "-ml-2"} disabled={undoing} onClick={undoAll}>{undoing ? <Loader2 className="animate-spin" /> : null}Undo All</QuietButton> : null}
             {turn.charged !== null ? <span className="ml-auto text-xs leading-4 tabular-nums text-text-secondary">{creditText(turn.charged)}</span> : null}
           </div>

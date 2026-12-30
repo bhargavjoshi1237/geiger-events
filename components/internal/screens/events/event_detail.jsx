@@ -192,7 +192,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     return (
       <EventSavedContext.Provider value={mirrorSaved}>
         <BuilderScreen key={form.id} form={form} dirty={unsaved} saving={saving} onFollow={follow} onPatch={patch} onCommit={commit} onSave={save}
-          onRevert={revert} onReload={adopt} onExit={setActive} onDiscard={discardDraft} onViewLive={viewLive} />
+          onRevert={revert} onReload={adopt} onExit={setActive} onDiscard={discardDraft} onViewLive={viewLive} pending={pending} />
       </EventSavedContext.Provider>
     );
   }
@@ -275,6 +275,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
               onPreview={() => setPreviewOpen(true)}
               eventId={form?.id}
               onPatch={patch}
+              hasPhonePage
             />
           );
         }

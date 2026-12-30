@@ -101,6 +101,7 @@ const SIDEBAR_OPTIONS = withIcons(SIDEBAR_SIDES, {
   left: PanelLeft,
 });
 import { LayoutGallery } from "./layout_gallery";
+import { PhoneDesign } from "./phone_design";
 import { FooterEditor, DEFAULT_FOOTER } from "./page_footer";
 import { ImportBrandDialog, BrandLogoSection } from "./brand_import";
 import {
@@ -716,6 +717,7 @@ export function PageDesignSection({
   eventId,
   event,
   onPatch,
+  hasPhonePage = false,
 }) {
   const [adding, setAdding] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -848,6 +850,19 @@ export function PageDesignSection({
   const surfaceHandlers = (surface) =>
     surface === "sidebar" ? sidebarHandlers : mainHandlers;
 
+  const phoneDesign = hasPhonePage ? (
+    <PhoneDesign
+      value={design.phone}
+      theme={customizable ? theme : {}}
+      blocks={mainBlocks}
+      showGallery={design.showGallery}
+      event={event}
+      eventId={eventId}
+      titles={titles}
+      onChange={(phone) => set({ phone })}
+    />
+  ) : null;
+
   const saveBlock = (props, layout) => {
     surfaceHandlers(editing.surface).onSave(editing.block.id, props, layout);
     setEditing(null);
@@ -890,6 +905,7 @@ export function PageDesignSection({
       </div>
 
       {!customizable ? (
+        <>
         <SectionCard>
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-card text-muted-foreground">
@@ -903,6 +919,9 @@ export function PageDesignSection({
             </p>
           </div>
         </SectionCard>
+        {phoneDesign ? <h3 className="pt-2 text-base font-semibold text-foreground">Phone</h3> : null}
+        {phoneDesign}
+        </>
       ) : (
         <Tabs defaultValue="brand" className="gap-4">
           <TabsList
@@ -924,7 +943,33 @@ export function PageDesignSection({
             <TabsTrigger value="sections" className="flex-none">
               Sections
             </TabsTrigger>
+            {phoneDesign ? (
+              <TabsTrigger value="phone" className="flex-none">
+                Phone
+              </TabsTrigger>
+            ) : null}
           </TabsList>
+
+          {phoneDesign ? (
+            <TabsContent value="phone" className="space-y-4">
+              {rendersTree ? (
+                <SectionCard
+                  title="Phone"
+                  action={
+                    <Button size="sm" onClick={() => setBuilderOpen(true)}>
+                      <Wand2 className="h-4 w-4" /> Open Builder
+                    </Button>
+                  }
+                >
+                  <p className="text-sm leading-relaxed text-text-secondary">
+                    This page is made in the page builder. Switch the builder to the phone size, and what you change there applies to phones only.
+                  </p>
+                </SectionCard>
+              ) : (
+                phoneDesign
+              )}
+            </TabsContent>
+          ) : null}
 
           <TabsContent value="brand" className="space-y-4">
             {isImported || theme.logo?.url || theme.source?.url ? (

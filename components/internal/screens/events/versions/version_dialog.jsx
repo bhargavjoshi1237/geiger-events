@@ -20,7 +20,7 @@ const GONE = "This version was deleted.";
 export const liveLabel = (event) => (event.status === "Draft" ? "Use Version" : "Make Live");
 
 // Settings the event had and this version doesn't have to go from the open editor too.
-function savedOver(live, event) {
+export function savedOver(live, event) {
   return { ...Object.fromEntries(Object.keys(live.metadata).filter((key) => !(key in event)).map((key) => [key, undefined])), ...event };
 }
 

@@ -85,7 +85,7 @@ function placeholderFor({ question, working, turns }) {
 }
 
 // One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way.
-export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRerun, onRestart }) {
+export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRerun, onRestart, onKeep }) {
   const { phase, turns, working, question, problem, queued, context } = state;
   const composer = useRef(null);
   const [dropping, setDropping] = useState(false);
@@ -135,7 +135,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
             <div className="space-y-8">
               {turns.map((turn, i) => (
                 <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} event={event} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
-                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} onRetry={resend && i === turns.length - 1 ? runner.retry : undefined} />
+                  onReply={reply} onRate={onRate} onKeep={onKeep} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} onRetry={resend && i === turns.length - 1 ? runner.retry : undefined} />
               ))}
               {queued.map((item, i) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.names ?? item.files.map((file) => file.name)} waiting={i ? "Sends after that" : "Sends next"} />)}
             </div>
