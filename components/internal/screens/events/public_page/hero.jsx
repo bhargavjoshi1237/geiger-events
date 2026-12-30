@@ -11,7 +11,7 @@ import { EVENT_TYPE_MAP, formatDate, initials } from "../sample_data";
 import { resolveGallery, coverKind } from "@/lib/events/gallery";
 import { PhotoGallery } from "../page_gallery";
 
-export function CoverImage({ event }) {
+export function CoverImage({ event, style }) {
   if (!event.coverUrl) return null;
   if (coverKind(event.coverUrl) === "video") {
     return (
@@ -22,6 +22,7 @@ export function CoverImage({ event }) {
         loop
         playsInline
         className="pointer-events-none h-full w-full object-cover"
+        style={style}
       />
     );
   }
@@ -31,6 +32,7 @@ export function CoverImage({ event }) {
       src={event.coverUrl}
       alt={`${event.name} cover`}
       className="h-full w-full object-cover"
+      style={style}
     />
   );
 }

@@ -6,7 +6,7 @@ import { ChevronDown, Menu, Moon, Share2, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { linkProps } from "@/lib/events/ctas";
 import { eventTimezoneLabel, eventWeekday } from "@/lib/events/schedule";
-import { splitTitle, titleFontSize } from "@/lib/events/phone_layout";
+import { phoneTitle, splitTitle, titleFontSize } from "@/lib/events/phone_layout";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
 import { formatDate } from "../../../sample_data";
@@ -62,7 +62,7 @@ export function TopBar({ ctx, over, pinned }) {
             />
           ) : null}
           {pinned || !logo ? (
-            <span className="block truncate text-base font-semibold">{pinned ? event.name : host?.name}</span>
+            <span className="block truncate text-base font-semibold">{pinned ? phoneTitle(ctx) : host?.name}</span>
           ) : null}
         </span>
         <span className="flex shrink-0">
@@ -103,36 +103,66 @@ export function TopBar({ ctx, over, pinned }) {
   );
 }
 
-export function Cover({ ctx, className }) {
-  const { event, coverClass, coverStyle } = ctx;
+const SHAPES = { strip: "5 / 2", wide: "3 / 2", square: "1 / 1", tall: "4 / 5" };
+export const shapeOf = ({ phone }) => (phone.coverShape ? { aspectRatio: SHAPES[phone.coverShape] } : undefined);
+const FOCUS = { top: "50% 0%", center: "50% 50%", bottom: "50% 100%" };
+
+// `fill` is a cover that takes the size of what it sits behind, so a chosen shape changes that instead.
+export function Cover({ ctx, className, fill }) {
+  const { event, coverClass, coverStyle, phone } = ctx;
+  if (phone.cover === false) return null;
+  const shape = fill ? null : shapeOf(ctx);
   return (
     <div
       className={cn("overflow-hidden", className, event.coverUrl ? "" : coverClass)}
-      style={event.coverUrl ? undefined : coverStyle}
+      style={{ ...(event.coverUrl ? null : coverStyle), ...shape }}
     >
-      <CoverImage event={event} />
+      <CoverImage event={event} style={phone.coverFocus ? { objectPosition: FOCUS[phone.coverFocus] } : undefined} />
     </div>
   );
 }
 
+const HEIGHTS = { strip: "250px", wide: "min(80vw, 380px)", square: "100vw", tall: "125vw" };
+
+// How tall an opening with the cover behind it gets, once the organiser chose a shape or no cover at all. `share` is the part of it the cover fills.
+export function openingHeight({ phone }, share = 1) {
+  if (phone.cover === false) return { height: "auto", minHeight: 0 };
+  return phone.coverShape ? { height: "auto", maxHeight: "none", minHeight: `calc(${HEIGHTS[phone.coverShape]} / ${share})` } : undefined;
+}
+
+const LINE_HEIGHTS = { tight: 1, normal: 1.12, airy: 1.3 };
+
 // With a `cap` the name runs as ordinary text up to that size; without one it is split into lines set as large as they fit.
 export function Title({ ctx, cap, inset, className }) {
-  const { event, theme } = ctx;
+  const { theme, phone } = ctx;
+  const name = phoneTitle(ctx);
+  const scale = (phone.titleSize || 100) / 100;
+  const lineHeight = LINE_HEIGHTS[phone.titleLines];
+  const textAlign = phone.titleAlign;
   if (cap) {
     return (
       <h1
-        className={cn("text-balance break-words leading-[1.08] text-foreground", className)}
-        style={{ fontSize: titleFontSize(String(event.name || "").split(/\s+/), theme, { cap, inset }) }}
+        className={cn("text-balance break-words text-foreground", className)}
+        style={{
+          fontSize: titleFontSize(name.split(/\s+/), theme, { cap, inset, scale }),
+          // Set here because the theme's own heading rule would otherwise bring the gaps of body text back.
+          lineHeight: lineHeight || "var(--ev-heading-lh, 1.08)",
+          textAlign,
+        }}
       >
-        {event.name}
+        {name}
       </h1>
     );
   }
-  const { kicker, lines } = splitTitle(event.name);
+  const { kicker, lines } = splitTitle(name);
   return (
-    <h1 className={cn("break-words text-foreground", className)}>
-      {kicker ? <span className="block pb-1 text-[28px] leading-tight">{kicker}</span> : null}
-      <span className="block leading-[1.02]" style={{ fontSize: titleFontSize(lines, theme, { inset }) }}>
+    <h1 className={cn("break-words text-foreground", className)} style={{ textAlign }}>
+      {kicker ? (
+        <span className="block pb-1 leading-tight" style={{ fontSize: `${Math.max(18, Math.round(28 * scale))}px` }}>
+          {kicker}
+        </span>
+      ) : null}
+      <span className="block leading-[1.02]" style={{ fontSize: titleFontSize(lines, theme, { inset, scale }), lineHeight }}>
         {lines.map((l) => (
           <span key={l} className="block">
             {l}

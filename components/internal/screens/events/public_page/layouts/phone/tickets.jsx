@@ -148,7 +148,7 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
   );
 }
 
-function TicketRow({ ticket, index, active, money, showRemaining, board }) {
+function TicketRow({ ticket, index, active, money, showRemaining, board, card }) {
   const [first, second] = splitDash(ticket.name);
   const left = ticketsLeft(ticket);
   const small = [
@@ -160,7 +160,8 @@ function TicketRow({ ticket, index, active, money, showRemaining, board }) {
   return (
     <label
       className={cn(
-        "block px-5",
+        "block",
+        card ? cn("mx-5 mb-3 rounded-xl border px-4", active ? "border-foreground" : "border-border") : "px-5",
         active && "bg-surface-subtle",
         ticket.soldOut && "opacity-70",
         board && "border-t border-border py-2",
@@ -185,15 +186,15 @@ function TicketRow({ ticket, index, active, money, showRemaining, board }) {
           <span className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
         )}
       </span>
-      {active && ticket.note ? (
+      {(active || card) && ticket.note ? (
         <span className="block pb-4 pl-[34px] text-sm leading-[21px] text-text-secondary">{ticket.note}</span>
       ) : null}
     </label>
   );
 }
 
-// `board` sets the prices large, for comparing them down the page.
-export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
+// `view`: rows, prices (set large, for comparing them down the page), or cards with every ticket's own note open.
+export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows" }) {
   const { event, cta } = ctx;
   const { tickets, selected, soldOut, showRemaining, money, accessCode, onCheckout, express } = cta;
   const groups = groupTickets(event, tickets);
@@ -217,7 +218,8 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
         active={picked && index === selected}
         money={money}
         showRemaining={showRemaining}
-        board={board}
+        board={view === "prices"}
+        card={view === "cards"}
       />
     );
   };
@@ -315,7 +317,8 @@ export function TicketsSection({ ctx, title, note, picked, onPick, board }) {
 }
 
 // The one buy button on the page. It leads to the tickets first, then straight to checkout once one is picked.
-export function Dock({ ctx, picked }) {
+// `top` puts it under the title, where it stays at the top of the screen while the page scrolls.
+export function Dock({ ctx, picked, top: atTop }) {
   const { event, cta, accent, now } = ctx;
   const { tickets, selected, soldOut, onCheckout, money, primaryBtnStyle, ctaHover } = cta;
   const current = tickets[selected] || null;
@@ -337,6 +340,7 @@ export function Dock({ ctx, picked }) {
   }
 
   const label =
+    ctx.phone.buyLabel?.trim() ||
     normalizeCtas(event.ctas).primaryLabel.trim() || (current?.price === 0 ? "Register" : "Get tickets");
   // One flat colour: the two-tone button fill reads as decoration at this size.
   const fill = primaryBtnStyle?.backgroundImage
@@ -356,8 +360,13 @@ export function Dock({ ctx, picked }) {
 
   return (
     <div
-      data-phone-dock
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface-subtle pb-[env(safe-area-inset-bottom)]"
+      data-phone-dock={atTop ? undefined : ""}
+      className={cn(
+        "border-border bg-surface-subtle",
+        atTop
+          ? "sticky top-[calc(var(--ev-chrome-h,0px)+var(--sp-above-dock,0px))] z-30 mt-7 border-y"
+          : "fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)]",
+      )}
     >
       <div className="flex h-[75px] items-center justify-between gap-4 pl-5 pr-3">
         <div className="min-w-0">

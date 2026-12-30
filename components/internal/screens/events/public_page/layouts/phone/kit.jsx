@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import {
@@ -22,14 +22,46 @@ export const STRIP =
 // Body type inside a heading element, which would otherwise take the theme's heading font and case.
 export const BODY_TYPE = "font-[family-name:var(--ev-font-body)] normal-case tracking-normal";
 
+const FoldContext = createContext(null);
+
+// A section that starts as only its heading. The rest stays in the page, so search engines still read it.
+export function FoldedSection({ id, children }) {
+  const [open, setOpen] = useState(false);
+  // A link to the section opens it, or the visitor would land on a closed heading.
+  useEffect(() => {
+    const onClick = (e) => e.target.closest?.(`a[href="#${CSS.escape(id)}"]`) && setOpen(true);
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [id]);
+  return (
+    <FoldContext.Provider value={{ open, toggle: () => setOpen((now) => !now) }}>
+      <div className={open ? undefined : "[&>*:not(:first-child)]:hidden"}>{children}</div>
+    </FoldContext.Provider>
+  );
+}
+
 export function Heading({ children, note, small, className }) {
+  const fold = useContext(FoldContext);
   return (
     <div className={cn("flex items-start justify-between gap-3 px-5 leading-[1.12]", className)}>
       <h2
-        className="min-w-0 text-balance break-words text-foreground"
+        className={cn("min-w-0 text-balance break-words text-foreground", fold && "flex-1")}
         style={{ fontSize: small ? "var(--sp-h3)" : "var(--sp-h2)" }}
       >
-        {children}
+        {fold ? (
+          <button
+            type="button"
+            aria-expanded={fold.open}
+            onClick={fold.toggle}
+            className="flex min-h-11 w-full items-center justify-between gap-3 text-left leading-[1.12] [text-transform:inherit]"
+            style={{ font: "inherit", letterSpacing: "inherit" }}
+          >
+            <span className="min-w-0">{children}</span>
+            <ChevronDown aria-hidden className={cn("size-6 shrink-0 text-text-secondary transition-transform", fold.open && "rotate-180")} />
+          </button>
+        ) : (
+          children
+        )}
       </h2>
       <SectionNoteBadge text={note} />
     </div>

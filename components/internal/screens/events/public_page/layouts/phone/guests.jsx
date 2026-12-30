@@ -10,9 +10,14 @@ import { arrangeSchedule, isCondensed } from "@/lib/events/phone_layout";
 import { themeChromeStyle } from "@/lib/events/theme";
 
 import { initials } from "../../../sample_data";
-import { Heading, Portrait } from "./kit";
+import { Heading, Portrait, STRIP } from "./kit";
 
 const COLUMNS = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
+const FRAMES = {
+  square: "aspect-square border-b border-border",
+  tall: "aspect-[4/5] border-b border-border",
+  round: "aspect-square rounded-full border border-border",
+};
 
 const commas = (text) => String(text || "").split(" · ").join(", ");
 
@@ -69,6 +74,7 @@ export function GuestsSection({ ctx, title, note }) {
   const guests = (Array.isArray(event.guests) ? event.guests : []).filter((g) => g?.name || g?.image);
   if (!guests.length) return null;
 
+  const { guests: view = "grid", guestPhotos: shape = "square", guestBios } = ctx.phone;
   const display = resolveGuestDisplay(event.guestsDisplay);
   // Four across needs a narrow heading font, or long surnames break mid-word.
   const columns = guests.length <= 4 ? 2 : guests.length > 12 && isCondensed(theme) ? 4 : 3;
@@ -77,25 +83,33 @@ export function GuestsSection({ ctx, title, note }) {
     [lead, ...groups.flatMap((g) => g.items)].filter((s) => s?.label).flatMap((s) => s.faces.map((g) => g.name)),
   );
 
+  const round = shape === "round";
+  const { list, item, face, words } = {
+    grid: { list: cn("grid gap-x-px gap-y-[18px]", COLUMNS[columns]), item: "min-w-0", face: round && "mx-3", words: (i) => cn("block pr-1 pt-2", round ? "px-2 text-center" : i % columns === 0 ? "pl-3" : "pl-2") },
+    swipe: { list: cn(STRIP, "gap-3 px-5 scroll-px-5"), item: "w-[58vw] max-w-[260px] shrink-0 snap-start", words: () => cn("block pt-2.5", round && "text-center") },
+    list: { list: "px-5", item: "border-t border-border last:border-b [&>button]:flex [&>button]:items-center [&>button]:gap-4 [&>button]:py-3", face: "w-16 shrink-0", words: () => "block min-w-0 flex-1" },
+  }[view];
+  const frame = cn(FRAMES[shape], view !== "grid" && !round && "rounded-lg border", face);
+
   return (
     <>
       <Heading note={note}>{title}</Heading>
-      <ul className={cn("grid gap-x-px gap-y-[18px] pt-4", COLUMNS[columns])}>
+      <ul className={cn("pt-4", list)}>
         {guests.map((g, i) => (
-          <li key={g.id || i} className="min-w-0">
+          <li key={g.id || i} className={item}>
             <button type="button" onClick={() => setOpen(g)} className="block w-full text-left">
               {g.image ? (
                 <Portrait
                   guest={g}
                   display={event.guestsDisplay}
-                  className={cn("aspect-square border-b border-border", display.imageFit === "contain" && "bg-white p-2 [&_img]:object-contain")}
+                  className={cn(frame, display.imageFit === "contain" && "bg-white p-2 [&_img]:object-contain")}
                 />
               ) : (
-                <span className="flex aspect-square items-center justify-center border-b border-border bg-surface-subtle text-xl font-medium text-text-secondary">
+                <span className={cn("flex items-center justify-center bg-surface-subtle text-xl font-medium text-text-secondary", frame)}>
                   {initials(g.name || "?")}
                 </span>
               )}
-              <span className={cn("block pr-1 pt-2", i % columns === 0 ? "pl-3" : "pl-2")}>
+              <span className={words(i)}>
                 <span
                   className="block break-words text-[13px] leading-4 text-foreground"
                   style={{
@@ -122,7 +136,7 @@ export function GuestsSection({ ctx, title, note }) {
           billed={billed.has(open.name)}
           theme={theme}
           themed={themed}
-          showBio={display.showBio}
+          showBio={guestBios ?? display.showBio}
           onClose={() => setOpen(null)}
         />
       ) : null}

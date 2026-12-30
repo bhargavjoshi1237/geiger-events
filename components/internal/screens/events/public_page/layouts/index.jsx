@@ -98,7 +98,7 @@ export function PageLayout({ layout, ctx }) {
       )}
       {phone === false ? null : (
         <div key="phone" className="contents md:hidden">
-          <PhonePage layout={key} ctx={ctx} />
+          <PhonePage layout={ctx.phone.layout || key} ctx={ctx} />
         </div>
       )}
     </>

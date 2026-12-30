@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { splitDash } from "@/lib/events/phone_layout";
+import { cn } from "@/lib/utils";
 
 import {
   AROUND_VENUE_GROUPS,
@@ -31,7 +32,9 @@ function Place({ place, brief }) {
   );
 }
 
-export function LocationSection({ event, title, note }) {
+const MAP_HEIGHTS = { small: "h-44", medium: "h-72", large: "h-[420px]" };
+
+export function LocationSection({ event, title, note, map = "medium" }) {
   const m = event.map || {};
   const remote = event.city === "Remote";
   const { pin, autoCenter } = useEventPin(event);
@@ -47,6 +50,7 @@ export function LocationSection({ event, title, note }) {
     (g) => !["nearbyTransit", "nearbyParking"].includes(g.key) && m[g.key]?.length,
   );
   const address = event.address || event.city || "";
+  const brief = map === "address";
   const destination = pin ? `${pin.lat},${pin.lng}` : address;
 
   if (remote) {
@@ -64,18 +68,20 @@ export function LocationSection({ event, title, note }) {
   return (
     <>
       <Heading note={note}>{title}</Heading>
-      <div className="pt-[18px]">
-        <EventMap
-          still
-          coords={pin}
-          places={pins}
-          fallbackCenter={autoCenter}
-          fitRadiusKm={3}
-          label={event.venue || event.name || "Venue"}
-          address={address}
-          className="h-72 rounded-none border-0"
-        />
-      </div>
+      {brief ? null : (
+        <div className="pt-[18px]">
+          <EventMap
+            still
+            coords={pin}
+            places={pins}
+            fallbackCenter={autoCenter}
+            fitRadiusKm={3}
+            label={event.venue || event.name || "Venue"}
+            address={address}
+            className={cn(MAP_HEIGHTS[map], "rounded-none border-0")}
+          />
+        </div>
+      )}
       <div className="flex items-center justify-between gap-4 px-5 pb-4 pt-[18px]">
         <p className="min-w-0 text-base leading-[23px] text-text-secondary">
           <span className="block font-semibold text-foreground">{event.venue}</span>
@@ -93,34 +99,36 @@ export function LocationSection({ event, title, note }) {
           </a>
         ) : null}
       </div>
-      <div className="px-5">
-        <WeatherCard coords={pin || autoCenter} date={event.date} className="border-t border-border py-4" />
-        <div className="border-b border-border">
-          {transit.length || m.transport ? (
-            <Fold open title={transit.length ? "Public transport" : "Getting there"}>
-              {transit.map((p) => (
-                <Place key={`${p.name}-${p.lat}`} place={p} />
-              ))}
-              {m.transport ? <p className="pt-2.5">{m.transport}</p> : null}
-            </Fold>
-          ) : null}
-          {parking.length || m.parking ? (
-            <Fold title="Parking" note={parking.length ? `${parking.length} nearby` : ""}>
-              {m.parking ? <p className="pb-2">{m.parking}</p> : null}
-              {parking.map((p) => (
-                <Place key={`${p.name}-${p.lat}`} place={p} />
-              ))}
-            </Fold>
-          ) : null}
-          {others.map((g) => (
-            <Fold key={g.key} title={g.label} note={`${m[g.key].length} nearby`}>
-              {m[g.key].map((p) => (
-                <Place key={`${p.name}-${p.lat}`} place={p} brief={g.key !== "nearbyTaxi"} />
-              ))}
-            </Fold>
-          ))}
+      {brief ? null : (
+        <div className="px-5">
+          <WeatherCard coords={pin || autoCenter} date={event.date} className="border-t border-border py-4" />
+          <div className="border-b border-border">
+            {transit.length || m.transport ? (
+              <Fold open title={transit.length ? "Public transport" : "Getting there"}>
+                {transit.map((p) => (
+                  <Place key={`${p.name}-${p.lat}`} place={p} />
+                ))}
+                {m.transport ? <p className="pt-2.5">{m.transport}</p> : null}
+              </Fold>
+            ) : null}
+            {parking.length || m.parking ? (
+              <Fold title="Parking" note={parking.length ? `${parking.length} nearby` : ""}>
+                {m.parking ? <p className="pb-2">{m.parking}</p> : null}
+                {parking.map((p) => (
+                  <Place key={`${p.name}-${p.lat}`} place={p} />
+                ))}
+              </Fold>
+            ) : null}
+            {others.map((g) => (
+              <Fold key={g.key} title={g.label} note={`${m[g.key].length} nearby`}>
+                {m[g.key].map((p) => (
+                  <Place key={`${p.name}-${p.lat}`} place={p} brief={g.key !== "nearbyTaxi"} />
+                ))}
+              </Fold>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

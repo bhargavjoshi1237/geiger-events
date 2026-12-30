@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, ChevronDown, MoreHorizontal, SquarePen } from "lucide-react";
+import { ArrowLeft, ChevronDown, ClipboardCopy, Coins, Copy, History, MoreHorizontal, Pencil, SquarePen } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import {
@@ -49,15 +49,15 @@ function Options({ state, keepsChats, organizationId, onNew, onRename, onCopyTex
       <DropdownMenuContent align="end" className="w-60">
         {keepsChats ? (
           <>
-            <DropdownMenuItem disabled={empty} onSelect={onRename}>Rename Chat</DropdownMenuItem>
-            <DropdownMenuItem disabled={empty || working} onSelect={onDuplicate}>Duplicate Chat</DropdownMenuItem>
+            <DropdownMenuItem disabled={empty} onSelect={onRename}><Pencil />Rename Chat</DropdownMenuItem>
+            <DropdownMenuItem disabled={empty || working} onSelect={onDuplicate}><Copy />Duplicate Chat</DropdownMenuItem>
           </>
         ) : null}
-        <DropdownMenuItem disabled={empty} onSelect={onCopyText}>Copy Chat as Text</DropdownMenuItem>
+        <DropdownMenuItem disabled={empty} onSelect={onCopyText}><ClipboardCopy />Copy Chat as Text</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onVersions}>Event Versions</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onVersions}><History />Event Versions</DropdownMenuItem>
         {credits && organizationId ? (
-          <DropdownMenuItem asChild className="lg:hidden"><a href={creditsPath(organizationId)} target="_blank" rel="noreferrer">Buy Credits<span className="ml-auto text-xs tabular-nums text-text-secondary">{wholeCredits(credits.left)} left</span></a></DropdownMenuItem>
+          <DropdownMenuItem asChild className="lg:hidden"><a href={creditsPath(organizationId)} target="_blank" rel="noreferrer"><Coins />Buy Credits<span className="ml-auto text-xs tabular-nums text-text-secondary">{wholeCredits(credits.left)} left</span></a></DropdownMenuItem>
         ) : null}
         {models.length > 1 ? (
           <>

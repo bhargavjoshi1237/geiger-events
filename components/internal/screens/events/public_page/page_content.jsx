@@ -77,6 +77,7 @@ export function EventPublicPageContent({
 
   const {
     effective,
+    phone,
     themed,
     built,
     theme,
@@ -273,6 +274,7 @@ export function EventPublicPageContent({
     theme,
     themed,
     accent,
+    phone,
     contentWidth,
     sectionGapStyle,
     coverClass,

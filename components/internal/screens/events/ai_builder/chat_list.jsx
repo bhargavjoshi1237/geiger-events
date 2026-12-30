@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Loader2, MoreHorizontal, Pin, SearchX } from "lucide-react";
+import { Copy, Loader2, MoreHorizontal, Pencil, Pin, PinOff, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { LoadError, SearchInput, SectionEmpty } from "@/components/internal/shared/screen_kit";
@@ -63,11 +63,11 @@ function ChatRow({ chat, current, status, busy, onOpen, onRename, onPin, onCopy,
           <DropdownMenuItem onSelect={() => {
             renaming.current = true;
             onRename();
-          }}>Rename</DropdownMenuItem>
-          <DropdownMenuItem onSelect={onCopy}>Duplicate</DropdownMenuItem>
-          <DropdownMenuItem onSelect={onPin}>{chat.pinned ? "Unpin" : "Pin"}</DropdownMenuItem>
+          }}><Pencil />Rename</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onCopy}><Copy />Duplicate</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onPin}>{chat.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled={status === "working"} onSelect={onDelete}>Delete</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" disabled={status === "working"} onSelect={onDelete}><Trash2 />Delete</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

@@ -17,6 +17,7 @@ import {
   themeFontFaceCss,
 } from "@/lib/events/theme";
 import { shouldRenderTree } from "@/lib/events/page_migrate";
+import { resolvePhone } from "@/lib/events/phone_design";
 import { useCustomCode } from "@/lib/events/custom_code";
 
 import { defaultPageDesign, defaultSidebarBlocks, resolveFont } from "../page_design";
@@ -86,6 +87,7 @@ export function usePageTheme({ design, live, themeOverride }) {
 
   return {
     effective,
+    phone: resolvePhone(cfg.phone),
     themed,
     built,
     theme,

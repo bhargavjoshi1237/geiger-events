@@ -134,7 +134,8 @@ function SessionRow({ session, display }) {
   );
 }
 
-export function ScheduleSection({ event, title, note }) {
+// `first` is how many sessions a phone shows before "Show more", 0 for all; left out, the schedule's own setting counts.
+export function ScheduleSection({ event, title, note, first }) {
   const items = Array.isArray(event.schedule) ? event.schedule : [];
   if (!items.length) return null;
 
@@ -144,7 +145,8 @@ export function ScheduleSection({ event, title, note }) {
   const row = (s, i) => <SessionRow key={s.slot.id || `${s.title}-${i}`} session={s} display={display} />;
   const grouped = Boolean(groups[0]?.name);
   // The lead session counts towards the number the organiser picked.
-  const limit = settings.collapseAfter ? settings.collapseAfter - (lead ? 1 : 0) : PHONE_COLLAPSE_AFTER;
+  const chosen = first ?? settings.collapseAfter;
+  const limit = first === 0 ? items.length : chosen ? Math.max(0, chosen - (lead ? 1 : 0)) : PHONE_COLLAPSE_AFTER;
 
   return (
     <>
