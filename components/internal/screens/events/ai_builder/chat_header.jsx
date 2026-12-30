@@ -37,8 +37,8 @@ function Credits({ credits, organizationId }) {
   );
 }
 
-function Options({ state, onNew, onRename, onCopyText, onDuplicate }) {
-  const { model, models, working, turns, keepsChats } = state;
+function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate }) {
+  const { model, models, working, turns } = state;
   const empty = !turns.length;
   return (
     <DropdownMenu>
@@ -68,9 +68,9 @@ function Options({ state, onNew, onRename, onCopyText, onDuplicate }) {
 }
 
 // `browsing` is the list of chats taking the place of the open one. `elsewhere` is whether another chat waits for the person.
-export function ChatHeader({ state, organizationId, browsing, elsewhere, onBack, onBrowse, onNew, ...options }) {
-  const { credits, turns, title, keepsChats, phase } = state;
-  const name = turns.length || title ? titleOf({ title }) : "New Chat";
+export function ChatHeader({ state, keepsChats, organizationId, browsing, elsewhere, onBack, onBrowse, onNew, ...options }) {
+  const { credits, turns, title, phase } = state;
+  const name = phase !== "ready" ? "Chats" : turns.length || title ? titleOf({ title }) : "New Chat";
   return (
     <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border/70 px-2">
       {browsing ? (
@@ -95,7 +95,7 @@ export function ChatHeader({ state, organizationId, browsing, elsewhere, onBack,
       )}
       <Credits credits={credits} organizationId={organizationId} />
       <Button size="icon-sm" variant="ghost" className={ICON} aria-label="New chat" title="New Chat" disabled={phase === "opening"} onClick={() => onNew()}><SquarePen /></Button>
-      {browsing ? null : <Options state={state} onNew={onNew} {...options} />}
+      {browsing ? null : <Options state={state} keepsChats={keepsChats} onNew={onNew} {...options} />}
     </div>
   );
 }

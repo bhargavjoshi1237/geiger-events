@@ -27,7 +27,7 @@ export function Notice({ problem, organizationId, onRetry, onDismiss, onRestart,
         {code === "confirm_spend" ? <Button size="sm" variant="ghost" onClick={onDismiss}>Stop Here</Button> : null}
         {code === "nothing_to_compact" ? <Button size="sm" variant="ghost" onClick={onDismiss}>OK</Button> : null}
         {canSkipFile ? <Button size="sm" variant="ghost" onClick={onSkipFile}>Send Without It</Button> : null}
-        {code === "conversation_full" ? <Button size="sm" onClick={onRestart}>Start a New Chat</Button> : null}
+        {code === "conversation_full" || code === "not_found" ? <Button size="sm" onClick={onRestart}>Start a New Chat</Button> : null}
         {canRetry ? <Button size="sm" variant={code === "no_credits" ? "ghost" : "default"} onClick={onRetry}>{RETRY[code] || "Try Again"}</Button> : null}
         {code === "no_credits" && organizationId ? (
           <Button size="sm" asChild><a href={creditsPath(organizationId)} target="_blank" rel="noreferrer">Buy Credits</a></Button>

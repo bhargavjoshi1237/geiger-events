@@ -14,7 +14,7 @@ const opening = () => OPENING;
 export function useBuilder(eventId, hooks) {
   const [chats] = useState(() => createChats({ api: builderApi, eventId }));
 
-  useEffect(() => chats.use(hooks));
+  useEffect(() => chats.use({ ...hooks, onUnsent: (items) => returnToDraft(eventId, items) }));
 
   useEffect(() => {
     chats.begin({ resume: !readStart(eventId) });

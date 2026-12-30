@@ -210,11 +210,11 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
       </div>
       <div className="flex min-h-0 flex-1">
         <section ref={chat} aria-label="Chat" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
-          <ChatHeader state={state} organizationId={organizationId} browsing={Boolean(browsing)} elsewhere={elsewhere} onBack={() => exitTo("overview")} onBrowse={setBrowsing} onNew={newChat}
+          <ChatHeader state={state} keepsChats={list.keepsChats} organizationId={organizationId} browsing={Boolean(browsing)} elsewhere={elsewhere} onBack={() => exitTo("overview")} onBrowse={setBrowsing} onNew={newChat}
             onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} />
           {browsing ? <ChatList chats={chats} list={list} currentId={state.sessionId} renameFirst={browsing.rename} onClose={() => setBrowsing(false)} /> : (
             <Chat key={list.shown} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
-              onBranch={state.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
+              onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
           )}
         </section>
         <Divider width={width} onChange={setWidth} onDragging={setDragging} />
