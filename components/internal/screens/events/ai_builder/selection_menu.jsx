@@ -113,9 +113,9 @@ export function SelectionMenu({ root, onReply }) {
   return createPortal(
     // Pressing a button would clear the selection before the click arrives.
     <div ref={menu} role="toolbar" aria-label="Selected text" onMouseDown={(event) => event.preventDefault()} style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
-      className="fixed z-50 flex select-none items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md">
-      <Button type="button" size="sm" variant="ghost" onClick={done(onReply)}><CornerUpLeft />Reply</Button>
-      <Button type="button" size="sm" variant="ghost" onClick={done(copyText)}><Copy />Copy</Button>
+      className="fixed z-50 flex select-none items-center gap-0.5 rounded-[9px] border border-border-strong bg-popover p-[3px] text-popover-foreground shadow-md">
+      <Button type="button" size="sm" variant="ghost" className="h-7 rounded-md px-2 text-xs" onClick={done(onReply)}><CornerUpLeft className="size-3.5" />Reply</Button>
+      <Button type="button" size="sm" variant="ghost" className="h-7 rounded-md px-2 text-xs" onClick={done(copyText)}><Copy className="size-3.5" />Copy</Button>
     </div>,
     document.body,
   );

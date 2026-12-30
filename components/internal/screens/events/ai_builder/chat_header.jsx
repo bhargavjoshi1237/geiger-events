@@ -11,14 +11,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@geiger/ui/popover";
 import { titleOf } from "@/lib/ai_builder/chat_list";
 import { creditRows, creditsPath, wholeCredits } from "@/lib/ai_builder/credits";
 
-const ICON = "shrink-0 text-muted-foreground hover:text-foreground";
+// Bigger on a phone, where a finger has to hit it.
+const ICON = "size-11 shrink-0 text-muted-foreground hover:text-foreground [&_svg]:size-[18px]! lg:size-8 lg:[&_svg]:size-4!";
 
 function Credits({ credits, organizationId }) {
   if (!credits) return null;
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="ghost" className="shrink-0 px-2 tabular-nums text-text-secondary hover:text-foreground">{wholeCredits(credits.left)} credits</Button>
+        <Button size="sm" variant="ghost" className="hidden shrink-0 px-2 text-[13px] tabular-nums text-muted-foreground hover:text-foreground lg:inline-flex">{wholeCredits(credits.left)} credits</Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-3 p-3.5">
         <dl className="space-y-1.5 text-sm">
@@ -37,8 +38,8 @@ function Credits({ credits, organizationId }) {
   );
 }
 
-function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate, onVersions }) {
-  const { model, models, working, turns } = state;
+function Options({ state, keepsChats, organizationId, onNew, onRename, onCopyText, onDuplicate, onVersions }) {
+  const { model, models, working, turns, credits } = state;
   const empty = !turns.length;
   return (
     <DropdownMenu>
@@ -55,6 +56,9 @@ function Options({ state, keepsChats, onNew, onRename, onCopyText, onDuplicate, 
         <DropdownMenuItem disabled={empty} onSelect={onCopyText}>Copy Chat as Text</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onVersions}>Event Versions</DropdownMenuItem>
+        {credits && organizationId ? (
+          <DropdownMenuItem asChild className="lg:hidden"><a href={creditsPath(organizationId)} target="_blank" rel="noreferrer">Buy Credits<span className="ml-auto text-xs tabular-nums text-text-secondary">{wholeCredits(credits.left)} left</span></a></DropdownMenuItem>
+        ) : null}
         {models.length > 1 ? (
           <>
             <DropdownMenuSeparator />
@@ -74,7 +78,7 @@ export function ChatHeader({ state, keepsChats, organizationId, browsing, elsewh
   const { credits, turns, title, phase } = state;
   const name = phase !== "ready" ? "Chats" : turns.length || title ? titleOf({ title }) : "New Chat";
   return (
-    <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border/70 px-2">
+    <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border px-2 lg:px-3">
       {browsing ? (
         <>
           <Button size="icon-sm" variant="ghost" className={ICON} aria-label="Back to the chat" title="Back to the chat" onClick={() => onBrowse(false)}><ArrowLeft /></Button>
@@ -97,7 +101,7 @@ export function ChatHeader({ state, keepsChats, organizationId, browsing, elsewh
       )}
       <Credits credits={credits} organizationId={organizationId} />
       <Button size="icon-sm" variant="ghost" className={ICON} aria-label="New chat" title="New Chat" disabled={phase === "opening"} onClick={() => onNew()}><SquarePen /></Button>
-      {browsing ? null : <Options state={state} keepsChats={keepsChats} onNew={onNew} {...options} />}
+      {browsing ? null : <Options state={state} keepsChats={keepsChats} organizationId={organizationId} onNew={onNew} {...options} />}
     </div>
   );
 }

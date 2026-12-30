@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import { Check, Copy, CornerUpLeft, RotateCw, Split, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@geiger/ui/button";
-import { cn } from "@/lib/utils";
+import { IconButton } from "./parts";
 
 export async function copyText(text) {
   try {
@@ -17,13 +16,7 @@ export async function copyText(text) {
   }
 }
 
-function Action({ icon: Icon, label, on, onClick }) {
-  return (
-    <Button type="button" size="icon-xs" variant="ghost" className={cn("text-muted-foreground hover:text-foreground", on && "text-foreground")} aria-label={label} aria-pressed={on} title={label} onClick={onClick}>
-      <Icon className={cn(on && "fill-current")} />
-    </Button>
-  );
-}
+const Action = ({ on, ...props }) => <IconButton aria-pressed={on} className={on ? "text-foreground" : undefined} iconClassName={on ? "fill-current" : undefined} {...props} />;
 
 // What can be done with one reply. Rating and copying the chat need the reply to be saved first; only the last message can run again.
 export function ReplyActions({ text, rating, saved, onReply, onRate, onBranch, onRerun }) {

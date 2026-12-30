@@ -1,26 +1,25 @@
 "use client";
 
 import React, { useState } from "react";
+import { Check, SkipForward } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { Checkbox } from "@geiger/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { CARD, QuietButton, Swatch } from "./parts";
 
-const ROW = "flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover";
+const ROW = "flex w-full items-center gap-3 rounded-lg border border-transparent bg-surface-hover px-2.5 py-2 text-left transition-colors hover:border-border-strong";
 
-export function Swatch({ colour, className }) {
-  return colour ? <span aria-hidden="true" className={cn("shrink-0 rounded-md border border-border-strong", className)} style={{ backgroundColor: colour }} /> : null;
-}
-
-function OptionText({ option }) {
+function Option({ option }) {
   return (
-    <span className="min-w-0 flex-1">
-      <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-5 text-foreground">
-        {option.label}
-        {option.recommended ? <span className="text-xs text-text-secondary">Recommended</span> : null}
+    <>
+      <Swatch colour={option.colour} className="size-8 rounded-md" />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[13px] font-medium leading-5 text-foreground">{option.label}</span>
+        {option.detail ? <span className="block break-words text-xs leading-[18px] text-text-secondary dark:text-muted-foreground">{option.detail}</span> : null}
       </span>
-      {option.detail ? <span className="block text-xs leading-5 text-text-secondary">{option.detail}</span> : null}
-    </span>
+      {option.recommended ? <span className="shrink-0 text-xs leading-[18px] text-text-secondary dark:text-muted-foreground">{option.colour ? "Best match" : "Recommended"}</span> : null}
+    </>
   );
 }
 
@@ -30,34 +29,51 @@ export function QuestionCard({ question, onAnswer }) {
   const toggle = (label) => setPicked((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]));
 
   return (
-    <section aria-label="Question" className="overflow-hidden rounded-xl border border-border bg-surface-card shadow-sm">
-      <div className="flex items-start justify-between gap-3 py-2.5 pl-4 pr-2.5">
-        <p className="min-w-0 pt-0.5 text-sm font-medium leading-5 text-foreground">{question.question}</p>
-        <Button size="xs" variant="ghost" className="shrink-0 text-text-secondary hover:text-foreground" onClick={() => onAnswer("")}>Skip</Button>
+    <section aria-label="Question" className={CARD}>
+      <div className="flex items-start gap-3 py-3 pl-3.5 pr-2">
+        <p className="min-w-0 flex-1 text-pretty break-words py-1 text-sm font-medium leading-5 text-foreground">{question.question}</p>
+        <QuietButton onClick={() => onAnswer("")}>Skip</QuietButton>
       </div>
-      <ul className="scrollbar-subtle max-h-[40vh] divide-y divide-border overflow-y-auto border-t border-border">
+      <ul className="scrollbar-subtle flex max-h-[40vh] flex-col gap-1 overflow-y-auto px-2 pb-2">
         {question.options.map((option) => (
           <li key={option.label}>
             {question.multiple ? (
-              <label className={cn(ROW, "cursor-pointer")}>
-                <Checkbox className="mt-0.5" checked={picked.includes(option.label)} onCheckedChange={() => toggle(option.label)} />
-                <Swatch colour={option.colour} className="size-9" />
-                <OptionText option={option} />
+              <label className={cn(ROW, "cursor-pointer", picked.includes(option.label) && "border-border-strong")}>
+                <Checkbox checked={picked.includes(option.label)} onCheckedChange={() => toggle(option.label)} />
+                <Option option={option} />
               </label>
             ) : (
-              <button type="button" className={cn(ROW, "outline-none focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")} onClick={() => onAnswer(option.label)}>
-                <Swatch colour={option.colour} className="size-9" />
-                <OptionText option={option} />
+              <button type="button" className={cn(ROW, "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")} onClick={() => onAnswer(option.label)}>
+                <Option option={option} />
               </button>
             )}
           </li>
         ))}
       </ul>
       {question.multiple ? (
-        <div className="flex justify-end border-t border-border p-2.5">
-          <Button size="sm" disabled={!picked.length} onClick={() => onAnswer(picked.join(", "))}>Use {picked.length || ""} Selected</Button>
+        <div className="flex justify-end px-2 pb-2">
+          <Button size="sm" className="text-[13px]" disabled={!picked.length} onClick={() => onAnswer(picked.join(", "))}>Use {picked.length || ""} Selected</Button>
         </div>
       ) : null}
     </section>
+  );
+}
+
+// What was asked and what the person said, kept in the chat.
+export function AnsweredCard({ part }) {
+  if (!part.question || !part.answer) return null;
+  const skipped = part.answer === "Skipped";
+  const colour = part.options?.find((option) => option.label === part.answer)?.colour;
+  const Icon = skipped ? SkipForward : Check;
+  return (
+    <div className={cn(CARD, "flex items-center gap-3 px-3 py-2.5")}>
+      {colour ? <Swatch colour={colour} className="size-8 rounded-md" /> : (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-hover text-muted-foreground"><Icon className="size-4" aria-hidden="true" /></span>
+      )}
+      <div className="min-w-0">
+        <p className="break-words text-xs leading-[18px] text-text-secondary">{part.question}</p>
+        <p className={cn("break-words text-[13px] font-medium leading-5", skipped ? "text-muted-foreground" : "text-foreground")}>{part.answer}</p>
+      </div>
+    </div>
   );
 }

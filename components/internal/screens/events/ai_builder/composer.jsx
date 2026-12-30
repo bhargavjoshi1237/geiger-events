@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, CornerUpLeft, FileText, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, CornerUpLeft, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@geiger/ui/button";
 import { keepDraft, readDraft } from "@/lib/ai_builder/handoff";
 import { MAX_WORDS, quoteOf } from "@/lib/ai_builder/message";
 import { cn } from "@/lib/utils";
+import { FileTile } from "./person_message";
 
 const MAX_HEIGHT = 208;
 const MAX_FILES = 5;
@@ -31,10 +32,10 @@ export function acceptFiles(current, incoming) {
 export function FileChips({ files, onRemove, className }) {
   if (!files.length) return null;
   return (
-    <ul className={cn("flex flex-wrap gap-1.5 px-3 pt-3", className)}>
+    <ul className={cn("flex flex-wrap gap-2 px-2.5 pt-2.5", className)}>
       {files.map((file, i) => (
-        <li key={`${file.name}-${i}`} className="inline-flex h-7 max-w-[240px] items-center gap-1.5 rounded-md border border-border bg-surface-subtle pl-2 pr-0.5 text-xs text-foreground">
-          <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <li key={`${file.name}-${i}`} className="inline-flex h-9 max-w-[240px] items-center gap-2 rounded-[10px] border border-border bg-surface-card px-1.5 text-[13px] text-foreground">
+          <FileTile name={file.name} />
           <span className="truncate">{file.name}</span>
           <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={`Remove ${file.name}`} onClick={() => onRemove(i)}><X /></Button>
         </li>
@@ -61,10 +62,10 @@ export function AttachButton({ onFiles, disabled, label }) {
 
 function QuoteChip({ quote, onRemove }) {
   return (
-    <div className="mx-3 mt-3 flex items-start gap-2 rounded-lg bg-surface-subtle py-1.5 pl-2.5 pr-1 text-xs leading-5 text-text-secondary">
-      <CornerUpLeft className="mt-[3px] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <div className="mx-2.5 mt-2.5 flex items-start gap-2 rounded-lg bg-surface-hover py-2 pl-2.5 pr-1 text-xs leading-[18px] text-text-secondary dark:text-muted-foreground">
+      <CornerUpLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <p className="line-clamp-2 min-w-0 flex-1 break-words"><span className="sr-only">Replying to: </span>{quote}</p>
-      <Button type="button" variant="ghost" size="icon-xs" className="shrink-0 text-muted-foreground" aria-label="Remove the quoted part" onClick={onRemove}><X /></Button>
+      <Button type="button" variant="ghost" size="icon-xs" className="-my-0.5 shrink-0 text-muted-foreground" aria-label="Remove the quoted part" onClick={onRemove}><X /></Button>
     </div>
   );
 }
@@ -134,7 +135,7 @@ export function Composer({ ref, eventId, onSend, onStop, working, ready: open, p
     <form onSubmit={(e) => {
       e.preventDefault();
       submit();
-    }} className="rounded-2xl border border-border bg-surface-card shadow-sm transition-colors focus-within:border-border-strong">
+    }} className="rounded-[14px] border border-border bg-surface-card transition-colors focus-within:border-border-strong">
       {quote ? <QuoteChip quote={quote} onRemove={() => {
         setQuote("");
         box.current?.focus();
@@ -142,16 +143,16 @@ export function Composer({ ref, eventId, onSend, onStop, working, ready: open, p
       <FileChips files={files} onRemove={(index) => setFiles((prev) => prev.filter((_, i) => i !== index))} />
       <textarea ref={box} rows={1} value={text} maxLength={MAX_WORDS} placeholder={placeholder} aria-label="Message"
         onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}
-        className="scrollbar-subtle block w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-base leading-6 text-foreground placeholder:text-text-tertiary focus:outline-none md:text-sm md:leading-6" />
-      <div className="flex items-center gap-2 px-2 pb-2 pt-1">
+        className="scrollbar-subtle block w-full resize-none bg-transparent px-3.5 pb-1 pt-3.5 text-base leading-6 text-foreground placeholder:text-text-tertiary focus:outline-none md:text-sm md:leading-[22px]" />
+      <div className="flex items-center gap-1 px-2 pb-2 pt-1">
         <AttachButton onFiles={add} />
         {children}
         <span className="flex-1" />
         {working ? (
-          <Button type="button" size="icon-sm" variant="outline" className="rounded-full" aria-label="Stop" title="Stop (Esc)" onClick={onStop}><Square className="size-3 fill-current" /></Button>
+          <Button type="button" size="icon-sm" variant="outline" className="rounded-full border-border-strong bg-transparent" aria-label="Stop" title="Stop (Esc)" onClick={onStop}><span className="size-2.5 rounded-[2px] bg-current" /></Button>
         ) : null}
         {!working || ready ? (
-          <Button type="submit" size="icon-sm" className="rounded-full" disabled={!ready} aria-label="Send" title="Send (Enter)"><ArrowUp /></Button>
+          <Button type="submit" size="icon-sm" className="rounded-full disabled:bg-border-strong disabled:text-background disabled:opacity-100" disabled={!ready} aria-label="Send" title="Send (Enter)"><ArrowUp /></Button>
         ) : null}
       </div>
     </form>

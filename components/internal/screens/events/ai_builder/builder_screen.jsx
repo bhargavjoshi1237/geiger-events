@@ -169,7 +169,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     }
   };
 
-  const undo = (turnId) => takeBack(() => runner.undo(turnId));
+  const undo = (turnId, changeId) => takeBack(() => runner.undo(turnId, changeId));
   const rerun = () => takeBack(() => runner.rerun(), true);
 
   const rate = (turnId, rating) => runner.rate(turnId, rating).catch((error) => toast.error(error.message));
@@ -208,7 +208,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
 
   return (
     <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-background">
-      <div className="border-b border-border/70 px-3 py-2 lg:hidden">
+      <div className="border-b border-border px-3 py-2 lg:hidden">
         <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem || elsewhere))} value={pane} onChange={setPane} fullWidth />
       </div>
       <div className="flex min-h-0 flex-1">

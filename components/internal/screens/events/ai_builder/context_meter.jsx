@@ -17,7 +17,7 @@ export function ContextMeter({ context, working, onCompact }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" className="gap-1.5 px-2 font-normal tabular-nums text-muted-foreground hover:text-foreground" aria-label={`This chat is ${percent}% full`} title="How full this chat is">
+        <Button type="button" size="sm" variant="ghost" className="gap-1.5 px-2 text-xs font-normal tabular-nums text-muted-foreground hover:text-foreground" aria-label={`This chat is ${percent}% full`} title="How full this chat is">
           <svg viewBox="0 0 16 16" className="size-4 -rotate-90" fill="none" strokeWidth="2" aria-hidden="true">
             <circle cx="8" cy="8" r={RADIUS} className="stroke-border-strong" />
             <circle cx="8" cy="8" r={RADIUS} stroke="currentColor" strokeDasharray={`${share * ROUND} ${ROUND}`} />
@@ -25,13 +25,14 @@ export function ContextMeter({ context, working, onCompact }) {
           {percent}%
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" side="top" className="w-72 space-y-3 p-3.5 text-sm">
-        <div className="space-y-1">
-          <p className="font-medium text-foreground">This chat is {percent}% full</p>
-          <p className="tabular-nums text-text-secondary">{count(context.used)} of {count(context.limit)} tokens</p>
+      <PopoverContent align="start" side="top" className="w-72 space-y-3 rounded-xl p-3.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm font-medium leading-5 text-foreground">{percent}% full</p>
+          <p className="text-xs leading-[18px] tabular-nums text-muted-foreground">{count(context.used)} of {count(context.limit)} tokens</p>
         </div>
-        <p className="leading-relaxed text-text-secondary">When it fills up, older messages are summed up by themselves and you carry on here. You can still read all of them.</p>
-        <Button type="button" size="sm" variant="outline" className="w-full" disabled={working} onClick={onCompact}>Sum Up Now</Button>
+        <div className="h-1.5 overflow-hidden rounded-full bg-border-strong" aria-hidden="true"><div className="h-full rounded-full bg-foreground" style={{ width: `${percent}%` }} /></div>
+        <p className="text-pretty text-[13px] leading-5 text-muted-foreground">When it fills up, older messages are summed up and you carry on here. You can still read all of them.</p>
+        <Button type="button" size="sm" variant="outline" className="w-full bg-transparent text-[13px]" disabled={working} onClick={onCompact}>Sum Up Now</Button>
       </PopoverContent>
     </Popover>
   );

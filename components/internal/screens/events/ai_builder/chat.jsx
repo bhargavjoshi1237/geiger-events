@@ -8,10 +8,11 @@ import { LogoLoading } from "@geiger/ui";
 import { Button } from "@geiger/ui/button";
 import { Composer } from "./composer";
 import { ContextMeter } from "./context_meter";
-import { Notice } from "./notice";
+import { Notice, plainRetry } from "./notice";
+import { PersonMessage } from "./person_message";
 import { QuestionCard } from "./question_card";
 import { SelectionMenu } from "./selection_menu";
-import { PersonMessage, Turn } from "./turn";
+import { Turn } from "./turn";
 
 // Within this distance of the end, the conversation follows new text.
 const FOLLOW_PX = 120;
@@ -100,6 +101,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
   };
 
   // A message that never arrived has its own way to go again.
+  const resend = plainRetry(problem) && turns.at(-1)?.unsent === true;
   const canRerun = phase === "ready" && !working && !problem && !queued.length && !turns.at(-1)?.unsent;
 
   const reply = (words) => composer.current?.reply(words);
@@ -122,7 +124,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
       }}
       onDrop={onDrop}>
       <div className="relative min-h-0 flex-1">
-        <div ref={scroller} onScroll={onScroll} className="scrollbar-subtle h-full overflow-y-auto px-4 py-5">
+        <div ref={scroller} onScroll={onScroll} className="scrollbar-subtle h-full overflow-y-auto px-4 pb-5 pt-6">
           {phase === "opening" ? (
             <div className="flex min-h-full items-center justify-center"><LogoLoading size={40} aria-label="Opening the chat" /></div>
           ) : phase === "failed" ? (
@@ -130,12 +132,12 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
               <SectionEmpty compact title="Couldn't open this chat" description={problem?.message} actionLabel="Try Again" onAction={runner.retry} />
             </div>
           ) : turns.length ? (
-            <div className="space-y-7">
+            <div className="space-y-8">
               {turns.map((turn, i) => (
-                <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} draft={draft} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
-                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} />
+                <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} event={event} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
+                  onReply={reply} onRate={onRate} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} onRetry={resend && i === turns.length - 1 ? runner.retry : undefined} />
               ))}
-              {queued.map((item) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.files.map((file) => file.name)} waiting />)}
+              {queued.map((item, i) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.names ?? item.files.map((file) => file.name)} waiting={i ? "Sends after that" : "Sends next"} />)}
             </div>
           ) : <Start empty={empty} onPick={(idea) => composer.current?.fill(idea)} />}
         </div>
@@ -144,8 +146,8 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
         ) : null}
       </div>
 
-      <div className="shrink-0 space-y-2.5 px-4 pb-4 pt-1">
-        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
+      <div className="shrink-0 space-y-2 px-3 pb-3 pt-1 lg:px-4 lg:pb-4">
+        {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} retried={resend} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
         {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
         <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state)}>
