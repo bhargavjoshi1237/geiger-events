@@ -16,8 +16,8 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import { CheckoutRouting } from "./payment_settings/checkout_routing";
+import { PaymentAccounts } from "./payment_settings/payment_accounts";
 import { PaymentsGate } from "./payment_settings/payments_gate";
-import { StripeAccountCard } from "./payment_settings/stripe_account_card";
 import { usePaymentSettings } from "./payment_settings/use_payment_settings";
 
 function DemoModeCard({ settings, onChange }) {
@@ -60,9 +60,9 @@ function DemoModeCard({ settings, onChange }) {
           <DialogHeader>
             <DialogTitle>Turn on demo mode?</DialogTitle>
             <DialogDescription>
-              Every ticket checkout in this project will use Geiger&apos;s Stripe sandbox instead of your Stripe account.
-              Anyone can get tickets with a test card and no money is collected, so only use it before tickets go on
-              sale.
+              Every ticket checkout in this project will use Geiger&apos;s Stripe sandbox instead of your own
+              accounts. Anyone can get tickets with a test card and no money is collected, so only use it before tickets
+              go on sale.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -87,23 +87,26 @@ export function PaymentsSettingsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Payments"
-        description="Choose where ticket sales are paid: your organization's own Stripe account, or Geiger's demo sandbox while you try things out."
+        description="Choose where ticket sales are paid: your organization's own accounts, or Geiger's demo sandbox while you try things out."
       />
 
       <PaymentsGate view={view}>
         {(settings) => (
           <>
-            <CheckoutRouting demoMode={settings.demoMode} account={settings.account} canManage={settings.canManage} />
-            <StripeAccountCard account={settings.account} canManage={settings.canManage} stripe={view.stripe} />
-            <DemoModeCard settings={settings} onChange={view.changeDemoMode} />
+            <CheckoutRouting settings={settings} />
+            <PaymentAccounts view={view} />
+            <DemoModeCard
+              settings={settings}
+              onChange={(demoMode) => view.changeOptions({ demoMode }, demoMode ? "Demo mode is on" : "Demo mode is off")}
+            />
           </>
         )}
       </PaymentsGate>
 
       <p className="text-xs text-text-secondary">
-        The Stripe connection belongs to your organization, so every Geiger app uses the same account. Demo mode is set
-        per project. Only organization owners can change either. Payment methods and card rules are under Tickets,
-        Payments & Methods.
+        Connected accounts belong to your organization, so every Geiger app uses the same ones. Demo mode, PayPal and who
+        takes your cards are set per project. Only organization owners can change any of it. Payment methods and card
+        rules are under Tickets, Payments & Methods.
       </p>
     </MainScreenWrapper>
   );

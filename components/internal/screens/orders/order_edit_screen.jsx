@@ -200,7 +200,7 @@ function PaymentSection({ record, config, setConfig }) {
       {/* Stacked rather than paired: these are long mono ids that would
           truncate in a half-width cell. */}
       <div className="grid gap-4">
-        <Field label="Checkout Session" hint="The Stripe session that created this order.">
+        <Field label="Checkout Session" hint="The payment that created this order, as Geiger knows it.">
           <IconInput
             icon={CreditCard}
             wrapperClassName="w-full"
@@ -210,7 +210,7 @@ function PaymentSection({ record, config, setConfig }) {
             placeholder="cs_…"
           />
         </Field>
-        <Field label="Payment intent" hint="Fix this if a webhook recorded the wrong reference.">
+        <Field label="Payment reference" hint="The payment's id at the provider that took it. Fix this if the wrong one was recorded.">
           <IconInput
             icon={CreditCard}
             wrapperClassName="w-full"
@@ -287,7 +287,7 @@ const SECTIONS = [
     key: "payment",
     label: "Payment",
     icon: CreditCard,
-    desc: "The Stripe references on record, and what's happened to the money since checkout.",
+    desc: "The payment references on record, and what's happened to the money since checkout.",
     render: PaymentSection,
   },
   {

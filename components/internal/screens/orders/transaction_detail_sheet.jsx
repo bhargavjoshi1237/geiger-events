@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@geiger/ui/sheet";
 import { StatusPill } from "@/components/internal/shared/screen_kit";
+import { paidWith } from "@/lib/orders/paid_with";
 import { cn } from "@/lib/utils";
 
 import {
@@ -117,7 +118,7 @@ function TransactionSheetBody({ transaction, eventName }) {
           {order?.stripePaymentIntentId ? (
             <div className="pt-2">
               <p className="text-[11px] font-medium uppercase tracking-wider text-text-secondary">
-                Payment intent
+                {paidWith(order).label || "Payment"} reference
               </p>
               <p className="mt-0.5 break-all font-mono text-xs text-foreground">
                 {order.stripePaymentIntentId}

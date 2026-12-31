@@ -86,7 +86,7 @@ export function PaymentsSection({ event, headerItem }) {
           <SettingRow
             icon={CreditCard}
             title="Accept online payments"
-            description="Buyers pay in the ticket window on your event page, through Stripe. Free tickets never need this."
+            description="Buyers pay in the ticket window on your event page. Free tickets never need this."
             checked={payments.enabled}
             onCheckedChange={setField("enabled")}
           />

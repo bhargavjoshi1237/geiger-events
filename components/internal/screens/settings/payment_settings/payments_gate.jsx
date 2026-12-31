@@ -11,7 +11,7 @@ export function PaymentsGate({ view, children }) {
       <SectionEmpty
         icon={CreditCard}
         title="No organization for this project"
-        description="Payments connect to an organization. Open a project that belongs to one to set up Stripe."
+        description="Payments connect to an organization. Open a project that belongs to one to connect an account."
       />
     );
   }

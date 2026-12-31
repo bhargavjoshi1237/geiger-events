@@ -106,10 +106,10 @@ export const reasonLabel = (code) =>
 export const methodLabel = (value) =>
   REFUND_METHOD_OPTIONS.find((m) => m.value === value)?.label || "Original payment";
 
-// The toast after a refund; `stripe` is true when the money went back to the card.
+// The toast after a refund; `stripe` is true when the money went back the way it was paid.
 export const refundDone = (amount, { stripe }) =>
   stripe
-    ? `${currency(amount)} refunded. Card refunds usually arrive in 5 to 10 business days.`
+    ? `${currency(amount)} refunded. Card refunds usually arrive in 5 to 10 business days, PayPal and Venmo sooner.`
     : `Refund of ${currency(amount)} recorded.`;
 
 // --- Transactions ------------------------------------------------------------

@@ -97,7 +97,7 @@ export function AddonsStep({ checkout, accent, accentStyle }) {
 
       {handsOff ? (
         <p className="flex items-center justify-center gap-1.5 text-xs text-text-tertiary">
-          <Lock className="h-3 w-3" /> Payments are securely processed by Stripe.
+          <Lock className="h-3 w-3" /> Payments are processed securely.
         </p>
       ) : null}
     </div>

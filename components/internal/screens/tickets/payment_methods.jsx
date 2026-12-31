@@ -6,8 +6,9 @@ import { ACCOUNT_STATUS } from "@geiger/pay";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { ScreenHeader } from "@/components/internal/shared/screen_kit";
 import { CheckoutRouting } from "@/components/internal/screens/settings/payment_settings/checkout_routing";
+import { PaymentAccounts } from "@/components/internal/screens/settings/payment_settings/payment_accounts";
 import { PaymentsGate } from "@/components/internal/screens/settings/payment_settings/payments_gate";
-import { StripeAccountCard } from "@/components/internal/screens/settings/payment_settings/stripe_account_card";
+import { cardAccount } from "@/components/internal/screens/settings/payment_settings/routing_view";
 import { usePaymentSettings } from "@/components/internal/screens/settings/payment_settings/use_payment_settings";
 import { CardRulesCard } from "./payments/card_rules_card";
 import { MethodsCard } from "./payments/methods_card";
@@ -20,18 +21,23 @@ export function PaymentMethodsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Payments & Methods"
-        description="How buyers pay for tickets, through your organization's Stripe account. Only organization owners can change these."
+        description="Where ticket money goes and how buyers can pay. Only organization owners can change these."
       />
 
       <PaymentsGate view={view}>
-        {({ account, demoMode, canManage }) => (
+        {(settings) => (
           <>
-            <CheckoutRouting demoMode={demoMode} account={account} canManage={canManage} />
-            <StripeAccountCard account={account} canManage={canManage} stripe={view.stripe} />
-            {account.status === ACCOUNT_STATUS.ACTIVE ? (
-              <MethodsCard key={`methods-${projectId}`} projectId={projectId} canManage={canManage} />
+            <CheckoutRouting settings={settings} />
+            <PaymentAccounts view={view} />
+            {cardAccount(settings).account?.status === ACCOUNT_STATUS.ACTIVE ? (
+              <MethodsCard
+                key={`methods-${projectId}-${settings.cardProvider}`}
+                projectId={projectId}
+                provider={settings.cardProvider}
+                canManage={settings.canManage}
+              />
             ) : null}
-            <CardRulesCard key={`rules-${projectId}`} projectId={projectId} />
+            <CardRulesCard key={`rules-${projectId}`} projectId={projectId} provider={settings.cardProvider} />
           </>
         )}
       </PaymentsGate>

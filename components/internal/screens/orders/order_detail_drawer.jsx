@@ -42,6 +42,8 @@ import { Textarea } from "@geiger/ui/textarea";
 import { Field, SettingRow, SettingsList, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 
+import { formatMoney } from "@geiger/pay";
+import { paidWith } from "@/lib/orders/paid_with";
 import { listOrderEvents, addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
 import { listOrderAssignments } from "@/lib/supabase/seating";
 import { listRefundsForOrder, issueRefund } from "@/lib/supabase/order_refunds";
@@ -62,7 +64,7 @@ import {
 
 export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, askedAmount = 0 }) {
   const remaining = Math.max(0, (order?.total || 0) - (order?.refundedTotal || 0));
-  const paidOnline = Boolean(order?.stripeSessionId);
+  const { online: paidOnline, label: paidTo } = paidWith(order);
   const [amount, setAmount] = useState(Math.min(askedAmount || remaining, remaining));
   const [reasonCode, setReasonCode] = useState("requested_by_customer");
   const [method, setMethod] = useState(paidOnline ? "original" : "manual");
@@ -94,7 +96,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
             {order ? `${order.name || "This buyer"} · ${orderRef(order.id)}. ` : ""}
             {currency(remaining)} refundable.{" "}
             {toCard
-              ? "The money goes from your Stripe balance back to the buyer's card. This can't be undone."
+              ? `The money goes from your ${paidTo} balance back the way the buyer paid. This can't be undone.`
               : "This updates your records only, so return the money yourself."}
           </DialogDescription>
         </DialogHeader>
@@ -229,6 +231,35 @@ function StripeDetail({ label, value, mono = false }) {
   );
 }
 
+// What Square or PayPal told us about a payment. PayPal has no card to describe.
+function GatewayPayment({ label, payment }) {
+  return (
+    <div className="rounded-xl border border-border bg-surface-subtle p-4">
+      <div className="mb-4 flex items-center gap-2">
+        <CreditCard className="h-4 w-4 text-text-secondary" />
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-text-secondary">{label} payment</p>
+          {payment.capturedAt ? <p className="text-xs text-text-tertiary">Captured {formatDateTime(payment.capturedAt)}</p> : null}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <StripeDetail label="Amount received" value={payment.amount == null ? null : formatMoney(payment.amount, payment.currency)} />
+        <StripeDetail label="Payment method" value={payment.method} />
+        {payment.card ? (
+          <>
+            <StripeDetail label="Card" value={[payment.card, payment.funding].filter(Boolean).join(" · ")} />
+            <StripeDetail label="CVC check" value={payment.cvc} />
+            <StripeDetail label="Postal check" value={payment.postalCode} />
+          </>
+        ) : null}
+        <div className="col-span-2">
+          <StripeDetail label={`${label} reference`} value={payment.reference} mono />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function addressText(address) {
   if (!address || typeof address !== "object") return null;
   return [
@@ -306,6 +337,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     return rows;
   }, [order, seats]);
 
+  const paid = paidWith(order);
   const stripeDetails = useMemo(() => {
     const snapshot = order.stripePaymentDetails;
     const session = snapshot?.checkoutSession;
@@ -439,7 +471,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                   </p>
                   <p className="mt-1 text-foreground">{formatDateTime(order.createdAt)}</p>
                   <p className="text-xs text-text-secondary">
-                    {order.stripePaymentIntentId ? "Card · Stripe" : "No payment ref"}
+                    {paid.online ? [paid.gateway?.method || "Card", paid.label].join(" · ") : "No payment ref"}
                   </p>
                 </div>
               </div>
@@ -621,6 +653,8 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
                     </pre>
                   </details>
                 </div>
+              ) : paid.gateway ? (
+                <GatewayPayment label={paid.label} payment={paid.gateway} />
               ) : order.stripePaymentIntentId ? (
                 <div className="rounded-xl border border-dashed border-border p-4 text-xs text-text-secondary">
                   This legacy order has Stripe references but no stored payment snapshot.

@@ -3,10 +3,9 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { connectStripe, disconnectStripe, refreshStripe } from "@/lib/pay/client";
-
-// Connect hands off to Stripe-hosted onboarding; refresh and disconnect hand the new account summary to `onAccount`.
-export function useStripeActions(projectId, onAccount) {
+// Connect hands off to the provider's own site; refresh and disconnect hand the new account summary to `onAccount`.
+// `connect`, `refresh` and `disconnect` are the calls to make, resolving to { url }, or to an account; or to { error }.
+export function useAccountActions({ label, connect, refresh, disconnect, onAccount }) {
   const [isPending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState(null);
 
@@ -22,15 +21,15 @@ export function useStripeActions(projectId, onAccount) {
   return {
     isPending,
     busy: (name) => isPending && pendingAction === name,
-    connect: (country) =>
-      run("connect", () => connectStripe(projectId, { country }), (result) => {
+    connect: (input) =>
+      run("connect", () => connect(input), (result) => {
         if (result?.url) window.location.assign(result.url);
       }),
-    refresh: () => run("refresh", () => refreshStripe(projectId), (account) => onAccount(account)),
+    refresh: () => run("refresh", refresh, onAccount),
     disconnect: (onDone) =>
-      run("disconnect", () => disconnectStripe(projectId), (account) => {
+      run("disconnect", disconnect, (account) => {
         onAccount(account);
-        toast.success("Stripe disconnected");
+        toast.success(`${label} disconnected`);
         onDone?.();
       }),
   };

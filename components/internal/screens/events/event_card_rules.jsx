@@ -31,7 +31,7 @@ export function EventCardRules({ rules }) {
       </SettingsList>
       {own ? (
         <div className="mt-4 border-t border-border pt-4">
-          <CardRulesFields value={rules.draft} onChange={rules.setDraft} disabled={locked} />
+          <CardRulesFields value={rules.draft} onChange={rules.setDraft} provider={rules.provider} disabled={locked} />
         </div>
       ) : null}
     </SectionCard>

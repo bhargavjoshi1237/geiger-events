@@ -2,12 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ACCOUNT_STATUS } from "@geiger/pay";
+import { providerInfo } from "@geiger/pay";
 import { Loader2 } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@geiger/ui/dialog";
 
+import { sellingWith } from "@/components/internal/screens/settings/payment_settings/routing_view";
 import { SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { getPaymentSettings } from "@/lib/pay/client";
 import { updateEventMeta } from "@/lib/supabase/events";
@@ -31,20 +32,22 @@ function NumberBox({ label, value, onChange, max, unit }) {
   );
 }
 
-// null while it's being checked.
-function useCardsReady(projectId, wanted) {
-  const [ready, setReady] = useState(null);
+// { ready, paypal }: whether money can be held at all, and whether PayPal is one of the ways. Null while it's being checked.
+function useHolds(projectId, wanted) {
+  const [holds, setHolds] = useState(null);
   useEffect(() => {
     if (!wanted) return undefined;
     let alive = true;
     getPaymentSettings(projectId).then((res) => {
-      if (alive) setReady(Boolean(res?.demoMode || res?.account?.status === ACCOUNT_STATUS.ACTIVE));
+      if (!alive) return;
+      const { cards, paypal } = sellingWith(res || {});
+      setHolds({ ready: Boolean(res?.demoMode || cards || paypal), paypal: paypal && !res.demoMode });
     });
     return () => {
       alive = false;
     };
   }, [projectId, wanted]);
-  return ready;
+  return holds;
 }
 
 // What happens when a place opens up: card holds and automatic promotion for one event's waitlist.
@@ -53,7 +56,7 @@ export function WaitlistRulesDialog({ event, open, onOpenChange, onSaved }) {
   const [saving, setSaving] = useState(false);
   const set = (key) => (value) => setRules((r) => ({ ...r, [key]: value }));
   const paid = (event?.tickets || []).some((t) => Number(t.price) > 0);
-  const cardsReady = useCardsReady(event?.projectId, paid);
+  const holds = useHolds(event?.projectId, paid);
 
   const save = async () => {
     // Empty or out-of-range numbers fall back to what the server would use.
@@ -86,12 +89,12 @@ export function WaitlistRulesDialog({ event, open, onOpenChange, onSaved }) {
               <SettingRow
                 title="Card holds"
                 description={
-                  cardsReady === false
-                    ? "Connect Stripe under Tickets, Payments & Methods to use this."
+                  holds?.ready === false
+                    ? "Connect a payment account under Tickets, Payments & Methods to use this."
                     : "People near the front can put the ticket price on hold on their card. When a place opens up, the first one is charged and gets their tickets right away."
                 }
                 checked={rules.cardHolds}
-                disabled={!cardsReady && !rules.cardHolds}
+                disabled={!holds?.ready && !rules.cardHolds}
                 onCheckedChange={set("cardHolds")}
               />
               {rules.cardHolds ? (
@@ -104,7 +107,7 @@ export function WaitlistRulesDialog({ event, open, onOpenChange, onSaved }) {
               {rules.cardHolds ? (
                 <SettingRow
                   title="Release the hold after"
-                  description={`If no place opens up, the card is let go and the guest isn't charged. ${MAX_HOLD_DAYS} days at most.`}
+                  description={`If no place opens up, the card is let go and the guest isn't charged. ${MAX_HOLD_DAYS} days at most${holds?.paypal ? `, or ${providerInfo("paypal").holdDays} for PayPal and Venmo` : ""}.`}
                   control={<NumberBox label="Release the hold after" value={rules.holdDays} onChange={set("holdDays")} max={MAX_HOLD_DAYS} unit="days" />}
                 />
               ) : null}

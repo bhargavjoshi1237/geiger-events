@@ -22,7 +22,7 @@ export function useCardRules(projectId, eventId = null) {
         return;
       }
       const saved = eventId ? result.eventRules : result.rules;
-      setState({ loading: false, saved, projectRules: result.rules, canManage: result.canManage });
+      setState({ loading: false, saved, projectRules: result.rules, provider: result.cardProvider, canManage: result.canManage });
       setDraft(saved);
     });
     return () => {

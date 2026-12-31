@@ -3,6 +3,7 @@ import { PayError } from "@geiger/pay/server";
 
 import { canManage, readJson, requireOwner, withProject } from "@/lib/pay/access";
 import { eventCardRules, projectCardRules, saveEventCardRules, saveProjectCardRules } from "@/lib/pay/card_rules";
+import { projectPayments } from "@/lib/pay/server";
 import { getEvent } from "@/lib/supabase/events";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -11,19 +12,20 @@ async function requireEvent(eventId, projectId) {
   if (event?.projectId !== projectId) throw new PayError("not_found", "This event isn't part of the project.", { status: 404 });
 }
 
-// `{ rules, eventRules, canManage }`: the project's card rules, and the event's own when it has any.
+// `{ rules, eventRules, cardProvider, canManage }`: the project's card rules, the event's own when it has any, and who takes the cards.
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
   const projectId = params.get("projectId");
   const eventId = params.get("eventId");
   return withProject(projectId, async ({ session, organizationId }) => {
     if (eventId) await requireEvent(eventId, projectId);
-    const [rules, eventRules, manage] = await Promise.all([
+    const [rules, eventRules, { cardProvider }, manage] = await Promise.all([
       projectCardRules(projectId),
       eventCardRules(eventId),
+      projectPayments(projectId),
       canManage(session, organizationId),
     ]);
-    return { rules, eventRules, canManage: manage };
+    return { rules, eventRules, cardProvider, canManage: manage };
   });
 }
 

@@ -11,7 +11,8 @@ import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { LoadError } from "@/components/internal/screens/settings/push/shared";
 import { useCardRules } from "./use_card_rules";
 
-export function CardRulesCard({ projectId }) {
+// `provider` is who takes the project's cards, for a page where that can change.
+export function CardRulesCard({ projectId, provider }) {
   const rules = useCardRules(projectId);
   useUnsavedGuard(rules.dirty);
 
@@ -22,7 +23,7 @@ export function CardRulesCard({ projectId }) {
   let body;
   if (rules.loading) body = <LoadingArea label="Loading card rules" />;
   else if (rules.error) body = <LoadError title="Couldn't load card rules" error={rules.error} onRetry={rules.retry} />;
-  else body = <CardRulesFields value={rules.draft} onChange={rules.setDraft} disabled={!rules.canManage || rules.saving} />;
+  else body = <CardRulesFields value={rules.draft} onChange={rules.setDraft} provider={provider || rules.provider} disabled={!rules.canManage || rules.saving} />;
 
   return (
     <SectionCard
