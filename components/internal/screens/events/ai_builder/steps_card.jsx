@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { CARD } from "./parts";
 
 const ICONS = {
-  list_events: Search, read_event: Calendar, find_settings: Search, read_settings: SlidersHorizontal, read_link: Link2, read_colours: Palette, read_file: FileText,
+  list_events: Search, read_event: Calendar, find_settings: Search, read_settings: SlidersHorizontal, read_link: Link2, read_colours: Palette, attach_file: FileText,
   open_screen: AppWindow, show_section: Eye, summary: ListCollapse, update_basics: Pencil, update_settings: Pencil, update_list: Pencil, update_design: Palette, update_phone: Smartphone,
 };
 const ENDED = { failed: TriangleAlert, stopped: CircleSlash };
