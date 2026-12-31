@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@geiger/ui/button";
 import { listenTo, partIds, postTo } from "@/lib/ai_builder/frame";
+import { measurePage } from "@/lib/ai_builder/look";
 import { defaultPageDesign } from "../page_design";
 import { EventPublicPageContent } from "../public_page/page_content";
 
@@ -11,6 +12,8 @@ const FLASH_MS = 1600;
 // A change that comes with "show me" needs a moment to be drawn first.
 const FIND_TRIES = 8;
 const FIND_MS = 100;
+// A page that just changed, or changed size, needs a moment before it is measured.
+const SETTLE_MS = 350;
 
 function sectionAt(target, parts) {
   let el = target instanceof Element ? target.closest("[id]") : null;
@@ -70,9 +73,16 @@ export function PreviewFrame() {
       clearTimeout(timer);
       if (part !== "top") timer = setTimeout(() => setMark({ el, box: boxOf(el), flash: true }), calm ? 0 : 450);
     };
+    const look = async ({ request, part, phone }) => {
+      const sized = () => window.matchMedia("(max-width: 767px)").matches === phone;
+      for (let i = 0; !sized() && i < FIND_TRIES; i += 1) await new Promise((next) => setTimeout(next, FIND_MS));
+      await new Promise((next) => setTimeout(next, SETTLE_MS));
+      postTo(window.parent, { type: "looked", request, report: sized() ? measurePage(document, current.current, part) : null });
+    };
     const stop = listenTo(() => window.parent, (message) => {
       if (message.type === "event") setEvent(message.event);
       if (message.type === "show") show(message);
+      if (message.type === "look") look(message);
     });
     postTo(window.parent, { type: "ready" });
     return () => {

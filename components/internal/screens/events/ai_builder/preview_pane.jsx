@@ -8,7 +8,7 @@ import { BREAKPOINTS } from "@/lib/events/page_tree";
 import { cn } from "@/lib/utils";
 import { useFitZoom } from "../builder/use_fit_zoom";
 
-const ANSWER_MS = 1500;
+const ANSWER_MS = { show: 1500, look: 4000 };
 // A narrower room than this is a phone or a small window, where the page takes all of it.
 const SMALL_PX = 640;
 const widthOf = (device) => BREAKPOINTS.find((item) => item.key === device).width;
@@ -19,7 +19,7 @@ export function pageWidth(device, room) {
   return room && room < SMALL_PX ? room : widthOf(device);
 }
 
-// The event page as visitors get it, in a frame that follows every change. `ref.show(part)` scrolls to a section and says whether it's there; null when the page itself is out of view.
+// The event page as visitors get it, in a frame that follows every change. `ref.show(part)` scrolls to a section and says whether it's there, and `ref.look(part, phone)` gives back its measurements; both are null when the page itself is out of view.
 export function PreviewPane({ ref, event, device, onEdit, still }) {
   const frame = useRef(null);
   const waiting = useRef(new Map());
@@ -33,14 +33,15 @@ export function PreviewPane({ ref, event, device, onEdit, still }) {
     if (message.type === "ready") setReady(true);
     if (message.type === "edit") onEdit(message.part);
     if (message.type === "shown") waiting.current.get(message.request)?.(message.found);
+    if (message.type === "looked") waiting.current.get(message.request)?.(message.report);
   }), [onEdit]);
 
   useEffect(() => {
     if (ready) postTo(frame.current?.contentWindow, { type: "event", event });
   }, [ready, event]);
 
-  useImperativeHandle(ref, () => ({
-    show: (part) => new Promise((resolve) => {
+  useImperativeHandle(ref, () => {
+    const ask = (type, body) => new Promise((resolve) => {
       if (!frame.current?.offsetParent) {
         resolve(null);
         return;
@@ -51,10 +52,11 @@ export function PreviewPane({ ref, event, device, onEdit, still }) {
         resolve(found);
       };
       waiting.current.set(request, settle);
-      setTimeout(() => settle(false), ANSWER_MS);
-      postTo(frame.current?.contentWindow, { type: "show", request, part });
-    }),
-  }), []);
+      setTimeout(() => settle(type === "show" ? false : null), ANSWER_MS[type]);
+      postTo(frame.current?.contentWindow, { type, request, ...body });
+    });
+    return { show: (part) => ask("show", { part }), look: (part, phone) => ask("look", { part, phone }) };
+  }, []);
 
   return (
     <div className="min-h-0 flex-1 bg-surface-strong">

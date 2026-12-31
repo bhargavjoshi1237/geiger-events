@@ -6,6 +6,7 @@ import { ChevronDown, Menu, Moon, Share2, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { linkProps } from "@/lib/events/ctas";
 import { eventTimezoneLabel, eventWeekday } from "@/lib/events/schedule";
+import { shortPlace } from "@/lib/events/place";
 import { phoneTitle, splitTitle, titleFontSize } from "@/lib/events/phone_layout";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
@@ -173,8 +174,9 @@ export function Title({ ctx, cap, inset, className }) {
   );
 }
 
-export function factsOf(event) {
-  const place = event.city === "Remote" ? "Online" : event.city || event.address || "";
+export function factsOf({ event, phone }) {
+  const known = phone.address === "full" ? event.address || event.city : event.city || shortPlace(event.address, event.venue);
+  const place = event.city === "Remote" ? "Online" : phone.address === "hidden" ? "" : known || "";
   const venue = event.venue || place || "Venue to be announced";
   return {
     date: [eventWeekday(event), formatDate(event.date)].filter(Boolean).join(", ") || "Date to be announced",
@@ -188,16 +190,16 @@ function Fact({ top, bottom }) {
   return (
     <div className="min-w-0">
       <p className="font-semibold text-foreground">{top}</p>
-      <p className="text-text-secondary">{bottom}</p>
+      {bottom ? <p className="text-text-secondary">{bottom}</p> : null}
     </div>
   );
 }
 
-// When on the left, where on the right.
-export function Facts({ event, className }) {
-  const f = factsOf(event);
+// When on the left, where on the right, or one under the other.
+export function Facts({ ctx, className }) {
+  const f = factsOf(ctx);
   return (
-    <div className={cn("grid grid-cols-2 gap-4 text-base leading-[22px]", className)}>
+    <div className={cn("grid gap-4 text-base leading-[22px]", ctx.phone.facts !== "stacked" && "grid-cols-2", className)}>
       <Fact top={f.date} bottom={f.time} />
       <Fact top={f.venue} bottom={f.place} />
     </div>
@@ -206,8 +208,8 @@ export function Facts({ event, className }) {
 
 // The same facts as a table, one line each.
 export function FactRows({ ctx, className }) {
-  const { event, cta } = ctx;
-  const f = factsOf(event);
+  const { cta } = ctx;
+  const f = factsOf(ctx);
   const rows = [
     ["Date", f.date],
     ["Time", f.time],

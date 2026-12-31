@@ -8,6 +8,7 @@ import { SegmentedTabs } from "@/components/internal/shared/screen_kit";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
 import { titleOf } from "@/lib/ai_builder/chat_list";
+import { describePage, partOf } from "@/lib/ai_builder/look";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
 import { changesAfter, chatText } from "@/lib/ai_builder/turns";
 import { getEvent, normalizeEvent } from "@/lib/supabase/events";
@@ -147,6 +148,13 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
       }
       open(section, false);
       return { content: `${screen.label} is open for them. They can edit it there while you talk.` };
+    },
+    lookAtPage: async ({ screen, section = "top" }) => {
+      if (screen === "computer" && isMobile) return { content: "They are on a phone, so only the phone page can be looked at." };
+      const phone = screen ? screen === "phone" : shownDevice === "sm";
+      if (!isMobile && phone !== (shownDevice === "sm")) setDevice(phone ? "sm" : "lg");
+      const report = await preview.current?.look(partOf(section), phone);
+      return { content: report ? describePage(report) : "The page isn't on their screen right now, so it can't be looked at. Go by the settings instead, and don't say how it looks." };
     },
     showSection: async (section) => {
       const found = await showSection(section);

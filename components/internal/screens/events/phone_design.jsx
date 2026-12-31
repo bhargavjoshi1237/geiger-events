@@ -168,6 +168,8 @@ export function PhoneDesign({ value, theme, blocks, showGallery, event, eventId,
             {HERO_LAYOUTS.includes(layout) ? <PhonePick name="hero" phone={phone} onSet={set} auto="Same as Computer" /> : null}
             <PhonePick name="coverShape" phone={phone} onSet={set} />
             <PhonePick name="coverFocus" phone={phone} onSet={set} />
+            <PhonePick name="facts" phone={phone} onSet={set} />
+            <PhonePick name="address" phone={phone} onSet={set} hint="The location section always shows the full one." />
           </div>
           <PhoneField label="Picture for phones" own={phone.coverUrl !== undefined} onReset={() => set({ coverUrl: undefined })} hint="Leave empty to use the event's cover.">
             <ImageField value={phone.coverUrl || ""} onChange={(coverUrl) => set({ coverUrl })} onUpload={upload} />

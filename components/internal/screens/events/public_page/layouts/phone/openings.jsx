@@ -37,7 +37,7 @@ export function FadeOpening({ ctx }) {
       <TopBar ctx={ctx} over />
       <div className={cn("relative space-y-5 px-5 pb-6", height && "pt-20")}>
         <Title ctx={ctx} />
-        <Facts event={ctx.event} />
+        <Facts ctx={ctx} />
       </div>
     </section>
   );
@@ -50,7 +50,7 @@ function CoverOpening({ ctx, shape = "aspect-[3/2]" }) {
       {ctx.event.coverUrl ? <Cover ctx={ctx} className={shape} /> : null}
       <div className="space-y-5 px-5 pt-6">
         <Title ctx={ctx} cap={44} />
-        <Facts event={ctx.event} />
+        <Facts ctx={ctx} />
       </div>
     </section>
   );
@@ -62,7 +62,7 @@ export function CounterOpening({ ctx }) {
 }
 
 function CentredOpening({ ctx, tagline, shape = "aspect-[3/2]" }) {
-  const f = factsOf(ctx.event);
+  const f = factsOf(ctx);
   return (
     <section id="sec-top" className="text-center">
       <TopBar ctx={ctx} />
@@ -90,7 +90,7 @@ function PlainOpening({ ctx }) {
       <TopBar ctx={ctx} />
       <div className="space-y-6 px-5 pt-5">
         <Title ctx={ctx} />
-        <Facts event={ctx.event} />
+        <Facts ctx={ctx} />
       </div>
     </section>
   );
@@ -112,7 +112,7 @@ function OverCover({ ctx, className, tagline, cap }) {
       <div className="relative space-y-5 px-5 pb-7 pt-20" style={event.coverUrl ? OVER_COVER : undefined}>
         <Title ctx={ctx} cap={cap} />
         {tagline ? <Tagline ctx={ctx} /> : null}
-        <Facts event={event} />
+        <Facts ctx={ctx} />
       </div>
     </section>
   );
@@ -173,7 +173,7 @@ const locationLink = (ctx) => {
 
 // Luma. A square cover on the page, then the date as a calendar leaf and the venue as a pin.
 export function LumaOpening({ ctx }) {
-  const f = factsOf(ctx.event);
+  const f = factsOf(ctx);
   const at = dayOf(ctx.event);
   return (
     <section id="sec-top">
@@ -201,7 +201,7 @@ export function LumaOpening({ ctx }) {
 
 // Glass. The cover fills the screen behind everything; the title sits low on it, above the panel.
 export function GlassOpening({ ctx }) {
-  const f = factsOf(ctx.event);
+  const f = factsOf(ctx);
   return (
     <section id="sec-top" className="relative flex min-h-[64svh] flex-col justify-end text-center" style={openingHeight(ctx)}>
       <TopBar ctx={ctx} over />
@@ -245,7 +245,7 @@ export function GalleryOpening({ ctx }) {
       </div>
       <div className="space-y-5 px-5 pt-6">
         <Title ctx={ctx} cap={48} />
-        <Facts event={event} />
+        <Facts ctx={ctx} />
       </div>
     </section>
   );
@@ -254,7 +254,7 @@ export function GalleryOpening({ ctx }) {
 // Marquee. The name and the date run past in one band; anyone who asked for less motion gets the name standing still.
 export function MarqueeOpening({ ctx }) {
   const { event, phone } = ctx;
-  const { date } = factsOf(event);
+  const { date } = factsOf(ctx);
   const name = phoneTitle(ctx);
   return (
     <section id="sec-top">
@@ -370,7 +370,7 @@ export function ShowcaseOpening({ ctx }) {
         </div>
       </div>
       {event.coverUrl ? <Cover ctx={ctx} className="relative mx-5 -mt-[44vw] aspect-[4/5] rounded-3xl" /> : null}
-      <Facts event={event} className="px-5 pt-6" />
+      <Facts ctx={ctx} className="px-5 pt-6" />
     </section>
   );
 }
@@ -384,7 +384,7 @@ export function ZigzagOpening({ ctx }) {
         <Title ctx={ctx} />
       </div>
       <Cover ctx={ctx} className="ml-5 aspect-[4/3]" />
-      <Facts event={ctx.event} className="px-5 pt-6" />
+      <Facts ctx={ctx} className="px-5 pt-6" />
     </section>
   );
 }
@@ -394,7 +394,7 @@ const TILE = "rounded-2xl border border-border bg-surface-subtle";
 // Bento. Cover, date and venue as tiles.
 export function BentoOpening({ ctx }) {
   const { event } = ctx;
-  const f = factsOf(event);
+  const f = factsOf(ctx);
   const at = dayOf(event);
   const where = locationLink(ctx);
   const Venue = where ? "a" : "div";
@@ -435,7 +435,7 @@ export function BentoOpening({ ctx }) {
 // Registration first. The event as one summary row, so the tickets start on the first screen.
 export function SummaryOpening({ ctx }) {
   const { event } = ctx;
-  const f = factsOf(event);
+  const f = factsOf(ctx);
   return (
     <section id="sec-top">
       <TopBar ctx={ctx} />
@@ -462,7 +462,7 @@ export function StackOpening({ ctx }) {
         <Cover ctx={ctx} className="aspect-[4/3]" />
         <div className="space-y-5 px-5 pb-6 pt-5">
           <Title ctx={ctx} cap={40} inset={60} />
-          <Facts event={ctx.event} />
+          <Facts ctx={ctx} />
         </div>
       </div>
     </section>
