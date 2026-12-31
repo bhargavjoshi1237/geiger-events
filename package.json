@@ -21,7 +21,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@geiger/notify": "github:bhargavjoshi1237/geiger-notify#9c99355bb1f3cde790da6f835d8a5fc942d1cb18",
     "@geiger/orm": "github:bhargavjoshi1237/geiger-orm#master",
-    "@geiger/pay": "github:bhargavjoshi1237/geiger-pay#6e95eff9cdc339440fcd7c9ac7bf783c2663d6bc",
+    "@geiger/pay": "github:bhargavjoshi1237/geiger-pay#0fdf3ae5e79d08aee80ce4115ee83eb559cab364",
     "@geiger/rbac": "github:bhargavjoshi1237/geiger-rbac#1835de3735cf9c86df5adebdbc7458dd4302e40d",
     "@geiger/ui": "github:bhargavjoshi1237/geiger-ui#ed2f981276b9ca54008c2d8c8367e075b35b847f",
     "@jitl/quickjs-singlefile-cjs-release-sync": "^0.32.0",
