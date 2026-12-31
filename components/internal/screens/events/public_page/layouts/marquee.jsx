@@ -92,16 +92,16 @@ export function MarqueeLayout({ ctx }) {
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 size="lg"
-                style={cta.soldOut ? undefined : cta.primaryBtnStyle}
-                disabled={cta.soldOut}
+                style={cta.blocked ? undefined : cta.primaryBtnStyle}
+                disabled={cta.blocked}
                 className={cn(
                   "disabled:opacity-60",
-                  cta.soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
+                  cta.blocked || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
                 )}
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+                {cta.soldOut ? cta.soldOutAction : "Get Tickets"}
               </Button>
               <span className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}

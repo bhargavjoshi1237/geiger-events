@@ -25,10 +25,12 @@ import {
 } from "./sidebar_cards";
 import { VenueDetailsDialog } from "./venue_dialog";
 import { TicketCheckout } from "./checkout/ticket_checkout";
+import { WaitlistDialog } from "./checkout/waitlist_dialog";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
 import { eventMoney } from "@/lib/events/money";
 import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
+import { waitlistTickets } from "@/lib/waitlist/rules";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
 import {
   activeExpress,
@@ -131,12 +133,21 @@ export function EventPublicPageContent({
   const closed = (live || event.status !== "Draft") && Boolean(salesClosed(event));
   const soldOut = closed || (Number.isFinite(remaining) && remaining <= 0);
   const checkoutRemaining = Number.isFinite(remaining) ? remaining : 9999;
+  // Sold-out tickets a guest can wait for; a sold-out button then opens the waitlist instead of being switched off.
+  const waitIds = new Set(waitlistTickets({ ...event, sold: soldCount }).map((t) => t.id));
+  const canWaitFor = (ticket) => Boolean(ticket) && !ticket.bundleId && waitIds.has(String(ticket.id ?? ""));
+  const canWait = soldOut && canWaitFor(selectedTicket);
+  const [waitingFor, setWaitingFor] = useState(null);
   const showRemaining = event.regSettings?.showRemaining !== false;
 
   // In "replace" placement a plain Get Tickets click on a paid ticket lands in Express Lane.
   const express = activeExpress(event, expressTickets(event, tickets));
   const [checkoutEntry, setCheckoutEntry] = useState(null);
   const openCheckout = (entry) => {
+    if (canWait) {
+      setWaitingFor(selectedTicket);
+      return;
+    }
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
@@ -194,6 +205,7 @@ export function EventPublicPageContent({
         selected={selected}
         setSelected={setSelected}
         soldOut={soldOut}
+        canWait={canWait}
         remaining={remaining}
         showRemaining={showRemaining}
         primaryBtnStyle={primaryBtnStyle}
@@ -310,6 +322,11 @@ export function EventPublicPageContent({
       soldOut,
       closed,
       closedLabel: closedLabel(event),
+      // Sold out with nothing left to do; `soldOutAction` is what a sold-out button says.
+      blocked: soldOut && !canWait,
+      soldOutAction: canWait ? "Join Waitlist" : closedLabel(event),
+      canWaitFor,
+      joinWaitlist: setWaitingFor,
       remaining,
       showRemaining,
       soldCount,
@@ -456,6 +473,10 @@ export function EventPublicPageContent({
           if (typeof res.sold === "number") setSoldOverride(res.sold);
         }}
       />
+
+      {waitingFor ? (
+        <WaitlistDialog open onClose={() => setWaitingFor(null)} event={{ ...event, sold: soldCount }} ticketId={waitingFor.id} live={live} accent={accent} />
+      ) : null}
 
       <VenueDetailsDialog
         open={venueOpen}

@@ -12,7 +12,8 @@ create table if not exists events.waitlist_entries (
   project_id uuid references public.projects(id) on delete cascade,
   -- Opens the guest's own page; only ever sent to their email address.
   access_token uuid not null unique default gen_random_uuid(),
-  ticket_id text not null,
+  -- Empty for the free sign-up of an event without ticket types.
+  ticket_id text not null default '',
   ticket_name text not null default '',
   quantity integer not null default 1 check (quantity between 1 and 50),
   -- waiting · held (card on hold) · taking (being charged) · offered · booked · lapsed (didn't take the offer) · left
@@ -47,7 +48,7 @@ create trigger waitlist_entries_touch
 alter table events.waitlist_entries enable row level security;
 revoke all on events.waitlist_entries from anon, authenticated;
 grant all on events.waitlist_entries to service_role;
-grant select (id, registration_id, event_id, project_id, ticket_id, ticket_name, quantity, state, amount, currency, hold_until, offer_until, order_id, created_at)
+grant select (id, registration_id, event_id, project_id, ticket_id, ticket_name, quantity, state, amount, currency, hold_until, offer_until, order_id, note, created_at)
   on events.waitlist_entries to authenticated;
 drop policy if exists waitlist_entries_member_read on events.waitlist_entries;
 create policy waitlist_entries_member_read on events.waitlist_entries
@@ -74,7 +75,7 @@ begin
   select t.val into v_ticket
     from jsonb_array_elements(coalesce(v_meta->'tickets', '[]'::jsonb)) t(val)
     where t.val->>'id' = p_ticket_id limit 1;
-  if v_ticket is null then
+  if v_ticket is null and (coalesce(p_ticket_id, '') <> '' or jsonb_array_length(coalesce(v_meta->'tickets', '[]'::jsonb)) > 0) then
     return 0;
   end if;
 
@@ -106,10 +107,10 @@ set search_path = events, public
 as $$
   update events.events e
     set sold = greatest(0, e.sold + p_places),
-        metadata = jsonb_set(
+        metadata = case when coalesce(p_ticket_id, '') = '' then e.metadata else jsonb_set(
           case when e.metadata ? 'ticketSold' then e.metadata else e.metadata || '{"ticketSold":{}}'::jsonb end,
           array['ticketSold', p_ticket_id],
-          to_jsonb(greatest(0, coalesce((e.metadata->'ticketSold'->>p_ticket_id)::integer, 0) + p_places)), true)
+          to_jsonb(greatest(0, coalesce((e.metadata->'ticketSold'->>p_ticket_id)::integer, 0) + p_places)), true) end
     where e.id = p_event_id;
 $$;
 
@@ -294,6 +295,16 @@ begin
     where r.event_id = p_event_id and r.status = 'Waitlisted' and r.deleted_at is null and lower(btrim(r.email)) = lower(btrim(p_email))
     order by w.id nulls last, r.waitlist_position nulls last, r.created_at limit 1;
   if v_entry is not null then
+    -- Someone whose offer ran out, or who left and was put back, starts again at the end of the line.
+    if exists (select 1 from events.waitlist_entries w where w.id = v_entry and w.state in ('lapsed', 'left')) then
+      select coalesce(max(r.waitlist_position), 0) + 1 into v_position
+        from events.registrations r where r.event_id = p_event_id and r.status = 'Waitlisted' and r.deleted_at is null;
+      update events.registrations r set waitlist_position = v_position, party_size = v_quantity where r.id = v_registration;
+      update events.waitlist_entries w
+        set state = 'waiting', ticket_id = p_ticket_id, ticket_name = coalesce(p_ticket_name, ''), quantity = v_quantity,
+            line_position = v_position, pay_channel = null, pay_ref = null, invited_at = null, note = null
+        where w.id = v_entry;
+    end if;
     return query select v_entry, false;
     return;
   end if;
@@ -402,8 +413,8 @@ begin
   select b.* into v_result from events.buy_ticket(
     p_event_id => v_event.id, p_name => v_guest.name, p_email => v_guest.email, p_ticket => v_entry.ticket_name,
     p_price => coalesce(p_price, 0), p_qty => v_entry.quantity,
-    p_meta => jsonb_build_object('tierId', v_entry.ticket_id, 'waitlistEntry', v_entry.id),
-    p_stripe_session_id => p_key, p_stripe_payment_intent_id => p_intent, p_tier_id => v_entry.ticket_id) b;
+    p_meta => jsonb_strip_nulls(jsonb_build_object('tierId', nullif(v_entry.ticket_id, ''), 'waitlistEntry', v_entry.id)),
+    p_stripe_session_id => p_key, p_stripe_payment_intent_id => p_intent, p_tier_id => nullif(v_entry.ticket_id, '')) b;
   if not coalesce(v_result.ok, false) then
     raise exception 'WAITLIST_SOLD_OUT' using errcode = 'P0001';
   end if;

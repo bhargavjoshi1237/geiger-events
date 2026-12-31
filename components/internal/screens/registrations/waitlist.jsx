@@ -1,50 +1,34 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import {
-  ArrowUp,
-  ChevronRight,
-  Clock,
-  Loader2,
-  Settings2,
-} from "lucide-react";
+import { ArrowUp, ChevronRight, Clock, Settings2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
 import {
   EmptyState,
-  Field,
   ScreenHeader,
   SearchInput,
-  SettingsList,
-  SettingRow,
   Toolbar,
   LoadError,
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
-import { Input } from "@geiger/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@geiger/ui/dialog";
 import { LoadingArea } from "@geiger/ui";
-import { listEvents, updateEventMeta } from "@/lib/supabase/events";
+import { eventMoney } from "@/lib/events/money";
+import { listEvents } from "@/lib/supabase/events";
 import { changeStatus, restoreRows } from "@/lib/registrations/decide";
 import { listRegistrations } from "@/lib/supabase/registrations";
+import { listWaitlistEntries } from "@/lib/supabase/waitlist";
+import { hasRoom } from "@/lib/waitlist/rules";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { countRegs, PipelineBar } from "./pipeline";
 import { formatDate, formatDateTime, initials } from "./constants";
+import { WaitlistRulesDialog } from "./waitlist_rules_dialog";
 
 const PAGE_EVENTS = 60;
 const PAGE_ROWS = 100;
-const DEFAULT_RULES = { autoPromote: false, claimWindowHours: 24, notify: true };
 
 const SORT_OPTIONS = [
   { value: "waiting-desc", label: "Most waiting" },
@@ -54,87 +38,29 @@ const SORT_OPTIONS = [
   { value: "name-asc", label: "Name (A–Z)" },
 ];
 
-function RulesDialog({ event, open, onOpenChange, onSaved }) {
-  const [rules, setRules] = useState({
-    ...DEFAULT_RULES,
-    ...(event?.waitlistRules || {}),
-  });
-  const [saving, setSaving] = useState(false);
-  const set = (key) => (value) => setRules((r) => ({ ...r, [key]: value }));
+const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const NOTES = { charge_failed: "Card refused", hold_ended: "Card hold ended", released: "Let their card go" };
 
-  const save = async () => {
-    setSaving(true);
-    const res = await updateEventMeta(event.id, { waitlistRules: rules });
-    setSaving(false);
-    if (res === false) {
-      toast.error("Couldn't save the rules.");
-      return;
-    }
-    toast.success("Auto-promotion rules saved.");
-    onSaved(event.id, rules);
-    onOpenChange(false);
-  };
+// Where someone who picked a ticket stands, in a few words.
+function placeStatus(entry, money) {
+  if (entry?.state === "held") return `${money(entry.amount)} on hold until ${when(entry.hold_until)}`;
+  if (entry?.state === "taking") return "Charging their card";
+  if (entry?.state === "offered") return `Offered until ${when(entry.offer_until)}`;
+  if (entry?.state === "lapsed") return "Didn't claim their place";
+  return (entry?.state === "waiting" && NOTES[entry.note]) || "";
+}
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg bg-background">
-        <DialogHeader>
-          <DialogTitle>Auto-promotion rules</DialogTitle>
-          <DialogDescription>
-            How the waitlist for{" "}
-            <span className="font-medium text-foreground">{event?.name}</span>{" "}
-            promotes the next person when a spot opens.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <SettingsList>
-            <SettingRow
-              title="Auto-promote"
-              description="Automatically promote the next person when a confirmed spot frees up."
-              checked={rules.autoPromote}
-              onCheckedChange={set("autoPromote")}
-            />
-            <SettingRow
-              title="Notify on promotion"
-              description="Email the promoted guest so they can claim their spot."
-              checked={rules.notify}
-              onCheckedChange={set("notify")}
-            />
-          </SettingsList>
-          <Field
-            label="Claim window (hours)"
-            hint="How long a promoted guest has to confirm before the spot passes on."
-          >
-            <Input
-              type="number"
-              min={1}
-              value={rules.claimWindowHours}
-              onChange={(e) => set("claimWindowHours")(Number(e.target.value))}
-              className="w-32"
-            />
-          </Field>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={save}
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Save Rules
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+// Places left on an event with a limit. Tickets count as sold; an event without any counts the guests it confirmed.
+function openPlaces(event, counts) {
+  const cap = Number(event.capacity) || 0;
+  if (!cap) return 0;
+  return Math.max(0, event.tickets?.length ? cap + (Number(event.capacityBuffer) || 0) - (Number(event.sold) || 0) : cap - counts.seats);
 }
 
 export function WaitlistScreen() {
   const [regs, setRegs] = useState([]);
   const [events, setEvents] = useState([]);
+  const [entries, setEntries] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [rulesFor, setRulesFor] = useState(null);
@@ -149,8 +75,9 @@ export function WaitlistScreen() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([listRegistrations(projectId), listEvents(projectId)]).then(([rows, evts]) => {
+    Promise.all([listRegistrations(projectId), listEvents(projectId), listWaitlistEntries(projectId)]).then(([rows, evts, places]) => {
       if (!alive) return;
+      setEntries(places ?? new Map());
       setRegs(rows ?? []);
       setEvents(evts ?? []);
       setLoadFailed(Boolean(projectId) && !rows);
@@ -179,7 +106,7 @@ export function WaitlistScreen() {
           event,
           counts,
           cap,
-          open: cap > 0 ? Math.max(0, cap - counts.seats) : 0,
+          open: openPlaces(event, counts),
           queue: list
             .filter((r) => r.status === "Waitlisted")
             .sort(
@@ -187,30 +114,31 @@ export function WaitlistScreen() {
                 (a.waitlistPosition ?? Infinity) - (b.waitlistPosition ?? Infinity) ||
                 (a.createdAt || "").localeCompare(b.createdAt || ""),
             )
-            .map((r, i) => ({ ...r, place: i + 1 })),
+            .map((r, i) => {
+              const entry = entries.get(r.id) || null;
+              // Someone who picked a ticket needs that ticket to be free; anyone else needs any open place.
+              const room = entry ? hasRoom(event, entry.ticket_id, entry.quantity) : openPlaces(event, counts) > 0;
+              return { ...r, place: i + 1, entry, canPromote: room && !["offered", "taking"].includes(entry?.state) };
+            }),
         };
       })
       .filter((g) => g.queue.length > 0)
       .sort((a, b) => b.queue.length - a.queue.length);
-  }, [regs, eventsById]);
+  }, [regs, eventsById, entries]);
 
-  const handlePromote = async (eventId, count, targetId) => {
-    const group = groups.find((g) => g.event.id === eventId);
-    if (!group || !group.queue.length) return;
-    if (targetId && group.open <= 0) return;
-    const target = targetId
-      ? group.queue.find((p) => p.id === targetId)
-      : null;
-    const toPromote = target ? [target] : group.queue.slice(0, count);
-    if (!toPromote.length) return;
-    const promotedIds = new Set(toPromote.map((p) => p.id));
-    setRegs((prev) =>
-      prev.map((r) => (promotedIds.has(r.id) ? { ...r, status: "Confirmed", waitlistPosition: null } : r)),
-    );
-    await changeStatus(toPromote, "Confirmed", {
+  const nextUp = (group) => group.queue.find((p) => p.canPromote) || null;
+
+  const handlePromote = async (group, person) => {
+    if (!person) return;
+    setRegs((prev) => prev.map((r) => (r.id === person.id ? { ...r, status: "Confirmed", waitlistPosition: null } : r)));
+    await changeStatus([person], "Confirmed", {
       notify: group.event.waitlistRules?.notify !== false,
       undo: (failed) => setRegs((prev) => restoreRows(prev, failed)),
     });
+    // Holds, offers and places left all move when someone is promoted.
+    const [evts, places] = await Promise.all([listEvents(projectId), listWaitlistEntries(projectId)]);
+    if (evts) setEvents(evts);
+    if (places) setEntries(places);
   };
 
   const handleRulesSaved = (eventId, rules) => {
@@ -230,7 +158,8 @@ export function WaitlistScreen() {
         : true,
     );
     const shown = matches.slice(0, detailLimit);
-    const canPromote = openGroup.open > 0;
+    const money = eventMoney(openGroup.event);
+    const holding = openGroup.queue.filter((p) => p.entry?.state === "held").length;
 
     return (
       <MainScreenWrapper>
@@ -261,13 +190,14 @@ export function WaitlistScreen() {
               />
               <span className="shrink-0 text-xs text-text-secondary tabular-nums">
                 {openGroup.counts.seats}/{openGroup.cap || "∞"} ·{" "}
-                {canPromote ? (
-                  <span className="text-emerald-600 dark:text-emerald-400">{openGroup.open} open</span>
+                {openGroup.open > 0 || nextUp(openGroup) ? (
+                  <span className="text-emerald-600 dark:text-emerald-400">{openGroup.open > 0 ? `${openGroup.open} open` : "places open"}</span>
                 ) : (
                   <span className="text-red-600 dark:text-red-400">full</span>
                 )}
                 {" · "}
                 {openGroup.queue.length} waiting
+                {holding ? ` · ${holding} with a card on hold` : ""}
               </span>
             </div>
           }
@@ -281,9 +211,9 @@ export function WaitlistScreen() {
                 <Settings2 className="h-4 w-4" /> Rules
               </Button>
               <Button
-                disabled={!canPromote}
+                disabled={!nextUp(openGroup)}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                onClick={() => handlePromote(openGroup.event.id, 1)}
+                onClick={() => handlePromote(openGroup, nextUp(openGroup))}
               >
                 <ArrowUp className="h-4 w-4" /> Promote Next
               </Button>
@@ -322,8 +252,13 @@ export function WaitlistScreen() {
                     <p className="truncate text-sm font-medium text-foreground">
                       {r.name}
                     </p>
-                    <p className="truncate text-xs text-text-secondary">{r.email}</p>
+                    <p className="truncate text-xs text-text-secondary">
+                      {[r.email, r.entry ? `${r.entry.quantity} × ${r.entry.ticket_name}` : ""].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
+                  {placeStatus(r.entry, money) ? (
+                    <span className="shrink-0 text-xs text-text-secondary">{placeStatus(r.entry, money)}</span>
+                  ) : null}
                   <span className="hidden items-center gap-1 text-xs text-text-tertiary sm:flex">
                     <Clock className="h-3.5 w-3.5" />
                     {formatDateTime(r.createdAt)}
@@ -331,9 +266,9 @@ export function WaitlistScreen() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={!canPromote}
+                    disabled={!r.canPromote}
                     className="text-muted-foreground hover:bg-surface-active hover:text-foreground disabled:opacity-40"
-                    onClick={() => handlePromote(openGroup.event.id, 1, r.id)}
+                    onClick={() => handlePromote(openGroup, r)}
                   >
                     <ArrowUp className="h-4 w-4" /> Promote
                   </Button>
@@ -364,7 +299,7 @@ export function WaitlistScreen() {
         ) : null}
 
         {rulesFor ? (
-          <RulesDialog
+          <WaitlistRulesDialog
             event={rulesFor}
             open={!!rulesFor}
             onOpenChange={(o) => !o && setRulesFor(null)}
@@ -468,9 +403,9 @@ export function WaitlistScreen() {
                     <p className="text-[11px] text-text-secondary">waiting</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    {g.open > 0 ? (
+                    {g.open > 0 || nextUp(g) ? (
                       <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {g.open} open
+                        {g.open > 0 ? `${g.open} open` : "places open"}
                       </span>
                     ) : (
                       <span className="text-xs font-medium text-red-600 dark:text-red-400">full</span>
@@ -478,11 +413,11 @@ export function WaitlistScreen() {
                   </div>
                   <Button
                     size="sm"
-                    disabled={g.open <= 0}
+                    disabled={!nextUp(g)}
                     className="hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handlePromote(g.event.id, 1);
+                      handlePromote(g, nextUp(g));
                     }}
                   >
                     <ArrowUp className="h-4 w-4" /> Promote
@@ -510,13 +445,13 @@ export function WaitlistScreen() {
           <EmptyState
             icon={Clock}
             title="No one's waiting"
-            description="When an event fills up, people who register go on the waitlist and show up here, ready to promote."
+            description="When tickets sell out, people can join the waitlist from the event page and show up here. Set its rules under RSVP Options in the event."
           />
         </div>
       )}
 
       {rulesFor ? (
-        <RulesDialog
+        <WaitlistRulesDialog
           event={rulesFor}
           open={!!rulesFor}
           onOpenChange={(o) => !o && setRulesFor(null)}

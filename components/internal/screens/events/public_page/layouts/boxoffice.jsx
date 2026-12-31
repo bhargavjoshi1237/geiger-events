@@ -14,6 +14,8 @@ function TierCard({ ticket, index, ctx }) {
   const free = Number(ticket.price) === 0;
   // The shared flag describes the selected ticket; every other tier answers for itself.
   const soldOut = cta.closed || (active ? cta.soldOut : ticket.soldOut);
+  const canWait = soldOut && cta.canWaitFor(ticket);
+  const blocked = soldOut && !canWait;
 
   return (
     <div
@@ -33,18 +35,21 @@ function TierCard({ ticket, index, ctx }) {
         </p>
       ) : null}
       <Button
-        style={soldOut ? undefined : cta.primaryBtnStyle}
-        disabled={soldOut}
+        style={blocked ? undefined : cta.primaryBtnStyle}
+        disabled={blocked}
         className={cn(
           "mt-auto w-full disabled:opacity-60",
-          soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
+          blocked || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
         )}
         onClick={() => {
           cta.setSelected(index);
-          cta.onCheckout(null);
+          if (canWait) cta.joinWaitlist(ticket);
+          else cta.onCheckout(null);
         }}
       >
-        {soldOut ? (
+        {canWait ? (
+          "Join Waitlist"
+        ) : soldOut ? (
           cta.closed ? cta.closedLabel : "Sold Out"
         ) : active ? (
           <>

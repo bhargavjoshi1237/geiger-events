@@ -31,21 +31,25 @@ function CtaBand({ ctx, tone = "accent" }) {
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-text-secondary">
           {cta.soldOut
-            ? event.status === "Draft" ? "Tickets will be available here once sales open." : "Registration has closed for this event."
+            ? event.status === "Draft"
+              ? "Tickets will be available here once sales open."
+              : cta.blocked
+                ? "Registration has closed for this event."
+                : "Join the waitlist and we'll email you if a place opens up."
             : `${priceLabel(cta)} · ${cta.showRemaining && Number.isFinite(cta.remaining) ? `${cta.remaining.toLocaleString("en-US")} tickets remaining` : "Book before it fills up"}`}
         </p>
         <Button
           size="lg"
-          style={cta.soldOut ? undefined : cta.primaryBtnStyle}
-          disabled={cta.soldOut}
+          style={cta.blocked ? undefined : cta.primaryBtnStyle}
+          disabled={cta.blocked}
           className={cn(
             "mt-6 disabled:opacity-60",
-            cta.soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
+            cta.blocked || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
           )}
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+          {cta.soldOut ? cta.soldOutAction : "Get Tickets"}
         </Button>
       </Shell>
     </section>
@@ -128,16 +132,16 @@ export function LandingLayout({ ctx }) {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button
                 size="lg"
-                style={cta.soldOut ? undefined : cta.primaryBtnStyle}
-                disabled={cta.soldOut}
+                style={cta.blocked ? undefined : cta.primaryBtnStyle}
+                disabled={cta.blocked}
                 className={cn(
                   "disabled:opacity-60",
-                  cta.soldOut || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
+                  cta.blocked || !cta.ctaHover ? "hover:opacity-90" : cta.ctaHover,
                 )}
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+                {cta.soldOut ? cta.soldOutAction : "Get Tickets"}
               </Button>
               <span className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}

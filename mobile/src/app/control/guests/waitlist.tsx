@@ -62,7 +62,7 @@ export default function WaitlistScreen() {
     }
     successFeedback();
     const promoted = res.data.promoted ?? 0;
-    toast.success(promoted ? `Confirmed ${promoted} ${pluralize(promoted, "person", "people")} from the waitlist.` : "Nobody could be confirmed — the event may be full.");
+    toast.success(promoted ? `${promoted} ${pluralize(promoted, "person", "people")} promoted from the waitlist.` : "Nobody could be promoted. The event may be full.");
     setCount(1);
     list.setData(res.data);
   };
@@ -95,7 +95,7 @@ export default function WaitlistScreen() {
 
           {canPromote ? (
             <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
-              <ListGroup title="Confirm from the waitlist" footer="They move to Confirmed as long as the event has room. Guests aren't emailed from here.">
+              <ListGroup title="Confirm from the waitlist" footer="As long as there's room: a card on hold is charged, and a paid ticket is offered to them by email. Everyone else is confirmed.">
                 <View style={styles.panel}>
                   <FilterChips options={countOptions(waitlist.length)} value={String(next)} onChange={(v) => setCount(Number(v))} />
                   <View style={styles.meterBlock}>
@@ -151,7 +151,7 @@ export default function WaitlistScreen() {
       {body}
       <Sheet visible={confirming} onClose={() => setConfirming(false)} title={`Confirm ${next} ${pluralize(next, "person", "people")}?`}>
         <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>The first {next} in line become Confirmed, as long as the event has room.</Text>
+          <Text style={styles.sheetText}>The first {next} in line get a place, as long as the event has room. Cards on hold are charged right away.</Text>
           <View style={styles.actions}>
             <Button title="Cancel" variant="ghost" onPress={() => setConfirming(false)} />
             <Button title={`Confirm ${next}`} onPress={() => void promote()} loading={busy} />

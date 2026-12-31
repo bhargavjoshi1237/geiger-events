@@ -42,7 +42,7 @@ export function priceLabel({ tickets, money }) {
 
 export function StickyBuyBar({ ctx }) {
   const { event, cta } = ctx;
-  const { tickets, soldOut, onCheckout, primaryBtnStyle, ctaHover } = cta;
+  const { tickets, soldOut, blocked, onCheckout, primaryBtnStyle, ctaHover } = cta;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4">
@@ -56,16 +56,16 @@ export function StickyBuyBar({ ctx }) {
           </p>
         </div>
         <Button
-          style={soldOut ? undefined : primaryBtnStyle}
-          disabled={soldOut}
+          style={blocked ? undefined : primaryBtnStyle}
+          disabled={blocked}
           className={cn(
             "shrink-0 disabled:opacity-60",
-            soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
+            blocked || !ctaHover ? "hover:opacity-90" : ctaHover,
           )}
           onClick={() => onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {soldOut ? cta.closedLabel : "Get Tickets"}
+          {soldOut ? cta.soldOutAction : "Get Tickets"}
         </Button>
       </div>
     </div>

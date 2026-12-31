@@ -25,6 +25,7 @@ import { packSeats } from "@/lib/stripe/line_metadata";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
 import { adminClient } from "@/lib/supabase/admin";
 import { buyTicket } from "@/lib/supabase/orders";
+import { eventAfterWaitlist } from "@/lib/waitlist/serve";
 
 // @geiger/pay silently drops app metadata past this many keys, and a dropped one could lose the buyer's seats or answers.
 const MAX_METADATA_KEYS = 44;
@@ -196,13 +197,14 @@ export async function POST(request) {
   if (!eventId || !returnUrl) {
     return NextResponse.json({ error: "Missing checkout details." }, { status: 400 });
   }
-  const event = await getEvent(eventId, { client: adminClient() });
-  if (!event) {
+  const found = await getEvent(eventId, { client: adminClient() });
+  if (!found) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
 
-  const closed = salesClosed(event);
+  const closed = salesClosed(found);
   if (closed) return NextResponse.json({ error: closed }, { status: 409 });
+  const event = await eventAfterWaitlist(found);
 
   // Seated and booth orders book every live hold on their token, so the charge counts those holds, not the quantity sent.
   const seats = seatToken ? await heldSeats(eventId, seatToken) : null;

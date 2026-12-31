@@ -190,6 +190,7 @@ export function RegisterCard({
   selected,
   setSelected,
   soldOut,
+  canWait = false,
   remaining,
   showRemaining,
   primaryBtnStyle,
@@ -294,7 +295,7 @@ export function RegisterCard({
       </div>
 
       <div className="space-y-3 border-t border-border p-4">
-        {selection ? (
+        {selection && !canWait ? (
           <div className="space-y-2">
             {selection.mode !== "price" ? (
               <Button
@@ -328,16 +329,18 @@ export function RegisterCard({
           </div>
         ) : (
           <Button
-            style={soldOut || !current ? undefined : primaryBtnStyle}
-            disabled={soldOut || !current}
+            style={(soldOut && !canWait) || !current ? undefined : primaryBtnStyle}
+            disabled={(soldOut && !canWait) || !current}
             className={cn(
               "w-full disabled:opacity-60",
-              soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
+              (soldOut && !canWait) || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
             onClick={() => onCheckout(null)}
           >
             {!current ? (
               gatedIds.size ? "Enter Your Access Code" : "Tickets Aren't On Sale Yet"
+            ) : canWait ? (
+              "Join Waitlist"
             ) : soldOut ? (
               closedLabel(event)
             ) : (

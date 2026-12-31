@@ -320,7 +320,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
 // `top` puts it under the title, where it stays at the top of the screen while the page scrolls.
 export function Dock({ ctx, picked, top: atTop }) {
   const { event, cta, accent, now } = ctx;
-  const { tickets, selected, soldOut, onCheckout, money, primaryBtnStyle, ctaHover } = cta;
+  const { tickets, selected, soldOut, blocked, onCheckout, money, primaryBtnStyle, ctaHover } = cta;
   const current = tickets[selected] || null;
   const chosen = picked ? current : null;
   const selection = ticketSelectionActive(event);
@@ -348,6 +348,10 @@ export function Dock({ ctx, picked, top: atTop }) {
     : primaryBtnStyle;
 
   const act = () => {
+    if (soldOut) {
+      onCheckout(null);
+      return;
+    }
     const box = document.getElementById("tickets")?.getBoundingClientRect();
     const onScreen = box && box.top < window.innerHeight / 2 && box.bottom > window.innerHeight / 2;
     if (current && (chosen || tickets.length === 1 || onScreen)) {
@@ -375,15 +379,15 @@ export function Dock({ ctx, picked, top: atTop }) {
         </div>
         {tickets.length || gated ? (
           <Button
-            style={soldOut ? undefined : fill}
-            disabled={soldOut}
+            style={blocked ? undefined : fill}
+            disabled={blocked}
             onClick={act}
             className={cn(
               "h-[52px] max-w-[62vw] shrink-0 px-5 text-sm font-bold disabled:opacity-60",
-              soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
+              blocked || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
           >
-            <span className="truncate">{soldOut ? cta.closedLabel : !tickets.length ? "Enter Code" : label}</span>
+            <span className="truncate">{soldOut ? cta.soldOutAction : !tickets.length ? "Enter Code" : label}</span>
           </Button>
         ) : null}
       </div>

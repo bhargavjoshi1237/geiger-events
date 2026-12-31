@@ -43,7 +43,7 @@ function parseYmd(iso) {
 
 function LumaTicketCard({ ctx }) {
   const { event, accent, cta } = ctx;
-  const { tickets, selected, setSelected, soldOut, onCheckout, primaryBtnStyle, ctaHover } = cta;
+  const { tickets, selected, setSelected, soldOut, blocked, onCheckout, primaryBtnStyle, ctaHover } = cta;
   const list = Array.isArray(tickets) && tickets.length ? tickets : [];
   const current = list[selected] || list[0] || null;
   const price = current ? Number(current.price) || 0 : 0;
@@ -134,16 +134,16 @@ function LumaTicketCard({ ctx }) {
             Welcome! To join the event, please get your ticket below.
           </p>
           <Button
-            style={soldOut ? undefined : primaryBtnStyle}
-            disabled={soldOut}
+            style={blocked ? undefined : primaryBtnStyle}
+            disabled={blocked}
             className={cn(
               "w-full rounded-lg disabled:opacity-60",
-              soldOut || !ctaHover ? "hover:opacity-90" : ctaHover,
+              blocked || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
             onClick={() => onCheckout(null)}
           >
             {soldOut
-              ? cta.closedLabel
+              ? cta.soldOutAction
               : requireApproval
                 ? "Request To Join"
                 : price === 0

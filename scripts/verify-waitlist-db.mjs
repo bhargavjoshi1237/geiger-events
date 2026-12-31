@@ -190,6 +190,18 @@ same((await one("select count(*)::int as n from cron.job where jobname = 'events
   same((await entry(b)).state, "booked", "a late message about the old card changes nothing");
 }
 
+// A guest whose offer ran out can ask again, and goes to the back.
+{
+  const id = await newEvent();
+  const a = (await join(id, "a@x.test", 1)).entry_id;
+  await join(id, "b@x.test");
+  await one("select events.offer_waitlist_place($1, $2) as ok", [a, soon(60)]);
+  await one("select events.end_waitlist_offer($1) as ok", [a]);
+  same((await entry(a)).state, "lapsed", "the offer ran out");
+  const again = await join(id, "a@x.test", 2);
+  same([again.entry_id, again.created, (await entry(a)).state, (await entry(a)).quantity, await guest(a)], [a, false, "waiting", 2, { status: "Waitlisted", position: 3 }], "back in line, at the end");
+}
+
 // Someone the organiser took off the list can't be booked from it.
 {
   const id = await newEvent();
@@ -242,6 +254,23 @@ same((await one("select count(*)::int as n from cron.job where jobname = 'events
   same(await due(), [id], "on");
   await buy(id, "cs_a1", 2);
   same(await due(), [], "one place isn't enough for two");
+}
+
+// An event without ticket types counts people against its capacity alone.
+{
+  const id = await newEvent({ tickets: [], rules: { autoPromote: true } });
+  const sale = (key) => one("select ok, order_id from events.buy_ticket(p_event_id => $1, p_name => 'Ada', p_email => 'ada@example.test', p_ticket => 'Free registration', p_price => 0, p_qty => 1, p_stripe_session_id => $2)", [id, key]);
+  const first = await sale("free_1");
+  await sale("free_2");
+  same((await sale("free_3")).ok, false, "full");
+  const a = (await join(id, "a@x.test", 1, "")).entry_id;
+  same(await due(), [], "nothing to do while it's full");
+  await db.query("update events.event_orders set cancelled_at = now() where id = $1", [first.order_id]);
+  same((await one("select events.restock_order($1) as n", [first.order_id])).n, 1, "a cancelled sign-up frees its place");
+  same(await due(), [id], "so there's a place to hand out");
+  const booked = await one("select * from events.book_waitlist_entry($1, 0)", [a]);
+  const row = await one("select e.sold, e.metadata->'ticketSold' as tiers, o.metadata->>'tierId' as tier from events.events e join events.event_orders o on o.id = $2 where e.id = $1", [id, booked.order_id]);
+  same([booked.ok, row.sold, row.tier, Object.keys(row.tiers || {})], [true, 2, null, []], "booked without inventing a ticket type");
 }
 
 // Who may read and call what.

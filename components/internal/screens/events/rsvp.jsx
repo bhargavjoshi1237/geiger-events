@@ -11,7 +11,8 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
-import { useEventConfig } from "@/lib/events/use-event-config";
+import { EventSavedContext, useEventConfig } from "@/lib/events/use-event-config";
+import { WaitlistRulesDialog } from "@/components/internal/screens/registrations/waitlist_rules_dialog";
 import { EventDatePicker } from "./date_time_fields";
 
 const DEFAULT_RSVP = {
@@ -36,6 +37,8 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
     DEFAULT_RSVP,
   );
 
+  const [rulesOpen, setRulesOpen] = React.useState(false);
+  const mirrorSaved = React.useContext(EventSavedContext);
   const cap = Number(event?.capacity) || 0;
   const limitCapacity = cap > 0;
   const [maxDraft, setMaxDraft] = React.useState(cap || 100);
@@ -138,15 +141,24 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
                   }
                 />
               ) : null}
-              {limitCapacity ? (
+              <SettingRow
+                title="Enable waitlist"
+                description="Let people join a waitlist from the event page once tickets sell out."
+                checked={rsvp.waitlist}
+                onCheckedChange={commit("waitlist")}
+              />
+              {rsvp.waitlist ? (
                 <SettingRow
-                  title="Enable waitlist"
-                  description="Collect a waitlist once the event is full and promote as spots open."
-                  checked={rsvp.waitlist}
-                  onCheckedChange={commit("waitlist")}
+                  title="Waitlist rules"
+                  description="Card holds, automatic promotion and how long people have to claim a place."
+                  control={
+                    <Button variant="outline" size="sm" onClick={() => setRulesOpen(true)}>
+                      Edit Rules
+                    </Button>
+                  }
                 />
               ) : null}
-              {limitCapacity && rsvp.waitlist ? (
+              {rsvp.waitlist ? (
                 <SettingRow
                   title="One entry per guest on the waitlist"
                   description="If someone's already on the waitlist, stop them registering or buying another ticket for this event."
@@ -229,6 +241,15 @@ export function RsvpOptionsSection({ event, headerItem, onCommit }) {
             </Button>
           </div>
         </>
+      ) : null}
+
+      {rulesOpen ? (
+        <WaitlistRulesDialog
+          event={event}
+          open
+          onOpenChange={setRulesOpen}
+          onSaved={(_, rules) => mirrorSaved?.({ waitlistRules: rules })}
+        />
       ) : null}
     </div>
   );
