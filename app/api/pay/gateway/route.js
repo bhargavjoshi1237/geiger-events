@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 
-import { ownPage, readJson, withProject } from "@/lib/pay/access";
+import { ownPage, readJson, requireOwner, withProject } from "@/lib/pay/access";
 import { connectCookie } from "@/lib/pay/connect_cookie";
 import { requireGateway } from "@/lib/pay/gateways";
 import { payUrl } from "@/lib/pay/urls";
+import { releaseHoldsThrough } from "@/lib/waitlist/serve";
 
 // An organization's Square or PayPal account; `provider` in the body says which. The package lets owners in only.
 
@@ -33,7 +34,10 @@ export async function PATCH(request) {
 
 export async function DELETE(request) {
   const body = await readJson(request);
-  return withProject(body.projectId, async ({ session, organizationId }) => ({
-    account: await requireGateway(body.provider).accounts.disconnect({ session, organizationId }),
-  }));
+  return withProject(body.projectId, async ({ session, organizationId }) => {
+    const { accounts, label } = requireGateway(body.provider);
+    await requireOwner(session, organizationId, `Only organization owners can disconnect ${label}.`);
+    await releaseHoldsThrough(organizationId, body.provider).catch((error) => console.error("[pay.disconnect] held cards", error?.message));
+    return { account: await accounts.disconnect({ session, organizationId }) };
+  });
 }

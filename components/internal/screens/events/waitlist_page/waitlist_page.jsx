@@ -12,7 +12,7 @@ import { formatDate } from "@/components/internal/screens/events/sample_data";
 import { PayForm } from "@/components/internal/screens/events/public_page/checkout/pay_form";
 import { returningPayment } from "@/components/internal/screens/events/public_page/checkout/gateway_payment";
 import { dropPaymentFromAddress, keepPaymentInAddress } from "@/components/internal/screens/events/public_page/checkout/payment_address";
-import { verifyPayment } from "@/components/internal/screens/events/public_page/checkout/verify_payment";
+import { afterFailure, verifyPayment } from "@/components/internal/screens/events/public_page/checkout/verify_payment";
 import { venueLine } from "@/components/internal/screens/events/public_page/hero";
 import { usePageTheme } from "@/components/internal/screens/events/public_page/use_page_theme";
 import { cn } from "@/lib/utils";
@@ -91,7 +91,8 @@ export function WaitlistPage({ eventId, token, event }) {
 
   // Shows what the server made of a payment.
   const settle = useCallback(
-    async (result, { sessionId, pay }) => {
+    async (result, asked) => {
+      const { sessionId, pay } = { ...asked, ...result.used };
       setUnsettled(result.retry ? { sessionId, pay } : null);
       setProblem(result.ok ? "" : result.error || "We couldn't confirm your payment. Please refresh the page.");
       if (!result.retry) dropPaymentFromAddress();
@@ -149,12 +150,10 @@ export function WaitlistPage({ eventId, token, event }) {
   const instead = (used) => (used === payment ? payment.paypal : payment);
 
   const failPayment = async ({ declined }, used) => {
-    if (!declined) {
-      const result = await verifyPayment(used.sessionId, used.pay, { keepOpen: true, instead: instead(used) });
-      if (result.ok || result.paid || result.retry) {
-        await settle(result, used);
-        return true;
-      }
+    const result = await afterFailure(used, { declined, instead: instead(used) });
+    if (result) {
+      await settle(result, used);
+      return true;
     }
     dropPaymentFromAddress();
     return false;

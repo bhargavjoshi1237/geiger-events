@@ -24,14 +24,18 @@ export async function GET(request) {
   }
 
   try {
-    const result = await fulfillPayment(name, sessionId, {
-      source: "return",
-      defer: after,
-      // The payment form asks with keep=1 while the buyer is still in it; anyone else is about to be told they weren't charged.
-      closeUnpaid: request.nextUrl.searchParams.get("keep") !== "1",
-    });
+    // The payment form asks with keep=1 while the buyer is still in it; anyone else is about to be told they weren't charged.
+    const closeUnpaid = request.nextUrl.searchParams.get("keep") !== "1";
+    const ask = (from, id) => fulfillPayment(from, id, { source: "return", defer: after, closeUnpaid });
+    let result = await ask(name, sessionId);
     const instead = request.nextUrl.searchParams.get("instead");
     if (instead && (result.ok || result.paid)) after(() => closeOther(instead));
+    else if (instead && !result.retry) {
+      // Nothing was paid here, but a lost connection may have hidden that the other one was. `used` tells the page.
+      const [pay, id] = instead.split(":");
+      const other = await ask(pay, id);
+      if (other.ok || other.paid || other.retry) result = { ...other, used: { sessionId: id, pay } };
+    }
     if (!result.ok || !result.orderId) return NextResponse.json(result);
     const bought = await seatsForOrders([result.orderId]);
     return NextResponse.json({ ...result, ...seatFields(bought?.get(result.orderId)?.seats) });

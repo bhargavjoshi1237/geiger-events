@@ -135,7 +135,7 @@ export function PaymentAccounts({ view }) {
           meta={place(square.account)}
           intro="Sign in to Square to connect the account you already use."
           notice={square.account?.notice}
-          disconnectNote="Connect it again to refund orders that were paid through it."
+          disconnectNote="Cards held for your waitlists are let go. Connect it again to refund orders that were paid through it."
         >
           {square.account?.locations?.length ? (
             <LocationPicker projectId={projectId} account={square.account} canManage={canManage} onChanged={actions.square.refresh} />
@@ -155,7 +155,7 @@ export function PaymentAccounts({ view }) {
           meta={place(paypal.account)}
           intro="Sign in to PayPal to connect a business account."
           notice={paypal.account?.notice}
-          disconnectNote="To remove Geiger's access completely, also remove it from your PayPal account settings."
+          disconnectNote="Payments held for your waitlists are let go. To remove Geiger's access completely, also remove it from your PayPal account settings."
         >
           <PaypalSwitch settings={settings} onChange={changeOptions} />
           {settings.paypal && paypal.account?.country === "US" ? (

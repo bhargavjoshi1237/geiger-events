@@ -56,7 +56,7 @@ import {
 import { dropPaymentFromAddress, keepPaymentInAddress, paymentInAddress } from "./payment_address";
 import { useAutoSeats } from "./use_auto_seats";
 import { validateCheckoutDetails } from "./validate";
-import { verifyPayment } from "./verify_payment";
+import { afterFailure, verifyPayment } from "./verify_payment";
 
 // Buyer-facing text for each rejection reason the discount RPC can return.
 // Codes are scoped per ticket now, so "not_allowed" means this ticket rather
@@ -202,6 +202,8 @@ export function useCheckout({
     seatHoldRef.current = seatSel?.seatIds?.length ? seatSel.token : null;
   }, [seatSel]);
 
+  // True while a payment may still turn out to be made: it stays in the address, so a reload asks about it again.
+  const unclearRef = useRef(false);
   const keepHoldRef = useRef(false);
   useEffect(() => {
     if (!open) return undefined;
@@ -212,7 +214,7 @@ export function useCheckout({
       if (!keepHoldRef.current && seatHoldRef.current && event?.id) {
         releaseSeats(event.id, seatHoldRef.current);
       }
-      if (!keepHoldRef.current) dropPaymentFromAddress();
+      if (!keepHoldRef.current && !unclearRef.current) dropPaymentFromAddress();
     };
   }, [open, event?.id]);
 
@@ -250,6 +252,10 @@ export function useCheckout({
   const [paying, setPaying] = useState(false);
   // A payment made in this window that couldn't be turned into tickets yet: { paid, retry, used }.
   const [unsettled, setUnsettled] = useState(null);
+  const unclear = Boolean(unsettled?.retry || resumeResult?.retry);
+  useEffect(() => {
+    unclearRef.current = unclear;
+  }, [unclear]);
 
   useEffect(() => {
     if (redirectUrl) window.location.href = redirectUrl;
@@ -765,14 +771,12 @@ export function useCheckout({
     dropPaymentFromAddress();
   };
 
-  // Only a declined card is certain to be unpaid; after a lost connection the server knows. True when it wasn't unpaid after all.
+  // Only a declined card is certain to be unpaid; after a lost connection the server knows. True once this form is done with.
   const failPayment = async ({ declined }, used) => {
-    if (!declined) {
-      const result = await verifyPayment(used.sessionId, used.pay, { keepOpen: true, instead: instead(used) });
-      if (result.ok || result.paid || result.retry) {
-        settlePayment(result, used);
-        return true;
-      }
+    const result = await afterFailure(used, { declined, instead: instead(used) });
+    if (result) {
+      settlePayment(result, used);
+      return true;
     }
     releasePayment();
     return false;
@@ -781,7 +785,8 @@ export function useCheckout({
   // The provider took the payment; the server confirms it and books the tickets.
   const finishPayment = async (used) => settlePayment(await verifyPayment(used.sessionId, used.pay, { instead: instead(used) }), used);
 
-  const settlePayment = (result, used) => {
+  const settlePayment = (result, asked) => {
+    const used = { ...asked, ...result.used };
     setPaying(false);
     // The same rule as a return from Stripe's page: only an unsettled payment stays in the address.
     if (!result.retry) dropPaymentFromAddress();
