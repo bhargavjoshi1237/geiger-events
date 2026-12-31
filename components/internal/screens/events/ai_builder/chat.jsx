@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, History, Link, ListChecks, MessageCircleQuestion, Palette, PenLine, Ticket } from "lucide-react";
 
 import { SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { LogoLoading } from "@geiger/ui";
@@ -17,33 +17,43 @@ import { Turn } from "./turn";
 // Within this distance of the end, the conversation follows new text.
 const FOLLOW_PX = 120;
 
+// Each suggestion is a short label and the words it puts in the message box.
 const STARTS = {
   empty: {
     title: "Describe your event",
     text: "Say what it is, when and where, and what tickets cost. You can also paste a link, or attach a poster or PDF.",
-    ideas: ["Start from one of my past events", "Use the details on this page: ", "Ask me what you need, one question at a time"],
+    ideas: [
+      { icon: History, label: "Reuse a past event", words: "Start from one of my past events" },
+      { icon: Link, label: "Start from a link", words: "Use the details on this page: " },
+      { icon: MessageCircleQuestion, label: "Ask me step by step", words: "Ask me what you need, one question at a time" },
+    ],
   },
   filled: {
     title: "What should change?",
     text: "Ask for a change, or ask a question about this event.",
-    ideas: ["What's missing before I can publish?", "Add a ticket type", "Write a short description for the page"],
+    ideas: [
+      { icon: ListChecks, label: "What's missing?", words: "What's missing before I can publish?" },
+      { icon: Ticket, label: "Add a ticket type", words: "Add a ticket type" },
+      { icon: PenLine, label: "Write a description", words: "Write a short description for the page" },
+      { icon: Palette, label: "Suggest a new look", words: "Suggest a new look for the page" },
+    ],
   },
 };
 
 function Start({ empty, onPick }) {
   const { title, text, ideas } = STARTS[empty ? "empty" : "filled"];
   return (
-    <div className="flex min-h-full flex-col justify-center gap-4 text-center">
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
-        <p className="text-sm leading-relaxed text-text-secondary">{text}</p>
+    <div className="flex min-h-full flex-col items-center justify-center gap-5 pb-6 text-center">
+      <div className="max-w-[320px] space-y-1.5">
+        <h2 className="text-balance text-lg font-semibold leading-7 text-foreground">{title}</h2>
+        <p className="text-pretty text-sm leading-relaxed text-text-secondary">{text}</p>
       </div>
-      <ul className="divide-y divide-border border-y border-border">
-        {ideas.map((idea) => (
-          <li key={idea}>
-            <button type="button" onClick={() => onPick(idea)} className="w-full py-2.5 text-center text-sm text-text-secondary outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              {idea.replace(/: $/, "")}
-            </button>
+      <ul className="flex max-w-md flex-wrap justify-center gap-2">
+        {ideas.map(({ icon: Icon, label, words }) => (
+          <li key={label}>
+            <Button type="button" variant="outline" size="sm" onClick={() => onPick(words)} className="h-9 rounded-full bg-transparent text-[13px] font-normal text-text-secondary shadow-none md:h-8">
+              <Icon className="size-3.5" aria-hidden="true" />{label}
+            </Button>
           </li>
         ))}
       </ul>
@@ -78,10 +88,10 @@ function useFollow(signal, sent) {
   return { scroller, away, onScroll, toEnd };
 }
 
-function placeholderFor({ question, working, turns }) {
+function placeholderFor({ question, working, turns }, empty) {
   if (question) return "Or type your own answer";
   if (working) return "Add something while it works";
-  return turns.length ? "Ask for a change" : "Describe your event";
+  return turns.length || !empty ? "Ask for a change" : "Describe your event";
 }
 
 // One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way.
@@ -150,7 +160,7 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
         {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} retried={resend} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
         {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
-        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state)}>
+        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state, empty)}>
           <ContextMeter context={context} working={working || phase !== "ready"} onCompact={runner?.compact} />
         </Composer>
       </div>
