@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { adminClient } from "@/lib/supabase/admin";
-import { sendTicketConfirmation } from "@/lib/stripe/fulfill-checkout";
+import { sendTicketConfirmation } from "@/lib/checkout/complete";
 
 // The ticket email's state for the post-payment screen, plus a buyer-triggered resend.
 // The Stripe session id from the return URL is the bearer secret, as it is for /api/checkout/verify.

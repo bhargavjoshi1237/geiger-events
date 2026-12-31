@@ -5,7 +5,7 @@ import { ownBaseUrl } from "@/lib/net/return_url";
 import { UUID_RE, userClient } from "@/lib/sourcing/server";
 import { authorizeEventAction } from "@/lib/staff_access/access";
 import { ApiError } from "@/lib/staff_access/errors";
-import { sendTicketConfirmation } from "@/lib/stripe/fulfill-checkout";
+import { sendTicketConfirmation } from "@/lib/checkout/complete";
 
 const RESEND_GAP_MS = 5_000;
 

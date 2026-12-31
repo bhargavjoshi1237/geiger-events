@@ -236,6 +236,7 @@ begin
   if not found then
     return 0;
   end if;
+  perform events.require_project_access(v_order.project_id);
   perform 1 from events.events e where e.id = v_order.event_id for update;
   select * into v_order from events.event_orders o where o.id = p_order_id;
   if v_order.cancelled_at is null and not (v_order.total > 0 and v_order.refunded_total >= v_order.total) then
@@ -383,6 +384,10 @@ begin
     raise exception 'WAITLIST_GONE' using errcode = 'P0002';
   end if;
   if v_entry.order_id is not null then
+    -- A second payment must not pass as the first one's order, or the guest would pay twice for one place.
+    if p_key is not null and not exists (select 1 from events.event_orders o where o.id = v_entry.order_id and o.stripe_session_id = p_key) then
+      raise exception 'WAITLIST_GONE' using errcode = 'P0002';
+    end if;
     return query select true, v_entry.order_id, v_event.sold, false;
     return;
   end if;
@@ -403,8 +408,10 @@ begin
     raise exception 'WAITLIST_SOLD_OUT' using errcode = 'P0001';
   end if;
 
+  -- A held card is charged after this, so its entry stays 'taking' until the app says it was: the timer finishes a run that stopped.
   update events.waitlist_entries w
-    set state = 'booked', order_id = v_result.order_id, hold_until = null, offer_until = null, pay_until = null, note = null
+    set state = case when v_entry.state = 'taking' then 'taking' else 'booked' end,
+        order_id = v_result.order_id, offer_until = null, pay_until = null, note = null
     where w.id = p_entry_id;
   update events.registrations r set status = 'Confirmed', waitlist_position = null where r.id = v_entry.registration_id;
   return query select true, v_result.order_id, v_result.sold, true;
@@ -509,6 +516,8 @@ grant execute on function
   events.end_waitlist_offer(uuid, text), events.book_waitlist_entry(uuid, numeric, text, text),
   events.unbook_waitlist_entry(uuid, text, text), events.waitlist_due()
   to service_role;
+-- The dashboard cancels orders itself, so members may restock their own project's.
+grant execute on function events.restock_order(uuid, text) to authenticated;
 
 do $$
 begin

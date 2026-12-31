@@ -156,6 +156,7 @@ export const ORDER_EVENT_LABELS = {
   refund_requested: "Refund requested",
   refund_issued: "Refund issued",
   cancelled: "Order cancelled",
+  restocked: "Tickets back on sale",
   receipt_sent: "Receipt sent",
   invoice_generated: "Invoice generated",
   note: "Note",

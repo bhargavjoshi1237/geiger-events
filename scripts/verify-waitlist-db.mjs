@@ -15,12 +15,15 @@ const real = (file, name) => {
 const [up, down] = (await read("20261231160000_waitlist_card_holds.sql")).split("-- @up")[1].split("-- @down");
 const seats = await read("20261223130000_seat_selling.sql");
 const releases = await read("20260904090000_ticket_releases.sql");
+const access = await read("20261222110000_project_access_rules.sql");
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 
 await db.exec(`
   create role anon; create role authenticated; create role service_role bypassrls;
+  create schema auth; create function auth.role() returns text language sql stable as $$ select coalesce(nullif(current_setting('request.role', true), ''), 'service_role') $$;
+  grant usage on schema auth to anon, authenticated;
   create schema events; create schema events_push; create schema net; create schema cron;
   grant usage on schema events to anon, authenticated, service_role;
   alter default privileges in schema events grant all on tables to anon, authenticated, service_role;
@@ -59,7 +62,7 @@ await db.exec(`
   create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
   create function cron.unschedule(i integer) returns boolean language sql as $$ delete from cron.job where jobid = i returning true $$;
 `);
-await db.exec([real(releases, "unlocked_release_qty"), real(seats, "earlybird_off"), real(seats, "standing_places_left"), real(seats, "buy_ticket")].join("\n"));
+await db.exec([real(releases, "unlocked_release_qty"), real(seats, "earlybird_off"), real(seats, "standing_places_left"), real(seats, "buy_ticket"), real(access, "require_project_access")].join("\n"));
 await db.exec(up);
 // Safe to run again, and only ever one timer.
 await db.exec(up);
@@ -136,7 +139,8 @@ same((await one("select count(*)::int as n from cron.job where jobname = 'events
   const booked = await one("select * from events.book_waitlist_entry($1, 10, 'cs_o3', 'pi_3')", [a]);
   same([booked.ok, booked.created, (await stock(id))], [true, true, [2, 2, 20]], "the guest can, and it isn't counted twice");
   same([(await entry(a)).state, await guest(a)], ["booked", { status: "Confirmed", position: null }], "and is off the list");
-  same((await one("select * from events.book_waitlist_entry($1, 10, 'cs_o4')", [a])).order_id, booked.order_id, "a second payment finds the same order");
+  same((await one("select * from events.book_waitlist_entry($1, 10, 'cs_o3')", [a])).order_id, booked.order_id, "the same payment finds its order again");
+  await assert.rejects(db.query("select * from events.book_waitlist_entry($1, 10, 'cs_o4')", [a]), /WAITLIST_GONE/, "a second one isn't taken for it"); checks++;
   same((await one("select events.end_waitlist_offer($1) as ok", [a])).ok, false, "a taken offer can't end");
 }
 
@@ -170,11 +174,18 @@ same((await one("select count(*)::int as n from cron.job where jobname = 'events
   const b = (await join(id, "b@x.test", 2)).entry_id;
   await set(b, { state: "taking", pay_ref: "cs_c1", hold_until: soon(60) });
   await one("select * from events.book_waitlist_entry($1, 10, 'cs_c1')", [b]);
+  same([(await entry(b)).state, (await due()).includes(id)], ["taking", false], "booked, and still being charged");
+  await db.exec("alter table events.waitlist_entries disable trigger waitlist_entries_touch");
+  await set(b, { updated_at: ago(6) });
+  await db.exec("alter table events.waitlist_entries enable trigger waitlist_entries_touch");
+  same((await due()).includes(id), true, "a charge that stopped halfway is picked up");
   await one("select events.unbook_waitlist_entry($1, 'cs_c1', 'declined')", [b]);
   same([(await entry(b)).state, (await entry(b)).note, (await entry(b)).order_id, await guest(b), await stock(id)],
     ["waiting", "declined", null, { status: "Waitlisted", position: 2 }, [0, 0, 0]], "everything is as it was");
   const again = await one("select * from events.book_waitlist_entry($1, 10, 'cs_c2')", [b]);
   same([again.ok, again.created], [true, true], "and a new card works");
+  same((await one("select * from events.book_waitlist_entry($1, 10, 'cs_c2')", [b])).created, false, "hearing about it twice books once");
+  await assert.rejects(db.query("select * from events.book_waitlist_entry($1, 10, 'cs_c3')", [b]), /WAITLIST_GONE/); checks++;
   await one("select events.unbook_waitlist_entry($1, 'cs_c1', 'late')", [b]);
   same((await entry(b)).state, "booked", "a late message about the old card changes nothing");
 }
@@ -245,11 +256,23 @@ same((await one("select count(*)::int as n from cron.job where jobname = 'events
   await assert.rejects(as("anon", "select id from events.waitlist_entries"), /permission denied/);
   await assert.rejects(as("authenticated", "update events.waitlist_entries set state = 'booked'"), /permission denied/);
   for (const role of ["anon", "authenticated"]) {
-    for (const call of ["restock_order(gen_random_uuid())", "book_waitlist_entry(gen_random_uuid(), 0)", `join_waitlist('${mine}', 'adult', '', 1, '', 'x@x.test')`, "waitlist_due()", "waitlist_kick()", "cancel_unpaid_order('x')"]) {
+    for (const call of ["book_waitlist_entry(gen_random_uuid(), 0)", `join_waitlist('${mine}', 'adult', '', 1, '', 'x@x.test')`, "waitlist_due()", "waitlist_kick()", "cancel_unpaid_order('x')"]) {
       await assert.rejects(as(role, `select events.${call}`), /permission denied/, `${role} ${call}`); checks++;
     }
   }
   checks += 3;
+
+  // Members restock their own project's orders, and nobody else's.
+  const member = (order) => db.transaction(async (tx) => {
+    await tx.exec("set local role authenticated; set local request.role = 'authenticated'");
+    return (await tx.query("select events.restock_order($1) as n", [order])).rows[0].n;
+  });
+  const own = (await buy(mine, "cs_member_own", 1)).order_id;
+  const other = (await buy(theirs, "cs_member_other", 1)).order_id;
+  await db.query("update events.event_orders set cancelled_at = now()");
+  same(await member(own), 1, "their own");
+  await assert.rejects(member(other), /Project access denied/); checks++;
+  await assert.rejects(as("anon", "select events.restock_order(gen_random_uuid())"), /permission denied/); checks++;
 }
 
 await db.exec(down);

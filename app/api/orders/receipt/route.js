@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { ownBaseUrl } from "@/lib/net/return_url";
 import { UUID_RE, userClient } from "@/lib/sourcing/server";
-import { sendTicketConfirmation } from "@/lib/stripe/fulfill-checkout";
+import { sendTicketConfirmation } from "@/lib/checkout/complete";
 
 // Emails a buyer their order confirmation again. The order is read through the organiser's own session, so only its project's members can send it.
 export async function POST(request) {

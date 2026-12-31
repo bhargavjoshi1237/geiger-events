@@ -39,7 +39,7 @@ import {
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
-import { Field, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
+import { Field, SettingRow, SettingsList, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 
 import { listOrderEvents, addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
@@ -67,6 +67,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
   const [reasonCode, setReasonCode] = useState("requested_by_customer");
   const [method, setMethod] = useState(paidOnline ? "original" : "manual");
   const [reason, setReason] = useState("");
+  const [restock, setRestock] = useState(true);
 
   const toCard = method === "original";
   const value = Number(amount) || 0;
@@ -81,7 +82,7 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
       toast.error(`You can refund at most ${currency(remaining)} on this order.`);
       return;
     }
-    onConfirm({ amount: value, reasonCode, method, reason });
+    onConfirm({ amount: value, reasonCode, method, reason, restock });
   };
 
   return (
@@ -148,6 +149,17 @@ export function RefundDialog({ open, onOpenChange, order, onConfirm, pending, as
               placeholder="e.g. Buyer can no longer attend."
             />
           </Field>
+          {/* A part refund leaves the buyer with their tickets. */}
+          {remaining > 0 && value >= remaining ? (
+            <SettingsList>
+              <SettingRow
+                title="Put tickets back on sale"
+                description="People on the waitlist get them first. Turn this off to keep the places empty."
+                checked={restock}
+                onCheckedChange={setRestock}
+              />
+            </SettingsList>
+          ) : null}
         </div>
 
         <DialogFooter>
@@ -330,7 +342,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
     };
   }, [order.stripePaymentDetails]);
 
-  const handleRefund = async ({ amount, reasonCode, method, reason }) => {
+  const handleRefund = async ({ amount, reasonCode, method, reason, restock }) => {
     if (!order) return;
     setPending(true);
     const res = await issueRefund({
@@ -339,6 +351,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
       reasonCode,
       method,
       reason,
+      restock,
     });
     setPending(false);
     if (!res.ok) {
@@ -747,7 +760,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled }) {
               <span className="font-medium text-foreground">
                 {order.name || "this buyer"}
               </span>
-              ? The buyer loses their tickets, and no money is returned. To return it, refund the order first. This can&apos;t be undone.
+              ? The buyer loses their tickets, which go back on sale, and no money is returned. To return it, refund the order first. This can&apos;t be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -1,11 +1,11 @@
 import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
-import { releaseHolds } from "@/lib/control/queries";
+import { freeOrderPlaces } from "@/lib/control/queries";
 import { ORDER_COLUMNS } from "@/lib/control/records";
 import { actorOf, must, recordScope } from "@/lib/control/scope";
 import { ApiError } from "@/lib/staff_access/errors";
 
-// POST — cancels the order and frees its seats and booths. Money doesn't move; refund first when the buyer is owed.
+// POST — cancels the order and puts its tickets, seats and booths back on sale. Money doesn't move; refund first when the buyer is owed.
 export async function POST(request, { params }) {
   const { orderId } = await params;
   return withControl(request, async (ctx) => {
@@ -31,7 +31,7 @@ export async function POST(request, { params }) {
       }),
       "order.cancelNote",
     );
-    await releaseHolds(scope.db, orderId);
+    await freeOrderPlaces(scope.db, orderId, actorOf(ctx.token));
     return { cancelled: true };
   });
 }

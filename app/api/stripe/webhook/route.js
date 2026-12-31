@@ -3,7 +3,7 @@ import { after, NextResponse } from "next/server";
 import { kickDispatch } from "@/lib/push/server/kick";
 import { enqueueEmails } from "@/lib/push/server/store";
 import { enrollFromSession } from "@/lib/portal/memberships";
-import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
+import { fulfillPayment } from "@/lib/checkout/fulfill";
 import {
   demoWebhookSecret,
   getDemoStripe,
@@ -83,12 +83,11 @@ export async function POST(request) {
   // Sessions without an event belong to another Geiger product on the same Stripe account.
   if (FULFILLMENT_EVENTS.has(event.type) && event.data.object.metadata?.eventId) {
     try {
-      await fulfillCheckoutSession(event.data.object.id, {
+      await fulfillPayment(channel.kind, event.data.object.id, {
         source: "webhook",
         stripeEventId: event.id,
         checkoutSession: event.data.object,
         defer: after,
-        channel,
       });
     } catch (error) {
       console.error("[stripe.webhook] fulfillment failed", error);

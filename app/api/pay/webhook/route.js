@@ -1,16 +1,15 @@
 import { after } from "next/server";
 
 import { pay } from "@/lib/pay/server";
-import { fulfillCheckoutSession } from "@/lib/stripe/fulfill-checkout";
+import { fulfillPayment } from "@/lib/checkout/fulfill";
 
 async function fulfill(payment, { event, session, stripeAccount }) {
   if (!stripeAccount) return;
-  await fulfillCheckoutSession(session.id, {
+  await fulfillPayment(stripeAccount, session.id, {
     source: "webhook",
     stripeEventId: event.id,
     checkoutSession: session,
     defer: after,
-    channel: { kind: "connected", stripeAccount },
   });
 }
 

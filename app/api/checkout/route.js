@@ -4,7 +4,7 @@ import { toMinorUnits } from "@geiger/pay";
 import { getEvent } from "@/lib/supabase/events";
 import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
 import { startCheckout } from "@/lib/stripe/checkout_session";
-import { getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
+import { HELD_SESSION_MS, checkoutChannel, statementDescriptor } from "@/lib/checkout/channel";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
@@ -19,17 +19,12 @@ import { accessProblem, hasStock, orderLimit, orderTotal, releaseProblem, salesC
 import { eventLevels } from "@/lib/seating/levels";
 import { strandedMessage, strandedSeats } from "@/lib/seating/singles";
 import { seatedSales, seatlessProblem, soldOnMap, ticketPlaces } from "@/lib/seating/zones";
-import { fileOrderRegistration, sendNewOrderTickets } from "@/lib/stripe/fulfill-checkout";
+import { fileOrderRegistration, sendNewOrderTickets } from "@/lib/checkout/complete";
 import { emailPattern } from "@/lib/portal/email_pattern";
 import { packSeats } from "@/lib/stripe/line_metadata";
 import { packMetadata } from "@/lib/stripe/metadata_chunks";
 import { adminClient } from "@/lib/supabase/admin";
 import { buyTicket } from "@/lib/supabase/orders";
-
-const NOT_READY = {
-  error: "The organiser hasn't finished setting up payments, so tickets can't be bought online yet.",
-  status: 409,
-};
 
 // @geiger/pay silently drops app metadata past this many keys, and a dropped one could lose the buyer's seats or answers.
 const MAX_METADATA_KEYS = 44;
@@ -58,9 +53,6 @@ function addonLineItems({ currency, qty, addonUnit, purchasables, selections, sl
   const lines = itemized === unit * qty ? items : [{ name: "Add-ons", amount: unit, quantity: qty }];
   return lines.map((i) => ({ ...i, name: String(i.name || "Add-on").slice(0, 250) }));
 }
-
-// Stripe keeps a session payable for 24 hours; held seats and booths are only kept for 40 minutes, so theirs closes first.
-const HELD_SESSION_MS = 31 * 60_000;
 
 // On an approval event only a guest the organiser has approved may order; the page's own flag can't be trusted.
 async function isApprovedGuest(eventId, email) {
@@ -159,23 +151,6 @@ async function bookFreeOrder({ event, order, registration, eventUrl }) {
   }
   const filed = registration ? await fileOrderRegistration({ event, ...registration }) : null;
   return NextResponse.json({ ...res, free: true, status: filed?.status || "Confirmed" });
-}
-
-// Demo mode charges Geiger's Stripe sandbox; otherwise the sale is a direct charge on the organization's connected account.
-async function checkoutChannel(event) {
-  if (await getDemoMode(event.projectId)) {
-    if (!isDemoConfigured()) return { error: "Demo checkout isn't available right now.", status: 503 };
-    return { channel: { kind: "demo" } };
-  }
-  const organizationId = await projectOrganization(event.projectId);
-  if (!organizationId || !pay.configured) return NOT_READY;
-  try {
-    const account = await pay.accounts.requireReady(organizationId);
-    return { channel: { kind: "connected", organizationId, stripeAccount: account.stripe_account_id } };
-  } catch (error) {
-    if (error?.code === "account_not_connected" || error?.code === "account_not_ready") return NOT_READY;
-    throw error;
-  }
 }
 
 export async function POST(request) {
@@ -428,11 +403,6 @@ export async function POST(request) {
     });
   }
 
-  const descriptor = (paymentsCfg.statementDescriptor || "")
-    .replace(/[^a-zA-Z0-9 ]/g, "")
-    .slice(0, 22)
-    .trim();
-
   const extraMeta = packMetadata("extra", {
     selections: pricing.selections,
     purchasables: pricing.purchasables,
@@ -500,8 +470,9 @@ export async function POST(request) {
       discount,
       currency,
       email,
-      descriptor,
+      descriptor: statementDescriptor(event),
       metadata,
+      // Held seats and booths are kept for 40 minutes.
       expiresAt: seatToken || boothToken ? Date.now() + HELD_SESSION_MS : undefined,
       returnUrl,
       inPage: inPage === true,
