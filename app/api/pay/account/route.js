@@ -1,56 +1,34 @@
 import { ACCOUNT_STATUS, CONNECT_COUNTRIES } from "@geiger/pay";
 import { PayError } from "@geiger/pay/server";
 
-import { canManage, readJson, requireOwner, requireStripe, withProject } from "@/lib/pay/access";
-import { getDemoMode, pay, saveDemoMode } from "@/lib/pay/server";
+import { canManage, ownPage, readJson, requireOwner, requireStripe, withProject } from "@/lib/pay/access";
+import { gatewaySummaries, isStale, requireGateway } from "@/lib/pay/gateways";
+import { pay, projectPayments, saveProjectPayments } from "@/lib/pay/server";
 import { isDemoConfigured } from "@/lib/stripe/server";
 
-// Stripe reviews accounts after onboarding; re-check an unfinished one at most once a minute.
-const RESYNC_AFTER_MS = 60_000;
-
-function isStale(account) {
-  if (account.status !== ACCOUNT_STATUS.ACTION_REQUIRED && account.status !== ACCOUNT_STATUS.PENDING) return false;
-  return !account.syncedAt || Date.now() - new Date(account.syncedAt).getTime() > RESYNC_AFTER_MS;
+async function stripeAccount(organizationId, refresh) {
+  if (!pay.configured) return { status: ACCOUNT_STATUS.NOT_CONNECTED };
+  const account = await pay.accounts.summary(organizationId);
+  if (!account.id || !(refresh || isStale(account))) return account;
+  return pay.accounts.refresh(organizationId).catch((error) => {
+    console.error("[pay/account] refresh", error);
+    return account;
+  });
 }
 
-// The Stripe return and refresh links come back to the screen that started onboarding, on this site only.
-function returnUrlFrom(request, value) {
-  let url;
-  try {
-    url = new URL(String(value));
-  } catch {
-    throw new PayError("invalid_request", "Missing the page to return to after Stripe.");
-  }
-  if (url.origin !== request.headers.get("origin")) {
-    throw new PayError("invalid_request", "Stripe can only return you to this site.");
-  }
-  url.hash = "";
-  url.searchParams.delete("stripe");
-  return (step) => {
-    const next = new URL(url);
-    next.searchParams.set("stripe", step);
-    return next.toString();
-  };
-}
-
+// Every account the organization can take money with, and how this project uses them.
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
   const projectId = params.get("projectId");
+  const refresh = params.get("refresh") === "1";
   return withProject(projectId, async ({ session, organizationId }) => {
-    let account = pay.configured ? await pay.accounts.summary(organizationId) : { status: ACCOUNT_STATUS.NOT_CONNECTED };
-    if (account.id && (params.get("refresh") === "1" || isStale(account))) {
-      account = await pay.accounts.refresh(organizationId).catch((error) => {
-        console.error("[pay/account] refresh", error);
-        return account;
-      });
-    }
-    return {
-      account,
-      canManage: await canManage(session, organizationId),
-      stripeConfigured: pay.configured,
-      demoMode: await getDemoMode(projectId),
-      demoAvailable: isDemoConfigured(),
-    };
+    const [account, gateways, payments, manage] = await Promise.all([
+      stripeAccount(organizationId, refresh),
+      gatewaySummaries(organizationId, { refresh }),
+      projectPayments(projectId),
+      canManage(session, organizationId),
+    ]);
+    return { account, gateways, ...payments, canManage: manage, stripeConfigured: pay.configured, demoAvailable: isDemoConfigured() };
   });
 }
 
@@ -62,7 +40,12 @@ export async function POST(request) {
     if (!CONNECT_COUNTRIES.some((item) => item.code === country)) {
       throw new PayError("invalid_request", "Choose the country your business is based in.");
     }
-    const returnTo = returnUrlFrom(request, body.returnUrl);
+    const page = ownPage(request, body.returnUrl);
+    const returnTo = (step) => {
+      const url = new URL(page);
+      url.searchParams.set("stripe", step);
+      return url.toString();
+    };
     const { data: org } = await session
       .from("organizations")
       .select("name")
@@ -96,15 +79,24 @@ export async function DELETE(request) {
   });
 }
 
-// Demo mode decides whether ticket sales take real money, so like connecting Stripe it's owner-only.
+const SWITCHES = {
+  demoMode: (value) => typeof value === "boolean",
+  cardProvider: (value) => value === "stripe" || value === "square",
+  paypal: (value) => typeof value === "boolean",
+};
+
+// Changes any of demoMode, cardProvider and paypal. They decide where a project's ticket money goes, so they're owner-only.
 export async function PUT(request) {
-  const body = await readJson(request);
-  return withProject(body.projectId, async ({ session, user, organizationId }) => {
-    if (typeof body.demoMode !== "boolean") throw new PayError("invalid_request", "`demoMode` must be true or false.");
-    await requireOwner(session, organizationId, "Only organization owners can change demo mode.");
+  const { projectId, ...body } = await readJson(request);
+  return withProject(projectId, async ({ session, user, organizationId }) => {
+    const changes = Object.entries(body).filter(([name]) => Object.hasOwn(SWITCHES, name));
+    if (!changes.length || changes.some(([name, value]) => !SWITCHES[name](value))) throw new PayError("invalid_request", "There is nothing to change.");
+    await requireOwner(session, organizationId, "Only organization owners can change how this project takes payments.");
     if (body.demoMode && !isDemoConfigured()) {
       throw new PayError("demo_unavailable", "Geiger's demo sandbox isn't configured.", { status: 503 });
     }
-    return { demoMode: await saveDemoMode(body.projectId, body.demoMode, user.id) };
+    if (body.cardProvider === "square") requireGateway("square");
+    if (body.paypal) requireGateway("paypal");
+    return saveProjectPayments(projectId, Object.fromEntries(changes), user.id);
   });
 }

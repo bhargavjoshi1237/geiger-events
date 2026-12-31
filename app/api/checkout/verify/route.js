@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 
 import { fulfillPayment } from "@/lib/checkout/fulfill";
-import { isGateway } from "@/lib/checkout/payments";
+import { isGateway } from "@/lib/pay/gateway_names";
 import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
 import { seatFields } from "@/lib/seating/seat_fields";
 import { seatsForOrders } from "@/lib/supabase/order_seats";

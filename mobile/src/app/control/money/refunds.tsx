@@ -158,7 +158,7 @@ function RequestDetail({ request, canDecide, onChanged, onClose }: { request: Re
     if (!res.ok) return fail(res.error);
     successFeedback();
     const sum = moneyIn(res.data.refunded, request.currency);
-    toast.success(res.data.stripe ? `${sum} is on its way back to the buyer's card.` : `Recorded a ${sum} refund.`);
+    toast.success(res.data.stripe ? `${sum} is on its way back to the buyer.` : `Recorded a ${sum} refund.`);
     onChanged(res.data.request);
     onClose();
   };

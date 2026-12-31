@@ -2,8 +2,7 @@ import { after, NextResponse } from "next/server";
 import { toMinorUnits } from "@geiger/pay";
 
 import { getEvent } from "@/lib/supabase/events";
-import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
-import { startCheckout } from "@/lib/stripe/checkout_session";
+import { startCheckout } from "@/lib/checkout/start";
 import { HELD_SESSION_MS, checkoutChannel, statementDescriptor } from "@/lib/checkout/channel";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
@@ -364,9 +363,6 @@ export async function POST(request) {
     });
   }
 
-  if (!isStripeConfigured() && !isDemoConfigured()) {
-    return NextResponse.json({ error: "Online payments aren't configured." }, { status: 503 });
-  }
   if (paymentsCfg.enabled === false) {
     return NextResponse.json(
       { error: "Online payments are disabled for this event." },
@@ -382,7 +378,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
   }
   if (route.error) return NextResponse.json({ error: route.error }, { status: route.status });
-  const { channel } = route;
+  const { channel, also } = route;
 
   const items = [
     ...(lines || [{ name: pricing.ticketName, unit: effUnit, qty }])
@@ -467,6 +463,7 @@ export async function POST(request) {
     if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
     const started = await startCheckout({
       channel,
+      also,
       event,
       items,
       discount,
@@ -482,6 +479,7 @@ export async function POST(request) {
     });
     return NextResponse.json(started);
   } catch (e) {
+    if (e?.publicMessage) return NextResponse.json({ error: e.publicMessage }, { status: e.status });
     console.error("[checkout.create]", e);
     return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
   }

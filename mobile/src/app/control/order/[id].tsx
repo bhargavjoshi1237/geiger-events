@@ -397,7 +397,7 @@ function RefundSheet({ visible, order, onClose, onDone }: SheetProps & { onDone:
     }
     successFeedback();
     const sum = moneyIn(value, order.currency);
-    success(res.data.stripe ? `${sum} is on its way back to the buyer's card.` : `Recorded a ${sum} refund.`);
+    success(res.data.stripe ? `${sum} is on its way back to the buyer.` : `Recorded a ${sum} refund.`);
     setReason("");
     onDone();
   };
