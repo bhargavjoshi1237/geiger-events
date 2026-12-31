@@ -11,7 +11,7 @@ import { useStripeActions } from "./use_stripe_actions";
 const RETURN_TOASTS = {
   [ACCOUNT_STATUS.ACTIVE]: () => toast.success("Stripe is connected."),
   [ACCOUNT_STATUS.PENDING]: () => toast("Stripe is reviewing your details. This usually takes a few minutes."),
-  [ACCOUNT_STATUS.ACTION_REQUIRED]: () => toast("Stripe still needs a few details. Select Continue setup to finish."),
+  [ACCOUNT_STATUS.ACTION_REQUIRED]: () => toast("Stripe still needs a few details. Select Continue Setup to finish."),
   [ACCOUNT_STATUS.REJECTED]: () => toast.error("Stripe couldn't verify this account. Open the Stripe Dashboard to see why."),
 };
 
@@ -21,8 +21,7 @@ function readStripeStep() {
   return new URL(window.location.href).searchParams.get("stripe");
 }
 
-// The project's payment settings: the Stripe account, demo mode and who may change them. Any screen that uses this can start Stripe's
-// setup and picks up where it left off, as Stripe sends people back to the page they came from.
+// The Stripe account, demo mode and who may change them. Stripe returns people to the page that started its setup, so any screen can use this.
 export function usePaymentSettings() {
   const { project, loading: projectLoading } = useProject();
   const projectId = project?.id || null;
