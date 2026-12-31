@@ -67,6 +67,8 @@ export function EventPublicPageContent({
     soldOverride,
     setSoldOverride,
     resumeResult,
+    openPayment,
+    setOpenPayment,
     setResumeResult,
     recheckPayment,
     approvedResume,
@@ -456,6 +458,7 @@ export function EventPublicPageContent({
           setCheckoutEntry(null);
           // Kept while it isn't settled, so opening the window again doesn't offer to pay twice.
           if (!resumeResult?.retry) setResumeResult(null);
+          setOpenPayment(null);
           setApprovedResume(null);
         }}
         entry={checkoutEntry}
@@ -466,6 +469,7 @@ export function EventPublicPageContent({
         live={live}
         accent={accent}
         resumeResult={resumeResult}
+        openPayment={openPayment}
         onRecheckPayment={recheckPayment}
         approvedResume={approvedResume}
         daConfig={daConfig}

@@ -105,6 +105,7 @@ export function useCheckout({
   entry,
   onPurchased,
   resumeResult,
+  openPayment,
   approvedResume,
   daConfig,
   onRecheckPayment,
@@ -211,6 +212,7 @@ export function useCheckout({
       if (!keepHoldRef.current && seatHoldRef.current && event?.id) {
         releaseSeats(event.id, seatHoldRef.current);
       }
+      if (!keepHoldRef.current) dropPaymentFromAddress();
     };
   }, [open, event?.id]);
 
@@ -246,7 +248,7 @@ export function useCheckout({
   // The order waiting to be paid in the Payment step, and whether that payment is going through right now.
   const [payment, setPayment] = useState(null);
   const [paying, setPaying] = useState(false);
-  // A payment made in this window that couldn't be turned into tickets yet: { paid, retry }.
+  // A payment made in this window that couldn't be turned into tickets yet: { paid, retry, used }.
   const [unsettled, setUnsettled] = useState(null);
 
   useEffect(() => {
@@ -482,7 +484,7 @@ export function useCheckout({
         setGateChecked(false);
         if (!resumeResult.ok && !resumeResult.paid && !resumeResult.retry) resumeSeats();
       } else {
-        setStep(entryStep);
+        setStep(openPayment ? "pay" : entryStep);
         setQty(1);
         setName(approvedResume?.name || "");
         setEmail(approvedResume?.email || "");
@@ -503,7 +505,8 @@ export function useCheckout({
         setAttendees([]);
         setExpressTicketId(null);
         setGateChecked(false);
-        resumeSeats();
+        if (openPayment) setPayment({ ...openPayment, from: entryStep, resumed: true });
+        else resumeSeats();
       }
     }
   }
@@ -686,7 +689,7 @@ export function useCheckout({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.payment) {
         setBusy(false);
-        setPayment({ ...data.payment, express, from, held: seated ? held : null, askName: express && !buyerName, nameOptional: !expressCfg.collectName });
+        setPayment({ ...data.payment, paypal: data.paypal || null, express, from, held: seated ? held : null, askName: express && !buyerName, nameOptional: !expressCfg.collectName });
         setStep("pay");
         return;
       }
@@ -722,6 +725,8 @@ export function useCheckout({
   };
 
   const leavePayment = () => {
+    dropPaymentFromAddress();
+    forgetKeptSeats();
     setPayment(null);
     setStep(payment.from);
   };
@@ -731,16 +736,25 @@ export function useCheckout({
     placeOrder({ express: payment.express, onStripe: true, from: payment.from });
   };
 
+  // An order can be paid with its card form or with PayPal beside it; the handlers below are told which one was `used`.
+  const instead = (used) => (used === payment ? payment.paypal : payment);
+
+  // Cash App opens in its own app on a phone and comes back to this address.
+  const leaveForPayment = (used) => {
+    if (payment.held) keepSeats(event.id, payment.held);
+    keepPaymentInAddress(used);
+  };
+
   // Runs when the buyer presses Pay. From here the seats stay held, as a method like Klarna leaves this page and comes back.
-  const startPayment = async ({ name: typedName }) => {
-    if (typedName) {
-      const problem = await saveBuyerName(payment, typedName);
+  const startPayment = async ({ name: typedName }, used) => {
+    // Square and PayPal get the name together with the payment.
+    if (typedName && !used.provider) {
+      const problem = await saveBuyerName(used, typedName);
       if (problem) return problem;
     }
     setPaying(true);
     keepHoldRef.current = true;
-    if (payment.held) keepSeats(event.id, payment.held);
-    keepPaymentInAddress(payment);
+    leaveForPayment(used);
     return "";
   };
 
@@ -752,11 +766,11 @@ export function useCheckout({
   };
 
   // Only a declined card is certain to be unpaid; after a lost connection the server knows. True when it wasn't unpaid after all.
-  const failPayment = async ({ declined }) => {
+  const failPayment = async ({ declined }, used) => {
     if (!declined) {
-      const result = await verifyPayment(payment.sessionId, payment.pay, { keepOpen: true });
+      const result = await verifyPayment(used.sessionId, used.pay, { keepOpen: true, instead: instead(used) });
       if (result.ok || result.paid || result.retry) {
-        settlePayment(result);
+        settlePayment(result, used);
         return true;
       }
     }
@@ -764,10 +778,10 @@ export function useCheckout({
     return false;
   };
 
-  // Stripe took the card; the server confirms it and books the tickets.
-  const finishPayment = async () => settlePayment(await verifyPayment(payment.sessionId, payment.pay));
+  // The provider took the payment; the server confirms it and books the tickets.
+  const finishPayment = async (used) => settlePayment(await verifyPayment(used.sessionId, used.pay, { instead: instead(used) }), used);
 
-  const settlePayment = (result) => {
+  const settlePayment = (result, used) => {
     setPaying(false);
     // The same rule as a return from Stripe's page: only an unsettled payment stays in the address.
     if (!result.retry) dropPaymentFromAddress();
@@ -778,13 +792,14 @@ export function useCheckout({
       setName(result.name || name);
       setEmail(result.email || email);
       setRegStatus("Confirmed");
-      setOrder({ orderId: result.orderId, sessionId: payment.sessionId, seatLabel: result.seatLabel });
+      if (payment.resumed) setQty(result.quantity || 1);
+      setOrder({ orderId: result.orderId, sessionId: used.sessionId, seatLabel: result.seatLabel });
       setStep("done");
       onPurchased?.(result);
       return;
     }
     if (result.paid || result.retry) {
-      setUnsettled({ paid: Boolean(result.paid), retry: Boolean(result.retry) });
+      setUnsettled({ paid: Boolean(result.paid), retry: Boolean(result.retry), used });
       fail(result.error || "We're still confirming your payment.");
       return;
     }
@@ -1175,6 +1190,7 @@ export function useCheckout({
     retryStep,
     payment,
     paying,
+    leaveForPayment,
     startPayment,
     finishPayment,
     failPayment,
@@ -1182,7 +1198,7 @@ export function useCheckout({
     leavePayment,
     // A payment that may have gone through: the error step must never offer to pay again.
     paymentIssue: unsettled || (resumeResult && !resumeResult.ok && (resumeResult.paid || resumeResult.retry) ? resumeResult : null),
-    recheckPayment: unsettled ? finishPayment : onRecheckPayment,
+    recheckPayment: unsettled ? () => finishPayment(unsettled.used) : onRecheckPayment,
     selections,
     answers,
     setAnswer,

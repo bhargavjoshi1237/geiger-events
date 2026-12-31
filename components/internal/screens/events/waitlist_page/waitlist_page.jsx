@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 import { formatDate } from "@/components/internal/screens/events/sample_data";
 import { PayForm } from "@/components/internal/screens/events/public_page/checkout/pay_form";
+import { returningPayment } from "@/components/internal/screens/events/public_page/checkout/gateway_payment";
 import { dropPaymentFromAddress, keepPaymentInAddress } from "@/components/internal/screens/events/public_page/checkout/payment_address";
 import { verifyPayment } from "@/components/internal/screens/events/public_page/checkout/verify_payment";
 import { venueLine } from "@/components/internal/screens/events/public_page/hero";
@@ -118,7 +119,10 @@ export function WaitlistPage({ eventId, token, event }) {
     const query = new URLSearchParams(window.location.search);
     const sessionId = query.get("session_id");
     if (sessionId) {
-      Promise.resolve().then(() => check({ sessionId, pay: query.get("pay") }));
+      returningPayment(query).then((open) => {
+        if (open) setPayment({ ...open, action: open.form.waits ? "hold" : "claim" });
+        else check({ sessionId, pay: query.get("pay") });
+      });
     } else if (query.get("canceled")) {
       window.history.replaceState({}, "", ownAddress(token));
     }
@@ -133,7 +137,7 @@ export function WaitlistPage({ eventId, token, event }) {
       return;
     }
     setBusy("");
-    if (res.payment) setPayment({ ...res.payment, action });
+    if (res.payment) setPayment({ ...res.payment, paypal: res.paypal || null, action });
     else if (res.ok) setPlace(res);
     else {
       setProblem(res.error || "Something went wrong. Please try again.");
@@ -141,11 +145,14 @@ export function WaitlistPage({ eventId, token, event }) {
     }
   };
 
-  const failPayment = async ({ declined }) => {
+  // A place can be paid for with its card form or with PayPal beside it; the handlers are told which one was `used`.
+  const instead = (used) => (used === payment ? payment.paypal : payment);
+
+  const failPayment = async ({ declined }, used) => {
     if (!declined) {
-      const result = await verifyPayment(payment.sessionId, payment.pay, { keepOpen: true });
+      const result = await verifyPayment(used.sessionId, used.pay, { keepOpen: true, instead: instead(used) });
       if (result.ok || result.paid || result.retry) {
-        await settle(result, payment);
+        await settle(result, used);
         return true;
       }
     }
@@ -203,14 +210,16 @@ export function WaitlistPage({ eventId, token, event }) {
         {payment ? (
           <PayForm
             payment={payment}
+            paypal={payment.paypal}
             hold={payment.action === "hold"}
             accent={accent}
             accentStyle={accentStyle}
-            onStart={() => {
-              keepPaymentInAddress(payment);
+            onLeave={keepPaymentInAddress}
+            onStart={(_, used) => {
+              keepPaymentInAddress(used);
               return "";
             }}
-            onPaid={async () => settle(await verifyPayment(payment.sessionId, payment.pay), payment)}
+            onPaid={async (used) => settle(await verifyPayment(used.sessionId, used.pay, { instead: instead(used) }), used)}
             onFailed={failPayment}
             onUnavailable={() => {
               setPayment(null);
@@ -223,7 +232,10 @@ export function WaitlistPage({ eventId, token, event }) {
                 variant="outline"
                 className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
                 disabled={paying}
-                onClick={() => setPayment(null)}
+                onClick={() => {
+                  dropPaymentFromAddress();
+                  setPayment(null);
+                }}
               >
                 <ArrowLeft className="h-4 w-4" /> Back
               </Button>

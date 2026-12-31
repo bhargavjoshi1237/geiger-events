@@ -15,6 +15,7 @@ import { getVenue } from "@/lib/supabase/venues";
 import { getWallByProject } from "@/lib/supabase/event_wall";
 import { getPublicDietaryConfig } from "@/lib/supabase/dietary";
 
+import { returningPayment } from "./checkout/gateway_payment";
 import { verifyPayment } from "./checkout/verify_payment";
 import { buildTickets, groupTickets } from "./tickets";
 
@@ -125,6 +126,8 @@ export function usePageData({ event: loaded, live }) {
 
   const [soldOverride, setSoldOverride] = useState(null);
   const [resumeResult, setResumeResult] = useState(null);
+  // A payment the buyer left this page to approve, still waiting for them.
+  const [openPayment, setOpenPayment] = useState(null);
   const [approvedResume, setApprovedResume] = useState(null);
   const [venueOpen, setVenueOpen] = useState(false);
   const [daConfig, setDaConfig] = useState(null);
@@ -197,7 +200,11 @@ export function usePageData({ event: loaded, live }) {
     const canceled = params.get("canceled");
     if (sessionId) {
       const payChannel = params.get("pay");
-      Promise.resolve().then(() => confirmPayment(sessionId, payChannel));
+      returningPayment(params).then((payment) => {
+        if (!payment) return confirmPayment(sessionId, payChannel);
+        setOpenPayment(payment);
+        return setCheckoutOpen(true);
+      });
     } else if (canceled) {
       toast.message("Checkout cancelled. You haven't been charged.");
       window.history.replaceState({}, "", window.location.pathname);
@@ -235,6 +242,8 @@ export function usePageData({ event: loaded, live }) {
     resumeResult,
     setResumeResult,
     recheckPayment,
+    openPayment,
+    setOpenPayment,
     approvedResume,
     setApprovedResume,
     venueOpen,

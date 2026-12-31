@@ -38,3 +38,9 @@ test("dropping a payment that was never kept changes nothing", () => {
   dropPaymentFromAddress();
   assert.equal(window.location.href, PAGE);
 });
+
+test("a page opened by coming back from a provider keeps everything but the payment", () => {
+  open("https://geiger.studio/events/e/e1/waitlist?t=abc&session_id=p1&pay=paypal&token=O1&PayerID=B1");
+  dropPaymentFromAddress();
+  assert.equal(window.location.href, "https://geiger.studio/events/e/e1/waitlist?t=abc");
+});
