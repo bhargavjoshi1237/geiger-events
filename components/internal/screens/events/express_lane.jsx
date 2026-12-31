@@ -280,7 +280,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
           />
           <SettingRow
             title="Ask for the buyer's name"
-            description="Asks for a full name beside the email and card."
+            description="Asks for a full name beside the email and card. Off makes it optional."
             checked={!!view.collectName}
             onCheckedChange={(v) => set("collectName")(v)}
           />

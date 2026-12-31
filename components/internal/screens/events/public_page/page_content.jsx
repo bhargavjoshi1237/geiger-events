@@ -437,7 +437,8 @@ export function EventPublicPageContent({
         onClose={() => {
           setCheckoutOpen(false);
           setCheckoutEntry(null);
-          setResumeResult(null);
+          // Kept while it isn't settled, so opening the window again doesn't offer to pay twice.
+          if (!resumeResult?.retry) setResumeResult(null);
           setApprovedResume(null);
         }}
         entry={checkoutEntry}

@@ -1,7 +1,8 @@
 -- @up
 -- Card rules (3D Secure, accepted cards, address and security code checks) for ticket checkout, per project with a
 -- per-event override. Service role only: the rules say which checks are off, so they never reach a public page.
--- Also cancel_unpaid_order, for a held card that couldn't be charged after its tickets were booked.
+-- Also cancel_unpaid_order, for a held card that couldn't be charged after its tickets were booked, and
+-- event_orders.followed_up_at, so a paid order's emails and registration go out once, whichever run gets there.
 
 alter table events.payment_settings add column if not exists card_rules jsonb not null default '{}'::jsonb;
 
@@ -24,6 +25,10 @@ create trigger event_card_rules_touch
 alter table events.event_card_rules enable row level security;
 revoke all on events.event_card_rules from anon, authenticated;
 grant all on events.event_card_rules to service_role;
+
+-- Orders from before this count as done; only new ones start empty.
+alter table events.event_orders add column if not exists followed_up_at timestamptz default now();
+alter table events.event_orders alter column followed_up_at drop default;
 
 -- Undoes a booking whose card was never charged: the tickets, time slot, seats, booths and revenue go back.
 -- Returns how many orders it cancelled; 0 when there is nothing left to undo, so it can run any number of times.
@@ -117,5 +122,6 @@ grant execute on function events.cancel_unpaid_order(text) to service_role;
 
 -- @down
 drop function if exists events.cancel_unpaid_order(text);
+alter table events.event_orders drop column if exists followed_up_at;
 drop table if exists events.event_card_rules;
 alter table events.payment_settings drop column if exists card_rules;

@@ -57,6 +57,7 @@ await db.exec([
   real(releases, "unlocked_release_qty"), real(seats, "earlybird_off"), real(seats, "standing_places_left"), real(seats, "buy_ticket"), real(seats, "buy_seats"),
 ].join("\n"));
 await db.exec(settings);
+await db.exec("insert into events.event_orders (stripe_session_id) values ('cs_before')");
 await db.exec(up);
 
 let checks = 0;
@@ -96,6 +97,15 @@ const tickets = [{ id: "adult", name: "Adult", price: 10, qty: 50 }, { id: "chil
   same(await cancel("cs_unpaid"), 0, "a second call does nothing");
   same(await stock(id), before, "and takes nothing off twice");
   same(await cancel("cs_never_booked"), 0, "a session that never booked is fine");
+}
+
+// The emails for an order are claimed once, and never for orders from before the update, even when it runs again.
+{
+  await db.exec("alter table events.event_orders add column if not exists followed_up_at timestamptz default now(); alter table events.event_orders alter column followed_up_at drop default;");
+  const claim = async (session) =>
+    (await db.query("update events.event_orders set followed_up_at = now() where stripe_session_id = $1 and followed_up_at is null returning id", [session])).rows.length;
+  same(await claim("cs_before"), 0, "an old order isn't followed up again");
+  same([await claim("cs_paid"), await claim("cs_paid")], [1, 0], "a new order is claimed once");
 }
 
 // One order that mixes ticket types.

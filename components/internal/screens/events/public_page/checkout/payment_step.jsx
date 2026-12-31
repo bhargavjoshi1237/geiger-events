@@ -26,6 +26,7 @@ export function PaymentStep({ event, checkout, accent, accentStyle }) {
           <InPagePayment
             payment={payment}
             askName={payment.askName}
+            nameOptional={payment.nameOptional}
             accent={accent.color}
             accentStyle={accentStyle}
             onStart={startPayment}

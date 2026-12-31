@@ -9,6 +9,7 @@ import { Button } from "@geiger/ui/button";
 import { LogoLoading } from "@geiger/ui";
 import { findEventById } from "@/components/internal/screens/events/sample_data";
 import { PackagesPublicPage } from "@/components/internal/screens/events/packages_page/packages_public_page";
+import { paymentInAddress } from "@/components/internal/screens/events/public_page/checkout/payment_address";
 import { TicketCheckout } from "@/components/internal/screens/events/public_page/checkout/ticket_checkout";
 import { usePageTheme } from "@/components/internal/screens/events/public_page/use_page_theme";
 import { getEvent } from "@/lib/supabase/events";
@@ -80,9 +81,12 @@ export default function PublishedPackagesPage() {
     );
   }
 
+  // An earlier payment that isn't settled is checked first: reloading opens the event page, which does that.
+  const buy = (item) => (paymentInAddress() ? window.location.reload() : setBuying(item));
+
   return (
     <>
-      <PackagesPublicPage event={event} live onBuy={setBuying} />
+      <PackagesPublicPage event={event} live onBuy={buy} />
 
       
       {buying ? (

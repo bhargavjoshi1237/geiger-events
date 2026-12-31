@@ -53,6 +53,7 @@ import {
   questionForms,
   refusedSeats,
 } from "./order_payload";
+import { dropPaymentFromAddress, keepPaymentInAddress, paymentInAddress } from "./payment_address";
 import { useAutoSeats } from "./use_auto_seats";
 import { validateCheckoutDetails } from "./validate";
 import { verifyPayment } from "./verify_payment";
@@ -256,6 +257,11 @@ export function useCheckout({
   useEffect(() => {
     const onShow = (e) => {
       if (!e.persisted) return;
+      // A payment was under way: loading the page again asks what became of it.
+      if (paymentInAddress()) {
+        window.location.reload();
+        return;
+      }
       keepHoldRef.current = false;
       forgetKeptSeats();
       setRedirectUrl(null);
@@ -437,7 +443,8 @@ export function useCheckout({
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
-    if (open) {
+    // A payment that isn't settled yet is still what this window shows, so it can't be paid for twice.
+    if (open && !unsettled?.retry) {
       setPayment(null);
       setPaying(false);
       setUnsettled(null);
@@ -679,7 +686,7 @@ export function useCheckout({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.payment) {
         setBusy(false);
-        setPayment({ ...data.payment, express, from, held: seated ? held : null, askName: express && expressCfg.collectName && !buyerName });
+        setPayment({ ...data.payment, express, from, held: seated ? held : null, askName: express && !buyerName, nameOptional: !expressCfg.collectName });
         setStep("pay");
         return;
       }
@@ -726,26 +733,44 @@ export function useCheckout({
 
   // Runs when the buyer presses Pay. From here the seats stay held, as a method like Klarna leaves this page and comes back.
   const startPayment = async ({ name: typedName }) => {
-    if (payment.askName) {
+    if (typedName) {
       const problem = await saveBuyerName(payment, typedName);
       if (problem) return problem;
     }
     setPaying(true);
     keepHoldRef.current = true;
     if (payment.held) keepSeats(event.id, payment.held);
+    keepPaymentInAddress(payment);
     return "";
   };
 
-  const failPayment = () => {
+  const releasePayment = () => {
     setPaying(false);
     keepHoldRef.current = false;
     forgetKeptSeats();
+    dropPaymentFromAddress();
+  };
+
+  // Only a declined card is certain to be unpaid; after a lost connection the server knows. True when it wasn't unpaid after all.
+  const failPayment = async ({ declined }) => {
+    if (!declined) {
+      const result = await verifyPayment(payment.sessionId, payment.pay, { keepOpen: true });
+      if (result.ok || result.paid || result.retry) {
+        settlePayment(result);
+        return true;
+      }
+    }
+    releasePayment();
+    return false;
   };
 
   // Stripe took the card; the server confirms it and books the tickets.
-  const finishPayment = async () => {
-    const result = await verifyPayment(payment.sessionId, payment.pay);
+  const finishPayment = async () => settlePayment(await verifyPayment(payment.sessionId, payment.pay));
+
+  const settlePayment = (result) => {
     setPaying(false);
+    // The same rule as a return from Stripe's page: only an unsettled payment stays in the address.
+    if (!result.retry) dropPaymentFromAddress();
     if (result.ok) {
       setUnsettled(null);
       setPayment(null);
@@ -764,7 +789,7 @@ export function useCheckout({
       return;
     }
     // Not charged: this payment is over, so trying again opens a new one.
-    failPayment();
+    releasePayment();
     setUnsettled(null);
     setPayment(null);
     fail(result.error || "Your payment didn't go through, so you haven't been charged.", payment.from);

@@ -21,6 +21,8 @@ export async function GET(request) {
       source: "return",
       defer: after,
       channel,
+      // The payment form asks with keep=1 while the buyer is still in it; anyone else is about to be told they weren't charged.
+      closeUnpaid: request.nextUrl.searchParams.get("keep") !== "1",
     });
     if (!result.ok) return NextResponse.json(result);
     const bought = await seatsForOrders([result.orderId]);
