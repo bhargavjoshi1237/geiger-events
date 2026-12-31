@@ -60,7 +60,7 @@ export function Turn({ turn, working, event, onShow, onEdit, onUndo, onPublish, 
               if (group.type === "text") return <BoardMarkdown key={group.id} text={group.parts[0].text} className="text-pretty leading-[22px]" />;
               if (group.type === "question") return <AnsweredCard key={group.id} part={group.parts[0]} />;
               if (group.type === "publish") return <PublishCard key={group.id} event={event} onEdit={onEdit} onPublish={onPublish} />;
-              if (group.type === "version") return group.parts[0].state === "done" ? <VersionCard key={group.id} offer={group.parts[0].input} onKeep={(name) => onKeep({ turnId: turn.id, partId: group.id, name })} /> : null;
+              if (group.type === "version") return group.parts[0].state === "done" ? <VersionCard key={group.id} offer={group.parts[0].input} kept={group.parts[0].kept} onKeep={(name) => onKeep({ turnId: turn.id, partId: group.id, name })} /> : null;
               return <Steps key={group.id} parts={group.parts} live={i === groups.length - 1 && (busy || (thinking && inCard))} onShow={onShow} onEdit={onEdit} onUndo={onUndo && ((changeId) => onUndo(turn.id, changeId))} />;
             })}
           </div>

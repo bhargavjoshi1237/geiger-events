@@ -137,6 +137,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     // On a phone everyone sees the phone page, so there it says nothing about what they mean.
     seeing: () => (shownDevice === "sm" && !isMobile ? "They are looking at the phone page in the preview." : undefined),
     mark: () => saves.current,
+    onVersion: versionsChanged,
     onRow: async (row, mark) => onFollow((mark !== saves.current && (await getEvent(row.id))) || normalizeEvent(row)),
     openScreen: async (section) => {
       const screen = findScreen(section);

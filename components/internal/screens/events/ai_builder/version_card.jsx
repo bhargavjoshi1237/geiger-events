@@ -6,9 +6,9 @@ import { History, Loader2 } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { CARD } from "./parts";
 
-// The assistant's offer to keep the event as it was at this point. `onKeep(name)` gives back the saved version, or null.
-export function VersionCard({ offer, onKeep }) {
-  const [saved, setSaved] = useState(null);
+// The assistant's offer to keep the event as it was at this point. `onKeep(name)` gives back the saved version, or null; `kept` is its number when the assistant saved it.
+export function VersionCard({ offer, kept, onKeep }) {
+  const [saved, setSaved] = useState(kept ? { number: kept } : null);
   const [busy, setBusy] = useState(false);
   const name = String(offer?.name || "").trim().slice(0, 120);
   const keep = async () => {
