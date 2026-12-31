@@ -1,17 +1,19 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { useTransition } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 
-export function ErrorStep({ checkout, accentStyle, onClose, onRecheckPayment }) {
-  const { errorMsg, setStep, retryStep, paymentIssue } = checkout;
+export function ErrorStep({ checkout, accentStyle, onClose }) {
+  const { errorMsg, setStep, retryStep, paymentIssue, recheckPayment } = checkout;
+  const [checking, startCheck] = useTransition();
   // Paid but sold out needs the organiser, so there is nothing left for the buyer to press.
   const retry = paymentIssue
-    ? paymentIssue.retry && onRecheckPayment
-      ? { label: "Check again", run: onRecheckPayment }
+    ? paymentIssue.retry && recheckPayment
+      ? { label: "Check Again", run: () => startCheck(recheckPayment) }
       : null
-    : { label: "Try again", run: () => setStep(retryStep) };
+    : { label: "Try Again", run: () => setStep(retryStep) };
 
   return (
     <div role="alert" className="flex flex-col items-center gap-4 py-2 text-center">
@@ -28,7 +30,8 @@ export function ErrorStep({ checkout, accentStyle, onClose, onRecheckPayment }) 
           Close
         </Button>
         {retry ? (
-          <Button style={accentStyle} className="flex-1 hover:opacity-90" onClick={retry.run}>
+          <Button style={accentStyle} className="flex-1 hover:opacity-90" onClick={retry.run} disabled={checking}>
+            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {retry.label}
           </Button>
         ) : null}

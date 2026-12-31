@@ -55,6 +55,7 @@ import {
 } from "./order_payload";
 import { useAutoSeats } from "./use_auto_seats";
 import { validateCheckoutDetails } from "./validate";
+import { verifyPayment } from "./verify_payment";
 
 // Buyer-facing text for each rejection reason the discount RPC can return.
 // Codes are scoped per ticket now, so "not_allowed" means this ticket rather
@@ -78,6 +79,21 @@ function discountReasonMessage(reason) {
   }
 }
 
+// Express Lane skips the details form, so the name typed beside the card is saved on the payment before it's made.
+async function saveBuyerName({ sessionId, pay }, name) {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/checkout/name`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, pay, name }),
+    });
+    if (res.ok) return "";
+    return (await res.json()).error;
+  } catch {
+    return "We couldn't reach the server. Check your connection and try again.";
+  }
+}
+
 export function useCheckout({
   open,
   event,
@@ -90,6 +106,7 @@ export function useCheckout({
   resumeResult,
   approvedResume,
   daConfig,
+  onRecheckPayment,
 }) {
   const disclaimerSlot = makeDisclaimerSlot(event);
   const seating = event?.seating || null;
@@ -225,6 +242,11 @@ export function useCheckout({
   const [regStatus, setRegStatus] = useState(null);
   const [doneTicketName, setDoneTicketName] = useState("");
   const [redirectUrl, setRedirectUrl] = useState(null);
+  // The order waiting to be paid in the Payment step, and whether that payment is going through right now.
+  const [payment, setPayment] = useState(null);
+  const [paying, setPaying] = useState(false);
+  // A payment made in this window that couldn't be turned into tickets yet: { paid, retry }.
+  const [unsettled, setUnsettled] = useState(null);
 
   useEffect(() => {
     if (redirectUrl) window.location.href = redirectUrl;
@@ -416,6 +438,9 @@ export function useCheckout({
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
+      setPayment(null);
+      setPaying(false);
+      setUnsettled(null);
       // Closing let the last seats go.
       setSeatSel(null);
       setAutoOn(true);
@@ -581,8 +606,9 @@ export function useCheckout({
     setStep("done");
   };
 
-  // The server prices the order, then books it if it's free or hands back a Stripe page.
-  const placeOrder = async ({ express = false } = {}) => {
+  // The server prices the order, then books it if it's free, or opens a payment for the Payment step.
+  // `onStripe` asks for Stripe's own page instead, for a buyer whose browser can't show the form; `from` is the step they came from.
+  const placeOrder = async ({ express = false, onStripe = false, from = step } = {}) => {
     if (!live) {
       await finishPreview();
       return;
@@ -616,6 +642,7 @@ export function useCheckout({
         return;
       }
     }
+    const buyerName = express && !expressCfg.prefillSignedIn ? "" : name;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/checkout`, {
         method: "POST",
@@ -625,9 +652,10 @@ export function useCheckout({
           ticketId: ticket?.id ?? null,
           quantity: qty,
           shownTotal: total,
-          name: express && !expressCfg.prefillSignedIn ? "" : name,
+          name: buyerName,
           email: express && !expressCfg.prefillSignedIn ? "" : email,
           express,
+          inPage: !onStripe,
           termsAcceptedAt: acceptedAtRef.current,
           selections: buildSelections(offerings, selections),
           purchasables: buildPurchasableSelections(visiblePurs, purSelections),
@@ -649,6 +677,12 @@ export function useCheckout({
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.ok && data.payment) {
+        setBusy(false);
+        setPayment({ ...data.payment, express, from, held: seated ? held : null, askName: express && expressCfg.collectName && !buyerName });
+        setStep("pay");
+        return;
+      }
       if (res.ok && data.url) {
         keepHoldRef.current = true;
         if (seated) keepSeats(event.id, held);
@@ -678,6 +712,62 @@ export function useCheckout({
     } catch {
       fail("We couldn't reach the server. Check your connection and try again.");
     }
+  };
+
+  const leavePayment = () => {
+    setPayment(null);
+    setStep(payment.from);
+  };
+
+  const payOnStripe = () => {
+    setPayment(null);
+    placeOrder({ express: payment.express, onStripe: true, from: payment.from });
+  };
+
+  // Runs when the buyer presses Pay. From here the seats stay held, as a method like Klarna leaves this page and comes back.
+  const startPayment = async ({ name: typedName }) => {
+    if (payment.askName) {
+      const problem = await saveBuyerName(payment, typedName);
+      if (problem) return problem;
+    }
+    setPaying(true);
+    keepHoldRef.current = true;
+    if (payment.held) keepSeats(event.id, payment.held);
+    return "";
+  };
+
+  const failPayment = () => {
+    setPaying(false);
+    keepHoldRef.current = false;
+    forgetKeptSeats();
+  };
+
+  // Stripe took the card; the server confirms it and books the tickets.
+  const finishPayment = async () => {
+    const result = await verifyPayment(payment.sessionId, payment.pay);
+    setPaying(false);
+    if (result.ok) {
+      setUnsettled(null);
+      setPayment(null);
+      setDoneTicketName(result.ticket || orderName);
+      setName(result.name || name);
+      setEmail(result.email || email);
+      setRegStatus("Confirmed");
+      setOrder({ orderId: result.orderId, sessionId: payment.sessionId, seatLabel: result.seatLabel });
+      setStep("done");
+      onPurchased?.(result);
+      return;
+    }
+    if (result.paid || result.retry) {
+      setUnsettled({ paid: Boolean(result.paid), retry: Boolean(result.retry) });
+      fail(result.error || "We're still confirming your payment.");
+      return;
+    }
+    // Not charged: this payment is over, so trying again opens a new one.
+    failPayment();
+    setUnsettled(null);
+    setPayment(null);
+    fail(result.error || "Your payment didn't go through, so you haven't been charged.", payment.from);
   };
 
   const expressMaxQty = Math.min(maxQty, expressQtyCap(event, ticketId));
@@ -979,6 +1069,8 @@ export function useCheckout({
           ? EXPRESS_NAME
         : step === "addons"
           ? "Add-ons"
+          : step === "pay"
+            ? "Payment"
           : step === "review"
             ? isFree || (requiresApproval && !approvedResume)
               ? "Review"
@@ -1056,8 +1148,16 @@ export function useCheckout({
     order,
     errorMsg,
     retryStep,
+    payment,
+    paying,
+    startPayment,
+    finishPayment,
+    failPayment,
+    payOnStripe,
+    leavePayment,
     // A payment that may have gone through: the error step must never offer to pay again.
-    paymentIssue: resumeResult && !resumeResult.ok && (resumeResult.paid || resumeResult.retry) ? resumeResult : null,
+    paymentIssue: unsettled || (resumeResult && !resumeResult.ok && (resumeResult.paid || resumeResult.retry) ? resumeResult : null),
+    recheckPayment: unsettled ? finishPayment : onRecheckPayment,
     selections,
     answers,
     setAnswer,

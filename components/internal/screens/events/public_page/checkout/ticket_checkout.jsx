@@ -20,12 +20,13 @@ import { BoothsStep } from "./booths_step";
 import { DetailsStep } from "./details_step";
 import { AddonsStep } from "./addons_step";
 import { ReviewStep } from "./review_step";
+import { PaymentStep } from "./payment_step";
 import { DoneStep } from "./done_step";
 import { ErrorStep } from "./error_step";
 import { ExpressStep } from "./express_step";
 
 // The form steps slide sideways; a hidden pane collapses once the slide ends so the dialog takes the visible step's height.
-const SLIDES = ["details", "addons", "review"];
+const SLIDES = ["details", "addons", "review", "pay"];
 const slidePane = (active) =>
   cn(
     "shrink-0 px-0.5 transition-[max-height] duration-0",
@@ -33,7 +34,7 @@ const slidePane = (active) =>
   );
 
 export function TicketCheckout(props) {
-  const { open, onClose, event, live, accent, daConfig, onRecheckPayment } = props;
+  const { open, onClose, event, live, accent, daConfig } = props;
   const checkout = useCheckout(props);
   const { step, headerLabel, disclaimerSlot } = checkout;
   const accentStyle = { backgroundColor: accent.color, color: accent.text };
@@ -48,7 +49,7 @@ export function TicketCheckout(props) {
   const nextStep = checkout.flowSteps[stepIdx + 1];
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !checkout.paying && onClose()}>
       <DialogContent
         className={`flex flex-col overflow-hidden transition-[max-width] ${
           fills ? "max-w-6xl lg:max-w-[min(84rem,calc(100vw-3rem))]" : wide ? "max-w-6xl" : wideForm ? "max-w-3xl" : "max-w-lg"
@@ -165,9 +166,11 @@ export function TicketCheckout(props) {
                       />
                     ) : id === "addons" ? (
                       <AddonsStep checkout={checkout} accent={accent} accentStyle={accentStyle} />
-                    ) : (
+                    ) : id === "review" ? (
                       <ReviewStep event={event} checkout={checkout} accentStyle={accentStyle} />
-                    )}
+                    ) : step === "pay" ? (
+                      <PaymentStep event={event} checkout={checkout} accent={accent} accentStyle={accentStyle} />
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -190,7 +193,6 @@ export function TicketCheckout(props) {
               checkout={checkout}
               accentStyle={accentStyle}
               onClose={onClose}
-              onRecheckPayment={onRecheckPayment}
             />
           ) : null}
         </div>

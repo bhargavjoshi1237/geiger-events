@@ -15,6 +15,7 @@ import { getVenue } from "@/lib/supabase/venues";
 import { getWallByProject } from "@/lib/supabase/event_wall";
 import { getPublicDietaryConfig } from "@/lib/supabase/dietary";
 
+import { verifyPayment } from "./checkout/verify_payment";
 import { buildTickets, groupTickets } from "./tickets";
 
 export function usePageData({ event: loaded, live }) {
@@ -160,22 +161,9 @@ export function usePageData({ event: loaded, live }) {
     ...(Array.isArray(event.guidelines) ? event.guidelines : []),
   ].filter((g) => g && g.label);
 
-  // `pay` names the Stripe account that holds the session: demo sandbox or the organiser's own.
   const confirmPayment = async (sessionId, payChannel) => {
-    const query = new URLSearchParams({ session_id: sessionId });
-    if (payChannel) query.set("pay", payChannel);
     const loading = toast.loading("Confirming your payment…");
-    let data;
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/checkout/verify?${query}`);
-      data = await res.json();
-    } catch {
-      data = {
-        ok: false,
-        retry: true,
-        error: "We couldn't reach the server to confirm your payment. Please don't pay again; check again in a minute.",
-      };
-    }
+    const data = await verifyPayment(sessionId, payChannel);
     toast.dismiss(loading);
     if (typeof data.sold === "number") setSoldOverride(data.sold);
     setResumeResult({

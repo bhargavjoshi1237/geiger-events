@@ -53,12 +53,12 @@ function ClickBudget({ clicks, ready, onNavigate }) {
       </div>
       <div className="min-w-0">
         <p className="text-sm font-medium text-foreground">
-          {ready ? `Page → Stripe in ${clicks} clicks` : "Not live on your page yet"}
+          {ready ? `Page → payment in ${clicks} clicks` : "Not live on your page yet"}
         </p>
         <p className="mt-0.5 text-xs text-text-secondary">
           {clicks > 2
             ? "Your purchase disclaimer's tick-box adds one. Turn the tick-box off there to get back to 2."
-            : "One to open Express Lane, one to pay. Name, email and card are taken by Stripe."}
+            : "One to open Express Lane, one to pay. Name, email and card go in one last step."}
           {clicks > 2 && onNavigate ? (
             <button
               type="button"
@@ -133,7 +133,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
         title={headerItem?.label || EXPRESS_NAME}
         description={
           headerItem?.desc ||
-          "A 2-click checkout: buyers pick a ticket and pay, and they're on Stripe."
+          "A 2-click checkout: buyers pick a ticket and go straight to payment."
         }
         action={
           <Button
@@ -149,7 +149,7 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
 
       <SectionCard
         title={EXPRESS_NAME}
-        description="Skips the details form entirely. Stripe collects the buyer's name, email and card on its hosted page."
+        description="Skips the details form entirely. Buyers give their name, email and card in one last step."
       >
         <SettingsList>
           <SettingRow
@@ -279,14 +279,14 @@ export function ExpressLaneSection({ event, headerItem, onPatch, onNavigate }) {
             onCheckedChange={(v) => set("allowQuantity")(v)}
           />
           <SettingRow
-            title="Ask for the buyer's name on Stripe"
-            description="Stripe's checkout requires a full name alongside the email."
+            title="Ask for the buyer's name"
+            description="Asks for a full name beside the email and card."
             checked={!!view.collectName}
             onCheckedChange={(v) => set("collectName")(v)}
           />
           <SettingRow
             title="Pre-fill signed-in buyers"
-            description="Members already signed in skip typing their email on Stripe."
+            description="Members already signed in skip typing their email."
             checked={!!view.prefillSignedIn}
             onCheckedChange={(v) => set("prefillSignedIn")(v)}
           />

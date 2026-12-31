@@ -19,7 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
-import { useEventConfig } from "@/lib/events/use-event-config";
+import { useCardRules } from "@/components/internal/screens/tickets/payments/use_card_rules";
+import { useEventConfig, useReportEdits } from "@/lib/events/use-event-config";
+
+import { EventCardRules } from "./event_card_rules";
 
 const DEFAULT_PAYMENTS = {
   enabled: true,
@@ -32,6 +35,8 @@ const CURRENCIES = [
   { value: "usd", label: "USD: US Dollar" },
   { value: "eur", label: "EUR: Euro" },
   { value: "gbp", label: "GBP: British Pound" },
+  { value: "cad", label: "CAD: Canadian Dollar" },
+  { value: "aud", label: "AUD: Australian Dollar" },
 ];
 
 export function PaymentsSection({ event, headerItem }) {
@@ -40,12 +45,21 @@ export function PaymentsSection({ event, headerItem }) {
     "payments",
     DEFAULT_PAYMENTS,
   );
+  const rules = useCardRules(event?.projectId, event?.id);
+  useReportEdits(rules.dirty);
   const [descTouched, setDescTouched] = useState(false);
   const setField = (key) => (value) =>
     setPayments({ ...payments, [key]: value });
 
   const descriptor = payments.statementDescriptor || "";
   const descriptorTooLong = descriptor.length > 22;
+  const busy = saving || rules.saving;
+
+  // The rules are kept apart from the event, so they save first and a refusal there leaves both unsaved.
+  async function save() {
+    if (rules.dirty && !(await rules.save())) return;
+    await savePayments(payments, { successMsg: "Payment settings saved." });
+  }
 
   return (
     <div className="space-y-6">
@@ -58,23 +72,21 @@ export function PaymentsSection({ event, headerItem }) {
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving || descriptorTooLong}
-            onClick={() =>
-              savePayments(payments, { successMsg: "Payment settings saved." })
-            }
+            disabled={busy || descriptorTooLong}
+            onClick={save}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save"}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {busy ? "Saving…" : "Save"}
           </Button>
         }
       />
 
-      <SectionCard title="Stripe checkout">
+      <SectionCard title="Ticket payments">
         <SettingsList>
           <SettingRow
             icon={CreditCard}
             title="Accept online payments"
-            description="Buyers of paid tickets are redirected to Stripe Checkout. Free tickets never require this."
+            description="Buyers pay in the ticket window on your event page, through Stripe. Free tickets never need this."
             checked={payments.enabled}
             onCheckedChange={setField("enabled")}
           />
@@ -137,6 +149,8 @@ export function PaymentsSection({ event, headerItem }) {
           </div>
         ) : null}
       </SectionCard>
+
+      {event?.projectId && payments.enabled ? <EventCardRules rules={rules} /> : null}
     </div>
   );
 }

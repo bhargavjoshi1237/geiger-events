@@ -369,7 +369,7 @@ export const NAV_GROUPS = [
         key: "express",
         label: "Express Lane",
         icon: Zap,
-        desc: "A 2-click checkout: buyers pick a ticket and pay, and they're on Stripe.",
+        desc: "A 2-click checkout: buyers pick a ticket and go straight to payment.",
         ownHeader: true,
       },
       {
