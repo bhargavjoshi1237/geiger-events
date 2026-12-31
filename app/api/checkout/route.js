@@ -2,9 +2,9 @@ import { after, NextResponse } from "next/server";
 import { toMinorUnits } from "@geiger/pay";
 
 import { getEvent } from "@/lib/supabase/events";
-import { getDemoStripe, isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
-import { checkoutBranding } from "@/lib/stripe/branding";
-import { channelParam, getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
+import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
+import { startCheckout } from "@/lib/stripe/checkout_session";
+import { getDemoMode, pay, projectOrganization } from "@/lib/pay/server";
 import { validateEventDiscount, discountBase } from "@/lib/supabase/discounts";
 import { heldBooths, heldSeats, mapSections, rowState, sectionPaint, soldSeatRows } from "@/lib/supabase/held_inventory";
 import { priceCheckout } from "@/lib/events/checkout_pricing";
@@ -178,44 +178,6 @@ async function checkoutChannel(event) {
   }
 }
 
-async function createDemoSession({ coupon, items, currency, email, descriptor, successUrl, cancelUrl, metadata, expiresAt, extraParams }) {
-  const session = await getDemoStripe().checkout.sessions.create({
-    ...extraParams,
-    mode: "payment",
-    ...(expiresAt ? { expires_at: Math.floor(expiresAt / 1000) } : {}),
-    line_items: items.map((i) => ({
-      price_data: { currency, product_data: { name: i.name }, unit_amount: i.amount },
-      quantity: i.quantity,
-    })),
-    ...(email ? { customer_email: email } : {}),
-    success_url: successUrl,
-    cancel_url: cancelUrl,
-    ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
-    ...(descriptor ? { payment_intent_data: { statement_descriptor_suffix: descriptor } } : {}),
-    metadata,
-  });
-  return session.url;
-}
-
-async function createConnectedSession({ channel, event, discount, items, currency, email, descriptor, successUrl, cancelUrl, metadata, expiresAt, extraParams }) {
-  const result = await pay.checkout.create({
-    organizationId: channel.organizationId,
-    projectId: event.projectId,
-    reference: event.id,
-    lineItems: items,
-    currency,
-    successUrl,
-    cancelUrl,
-    customerEmail: email || undefined,
-    discount: discount || undefined,
-    statementDescriptorSuffix: descriptor || undefined,
-    metadata,
-    expiresAt,
-    sessionParams: extraParams,
-  });
-  return result.url;
-}
-
 export async function POST(request) {
   if (!adminClient()) {
     return NextResponse.json({ error: "Ticket sales aren't configured." }, { status: 503 });
@@ -250,6 +212,7 @@ export async function POST(request) {
     seatToken = null,
     boothToken = null,
     express = false,
+    inPage = false,
     shownTotal = null,
     termsAcceptedAt = null,
   } = body || {};
@@ -502,9 +465,6 @@ export async function POST(request) {
       : null;
 
   try {
-    // Nothing after a '#' reaches the page's query, so the session id must come before any anchor.
-    const returnBase = returnUrl.split("#")[0];
-    const separator = returnBase.includes("?") ? "&" : "?";
     const metadata = {
       eventId,
       ...seatsMeta,
@@ -533,53 +493,21 @@ export async function POST(request) {
       ...(channel.kind === "demo" ? { paymentMode: "demo" } : {}),
     };
     if (Object.keys(metadata).length > MAX_METADATA_KEYS) return NextResponse.json(TOO_LONG, { status: 400 });
-    const checkout = {
+    const started = await startCheckout({
       channel,
       event,
-      discount,
       items,
+      discount,
       currency,
       email,
       descriptor,
       metadata,
       expiresAt: seatToken || boothToken ? Date.now() + HELD_SESSION_MS : undefined,
-      // The verify route reads `pay` to know which Stripe account holds the session.
-      successUrl: `${returnBase}${separator}session_id={CHECKOUT_SESSION_ID}&pay=${channelParam(channel)}`,
-      cancelUrl: `${returnBase}${separator}canceled=1`,
-      extraParams:
-        expressCfg?.collectName && !name
-          ? { name_collection: { individual: { enabled: true, optional: false } } }
-          : {},
-    };
-
-    let create = createConnectedSession;
-    if (channel.kind === "demo") {
-      const coupon = discount
-        ? await getDemoStripe().coupons.create({
-            amount_off: discount.amountOff,
-            currency,
-            duration: "once",
-            name: discount.name,
-          })
-        : null;
-      create = (input) => createDemoSession({ ...input, coupon });
-    }
-
-    const branding = checkoutBranding(event.pageDesign);
-    let url;
-    try {
-      url = await create(
-        branding ? { ...checkout, extraParams: { ...checkout.extraParams, branding_settings: branding } } : checkout,
-      );
-    } catch (e) {
-      if (!branding) throw e;
-      console.warn(
-        `[checkout.create] branding rejected for event ${eventId}, retrying unbranded:`,
-        e?.message,
-      );
-      url = await create(checkout);
-    }
-    return NextResponse.json({ url });
+      returnUrl,
+      inPage: inPage === true,
+      askName: Boolean(expressCfg?.collectName && !name),
+    });
+    return NextResponse.json(started);
   } catch (e) {
     console.error("[checkout.create]", e);
     return NextResponse.json({ error: "Couldn't start checkout." }, { status: 502 });
