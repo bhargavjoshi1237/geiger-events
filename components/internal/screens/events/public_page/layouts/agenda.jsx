@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { Anchored, blockAnchor, Shell, EventMetaLine, OVER_COVER } from "./shared";
 
@@ -45,7 +46,7 @@ export function AgendaLayout({ ctx }) {
           {event.coverUrl ? (
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-black/80 to-black/20"
+              data-cover-shade className="absolute inset-0 bg-gradient-to-t from-black/80 to-black/20"
             />
           ) : null}
           <Shell
@@ -55,11 +56,11 @@ export function AgendaLayout({ ctx }) {
           >
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-text-tertiary">
+                <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.2em] text-text-tertiary">
                   {meta.tags.join(" · ")}
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  {event.name}
+                  <MarkedTitle>{event.name}</MarkedTitle>
                 </h1>
               </div>
               <EventMetaLine event={event} />
@@ -77,6 +78,7 @@ export function AgendaLayout({ ctx }) {
             {disclaimerSlot("hero")}
             {schedule ? (
               <div
+                data-card
                 id={ctx.anchor(blockAnchor(schedule))}
                 className="scroll-mt-24 rounded-2xl border border-border bg-surface-subtle/40 p-5 empty:hidden sm:p-7"
               >

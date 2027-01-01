@@ -29,25 +29,61 @@ import { closedLabel } from "@/lib/events/sale_checks";
 import { sharePage } from "@/lib/events/share";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
-import { activeCtas, ctaIsExternal, normalizeCtas } from "@/lib/events/ctas";
+import { activeCtas, ctaIsExternal, buyLabelOf } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
 import {
   eventCountdown,
-  eventTimezoneLabel,
   eventWeekday,
 } from "@/lib/events/schedule";
 import { GUIDELINE_CATEGORY_MAP } from "@/components/internal/screens/registrations/constants";
 
-import { formatDate } from "../sample_data";
 import { MONTHS, tierAccentDot } from "./constants";
 import { SectionNoteBadge } from "./section_note";
+import { TicketBadge } from "./ticket_badge";
 import { sectionTitle } from "@/lib/events/section_titles";
+import { eventDate, eventTime } from "@/lib/events/when";
 
 const SELECTION_FEATURES = {
   plan: { icon: Armchair, label: "Selection based on plan" },
   insurance: { icon: ShieldCheck, label: "Cancellation insurance" },
   digital: { icon: Smartphone, label: "Digital ticket" },
 };
+
+// The organiser's own buttons under the buy button; renders nothing when there are none.
+export function ExtraButtons({ event, primaryBtnStyle, ctaHover }) {
+  const list = activeCtas(event);
+  if (!list.length) return null;
+  return (
+    <div className="space-y-2">
+      {list.map((cta) => {
+        const external = ctaIsExternal(cta.href);
+        return (
+          <Button
+            key={cta.id}
+            asChild
+            variant={cta.style === "ghost" ? "ghost" : "outline"}
+            style={cta.style === "primary" ? primaryBtnStyle : undefined}
+            className={cn(
+              "w-full",
+              cta.style === "primary"
+                ? ctaHover || "hover:opacity-90"
+                : "border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground",
+              cta.style === "ghost" && "border-0",
+            )}
+          >
+            <a
+              href={cta.href}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener noreferrer" : undefined}
+            >
+              <span className="min-w-0 truncate">{cta.label}</span>
+            </a>
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
 
 // The box that reveals code-only tickets; renders nothing when the event has none.
 export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, codeBusy, applyAccessCode }) {
@@ -65,7 +101,6 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
         }}
         placeholder="Have an access code?"
         aria-label="Access code"
-        className="h-9"
       />
       <Button
         type="button"
@@ -73,7 +108,7 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
         size="sm"
         disabled={codeBusy || !codeInput.trim()}
         onClick={applyAccessCode}
-        className="shrink-0 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+        className="h-auto shrink-0 self-stretch border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
       >
         {codeBusy ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -122,19 +157,20 @@ function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
         ) : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-foreground">
-          {ticket.name}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span data-text="tickets" className="min-w-0 text-sm font-medium text-foreground">{ticket.name}</span>
+          <TicketBadge ticket={ticket} />
         </span>
         {ticket.note ? (
-          <span className="block text-xs text-text-secondary">{ticket.note}</span>
+          <span data-text="tickets-details" className="block text-xs text-text-secondary">{ticket.note}</span>
         ) : null}
         {releaseNote ? (
-          <span className="mt-0.5 block text-[11px] font-medium text-text-tertiary">
+          <span data-text="tickets-details" className="mt-0.5 block text-[11px] font-medium text-text-tertiary">
             {releaseNote}
           </span>
         ) : null}
       </span>
-      <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+      <span data-text="prices" className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
         {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold Out" : ticket.price === 0 ? "Free" : money(ticket.price)}
       </span>
     </button>
@@ -162,7 +198,7 @@ function TicketList({ tickets, ticketGroups, selected, setSelected, accent, mone
     <div className="space-y-4">
       {ticketGroups.sections.map((g) => (
         <div key={g.tierId} className="space-y-2">
-          <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <p data-text="tickets-details" className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <span className={cn("h-2 w-2 rounded-full", tierAccentDot(g.color))} />
             {g.name}
           </p>
@@ -201,7 +237,7 @@ export function RegisterCard({
   const [, m, d] = event.date.split("-").map(Number);
   const startLine = [
     eventWeekday(event),
-    [event.time, eventTimezoneLabel(event)].filter(Boolean).join(" "),
+    eventTime(event, { zone: true }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -218,8 +254,6 @@ export function RegisterCard({
 
   const current = tickets[selected] || null;
   const calendarEntry = eventCalendarEntry(event);
-  const extraCtas = activeCtas(event);
-  const primaryLabel = normalizeCtas(event?.ctas).primaryLabel.trim();
 
   const selection = ticketSelectionActive(event);
   const featureChips = selection
@@ -239,7 +273,7 @@ export function RegisterCard({
     : [];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface-subtle">
+    <div data-card className="overflow-hidden rounded-2xl border border-border bg-surface-subtle">
       <div className="flex items-center gap-3 border-b border-border p-4">
         <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-card">
           <span className="text-[10px] font-semibold text-muted-foreground">
@@ -248,13 +282,15 @@ export function RegisterCard({
           <span className="text-lg font-bold leading-none text-foreground">{d || "–"}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">
-            {formatDate(event.date) || "Date to be announced"}
+          <p data-text="facts" className="text-sm font-semibold text-foreground">
+            {eventDate(event) || "Date to be announced"}
           </p>
-          <p className="text-xs text-text-secondary">{startLine}</p>
+          <p data-text="facts-details" className="text-xs text-text-secondary">{startLine}</p>
         </div>
         {countdown ? (
           <span
+            data-part="countdown"
+            data-text="facts-details"
             style={countdownStyle}
             className={cn(
               "ml-auto flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium",
@@ -271,7 +307,7 @@ export function RegisterCard({
       </div>
 
       <div className="space-y-2 p-4">
-        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-text-secondary">
+        <p data-text="cards" className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-text-secondary">
           {sectionTitle(event, "register")}
           <SectionNoteBadge text={note} />
         </p>
@@ -298,6 +334,7 @@ export function RegisterCard({
           <div className="space-y-2">
             {selection.mode !== "price" ? (
               <Button
+                data-text="buy-button"
                 style={soldOut ? undefined : primaryBtnStyle}
                 disabled={soldOut}
                 className={cn(
@@ -314,6 +351,7 @@ export function RegisterCard({
             ) : null}
             {selection.mode !== "seats" ? (
               <Button
+                data-text="buy-button"
                 variant="outline"
                 disabled={soldOut}
                 className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground disabled:opacity-60"
@@ -328,6 +366,7 @@ export function RegisterCard({
           </div>
         ) : (
           <Button
+            data-text="buy-button"
             style={soldOut || !current ? undefined : primaryBtnStyle}
             disabled={soldOut || !current}
             className={cn(
@@ -342,8 +381,7 @@ export function RegisterCard({
               closedLabel(event)
             ) : (
               <>
-                {primaryLabel ||
-                  (current.price === 0 ? "Register" : "Get Tickets")}
+                {buyLabelOf(event, current)}
                 <ChevronRight className="h-4 w-4" />
               </>
             )}
@@ -352,6 +390,7 @@ export function RegisterCard({
 
         {express && express.placement !== "replace" && !soldOut ? (
           <Button
+            data-text="buy-button"
             variant="outline"
             className="w-full border-border bg-transparent text-foreground hover:bg-surface-active"
             onClick={() => onCheckout("express")}
@@ -364,41 +403,13 @@ export function RegisterCard({
           </Button>
         ) : null}
 
-        {extraCtas.length ? (
-          <div className="space-y-2">
-            {extraCtas.map((cta) => {
-              const external = ctaIsExternal(cta.href);
-              return (
-                <Button
-                  key={cta.id}
-                  asChild
-                  variant={cta.style === "ghost" ? "ghost" : "outline"}
-                  style={cta.style === "primary" ? primaryBtnStyle : undefined}
-                  className={cn(
-                    "w-full",
-                    cta.style === "primary"
-                      ? ctaHover || "hover:opacity-90"
-                      : "border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground",
-                    cta.style === "ghost" && "border-0",
-                  )}
-                >
-                  <a
-                    href={cta.href}
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "noopener noreferrer" : undefined}
-                  >
-                    <span className="min-w-0 truncate">{cta.label}</span>
-                  </a>
-                </Button>
-              );
-            })}
-          </div>
-        ) : null}
+        <ExtraButtons event={event} primaryBtnStyle={primaryBtnStyle} ctaHover={ctaHover} />
         {featureChips.length ? (
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-0.5">
             {featureChips.map(({ icon: Icon, label }) => (
               <span
                 key={label}
+                data-text="tickets-details"
                 className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary"
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -412,6 +423,7 @@ export function RegisterCard({
             {footnotes.map((text, i) => (
               <p
                 key={text}
+                data-text="notes"
                 className="flex items-start gap-1 text-[11px] leading-snug text-text-tertiary"
               >
                 <sup className="mt-0.5 font-medium">{i + 1}</sup>
@@ -421,7 +433,7 @@ export function RegisterCard({
           </div>
         ) : null}
         {showRemaining ? (
-          <p className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
+          <p data-text="tickets-details" className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
             <Ticket className="h-3.5 w-3.5" />
             {soldOut
               ? event.status === "Ended" ? "Sales are closed" : closedLabel(event)
@@ -433,21 +445,23 @@ export function RegisterCard({
         <div className="flex gap-2">
           {buildEventICS(calendarEntry) ? (
             <Button
+              data-part="calendar"
               variant="outline"
               size="sm"
               className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => downloadICS(calendarEntry)}
             >
-              <CalendarCheck className="h-4 w-4" /> Add To Calendar
+              <CalendarCheck className="h-4 w-4" /> {sectionTitle(event, "calendar")}
             </Button>
           ) : null}
           <Button
+            data-part="share"
             variant="outline"
             size="sm"
             className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
             onClick={() => sharePage(event.name)}
           >
-            <Share2 className="h-4 w-4" /> Share
+            <Share2 className="h-4 w-4" /> {sectionTitle(event, "share")}
           </Button>
         </div>
       </div>
@@ -457,29 +471,29 @@ export function RegisterCard({
 
 export function GoodToKnowCard({ event, TypeIcon, language, note }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface-subtle p-4">
-      <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+    <div data-card className="rounded-2xl border border-border bg-surface-subtle p-4">
+      <p data-text="cards" className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
         {sectionTitle(event, "goodtoknow")}
         <SectionNoteBadge text={note} />
       </p>
-      <div className="space-y-3 text-sm">
-        <div className="flex items-center justify-between gap-3">
+      <div data-text="rows" className="space-y-3 text-sm">
+        <div data-part="format" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
-            <TypeIcon className="h-4 w-4" /> Format
+            <TypeIcon className="h-4 w-4" /> {sectionTitle(event, "format")}
           </span>
           <span className="text-muted-foreground">{event.type}</span>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div data-part="capacity" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
-            <Gauge className="h-4 w-4" /> Capacity
+            <Gauge className="h-4 w-4" /> {sectionTitle(event, "capacity")}
           </span>
           <span className="text-muted-foreground">
-            {event.capacity.toLocaleString("en-US")}
+            {event.capacity > 0 ? event.capacity.toLocaleString("en-US") : "No limit"}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div data-part="language" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
-            <Languages className="h-4 w-4" /> Language
+            <Languages className="h-4 w-4" /> {sectionTitle(event, "language")}
           </span>
           <span className="text-muted-foreground">{language}</span>
         </div>
@@ -492,14 +506,14 @@ export function AtRegistrationCard({ questions, note, title }) {
   if (!questions.length) return null;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface-subtle p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+    <div data-card className="rounded-2xl border border-border bg-surface-subtle p-4">
+      <p data-text="cards" className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
         <ClipboardList className="h-4 w-4 text-muted-foreground" /> {title || "At registration"}
         <SectionNoteBadge text={note} />
       </p>
       <ul className="space-y-2">
         {questions.map((q) => (
-          <li key={q} className="flex items-center gap-2 text-sm text-muted-foreground">
+          <li key={q} data-text="rows" className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-text-tertiary" />
             {q}
           </li>
@@ -513,8 +527,8 @@ export function GuidelinesCard({ guidelines, note, title }) {
   if (!guidelines.length) return null;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface-subtle p-4">
-      <p className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold text-foreground">
+    <div data-card className="rounded-2xl border border-border bg-surface-subtle p-4">
+      <p data-text="cards" className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold text-foreground">
         <Accessibility className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">{title || "Dietary & Accessibility"}</span>
         <SectionNoteBadge text={note} />
@@ -525,7 +539,7 @@ export function GuidelinesCard({ guidelines, note, title }) {
           return (
             <div key={g.id || i} className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                <span data-text="rows" className="min-w-0 flex-1 text-sm font-medium text-foreground">
                   {g.label}
                 </span>
                 {cat ? (
@@ -535,7 +549,7 @@ export function GuidelinesCard({ guidelines, note, title }) {
                 ) : null}
               </div>
               {g.detail ? (
-                <p className="text-sm text-text-secondary">{g.detail}</p>
+                <p data-text="rows-details" className="text-sm text-text-secondary">{g.detail}</p>
               ) : null}
             </div>
           );

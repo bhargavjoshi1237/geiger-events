@@ -506,6 +506,99 @@ for (const sql of ["select * from events.event_versions", "select * from events.
   await assert.rejects(db.query(sql), (e) => e.code === "42501", sql);
 }
 
+// Links to a page before it's published, and to one version. They need the public shape of an event, which reads ticket types.
+{
+  await db.exec("reset role");
+  const [shareUp, shareDown] = await parts("20270101120000_event_page_shares.sql");
+  const pages = await read("20261223150000_public_event_pages.sql");
+  await db.exec(`
+    create table if not exists events.ticketing_records (id uuid primary key default gen_random_uuid(), module text, config jsonb not null default '{}', deleted_at timestamptz);
+    alter table events.events add column if not exists series_id uuid, add column if not exists created_at timestamptz not null default now();`);
+  await db.exec([real(pages, "public_event_json"), real(pages, "event_page_lock")].join("\n"));
+  const recordBefore = (await one("select prosrc from pg_proc where proname = 'record_event_version'")).prosrc;
+  await db.exec(shareUp);
+  await db.exec(shareUp);
+  await be(ME);
+  await db.exec("set role authenticated");
+  const draft = await make({ status: "Draft", metadata: { description: "First words", accessCodes: [{ code: "SECRET", ticketIds: ["t1"] }] } });
+  await merge(draft, { description: "Second words" });
+  const [early] = await versions(draft);
+  const share = (event, version = null) => rpc("share_event_page", { p_event: event, p_version: version });
+  const look = (token) => asAnon(() => rpc("shared_event_page", { p_token: token }));
+  const asAnon = async (work) => {
+    await db.exec("reset role; set role anon");
+    const out = await work();
+    await db.exec("reset role; set role authenticated");
+    return out;
+  };
+  const link = await share(draft);
+  assert.match(link.token, /^[0-9a-f]{64}$/);
+  assert.deepEqual(await share(draft), link);
+  const old = await share(draft, early.id);
+  assert.notEqual(old.token, link.token);
+  const seen = await look(link.token);
+  assert.deepEqual([seen.event.name, seen.event.metadata.description, seen.version, seen.published], ["Gala", "Second words", null, false]);
+  assert.equal(JSON.stringify(seen).includes("SECRET"), false);
+  const seenOld = await look(old.token);
+  assert.deepEqual([seenOld.event.metadata.description, seenOld.version], ["First words", 1]);
+  // The event's link follows it, and says when the real page is open.
+  await merge(draft, { description: "Third words" });
+  await db.query("update events.events set status = 'On Sale' where id = $1", [draft]);
+  assert.deepEqual([(await look(link.token)).event.metadata.description, (await look(link.token)).published], ["Third words", true]);
+  await db.query("update events.events set visibility = 'Private' where id = $1", [draft]);
+  assert.equal((await look(link.token)).published, false);
+  // A shared version is never written over or cleared away.
+  const last = (await versions(draft)).at(-1);
+  const shared = await share(draft, last.id);
+  await merge(draft, { description: "Fourth words" });
+  assert.equal((await look(shared.token)).event.metadata.description, "Third words");
+  for (let i = 0; i < 55; i += 1) {
+    await older(draft, 11);
+    await merge(draft, { description: `Words ${i}` });
+  }
+  assert.equal((await look(shared.token)).event.metadata.description, "Third words");
+  // Only members make, see and stop links, and only for their own event and its versions.
+  assert.deepEqual(await share(foreign), { missing: true });
+  assert.deepEqual(await share(draft, theirs.id), { missing: true });
+  assert.equal((await rows("select id from events.event_page_shares")).length, 3);
+  await asAnon(async () => {
+    for (const sql of ["select * from events.event_page_shares", `select events.share_event_page('${draft}')`]) await assert.rejects(db.query(sql), (e) => e.code === "42501", sql);
+  });
+  await asOwner(() => db.query("update events.event_page_shares set project_id = $1 where token = $2", [THEIRS, old.token]));
+  assert.equal((await db.query("delete from events.event_page_shares where token = $1", [old.token])).affectedRows, 0);
+  assert.equal((await db.query("delete from events.event_page_shares where token = $1", [link.token])).affectedRows, 1);
+  assert.equal(await look(link.token), null);
+  assert.equal(await look("nothing"), null);
+  await rpc("delete_event_version", { p_version: last.id });
+  assert.equal(await look(shared.token), null);
+  await db.exec("reset role");
+  await db.exec(shareDown);
+  assert.equal((await one("select prosrc from pg_proc where proname = 'record_event_version'")).prosrc, recordBefore);
+}
+
+// The assistant's pictures: saved with the event, kept as a version, and taken back.
+{
+  await db.exec("reset role");
+  const [pictureUp, pictureDown] = await parts("20270101130000_agent_pictures.sql");
+  const before = (await one("select prosrc from pg_proc where proname = 'agent_save'")).prosrc;
+  await db.exec(pictureUp);
+  await db.exec(pictureUp);
+  await be(ME);
+  await db.exec("set role authenticated");
+  const event = await make({ status: "Draft" });
+  const put = (seen, next) => rpc("agent_save", { p_event: event, p_seen: { columns: seen }, p_next: { columns: next } });
+  const first = await put({ cover_url: null, gallery: [] }, { cover_url: "https://files.example/a.jpg", gallery: ["https://files.example/b.jpg"] });
+  assert.deepEqual([first.row.cover_url, first.row.gallery], ["https://files.example/a.jpg", ["https://files.example/b.jpg"]]);
+  assert.deepEqual(await put({ cover_url: null }, { cover_url: "https://files.example/c.jpg" }), { conflict: true });
+  const named = await put({}, { name: "Renamed" });
+  assert.deepEqual([named.row.cover_url, named.row.gallery.length], ["https://files.example/a.jpg", 1]);
+  const back = await put({ cover_url: "https://files.example/a.jpg" }, { cover_url: null, gallery: null });
+  assert.deepEqual([back.row.cover_url, back.row.gallery.length], [null, 1]);
+  await db.exec("reset role");
+  await db.exec(pictureDown);
+  assert.equal((await one("select prosrc from pg_proc where proname = 'agent_save'")).prosrc, before);
+}
+
 // Taken out and put back: agent_save is what it was, and nothing is left behind.
 await db.exec("reset role");
 const agentSave = () => one("select prosrc from pg_proc where proname = 'agent_save'");

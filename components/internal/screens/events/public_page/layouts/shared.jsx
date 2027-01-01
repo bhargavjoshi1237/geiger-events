@@ -6,10 +6,11 @@ import { Clock, MapPin, Ticket } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
-import { formatDate } from "../../sample_data";
 import { getBlockMeta } from "../../page_block_library";
 import { venueLine } from "../hero";
 import { sidebarSplitColumns } from "@/lib/events/theme";
+import { sectionTitle } from "@/lib/events/section_titles";
+import { eventDate, eventTime, eventWhen } from "@/lib/events/when";
 
 export function Shell({ width, className, style, children }) {
   return (
@@ -40,22 +41,24 @@ export function priceLabel({ tickets, money }) {
   return prices.length > 1 ? `From ${money(low)}` : money(low);
 }
 
-export function StickyBuyBar({ ctx }) {
+// `added` is one on a layout that comes without it, where the page makes room for it.
+export function StickyBuyBar({ ctx, added }) {
   const { event, cta } = ctx;
   const { tickets, soldOut, onCheckout, primaryBtnStyle, ctaHover } = cta;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4">
+    <div data-part="buy_bar" data-added-bar={added || undefined} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4">
       <div className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-border bg-surface-subtle/90 p-3 shadow-lg backdrop-blur-md">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">
+          <p data-text="buy-bar" className="truncate text-sm font-semibold text-foreground">
             {event.name}
           </p>
-          <p className="truncate text-xs text-text-secondary">
-            {formatDate(event.date)} · {priceLabel(cta)}
+          <p data-text="buy-bar" className="truncate text-xs text-text-secondary">
+            {[eventDate(event), priceLabel(cta)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <Button
+          data-text="buy-button"
           style={soldOut ? undefined : primaryBtnStyle}
           disabled={soldOut}
           className={cn(
@@ -65,7 +68,7 @@ export function StickyBuyBar({ ctx }) {
           onClick={() => onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {soldOut ? cta.closedLabel : "Get Tickets"}
+          {soldOut ? cta.closedLabel : cta.buyLabel}
         </Button>
       </div>
     </div>
@@ -75,24 +78,25 @@ export function StickyBuyBar({ ctx }) {
 export function MetaRows({ ctx, className }) {
   const { event, cta } = ctx;
   const rows = [
-    ["Date", formatDate(event.date)],
-    ["Time", event.time],
+    ["Date", eventDate(event)],
+    ["Time", eventTime(event)],
     ["Venue", venueLine(event)],
-    ["Format", event.type],
+    [sectionTitle(event, "format"), event.type, "format"],
     ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
   ].filter(([, v]) => v);
 
   return (
     <dl className={cn("divide-y divide-border border-y border-border", className)}>
-      {rows.map(([label, value]) => (
+      {rows.map(([label, value, part]) => (
         <div
           key={label}
+          data-part={part}
           className="flex items-baseline justify-between gap-6 py-3"
         >
-          <dt className="text-xs font-medium uppercase tracking-widest text-text-tertiary">
+          <dt data-text="facts-details" className="text-xs font-medium uppercase tracking-widest text-text-tertiary">
             {label}
           </dt>
-          <dd className="text-right text-sm font-medium text-foreground">
+          <dd data-text="facts" className="text-right text-sm font-medium text-foreground">
             {value}
           </dd>
         </div>
@@ -104,6 +108,7 @@ export function MetaRows({ ctx, className }) {
 export function EventMetaLine({ event, className }) {
   return (
     <div
+      data-text="facts"
       className={cn(
         "flex flex-wrap gap-x-6 gap-y-2 text-sm text-text-secondary",
         className,
@@ -111,7 +116,7 @@ export function EventMetaLine({ event, className }) {
     >
       <span className="flex items-center gap-2">
         <Clock className="h-4 w-4" />
-        {formatDate(event.date)} · {event.time}
+        {eventWhen(event)}
       </span>
       <span className="flex items-center gap-2">
         <MapPin className="h-4 w-4" />

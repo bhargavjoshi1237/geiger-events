@@ -6,8 +6,10 @@ import { ArrowDown, History, Link, ListChecks, MessageCircleQuestion, Palette, P
 import { SectionEmpty } from "@/components/internal/shared/screen_kit";
 import { LogoLoading } from "@geiger/ui";
 import { Button } from "@geiger/ui/button";
+import { shownWith } from "@/lib/ai_builder/runner";
 import { Composer } from "./composer";
 import { ContextMeter } from "./context_meter";
+import { CreditsGauge } from "./credits_gauge";
 import { Notice, plainRetry } from "./notice";
 import { PersonMessage } from "./person_message";
 import { QuestionCard } from "./question_card";
@@ -89,15 +91,14 @@ function useFollow(signal, sent) {
 }
 
 function placeholderFor({ question, working, turns }, empty) {
-  if (question) return "Or type your own answer";
+  if (question) return "Or answer here";
   if (working) return "Add something while it works";
   return turns.length || !empty ? "Ask for a change" : "Describe your event";
 }
 
-// One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way.
-export function Chat({ state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRerun, onRestart, onKeep }) {
-  const { phase, turns, working, question, problem, queued, context } = state;
-  const composer = useRef(null);
+// One chat: everything said so far, whatever it's waiting on, and the message box. `runner` is null until a chat is on its way. `composer` is the message box, which the page adds selected parts to.
+export function Chat({ composer, picking, onSelect, state, runner, event, organizationId, onShow, onEdit, onUndo, onPublish, onRate, onBranch, onRerun, onRestart, onKeep }) {
+  const { phase, turns, working, question, problem, queued, context, credits } = state;
   const [dropping, setDropping] = useState(false);
   const { scroller, away, onScroll, toEnd } = useFollow(turns, turns.length + queued.length);
   const draft = event.status === "Draft";
@@ -147,12 +148,12 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
                 <Turn key={turn.id} turn={turn} working={working && i === turns.length - 1} event={event} onShow={onShow} onEdit={onEdit} onUndo={working ? undefined : onUndo} onPublish={onPublish}
                   onReply={reply} onRate={onRate} onKeep={onKeep} onBranch={working ? undefined : onBranch} onRerun={canRerun && i === turns.length - 1 ? onRerun : undefined} onRetry={resend && i === turns.length - 1 ? runner.retry : undefined} />
               ))}
-              {queued.map((item, i) => <PersonMessage key={item.id} text={item.text} quote={item.quote} files={item.names ?? item.files.map((file) => file.name)} waiting={i ? "Sends after that" : "Sends next"} />)}
+              {queued.map((item, i) => <PersonMessage key={item.id} text={item.text} quote={item.quote} {...shownWith(item)} waiting={i ? "Sends after that" : "Sends next"} />)}
             </div>
           ) : <Start empty={empty} onPick={(idea) => composer.current?.fill(idea)} />}
         </div>
         {away ? (
-          <Button size="sm" variant="outline" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full" onClick={toEnd}><ArrowDown />Jump to Latest</Button>
+          <Button type="button" size="icon-sm" variant="outline" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-surface-card" aria-label="Jump to Latest" title="Jump to Latest" onClick={toEnd}><ArrowDown /></Button>
         ) : null}
       </div>
 
@@ -160,8 +161,9 @@ export function Chat({ state, runner, event, organizationId, onShow, onEdit, onU
         {problem && phase === "ready" ? <Notice problem={problem} organizationId={organizationId} retried={resend} onRetry={runner.retry} onDismiss={runner.dismiss} onRestart={onRestart} onSkipFile={runner.sendWithoutFile} /> : null}
         {question ? <QuestionCard key={question.id} question={question} onAnswer={answer} /> : null}
         {!draft ? <p className="px-1 text-xs leading-5 text-text-secondary">{event.status === "Ended" ? "This event has ended. Changes still show on its page." : "This event is live. Changes show on its page straight away."}</p> : null}
-        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state, empty)}>
-          <ContextMeter context={context} working={working || phase !== "ready"} onCompact={runner?.compact} />
+        <Composer key={event.id} ref={composer} eventId={event.id} ready={phase === "ready"} working={working && !question} onSend={runner?.send} onStop={runner?.stop} placeholder={placeholderFor(state, empty)} picking={picking} onSelect={onSelect}
+          aside={<CreditsGauge credits={credits} organizationId={organizationId} />}>
+          {turns.length ? <ContextMeter context={context} working={working || phase !== "ready"} onCompact={runner?.compact} /> : null}
         </Composer>
       </div>
       <SelectionMenu root={scroller} onReply={reply} />

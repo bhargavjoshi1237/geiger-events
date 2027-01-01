@@ -3,6 +3,7 @@
 import { galleryItem } from "@/lib/events/gallery";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { blockAnchor, Shell, BlockSlot, EventMetaLine, StickyBuyBar, splitGrid } from "./shared";
 
@@ -40,19 +41,19 @@ export function ZigzagLayout({ ctx }) {
       </Shell>
 
       <Shell width={contentWidth} className="py-12 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
+        <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
           {meta.tags.join(" · ")}
         </p>
         <h1 className="mt-4 text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          {event.name}
+          <MarkedTitle>{event.name}</MarkedTitle>
         </h1>
         {themed && ctx.theme.tagline ? (
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-text-secondary">
+          <p data-text="tagline" className="mx-auto mt-4 max-w-2xl text-lg text-text-secondary">
             {ctx.theme.tagline}
           </p>
         ) : null}
         <EventMetaLine event={event} className="mt-5 justify-center" />
-        <div
+        <div data-cover-box
           className={cn(
             "relative mt-10 aspect-[21/9] w-full overflow-hidden rounded-2xl border border-border",
             event.coverUrl ? "" : coverClass,

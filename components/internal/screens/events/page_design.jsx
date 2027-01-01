@@ -103,6 +103,8 @@ const SIDEBAR_OPTIONS = withIcons(SIDEBAR_SIDES, {
 });
 import { LayoutGallery } from "./layout_gallery";
 import { PhoneDesign } from "./phone_design";
+import { CoverLook, PageParts, SectionLooks, TitleMark } from "./look_controls";
+import { TextSizes } from "./text_sizes";
 import { FooterEditor, DEFAULT_FOOTER } from "./page_footer";
 import { ImportBrandDialog, BrandLogoSection } from "./brand_import";
 import {
@@ -565,6 +567,13 @@ function BlockEditorDialog({ block, onOpenChange, onSave }) {
   );
 }
 
+// An added block by its first words, so two of a kind can be told apart.
+function blockLabel({ type, props = {} }) {
+  const label = getBlockMeta(type)?.label || type;
+  const words = String(props.text || props.title || props.caption || props.items?.[0]?.label || "").trim();
+  return getBlockMeta(type)?.category === "content" && words ? `${label}: ${words.slice(0, 28)}` : label;
+}
+
 function BlockList({
   blocks,
   isCustom,
@@ -589,7 +598,7 @@ function BlockList({
       {blocks.map((b, i) => {
         const meta = getBlockMeta(b.type);
         const Icon = meta?.icon;
-        // Content blocks keep their settings editable in Themed mode too; only adding and removing is Custom-only.
+        // Content blocks keep their settings editable in Themed mode too; only adding is Custom-only.
         const editable = meta?.category === "content";
         const locked = meta?.locked;
         const renamable = !!onRename && isRenamableSection(b.type);
@@ -691,7 +700,7 @@ function BlockList({
                   <Eye className="h-4 w-4" />
                 </Button>
               ) : null}
-              {isCustom && !locked ? (
+              {(isCustom || editable) && !locked ? (
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -1066,6 +1075,7 @@ export function PageDesignSection({
                     placeholder="Two days of talks, workshops, and good coffee."
                   />
                 </Field>
+                {rendersTree ? null : <TitleMark name={event?.name} value={theme.titleMark} onChange={(titleMark) => setTheme({ titleMark })} />}
                 <Field label="Favicon URL" hint="Shown in the browser tab on the live page.">
                   <Input
                     value={theme.favicon || ""}
@@ -1148,6 +1158,12 @@ export function PageDesignSection({
                 </SettingsList>
               </div>
             </SectionCard>
+            {/* A page made in the page builder sets its texts there. */}
+            {rendersTree ? null : (
+              <SectionCard title="Single texts" description="The size and style of each text. Phones follow, except for the size of the title and section headings, which is set in Phone.">
+                <TextSizes page="computer" sizes={theme.textSizes} styles={theme.textStyles} onChange={setTheme} />
+              </SectionCard>
+            )}
           </TabsContent>
 
           <TabsContent value="layout" className="space-y-4">
@@ -1183,8 +1199,8 @@ export function PageDesignSection({
                 </Field>
                 <Field label="Card shadow">
                   <Segmented
-                    value={theme.elevation}
-                    onChange={(v) => setTheme({ elevation: v })}
+                    value={theme.cardShadow || "flat"}
+                    onChange={(v) => setTheme({ cardShadow: v })}
                     options={ELEVATIONS}
                   />
                 </Field>
@@ -1448,8 +1464,15 @@ export function PageDesignSection({
                     options={SIDEBAR_RATIOS}
                   />
                 </Field>
+                {rendersTree ? null : <CoverLook value={theme.coverLook} place={{ layout: theme.layout, hero: theme.hero }} onChange={(coverLook) => setTheme({ coverLook })} />}
               </div>
             </SectionCard>
+
+            {rendersTree ? null : (
+              <SectionCard title="Small parts" description="Turn off what your page doesn't need.">
+                <PageParts page="computer" parts={theme.parts} place={{ layout: theme.layout, hero: theme.hero }} onChange={(parts) => setTheme({ parts })} />
+              </SectionCard>
+            )}
 
             <SectionCard
               title="Footer"
@@ -1527,6 +1550,16 @@ export function PageDesignSection({
                   {...mainHandlers}
                 />
               </div>
+            </SectionCard>
+
+            <SectionCard title="Look of single sections" description="Background, space and folding on computers. Phones have their own in Phone.">
+              <SectionLooks
+                blocks={mainBlocks}
+                sections={theme.sections}
+                start={theme.colors.bg}
+                nameOf={(block) => String(titles?.[block.type] || "").trim() || blockLabel(block)}
+                onChange={(sections) => setTheme({ sections })}
+              />
             </SectionCard>
 
             <SectionCard

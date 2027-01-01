@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 
-import { PageBlock } from "../page_blocks";
+import { PageBlock, videosOf } from "../page_blocks";
 import { PageTree } from "../page_render";
 import { PageFooter } from "../page_footer";
 import {
@@ -27,7 +28,9 @@ import { VenueDetailsDialog } from "./venue_dialog";
 import { TicketCheckout } from "./checkout/ticket_checkout";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
+import { buyLabelOf } from "@/lib/events/ctas";
 import { eventMoney } from "@/lib/events/money";
+import { resolveSections } from "@/lib/events/page_look";
 import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
 import {
@@ -36,15 +39,17 @@ import {
   expressTickets,
 } from "@/lib/events/express_checkout";
 
+// `shared` is a page someone opened through a preview link: it looks like the real one, and nothing can be bought.
 export function EventPublicPageContent({
   event: loaded,
   design,
   live = false,
+  shared = false,
   onShare = null,
   themeOverride = null,
   modeSwitch = null,
 }) {
-  const data = usePageData({ event: loaded, live });
+  const data = usePageData({ event: loaded, live, shared });
   const page = usePageTheme({ design, live, themeOverride });
 
   const {
@@ -137,6 +142,11 @@ export function EventPublicPageContent({
   const express = activeExpress(event, expressTickets(event, tickets));
   const [checkoutEntry, setCheckoutEntry] = useState(null);
   const openCheckout = (entry) => {
+    // Every way to buy or register comes through here.
+    if (shared) {
+      toast("This is a preview, so registration is off.");
+      return;
+    }
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
@@ -246,6 +256,7 @@ export function EventPublicPageContent({
     ...(Array.isArray(event.infographics) && event.infographics.length
       ? [{ id: "infographics", type: "infographics" }]
       : []),
+    ...(videosOf(event).length ? [{ id: "videos", type: "videos" }] : []),
   ];
 
   const sidebarNodes = sidebarBlocks.map((b) => ({
@@ -269,6 +280,7 @@ export function EventPublicPageContent({
     />
   );
 
+  const aboutLines = resolveSections(theme?.sections).about?.lines;
   const layoutCtx = {
     event,
     theme,
@@ -297,7 +309,7 @@ export function EventPublicPageContent({
     blocks: contentBlocks.map((b) => ({
       ...b,
       navLabel: customSectionTitle(event, b.type),
-      node: <PageBlock key={b.id} block={b} event={event} accent={accent} />,
+      node: <PageBlock key={b.id} block={b} event={event} accent={accent} lines={b.type === "about" ? aboutLines : undefined} />,
     })),
     sidebarNodes,
     sidebarRest: sidebarNodes.filter((b) => b.type !== "register"),
@@ -310,6 +322,7 @@ export function EventPublicPageContent({
       soldOut,
       closed,
       closedLabel: closedLabel(event),
+      buyLabel: buyLabelOf(event, selectedTicket),
       remaining,
       showRemaining,
       soldCount,
@@ -328,7 +341,7 @@ export function EventPublicPageContent({
       className={cn(
         "text-foreground",
         // Room for a layout that pins its buy bar across the bottom of a phone.
-        "max-md:has-[[data-phone-dock]]:pb-[calc(76px+env(safe-area-inset-bottom))]",
+        "max-md:has-[[data-phone-dock]]:pb-[calc(76px+env(safe-area-inset-bottom))] md:has-[[data-added-bar]]:pb-28",
         themed ? "ev-themed min-h-screen bg-background" : fontClass,
       )}
       style={wrapperStyle}

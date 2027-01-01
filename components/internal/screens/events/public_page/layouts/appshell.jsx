@@ -5,8 +5,8 @@ import { Ticket } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
+import { eventWhen } from "@/lib/events/when";
 
-import { formatDate } from "../../sample_data";
 import { venueLine } from "../hero";
 import {
   Anchored,
@@ -45,7 +45,7 @@ export function AppShellLayout({ ctx }) {
           : "text-text-secondary hover:bg-surface-active hover:text-foreground",
       )}
     >
-      {label}
+      <span data-text="menu">{label}</span>
     </a>
   );
 
@@ -55,16 +55,17 @@ export function AppShellLayout({ ctx }) {
         {brandBar}
 
         <div className="space-y-1 pb-6">
-          <p className="text-sm font-semibold leading-snug text-foreground">
+          <p data-text="cards" className="text-sm font-semibold leading-snug text-foreground">
             {event.name}
           </p>
-          <p className="text-xs text-text-secondary">
-            {formatDate(event.date)} · {event.time}
+          <p data-text="facts" className="text-xs text-text-secondary">
+            {eventWhen(event)}
           </p>
-          <p className="text-xs text-text-tertiary">{venueLine(event)}</p>
+          <p data-text="facts-details" className="text-xs text-text-tertiary">{venueLine(event)}</p>
         </div>
 
         <Button
+          data-text="buy-button"
           style={cta.soldOut ? undefined : cta.primaryBtnStyle}
           disabled={cta.soldOut}
           className={cn(
@@ -74,9 +75,9 @@ export function AppShellLayout({ ctx }) {
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+          {cta.soldOut ? cta.closedLabel : cta.buyLabel}
         </Button>
-        <p className="mt-2 text-center text-xs text-text-secondary">
+        <p data-text="prices" className="mt-2 text-center text-xs text-text-secondary">
           {priceLabel(cta)}
         </p>
 

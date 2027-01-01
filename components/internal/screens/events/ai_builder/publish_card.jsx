@@ -10,7 +10,7 @@ import { CARD, QuietButton } from "./parts";
 
 // What the page has and still lacks, read from the event as it is now, with the way to publish it.
 export function PublishCard({ event, onEdit, onPublish }) {
-  if (event.status !== "Draft") return <p className={cn(CARD, "p-3 text-[13px] leading-5 text-foreground")}>This event is live. Changes are already on its page.</p>;
+  if (event.status !== "Draft") return <p className="text-[13px] leading-5 text-text-secondary">This event is live. Changes are already on its page.</p>;
   const items = publishList(event);
   const left = items.filter((item) => !item.done).length;
   return (

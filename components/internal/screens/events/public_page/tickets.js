@@ -1,3 +1,5 @@
+import { badgeOf } from "../../../../../lib/events/ticket_badge.js";
+
 export function groupTickets(event, tickets) {
   const groups = Array.isArray(event.ticketGroups) ? [...event.ticketGroups] : [];
   if (!groups.length) return null;
@@ -39,6 +41,7 @@ export function buildTickets(event, resolved) {
         price: Number(t.price) || 0,
         qty: Number(t.qty) || 0,
         note: t.description || "",
+        badge: badgeOf(t),
         ticketTypeId: t.ticketTypeId ?? null,
         groupId: t.groupId ?? groupById.get(t.id) ?? null,
         // The checkout offers a code box only on a ticket that lists codes.

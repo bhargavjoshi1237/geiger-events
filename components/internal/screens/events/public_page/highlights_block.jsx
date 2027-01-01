@@ -26,11 +26,11 @@ function Ledger({ items, visible }) {
           <span aria-hidden className="ev-hl-num text-[2.5rem] sm:text-[3.25rem]">
             {pad(i + 1)}
           </span>
-          <h3 className="ev-hl-title text-xl font-bold leading-tight text-foreground sm:text-2xl">
+          <h3 data-text="expect" className="ev-hl-title text-xl font-bold leading-tight text-foreground sm:text-2xl">
             {h.title}
           </h3>
           {h.detail ? (
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-[0.95rem]">
+            <p data-text="expect-details" className="text-sm leading-relaxed text-muted-foreground sm:text-[0.95rem]">
               {h.detail}
             </p>
           ) : null}
@@ -53,11 +53,11 @@ function NumberedGrid({ items, visible }) {
           <span aria-hidden className="ev-hl-num block text-[3.5rem] sm:text-[4.5rem]">
             {pad(i + 1)}
           </span>
-          <h3 className="ev-hl-title mt-3 text-lg font-bold leading-tight text-foreground sm:text-xl">
+          <h3 data-text="expect" className="ev-hl-title mt-3 text-lg font-bold leading-tight text-foreground sm:text-xl">
             {h.title}
           </h3>
           {h.detail ? (
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{h.detail}</p>
+            <p data-text="expect-details" className="mt-2 text-sm leading-relaxed text-muted-foreground">{h.detail}</p>
           ) : null}
         </li>
       ))}
@@ -82,7 +82,7 @@ export function HighlightsBlock({ event, accent }) {
       style={{ "--hl-accent": accent?.color || "var(--primary)" }}
       className={cn("ev-hl space-y-6", style === "grid" && "space-y-8")}
     >
-      <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+      <h2 data-section-title className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
         {sectionTitle(event, "expect")}
       </h2>
       <List items={shown} visible={collapses ? visible : 0} />

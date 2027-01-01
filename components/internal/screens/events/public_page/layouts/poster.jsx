@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { blockAnchor, Shell, MetaRows, BlockSlot } from "./shared";
 
@@ -23,14 +24,14 @@ export function PosterLayout({ ctx }) {
       {brandBar}
 
       <header className="border-b border-border pb-10 pt-6">
-        <p className="mb-6 font-mono text-xs uppercase tracking-[0.25em] text-text-tertiary">
+        <p data-text="tags" className="mb-6 font-mono text-xs uppercase tracking-[0.25em] text-text-tertiary">
           {meta.tags.join(" / ")}
         </p>
         <h1 className="text-balance text-5xl font-bold uppercase leading-[0.92] tracking-tighter text-foreground sm:text-7xl lg:text-8xl">
-          {event.name}
+          <MarkedTitle>{event.name}</MarkedTitle>
         </h1>
         {themed && ctx.theme.tagline ? (
-          <p className="mt-6 max-w-2xl text-lg leading-snug text-text-secondary">
+          <p data-text="tagline" className="mt-6 max-w-2xl text-lg leading-snug text-text-secondary">
             {ctx.theme.tagline}
           </p>
         ) : null}
@@ -38,17 +39,18 @@ export function PosterLayout({ ctx }) {
 
       <div className="grid gap-10 py-10 lg:grid-cols-[1fr_380px] lg:gap-16">
         <div>
-          <MetaRows ctx={ctx} className="mb-10 font-mono" />
+          {/* Each line stands on its own here: the header's opens the facts, and the sections' own opens the sections. */}
+          <MetaRows ctx={ctx} className="mb-10 border-t-0 font-mono" />
           {event.coverUrl ? (
-            <div className="mb-10 aspect-[3/2] w-full overflow-hidden border border-border">
+            <div data-cover-box className="mb-10 aspect-[3/2] w-full overflow-hidden border border-border">
               <CoverImage event={event} />
             </div>
           ) : null}
           {parts.gallery ? <div className="mb-10">{parts.gallery}</div> : null}
-          <div className="mb-10">{parts.hostsBlock}</div>
+          <div className="mb-10 empty:hidden [&>div]:border-y-0 [&>div]:py-0">{parts.hostsBlock}</div>
           {disclaimerSlot("hero", "mb-10")}
 
-          <div className="divide-y divide-border border-t border-border">
+          <div className="divide-y divide-border border-t border-border [&_[data-block-body]_ol]:border-b-0">
             {blocks.map((b, i) => (
               <BlockSlot
                 key={b.id}

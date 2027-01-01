@@ -55,6 +55,7 @@ import {
   DEFAULT_LOCATION_DISPLAY,
   resolveLocationDisplay,
 } from "@/lib/events/section_display";
+import { DATE_STYLES } from "@/lib/events/when";
 import { resolveEventLocation, geocodeAddress } from "@/lib/map/geo";
 
 function eventAddress(event) {
@@ -646,7 +647,8 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
 export function TimezoneSupportSection({ event, headerItem }) {
   const [tz, , saveTz] = useEventConfig(event, "timezoneSettings", {
     default: event?.timezone || "Europe/London",
-    format: "12h",
+    format: "",
+    dateStyle: "",
     localTz: true,
     showLabel: true,
   });
@@ -674,13 +676,27 @@ export function TimezoneSupportSection({ event, headerItem }) {
           </Select>
         </Field>
         <Field label="Time format">
-          <Select value={tz.format} onValueChange={setTzField("format")}>
+          <Select value={tz.format || undefined} onValueChange={setTzField("format")}>
             <SelectTrigger>
-              <SelectValue />
+              <SelectValue placeholder={`As entered (${event?.time || "18:30"})`} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="12h">12-hour (6:30 PM)</SelectItem>
               <SelectItem value="24h">24-hour (18:30)</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Date style">
+          <Select value={tz.dateStyle || "short"} onValueChange={setTzField("dateStyle")}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DATE_STYLES.map((style) => (
+                <SelectItem key={style.key} value={style.key}>
+                  {style.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
@@ -699,6 +715,27 @@ export function TimezoneSupportSection({ event, headerItem }) {
           description="Append the timezone (e.g. BST) next to every time."
           checked={tz.showLabel}
           onCheckedChange={setTzField("showLabel")}
+        />
+        <SettingRow
+          icon={Clock}
+          title="Show the time"
+          description="Switch off to show only the date."
+          checked={tz.showTime !== false}
+          onCheckedChange={setTzField("showTime")}
+        />
+        <SettingRow
+          icon={Clock}
+          title="Show when it ends"
+          description="Uses the end set in Location."
+          checked={tz.showEnds !== false}
+          onCheckedChange={setTzField("showEnds")}
+        />
+        <SettingRow
+          icon={Clock}
+          title="Show when doors open"
+          description="Only when doors open before the start."
+          checked={tz.showDoors !== false}
+          onCheckedChange={setTzField("showDoors")}
         />
       </SettingsList>
     </div>

@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils";
 import { entryUrl, fitClass, galleryItem, videoEmbed } from "@/lib/events/gallery";
 import { phoneSection, showsOnPhone } from "@/lib/events/phone_design";
 import { isCondensed, phoneSequence } from "@/lib/events/phone_layout";
+import { phoneParts, spaceOf } from "@/lib/events/page_look";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
-import { bandTokens } from "@/lib/events/theme";
 import { GUIDELINE_CATEGORY_MAP } from "@/components/internal/screens/registrations/constants";
 
 import { RichText } from "../../../page_blocks";
 import { activeDisclaimer, disclaimerPlacements } from "../../disclaimer";
+import { fillTokens } from "../../section_frame";
 import { getSectionNote } from "../../section_note";
 import { blockAnchor } from "../shared";
 import { GuestsSection } from "./guests";
@@ -111,9 +112,9 @@ function About({ event, title, note }) {
     <>
       <Heading small note={note}>{headline || title}</Heading>
       <div className="px-5 pt-3.5">
-        <RichText source={(long ? body.slice(0, 2) : body).join("\n\n")} className={prose} />
+        <div data-text="about"><RichText source={(long ? body.slice(0, 2) : body).join("\n\n")} className={prose} /></div>
         {long ? (
-          <Fold title="Keep reading" className="border-t-0">
+          <Fold text="about" body="about" title="Keep reading" className="border-t-0">
             <RichText source={body.slice(2).join("\n\n")} className={prose} />
           </Fold>
         ) : null}
@@ -133,8 +134,8 @@ function Highlights({ items, title, note, first }) {
         <ShowMore items={items} limit={upTo(first, 3, items)}>
           {(h, i) => (
             <div key={h.id || i} className="pb-5">
-              <p className="text-[17px] font-semibold leading-[23px] text-foreground">{h.title}</p>
-              {h.detail ? <p className="pt-0.5 text-[15px] leading-[23px] text-text-secondary">{h.detail}</p> : null}
+              <p data-text="expect" className="text-[17px] font-semibold leading-[23px] text-foreground">{h.title}</p>
+              {h.detail ? <p data-text="expect-details" className="pt-0.5 text-[15px] leading-[23px] text-text-secondary">{h.detail}</p> : null}
             </div>
           )}
         </ShowMore>
@@ -148,10 +149,10 @@ function Faq({ items, title, note, first }) {
     <>
       <Heading note={note}>{title}</Heading>
       <div className="px-5 pt-3.5">
-        <div className="border-b border-border">
+        <div data-closing className="border-b border-border">
           <ShowMore items={items} limit={upTo(first, 5, items)} noun="questions">
             {(f, i) => (
-              <Fold key={f.id || i} title={f.q}>
+              <Fold key={f.id || i} text="faq" title={f.q}>
                 <RichText source={f.a} className="text-[15px] leading-[23px] text-text-secondary" />
               </Fold>
             )}
@@ -168,6 +169,7 @@ const GUIDELINE_LABELS = { safety: "Entry rules" };
 function BeforeYouGo({ ctx, footers }) {
   const { event, sidebarNodes, guidelines, regQuestions, meta } = ctx;
   const shows = (type) => sidebarNodes.some((b) => b.type === type);
+  const shown = phoneParts(ctx.theme, ctx.phone);
   const groups = new Map();
   if (shows("guidelines")) {
     for (const g of guidelines) {
@@ -178,7 +180,11 @@ function BeforeYouGo({ ctx, footers }) {
   const questions = shows("atregistration") ? regQuestions : [];
   const links = footers.flatMap((b) => (Array.isArray(b.props?.items) ? b.props.items : [])).filter((l) => l?.title);
   const facts = shows("goodtoknow")
-    ? [event.type, meta.language, event.capacity > 0 ? `Capacity ${event.capacity.toLocaleString("en-US")}` : ""].filter(Boolean)
+    ? [
+        shown.format !== false && event.type,
+        shown.language !== false && meta.language,
+        shown.capacity !== false && event.capacity > 0 && `${sectionTitle(event, "capacity")} ${event.capacity.toLocaleString("en-US")}`,
+      ].filter(Boolean)
     : [];
   const notes = footers.map((b) => String(b.props?.note || "").trim()).filter(Boolean);
   if (!groups.size && !questions.length && !links.length && !facts.length && !notes.length) return null;
@@ -187,7 +193,7 @@ function BeforeYouGo({ ctx, footers }) {
     <Section id="before-you-go">
       <Heading small>{footers[0]?.props?.title || sectionTitle(event, "goodtoknow")}</Heading>
       <div className="px-5 pt-3">
-        <div className="border-b border-border">
+        <div data-closing className="border-b border-border">
           {[...groups].map(([label, list]) => (
             <Fold key={label} title={label}>
               {list.map((g, i) => (
@@ -213,13 +219,13 @@ function BeforeYouGo({ ctx, footers }) {
                 {l.title}
               </LinkRow>
             ) : (
-              <p key={i} className="border-t border-border py-4 text-base font-semibold text-foreground">
+              <p key={i} data-text="rows" className="border-t border-border py-4 text-base font-semibold text-foreground">
                 {l.title}
               </p>
             ),
           )}
         </div>
-        <div className="space-y-2 pt-4 text-sm leading-[21px] text-text-secondary">
+        <div data-text="notes" className="space-y-2 pt-4 text-sm leading-[21px] text-text-secondary">
           {facts.length ? <p>{facts.join(", ")}</p> : null}
           {notes.map((n) => (
             <p key={n}>{n}</p>
@@ -230,7 +236,7 @@ function BeforeYouGo({ ctx, footers }) {
   );
 }
 
-const hasContent = (event, type) => {
+export const hasContent = (event, type) => {
   const filled = (list, keep) => (Array.isArray(list) ? list : []).some(keep);
   switch (type) {
     case "about":
@@ -243,6 +249,8 @@ const hasContent = (event, type) => {
       return filled(event.guests, (g) => g?.name || g?.image);
     case "faq":
       return filled(event.faq, (f) => f?.q);
+    case "whosgoing":
+      return Number(event.sold) > 0;
     default:
       return true;
   }
@@ -265,16 +273,16 @@ const FRAMES = {
     body: "pt-7 [&>section]:py-12 [&>section:nth-of-type(even)]:bg-surface-subtle [&>section:nth-of-type(even)>*]:[--surface-subtle:var(--surface-active)]",
     photos: "py-12",
   },
-  // A heavy line opens each section.
+  // A heavy line opens each section, so the lists above it don't close with one of their own.
   rules: {
     jump: "60px",
-    body: "[&>section]:mt-12 [&>section]:border-t-2 [&>section]:border-foreground [&>section]:pt-7",
+    body: "[&>section]:mt-12 [&>section]:border-t-2 [&>section]:border-foreground [&>section]:pt-7 [&_[data-closing]]:border-b-0",
     photos: "pt-12",
   },
   // Only the tickets stand on a tint.
   counter: {
     jump: "20px",
-    body: "[&>#tickets]:mt-7 [&>#tickets]:border-y [&>#tickets]:border-border [&>#tickets]:bg-surface-subtle [&>#tickets]:pb-8 [&>#tickets]:pt-10 [&>#tickets>*]:[--surface-subtle:var(--surface-active)]",
+    body: "[&>#tickets]:mt-7 [&>#tickets]:border-y [&>#tickets]:border-border [&>#tickets]:bg-surface-subtle [&>#tickets]:pb-8 [&>#tickets]:pt-10 [&>#tickets>*]:[--surface-subtle:var(--surface-active)] [&>#tickets_[data-closing]]:border-b-0",
   },
 };
 
@@ -295,12 +303,24 @@ const GLASS = {
 };
 
 // A section's own background on a phone. In a frame that already spaces its sections out, a filled one needs no room of its own.
-function backgroundOf(kind, { accent, brand, bg }, spaced) {
+function backgroundOf(kind, colors, spaced) {
   const filled = cn("[&>*]:[--surface-subtle:var(--surface-active)]", !spaced && "mt-14 py-10");
   if (kind === "plain") return { className: "bg-transparent!" };
   if (kind === "shaded") return { className: cn("bg-surface-subtle!", filled) };
-  const tokens = kind === "brand" ? bandTokens(accent || brand, "", bg) : null;
-  return tokens ? { className: filled, style: { ...tokens, "--surface-active": tokens["--surface-card"] } } : {};
+  const tokens = fillTokens(kind, colors);
+  return tokens ? { className: filled, style: tokens } : {};
+}
+
+// More or less room around a section, counted from what its frame gives it. Filled sections and ruled ones are set apart by their margin, the others by their padding.
+function roomOf({ above, below }, frame, filled) {
+  const [top, bottom] = [spaceOf(above), spaceOf(below)];
+  const room = {
+    cards: { marginTop: Math.max(top, 0), marginBottom: 8 + Math.max(bottom, 0) },
+    bands: { paddingTop: 48 + top, paddingBottom: 48 + bottom },
+    rules: { marginTop: 48 + top, marginBottom: bottom },
+  }[frame] || { ...(filled ? { marginTop: 56 + top } : { paddingTop: 60 + top }), marginBottom: bottom };
+  const wanted = Object.entries(room).filter(([key]) => (key.endsWith("Top") ? above : below));
+  return Object.fromEntries(wanted);
 }
 
 // What makes each layout itself on a phone; what each one puts first is in PHONE_LEADS. `taglineUp` means the opening
@@ -409,7 +429,11 @@ export function PhonePage({ layout, ctx: page }) {
   const notice = disclaimer && placed.some((p) => ["top", "hero"].includes(p)) ? disclaimer.text : "";
   const tagline = look.taglineUp ? "" : theme.tagline;
   const host = phone.host !== false;
-  const paint = (b) => backgroundOf(phoneSection(phone, b).background, theme.colors, look.frame === "cards" || look.frame === "bands");
+  const paint = (b) => {
+    const settings = phoneSection(phone, b);
+    const fill = backgroundOf(settings.background, theme.colors, look.frame === "cards" || look.frame === "bands");
+    return { ...fill, style: { ...fill.style, ...roomOf(settings, look.frame, Boolean(settings.background) && settings.background !== "plain") } };
+  };
 
   const shots = look.sidePhotos
     ? (Array.isArray(event.gallery) ? event.gallery : []).map((g) => galleryItem(g).thumbUrl).filter(Boolean)
@@ -474,7 +498,7 @@ export function PhonePage({ layout, ctx: page }) {
       {look.tokens ? (
         <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-0 h-lvh">
           <Cover ctx={ctx} fill className="h-full" />
-          <div className="absolute inset-0 bg-black/55" />
+          <div data-cover-shade className="absolute inset-0 bg-black/55" />
         </div>
       ) : null}
       <div
@@ -498,7 +522,7 @@ export function PhonePage({ layout, ctx: page }) {
           {buyOnTop ? <Dock ctx={ctx} picked={picked} top /> : null}
           {cards ? null : intro}
           <Nav items={nav} />
-          <div className={frame.body}>
+          <div data-cards={cards || undefined} className={frame.body}>
             {cards ? intro : null}
             {sequence.map(render)}
             <BeforeYouGo ctx={ctx} footers={footers} />

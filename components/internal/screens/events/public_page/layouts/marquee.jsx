@@ -5,6 +5,7 @@ import { Ticket } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import {
   Shell,
@@ -57,9 +58,10 @@ export function MarqueeLayout({ ctx }) {
           {run.map((i) => (
             <span
               key={i}
+              data-text="title"
               className="whitespace-nowrap text-5xl font-bold uppercase leading-none tracking-tighter text-foreground sm:text-7xl"
             >
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
               <span className="px-8 text-text-tertiary">✦</span>
             </span>
           ))}
@@ -70,7 +72,7 @@ export function MarqueeLayout({ ctx }) {
       <Shell width={contentWidth} className="py-12">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
           <div className="space-y-6">
-            <div
+            <div data-cover-box
               className={cn(
                 "relative aspect-[21/9] w-full overflow-hidden",
                 event.coverUrl ? "" : coverClass,
@@ -79,18 +81,19 @@ export function MarqueeLayout({ ctx }) {
             >
               <CoverImage event={event} />
             </div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
+            <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
               {meta.tags.join(" · ")}
             </p>
             {themed && ctx.theme.tagline ? (
-              <p className="max-w-2xl text-xl leading-snug text-foreground">
+              <p data-text="tagline" className="max-w-2xl text-xl leading-snug text-foreground">
                 {ctx.theme.tagline}
               </p>
             ) : null}
             <MetaRows ctx={ctx} className="font-mono" />
-            {parts.hostsBlock}
+            <div className="empty:hidden [&>div]:border-t-0 [&>div]:pt-0">{parts.hostsBlock}</div>
             <div className="flex flex-wrap items-center gap-3">
               <Button
+                data-text="buy-button"
                 size="lg"
                 style={cta.soldOut ? undefined : cta.primaryBtnStyle}
                 disabled={cta.soldOut}
@@ -101,9 +104,9 @@ export function MarqueeLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+                {cta.soldOut ? cta.closedLabel : cta.buyLabel}
               </Button>
-              <span className="text-sm font-medium text-text-secondary">
+              <span data-text="prices" className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}
               </span>
             </div>

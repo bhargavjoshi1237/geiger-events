@@ -23,6 +23,9 @@ import {
   DiscountField,
 } from "./purchase_fields";
 
+// One block of the order with a line above it. Lines are drawn only here, so two never end up under each other.
+const Part = ({ children }) => <div className="border-t border-border pt-4">{children}</div>;
+
 export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) {
   const {
     approvedResume,
@@ -86,11 +89,7 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
     (checkout.seatMode === "map-first" && !seatSel?.auto && (seatSel?.seatIds?.length > 0 || !!seatSel?.standing)) ||
     checkout.boothSel?.boothIds?.length > 0;
 
-  // Dividers only sit between blocks that render — the totals carry their own top border.
   const summaryNote = checkout.disclaimerSlot("checkout-summary");
-  const afterSlots =
-    offerings.length > 0 || donationOn || discountEnabled || !!summaryNote;
-  const hasExtras = bookableSlots.length > 0 || afterSlots;
 
   return (
     <div className="grid gap-4">
@@ -136,10 +135,9 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
             <p className="-mt-2 text-right text-xs text-text-tertiary">{orderLimitMessage(orderLimit)}</p>
           ) : null}
           <SeatSummary checkout={checkout} />
-          {hasExtras ? <div className="border-t border-border" /> : null}
 
           {bookableSlots.length ? (
-            <>
+            <Part>
               <SlotPicker
                 slots={bookableSlots}
                 slotsSold={event.slotsSold || {}}
@@ -151,45 +149,54 @@ export function DetailsStep({ event, checkout, accent, accentStyle, daConfig }) 
                 money={money}
                 label={event.slotBooking?.label}
               />
-              {afterSlots ? <div className="border-t border-border" /> : null}
-            </>
+            </Part>
           ) : null}
 
-          <OfferingsPicker
-            offerings={offerings}
-            isChosen={isChosen}
-            selectSingle={selectSingle}
-            toggleMultiple={toggleMultiple}
-            accent={accent}
-            money={money}
-          />
+          {offerings.length ? (
+            <Part>
+              <OfferingsPicker
+                offerings={offerings}
+                isChosen={isChosen}
+                selectSingle={selectSingle}
+                toggleMultiple={toggleMultiple}
+                accent={accent}
+                money={money}
+              />
+            </Part>
+          ) : null}
 
           {donationOn ? (
-            <DonationField
-              donCfg={donCfg}
-              donationAmount={donationAmount}
-              setDonationAmount={setDonationAmount}
-              donationCustom={donationCustom}
-              setDonationCustom={setDonationCustom}
-              accent={accent}
-              money={money}
-            />
+            <Part>
+              <DonationField
+                donCfg={donCfg}
+                donationAmount={donationAmount}
+                setDonationAmount={setDonationAmount}
+                donationCustom={donationCustom}
+                setDonationCustom={setDonationCustom}
+                accent={accent}
+                money={money}
+              />
+            </Part>
           ) : null}
 
           {discountEnabled ? (
-            <DiscountField
-              appliedDiscount={appliedDiscount}
-              removeDiscount={removeDiscount}
-              discountInput={discountInput}
-              setDiscountInput={setDiscountInput}
-              applyDiscount={applyDiscount}
-              discountBusy={discountBusy}
-            />
+            <Part>
+              <DiscountField
+                appliedDiscount={appliedDiscount}
+                removeDiscount={removeDiscount}
+                discountInput={discountInput}
+                setDiscountInput={setDiscountInput}
+                applyDiscount={applyDiscount}
+                discountBusy={discountBusy}
+              />
+            </Part>
           ) : null}
 
-          {summaryNote}
+          {summaryNote ? <Part>{summaryNote}</Part> : null}
 
-          <DetailsTotals event={event} checkout={checkout} />
+          <Part>
+            <DetailsTotals event={event} checkout={checkout} />
+          </Part>
         </div>
 
         <div className="grid gap-4 content-start md:border-l md:border-border md:pl-6">

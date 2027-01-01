@@ -36,7 +36,7 @@ export function AnchoredLayout({ ctx }) {
 
       <div className="grid gap-10 pt-6 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_340px] xl:gap-12">
         <nav className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-tertiary">
+          <p data-text="menu" className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-tertiary">
             On this page
           </p>
           <ul className="space-y-1 border-l border-border">
@@ -50,7 +50,7 @@ export function AnchoredLayout({ ctx }) {
                     : "border-transparent text-text-secondary hover:text-foreground",
                 )}
               >
-                Overview
+                <span data-text="menu">Overview</span>
               </a>
             </li>
             {nav.map((b) => (
@@ -64,7 +64,7 @@ export function AnchoredLayout({ ctx }) {
                       : "border-transparent text-text-secondary hover:text-foreground",
                   )}
                 >
-                  {blockLabel(b)}
+                  <span data-text="menu">{blockLabel(b)}</span>
                 </a>
               </li>
             ))}

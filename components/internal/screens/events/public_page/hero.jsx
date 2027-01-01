@@ -7,8 +7,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@geiger/ui/avatar";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 import { cn } from "@/lib/utils";
 
-import { EVENT_TYPE_MAP, formatDate, initials } from "../sample_data";
+import { MarkedTitle } from "./event_name";
+import { EVENT_TYPE_MAP, initials } from "../sample_data";
 import { resolveGallery, coverKind } from "@/lib/events/gallery";
+import { sectionTitle } from "@/lib/events/section_titles";
+import { eventWhen } from "@/lib/events/when";
 import { PhotoGallery } from "../page_gallery";
 
 export function CoverImage({ event, style }) {
@@ -16,6 +19,7 @@ export function CoverImage({ event, style }) {
   if (coverKind(event.coverUrl) === "video") {
     return (
       <video
+        data-cover
         src={event.coverUrl}
         autoPlay
         muted
@@ -29,6 +33,7 @@ export function CoverImage({ event, style }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      data-cover
       src={event.coverUrl}
       alt={`${event.name} cover`}
       className="h-full w-full object-cover"
@@ -44,18 +49,19 @@ export function venueLine(event) {
 function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
   return (
     <div className={cn("space-y-4", centered && "text-center")}>
-      <div className={cn("flex flex-wrap gap-2", centered && "justify-center")}>
+      <div data-part="tags" className={cn("flex flex-wrap gap-2", centered && "justify-center")}>
         {tags.map((t) => (
-          <Badge key={t} variant="neutral">
+          <Badge key={t} data-text="tags" variant="neutral">
             {t}
           </Badge>
         ))}
       </div>
       <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-        {event.name}
+        <MarkedTitle>{event.name}</MarkedTitle>
       </h1>
       {themed && theme.tagline ? (
         <p
+          data-text="tagline"
           className={cn(
             "max-w-2xl text-base text-text-secondary",
             centered && "mx-auto",
@@ -65,6 +71,7 @@ function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
         </p>
       ) : null}
       <div
+        data-text="facts"
         className={cn(
           "flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground",
           centered && "justify-center",
@@ -72,7 +79,7 @@ function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
       >
         <span className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-text-secondary" />
-          {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
+          {eventWhen(event)}
         </span>
         {event.venueId ? (
           <button
@@ -114,9 +121,9 @@ function CoverWrap({ event, effective, TypeIcon }) {
   return (
     <div className="space-y-3">
       {event.coverUrl ? (
-        <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-2xl border border-border">
+        <div data-cover-box className="relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-2xl border border-border">
           <CoverImage event={event} />
-          <div className="absolute left-4 top-4 flex gap-2">
+          <div data-part="format" className="absolute left-4 top-4 flex gap-2">
             <Badge variant={EVENT_TYPE_MAP[event.type]?.variant || "neutral"}>
               <TypeIcon className="h-3 w-3" />
               {event.type}
@@ -133,7 +140,7 @@ export function HostsBlock({ event, hosts }) {
   if (!hosts.length) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-5">
+    <div data-part="host" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-5">
       {hosts.map((h, i) => (
         <div key={h.name} className="flex items-center gap-3">
           <Avatar className="h-10 w-10 border border-border">
@@ -145,10 +152,10 @@ export function HostsBlock({ event, hosts }) {
             </AvatarFallback>
           </Avatar>
           <div>
-            <p className="text-xs text-text-secondary">
-              {i === 0 ? "Hosted by" : "Co-host"}
+            <p data-text="host" className="text-xs text-text-secondary">
+              {sectionTitle(event, i === 0 ? "hostedby" : "cohost")}
             </p>
-            <p className="text-sm font-medium text-foreground">{h.name}</p>
+            <p data-text="host" className="text-sm font-medium text-foreground">{h.name}</p>
           </div>
         </div>
       ))}
@@ -164,10 +171,10 @@ export function HostsBlock({ event, hosts }) {
   );
 }
 
-export function BannerHero({ event, tags, coverClass, coverStyle, bannerOverlay }) {
+export function BannerHero({ event, tags, tagline, coverClass, coverStyle, bannerOverlay }) {
   return (
     <div className="relative mb-10 overflow-hidden rounded-2xl border border-border">
-      <div
+      <div data-cover-box
         className={cn(
           "relative flex aspect-[21/9] items-center justify-center overflow-hidden text-text-tertiary",
           event.coverUrl ? "" : coverClass,
@@ -177,24 +184,25 @@ export function BannerHero({ event, tags, coverClass, coverStyle, bannerOverlay 
         <CoverImage event={event} />
       </div>
       {bannerOverlay ? (
-        <div className="pointer-events-none absolute inset-0" style={bannerOverlay} />
+        <div data-cover-shade className="pointer-events-none absolute inset-0" style={bannerOverlay} />
       ) : null}
       <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+          <div data-part="tags" className="flex flex-wrap gap-2">
             {tags.map((t) => (
-              <Badge key={t} variant="neutral">
+              <Badge key={t} data-text="tags" variant="neutral">
                 {t}
               </Badge>
             ))}
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            {event.name}
+            <MarkedTitle>{event.name}</MarkedTitle>
           </h1>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
+          {tagline ? <p data-text="tagline" className="max-w-2xl text-base text-white/80">{tagline}</p> : null}
+          <div data-text="facts" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              {[formatDate(event.date), event.time].filter(Boolean).join(" · ") || "Date to be announced"}
+              {eventWhen(event)}
             </span>
             <span className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />

@@ -82,7 +82,7 @@ export function EventDisclaimer({ text, className }) {
       />
       <div className="space-y-1.5">
         {paragraphs.map((p, i) => (
-          <p key={i} className="text-xs leading-relaxed text-text-secondary">
+          <p key={i} data-text="notes" className="text-xs leading-relaxed text-text-secondary">
             {p}
           </p>
         ))}

@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@geiger/ui/button";
 import { listenTo, partIds, postTo } from "@/lib/ai_builder/frame";
 import { measurePage } from "@/lib/ai_builder/look";
+import { componentAt, measurePick, sectionAt } from "@/lib/ai_builder/pick";
+import { takePicture, takePictures } from "@/lib/ai_builder/shoot";
+import { cn } from "@/lib/utils";
 import { defaultPageDesign } from "../page_design";
 import { EventPublicPageContent } from "../public_page/page_content";
 
@@ -15,28 +18,78 @@ const FIND_MS = 100;
 // A page that just changed, or changed size, needs a moment before it is measured.
 const SETTLE_MS = 350;
 
-function sectionAt(target, parts) {
-  let el = target instanceof Element ? target.closest("[id]") : null;
-  while (el && !parts.has(el.id)) el = el.parentElement?.closest("[id]") ?? null;
-  return el;
-}
-
 const boxOf = (el) => {
   const { top, left, width, height } = el.getBoundingClientRect();
   return { top, left, width, height };
 };
 
-// Outlines the section under the pointer and offers to edit it, without getting in the way of the page itself.
-function SectionMarker({ mark, onEdit }) {
+const BUTTON_PX = 24;
+
+// Outlines the section under the pointer, without getting in the way of the page itself. Its button stays in view while the top of a long section is scrolled away.
+function SectionMarker({ mark, children }) {
   if (!mark) return null;
   const { top, left, width, height } = mark.box;
+  const down = Math.max(8, Math.min(14 - top, height - BUTTON_PX));
   return (
     <div className="pointer-events-none fixed z-40 rounded-lg ring-1 ring-ring" style={{ top: top - 6, left: left - 6, width: width + 12, height: height + 12 }}>
-      {onEdit ? (
-        <Button size="xs" variant="outline" data-edit-section className="pointer-events-auto absolute right-2 top-2 bg-background shadow-sm" onClick={onEdit}>
-          Edit
-        </Button>
+      {children ? <div className="absolute right-2" style={{ top: down }}>{children}</div> : null}
+    </div>
+  );
+}
+
+const MARKER_BUTTON = "pointer-events-auto bg-background shadow-sm";
+
+// Lies over the whole page while the person chooses a part of it, so nothing on the page reacts. The wheel still scrolls it.
+function Picker({ parts, onPick }) {
+  const [over, setOver] = useState(null);
+  const at = useRef(null);
+  const cover = useRef(null);
+
+  // An open window on the page closes at a press outside it, and it may be what they want to point at.
+  useEffect(() => {
+    const el = cover.current;
+    const keep = (e) => e.stopPropagation();
+    el.addEventListener("pointerdown", keep);
+    return () => el.removeEventListener("pointerdown", keep);
+  }, []);
+
+  const find = ({ x, y, whole }) => {
+    const target = document.elementsFromPoint(x, y).find((el) => !el.closest("[data-picker]"));
+    const section = sectionAt(target, parts);
+    const el = whole ? section : componentAt(target, section, parts);
+    return el ? { el, section } : null;
+  };
+  const follow = (e) => {
+    at.current = { x: e.clientX, y: e.clientY, whole: Boolean(e.target.closest("[data-whole]")) };
+    const found = find(at.current);
+    setOver(found && { ...found, box: boxOf(found.el), around: found.section && boxOf(found.section) });
+  };
+  useEffect(() => {
+    const again = () => at.current && setOver((prev) => {
+      if (!prev?.el.isConnected) return null;
+      return { ...prev, box: boxOf(prev.el), around: prev.section && boxOf(prev.section) };
+    });
+    window.addEventListener("scroll", again, { passive: true });
+    window.addEventListener("resize", again);
+    return () => {
+      window.removeEventListener("scroll", again);
+      window.removeEventListener("resize", again);
+    };
+  }, []);
+
+  const pick = (e) => {
+    const found = find({ x: e.clientX, y: e.clientY, whole: Boolean(e.target.closest("[data-whole]")) });
+    if (found) onPick(found.el, found.section);
+  };
+  const { box } = over ?? {};
+  return (
+    <div ref={cover} data-picker className="pointer-events-auto fixed inset-0 z-[2147483647] cursor-crosshair" onPointerMove={follow} onPointerLeave={() => setOver(null)} onClick={pick}>
+      {over?.section ? (
+        <SectionMarker mark={{ box: over.around }}>
+          <Button size="xs" variant="outline" data-whole className={cn(MARKER_BUTTON, "cursor-pointer")}>Whole Section</Button>
+        </SectionMarker>
       ) : null}
+      {box ? <div className="pointer-events-none fixed rounded-md ring-2 ring-foreground ring-offset-2 ring-offset-background" style={{ top: box.top - 2, left: box.left - 2, width: box.width + 4, height: box.height + 4 }} /> : null}
     </div>
   );
 }
@@ -45,6 +98,13 @@ function SectionMarker({ mark, onEdit }) {
 export function PreviewFrame() {
   const [event, setEvent] = useState(null);
   const [mark, setMark] = useState(null);
+  const [picking, setPicking] = useState(false);
+  // Pictures are taken one after the other, because each one readies the page for itself.
+  const drawing = useRef(Promise.resolve());
+  const draw = useCallback((run) => {
+    drawing.current = drawing.current.then(() => import("modern-screenshot")).then(({ domToSvg }) => run(domToSvg)).catch((error) => console.error("[preview.shoot]", error));
+    return drawing.current;
+  }, []);
   const design = useMemo(() => event?.pageDesign || defaultPageDesign(), [event]);
   const parts = useMemo(() => partIds(design), [design]);
   const current = useRef(parts);
@@ -73,23 +133,53 @@ export function PreviewFrame() {
       clearTimeout(timer);
       if (part !== "top") timer = setTimeout(() => setMark({ el, box: boxOf(el), flash: true }), calm ? 0 : 450);
     };
-    const look = async ({ request, part, phone }) => {
+    const settled = async (phone) => {
       const sized = () => window.matchMedia("(max-width: 767px)").matches === phone;
       for (let i = 0; !sized() && i < FIND_TRIES; i += 1) await new Promise((next) => setTimeout(next, FIND_MS));
       await new Promise((next) => setTimeout(next, SETTLE_MS));
-      postTo(window.parent, { type: "looked", request, report: sized() ? measurePage(document, current.current, part) : null });
+      return sized();
+    };
+    const look = async ({ request, part, phone }) => {
+      const report = (await settled(phone)) ? measurePage(document, current.current, part) : null;
+      postTo(window.parent, { type: "looked", request, report });
+    };
+    const shoot = async ({ request, wanted, phone }) => {
+      setMark(null);
+      const taken = (await settled(phone)) && await draw((copy) => takePictures(document, current.current, wanted, copy));
+      postTo(window.parent, { type: "shot", request, taken: taken || null });
     };
     const stop = listenTo(() => window.parent, (message) => {
       if (message.type === "event") setEvent(message.event);
       if (message.type === "show") show(message);
       if (message.type === "look") look(message);
+      if (message.type === "shoot") shoot(message);
+      if (message.type === "pick") {
+        if (message.on) setMark(null);
+        setPicking(message.on);
+      }
     });
     postTo(window.parent, { type: "ready" });
     return () => {
       stop();
       clearTimeout(timer);
     };
-  }, []);
+  }, [draw]);
+
+  useEffect(() => {
+    if (!picking) return undefined;
+    const onKey = (e) => e.key === "Escape" && postTo(window.parent, { type: "unpick" });
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking]);
+
+  // The words go at once, and the picture follows when it's ready.
+  const onPick = async (el, section) => {
+    const request = crypto.randomUUID();
+    setPicking(false);
+    postTo(window.parent, { type: "picked", request, report: measurePick(document, parts, el, section) });
+    setMark({ el, box: boxOf(el), flash: true });
+    postTo(window.parent, { type: "pictured", request, picture: (await draw((copy) => takePicture(document, parts, el, copy))) ?? null });
+  };
 
   useEffect(() => {
     if (!mark?.flash) return undefined;
@@ -135,7 +225,10 @@ export function PreviewFrame() {
   return (
     <div className="min-h-screen bg-background text-foreground" onPointerOver={onHover} onPointerLeave={() => setMark(null)} onClickCapture={onClick}>
       <EventPublicPageContent key={event.id} event={event} design={design} />
-      <SectionMarker mark={mark} onEdit={mark && !mark.flash ? () => postTo(window.parent, { type: "edit", part: parts.get(mark.el.id) }) : null} />
+      <SectionMarker mark={mark}>
+        {mark && !mark.flash ? <Button size="xs" variant="outline" data-edit-section className={MARKER_BUTTON} onClick={() => postTo(window.parent, { type: "edit", part: parts.get(mark.el.id) })}>Edit</Button> : null}
+      </SectionMarker>
+      {picking ? <Picker parts={parts} onPick={onPick} /> : null}
     </div>
   );
 }

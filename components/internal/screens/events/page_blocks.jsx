@@ -14,6 +14,8 @@ import { EventMap, NearbyList, WeatherCard, nearbyGroups, flattenPlaces, GETTING
 import { geocodeAddress } from "@/lib/map/geo";
 import { getVenue } from "@/lib/supabase/venues";
 import { formatScheduleTime, sectionSettings } from "@/lib/events/schedule_items";
+import { sessionsOf } from "@/lib/events/when";
+import { ctaHref } from "@/lib/events/ctas";
 import { videoEmbed } from "@/lib/events/gallery";
 import { ClipContent } from "@/components/internal/shared/web_clip/clip_content";
 import { isClipFilled } from "@/lib/clip/model";
@@ -23,7 +25,7 @@ import { TileAccordion } from "./public_page/tile_accordion";
 import { ShowAllToggle } from "./public_page/show_all_toggle";
 import { resolveFaqDisplay, resolveLocationDisplay } from "@/lib/events/section_display";
 function SectionTitle({ icon: Icon, children }) {
-    return (<h2 className="flex items-center gap-2 text-xl font-semibold text-foreground">
+    return (<h2 data-section-title className="flex items-center gap-2 text-xl font-semibold text-foreground">
       {Icon ? <Icon className="h-5 w-5 text-text-secondary"/> : null}
       {children}
     </h2>);
@@ -62,25 +64,26 @@ function ClampedContent({ children, max = CLAMP_HEIGHT }) {
         </button>) : null}
     </div>);
 }
-function AboutBlock({ event }) {
+const LINE_HEIGHT = 24;
+function AboutBlock({ event, lines }) {
     if (!String(event.description || "").trim())
         return null;
     return (<section className="space-y-4">
       <SectionTitle>{sectionTitle(event, "about")}</SectionTitle>
-      <ClampedContent>
-        <RichText source={event.description}/>
+      <ClampedContent max={lines ? lines * LINE_HEIGHT : undefined}>
+        <div data-text="about"><RichText source={event.description}/></div>
       </ClampedContent>
     </section>);
 }
 function ScheduleItemCopy({ slot, onBg = false }) {
     return (<div className="min-w-0 flex-1">
-      <p className={cn("text-sm font-medium", onBg ? "text-white" : "text-foreground")}>
+      <p data-text="schedule" className={cn("text-sm font-medium", onBg ? "text-white" : "text-foreground")}>
         {slot.title}
       </p>
-      {slot.description ? (<p className={cn("mt-0.5 text-sm leading-relaxed", onBg ? "text-white/85" : "text-muted-foreground")}>
+      {slot.description ? (<p data-text="schedule-details" className={cn("mt-0.5 text-sm leading-relaxed", onBg ? "text-white/85" : "text-muted-foreground")}>
           {slot.description}
         </p>) : null}
-      {slot.by ? (<p className={cn("mt-0.5 text-xs", onBg ? "text-white/70" : "text-text-secondary")}>
+      {slot.by ? (<p data-text="schedule-details" className={cn("mt-0.5 text-xs", onBg ? "text-white/70" : "text-text-secondary")}>
           {slot.by}
         </p>) : null}
     </div>);
@@ -88,8 +91,8 @@ function ScheduleItemCopy({ slot, onBg = false }) {
 function ScheduleTime({ slot, onBg = false }) {
     if (!slot.time)
         return null;
-    return (<span className={cn("shrink-0 whitespace-nowrap text-sm font-medium tabular-nums sm:min-w-[6.5rem]", onBg ? "text-white/90" : "text-text-secondary")}>
-      {formatScheduleTime(slot.time)}
+    return (<span data-text="schedule-details" className={cn("shrink-0 whitespace-nowrap text-sm font-medium tabular-nums sm:min-w-[6.5rem]", onBg ? "text-white/90" : "text-text-secondary")}>
+      {formatScheduleTime(slot.time, slot.clock)}
     </span>);
 }
 function scheduleImageFit(slot) {
@@ -201,7 +204,7 @@ function ScheduleTimelineItems({ items, gapClass, limit }) {
 }
 function ScheduleBlock({ event }) {
     const [expanded, setExpanded] = useState(false);
-    const items = Array.isArray(event.schedule) ? event.schedule : [];
+    const items = sessionsOf(event);
     if (!items.length)
         return null;
     const head = items[0] || {};
@@ -219,7 +222,7 @@ function ScheduleBlock({ event }) {
           </div>) : (<ScheduleListItems items={shown} gapClass={gapClass} limit={limit} bare={bare}/>);
     return (<section className="space-y-4">
       <SectionTitle icon={Clock}>{sectionTitle(event, "schedule")}</SectionTitle>
-      {note ? (<p className="-mt-2 text-sm leading-relaxed text-muted-foreground">
+      {note ? (<p data-text="notes" className="-mt-2 text-sm leading-relaxed text-muted-foreground">
           {note}
         </p>) : null}
       {bare ? (inner) : (<div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
@@ -232,8 +235,8 @@ function NoteCard({ icon: Icon, title, text }) {
     return (<div className="flex items-start gap-3 rounded-lg border border-border bg-surface-subtle p-4">
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"/>
       <div className="min-w-0 space-y-1.5">
-        <p className="text-sm font-medium leading-5 text-foreground">{title}</p>
-        <p className="text-xs leading-relaxed text-text-secondary">{text}</p>
+        <p data-text="rows" className="text-sm font-medium leading-5 text-foreground">{title}</p>
+        <p data-text="rows-details" className="text-xs leading-relaxed text-text-secondary">{text}</p>
       </div>
     </div>);
 }
@@ -290,17 +293,18 @@ function LocationBlock({ event }) {
     const { layout, mapWidth } = resolveLocationDisplay(event.locationDisplay);
     const side = layout !== "stacked" && !isRemote;
     const header = (<div>
-        <p className="text-sm font-medium text-foreground">{event.venue}</p>
-        {!isRemote ? (<p className="text-sm text-text-secondary">
+        <p data-text="location" className="text-sm font-medium text-foreground">{event.venue}</p>
+        {event.location?.room ? <p data-text="location-details" className="text-sm text-text-secondary">{event.location.room}</p> : null}
+        {!isRemote ? (<p data-text="location-details" className="text-sm text-text-secondary">
             {event.address || event.city}
-          </p>) : (<p className="text-sm text-text-secondary">
+          </p>) : (<p data-text="location-details" className="text-sm text-text-secondary">
             Online. Link sent after registration
           </p>)}
       </div>);
     // Pins beyond walking distance (airports, far stations) still show but don't zoom the map out to the whole city.
-    const map = !isRemote ? (<EventMap coords={pin} places={mapPlaces} fallbackCenter={autoCenter} fitRadiusKm={3} label={event.venue || event.name || "Venue"} address={address} className={side ? "aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[24rem]" : "aspect-[21/9] w-full"}/>) : null;
-    const weather = !isRemote ? (<WeatherCard coords={pin || autoCenter} date={event.date}/>) : null;
-    const nearby = (<NearbyList groups={[...gettingThere, ...aroundVenue]} collapse columns={side ? 1 : 2}/>);
+    const map = !isRemote ? (<div data-part="map" className={side ? "h-full" : undefined}><EventMap coords={pin} places={mapPlaces} fallbackCenter={autoCenter} fitRadiusKm={3} label={event.venue || event.name || "Venue"} address={address} className={side ? "aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[24rem]" : "aspect-[21/9] w-full"}/></div>) : null;
+    const weather = !isRemote ? (<div data-part="weather" className="empty:hidden"><WeatherCard coords={pin || autoCenter} date={event.date}/></div>) : null;
+    const nearby = (<div data-part="nearby" className="empty:hidden"><NearbyList groups={[...gettingThere, ...aroundVenue]} collapse columns={side ? 1 : 2}/></div>);
     const notes = m.transport || m.parking ? (<div className={cn("grid gap-3", !side && m.transport && m.parking ? "sm:grid-cols-2" : "grid-cols-1")}>
           {m.transport ? (<NoteCard icon={Train} title="Getting there" text={m.transport}/>) : null}
           {m.parking ? (<NoteCard icon={Car} title="Parking" text={m.parking}/>) : null}
@@ -312,7 +316,7 @@ function LocationBlock({ event }) {
         return (<section className="space-y-4">
         <SectionTitle icon={MapPin}>{sectionTitle(event, "location")}</SectionTitle>
         {header}
-        <div className="grid gap-6 lg:[grid-template-columns:var(--ev-loc-cols)] lg:items-stretch" style={{ "--ev-loc-cols": cols }}>
+        <div data-map-row className="grid gap-6 lg:[grid-template-columns:var(--ev-loc-cols)] lg:items-stretch" style={{ "--ev-loc-cols": cols }}>
           <div className={cn("min-w-0", listLeft && "lg:order-2")}>{map}</div>
           <div className={cn("min-w-0 space-y-5 lg:max-h-[36rem] lg:overflow-y-auto lg:pr-1 scrollbar-subtle", listLeft && "lg:order-1")}>
             {weather}
@@ -343,13 +347,13 @@ function WhosGoingBlock({ event }) {
           <Users className="h-5 w-5"/>
         </div>
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">
+          <p data-text="rows" className="text-sm text-muted-foreground">
             <span className="text-base font-semibold text-foreground">
               {goingCount.toLocaleString("en-US")}
             </span>{" "}
             {goingCount === 1 ? "person is" : "people are"} going
           </p>
-          {capacity > goingCount ? (<p className="text-xs text-text-secondary">
+          {capacity > goingCount ? (<p data-text="rows-details" className="text-xs text-text-secondary">
               {(capacity - goingCount).toLocaleString("en-US")} spots left of{" "}
               {capacity.toLocaleString("en-US")}
             </p>) : null}
@@ -395,14 +399,14 @@ function GuestsBlock({ event }) {
         {shown.map((g, i) => (<div key={g.id || i} className={cn(isGrid ? "min-w-0" : "flex min-w-0 items-start gap-4", isGrid && display.align === "center" && "text-center", carded && "rounded-xl border border-border bg-surface-subtle p-4", collapses && i >= limit && "animate-in fade-in slide-in-from-bottom-2 duration-500")}>
             <GuestPhoto guest={g} display={display} className={isGrid ? "w-full" : "w-14 shrink-0"}/>
             <div className={cn("min-w-0", isGrid && "mt-4")}>
-              <p className="text-base font-semibold text-foreground">{g.name}</p>
-              {g.role ? (<p className="mt-1 text-sm text-text-secondary">{g.role}</p>) : null}
-              {g.company ? (<p className="text-sm font-semibold text-foreground">
+              <p data-text="guests" className="text-base font-semibold text-foreground">{g.name}</p>
+              {g.role ? (<p data-text="guests-details" className="mt-1 text-sm text-text-secondary">{g.role}</p>) : null}
+              {g.company ? (<p data-text="guests-details" className="text-sm font-semibold text-foreground">
                   {g.company}
                 </p>) : null}
               {display.showBio && isHtmlBio(g) ? (
             // Organiser-authored markup, same trust model as a schedule HTML item; <script> never runs.
-            <div className="ev-raw-html mt-3" dangerouslySetInnerHTML={{ __html: g.bioHtml }}/>) : display.showBio && g.bio ? (<p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            <div className="ev-raw-html mt-3" dangerouslySetInnerHTML={{ __html: g.bioHtml }}/>) : display.showBio && g.bio ? (<p data-text="guests-details" className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {g.bio}
                 </p>) : null}
             </div>
@@ -424,10 +428,10 @@ function FaqBlock({ event }) {
       <Accordion type="single" collapsible className="w-full">
         {shown.map((f, i) => (<AccordionItem key={f.id || i} value={`faq-${i}`} className={cn("border-border", i >= visible && collapses && "animate-in fade-in slide-in-from-top-1 duration-300")}>
             <AccordionTrigger className="text-left text-sm text-foreground hover:text-foreground hover:no-underline">
-              {f.q}
+              <span data-text="faq">{f.q}</span>
             </AccordionTrigger>
             <AccordionContent>
-              <RichText source={f.a}/>
+              <div data-text="faq-details"><RichText source={f.a}/></div>
             </AccordionContent>
           </AccordionItem>))}
       </Accordion>
@@ -494,7 +498,7 @@ function HeadingBlock({ props }) {
 }
 function TextBlock({ props }) {
     const paragraphs = (props.text || "").split("\n").filter(Boolean);
-    return (<div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+    return (<div data-text="blocks-details" className="space-y-3 text-sm leading-relaxed text-muted-foreground">
       {paragraphs.length ? (paragraphs.map((p, i) => <p key={i}>{p}</p>)) : (<p className="text-text-tertiary">Empty text block</p>)}
     </div>);
 }
@@ -503,7 +507,7 @@ function ImageBlock({ props }) {
       {props.url ? (<img src={props.url} alt={props.caption || ""} className="w-full rounded-xl border border-border object-cover"/>) : (<div className="flex aspect-[16/9] items-center justify-center rounded-xl border border-dashed border-border bg-surface-card text-text-tertiary">
           <ImgIcon className="h-10 w-10"/>
         </div>)}
-      {props.caption ? (<figcaption className="text-center text-xs text-text-secondary">
+      {props.caption ? (<figcaption data-text="blocks-details" className="text-center text-xs text-text-secondary">
           {props.caption}
         </figcaption>) : null}
     </figure>);
@@ -530,6 +534,23 @@ function VideoBlock({ props }) {
       <iframe src={video.embedUrl} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen className="h-full w-full border-0"/>
     </div>);
 }
+// Only the ones switched on for the page: a recording may be meant for people who came.
+export const videosOf = (event) => (Array.isArray(event.videos) ? event.videos : []).filter((video) => video?.onPage && video.url && videoEmbed(video.url));
+function VideosBlock({ event }) {
+    const videos = videosOf(event);
+    if (!videos.length)
+        return null;
+    return (<section className="space-y-4">
+      <SectionTitle icon={Play}>{sectionTitle(event, "videos")}</SectionTitle>
+      <div className={cn("grid gap-6", videos.length > 1 && "sm:grid-cols-2")}>
+        {videos.map((video) => (<div key={video.id || video.url} className="min-w-0 space-y-2">
+            <VideoBlock props={video}/>
+            {video.title ? <p data-text="blocks" className="text-sm font-medium text-foreground">{video.title}</p> : null}
+            {video.description ? <p data-text="blocks-details" className="text-sm text-text-secondary">{video.description}</p> : null}
+          </div>))}
+      </div>
+    </section>);
+}
 function EmbedBlock({ props }) {
     const code = String(props.code || "").trim();
     if (!code) {
@@ -546,12 +567,14 @@ function EmbedBlock({ props }) {
 }
 function CtaBlock({ props, accent }) {
     return (<div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface-subtle p-8 text-center">
-      <p className="text-lg font-semibold text-foreground">
+      <p data-text="blocks" className="text-lg font-semibold text-foreground">
         {props.title || "Ready to join us?"}
       </p>
-      <Button style={{ backgroundColor: accent.color, color: accent.text }} className="hover:opacity-90">
-        {props.label || "Get Tickets"}
-        <ArrowRight className="h-4 w-4"/>
+      <Button asChild style={{ backgroundColor: accent.color, color: accent.text }} className="hover:opacity-90">
+        <a href={(props.url !== "#" && ctaHref(props.url)) || "#tickets"}>
+          {props.label || "Get Tickets"}
+          <ArrowRight className="h-4 w-4"/>
+        </a>
       </Button>
     </div>);
 }
@@ -559,7 +582,7 @@ function DividerBlock() {
     return <hr className="border-border"/>;
 }
 function RichTextBlock({ props }) {
-    return <RichText source={props.text}/>;
+    return <div data-text="blocks-details"><RichText source={props.text}/></div>;
 }
 // Fixed image shapes for column images; "auto" keeps the photo's own proportions.
 const COLUMN_ASPECT_STYLE = {
@@ -578,10 +601,10 @@ function ColumnCell({ kind, text, url, caption, aspect }) {
         }
         return (<figure className="space-y-2">
         <img src={url} alt={caption || ""} style={ratio ? { aspectRatio: ratio } : undefined} className="block w-full rounded-xl border border-border object-cover"/>
-        {caption ? (<figcaption className="text-xs text-text-secondary">{caption}</figcaption>) : null}
+        {caption ? (<figcaption data-text="blocks-details" className="text-xs text-text-secondary">{caption}</figcaption>) : null}
       </figure>);
     }
-    return <RichText source={text} className="min-w-0"/>;
+    return <div data-text="blocks-details" className="min-w-0"><RichText source={text}/></div>;
 }
 const COLUMN_RATIOS = {
     "1:1": "md:grid-cols-2",
@@ -605,17 +628,17 @@ function AccordionBlock({ props, accent }) {
     if (!items.length)
         return null;
     if (props.style === "tiles") {
-        return (<TileAccordion title={props.title} items={items} columns={Number(props.columns) || 4} shape={props.tileShape} firstOpen={props.firstOpen} accent={accent} Heading={SectionTitle} renderContent={(item) => <RichText source={item.a}/>}/>);
+        return (<TileAccordion title={props.title} items={items} columns={Number(props.columns) || 4} shape={props.tileShape} firstOpen={props.firstOpen} accent={accent} Heading={SectionTitle} renderContent={(item) => <div data-text="blocks-details"><RichText source={item.a}/></div>}/>);
     }
     return (<section className="space-y-4">
       {props.title ? <SectionTitle>{props.title}</SectionTitle> : null}
       <Accordion type="single" collapsible className="w-full">
         {items.map((item, i) => (<AccordionItem key={i} value={`item-${i}`} className="border-border">
             <AccordionTrigger className="text-left text-sm text-foreground hover:text-foreground hover:no-underline">
-              {item.q}
+              <span data-text="blocks">{item.q}</span>
             </AccordionTrigger>
             <AccordionContent>
-              <RichText source={item.a}/>
+              <div data-text="blocks-details"><RichText source={item.a}/></div>
             </AccordionContent>
           </AccordionItem>))}
       </Accordion>
@@ -755,8 +778,8 @@ function InfographicCarouselRow({ props }) {
         return null;
     const card = (it) => {
         const info = (<div className="space-y-1.5" style={it.textColor ? { color: it.textColor } : undefined}>
-        {it.title ? (<p className="truncate text-base font-semibold">{it.title}</p>) : null}
-        {it.text ? (<p className="line-clamp-3 text-sm leading-relaxed opacity-90">{it.text}</p>) : null}
+        {it.title ? (<p data-text="blocks" className="truncate text-base font-semibold">{it.title}</p>) : null}
+        {it.text ? (<p data-text="blocks-details" className="line-clamp-3 text-sm leading-relaxed opacity-90">{it.text}</p>) : null}
         {it.link || it.ctaLabel ? (it.ctaColor ? (<span className="inline-flex items-center gap-1 rounded-lg px-4 py-2 pt-2 text-sm font-medium" style={{ backgroundColor: it.ctaColor, color: "#ffffff" }}>
               {it.ctaLabel || "Learn more"} <ArrowRight className="h-4 w-4"/>
             </span>) : (<span className="inline-flex items-center gap-1 pt-1 text-sm font-medium underline-offset-2">
@@ -819,8 +842,8 @@ function InfographicCarouselSingle({ props }) {
         return null;
     const it = items[Math.min(index, count - 1)];
     const info = (<div className="space-y-1.5" style={it.textColor ? { color: it.textColor } : undefined}>
-      {it.title ? (<p className="truncate text-base font-semibold">{it.title}</p>) : null}
-      {it.text ? (<p className="line-clamp-3 text-sm leading-relaxed opacity-90">{it.text}</p>) : null}
+      {it.title ? (<p data-text="blocks" className="truncate text-base font-semibold">{it.title}</p>) : null}
+      {it.text ? (<p data-text="blocks-details" className="line-clamp-3 text-sm leading-relaxed opacity-90">{it.text}</p>) : null}
       {it.link || it.ctaLabel ? (it.ctaColor ? (<span className="inline-flex items-center gap-1 rounded-lg px-4 py-2 pt-2 text-sm font-medium" style={{ backgroundColor: it.ctaColor, color: "#ffffff" }}>
             {it.ctaLabel || "Learn more"} <ArrowRight className="h-4 w-4"/>
           </span>) : (<span className="inline-flex items-center gap-1 pt-0.5 text-sm font-medium underline-offset-2">
@@ -864,10 +887,10 @@ function InfographicSplit({ props, accent }) {
         return null;
     const imageFirst = props.imageSide === "left";
     const info = (<div className="flex flex-col items-start justify-center gap-4 p-6 sm:p-9">
-      {props.title ? (<h3 className={cn("text-2xl font-semibold text-foreground", INFO_TITLE_ALIGN[props.titleAlign] || INFO_TITLE_ALIGN.left)}>
+      {props.title ? (<h3 data-text="blocks" className={cn("text-2xl font-semibold text-foreground", INFO_TITLE_ALIGN[props.titleAlign] || INFO_TITLE_ALIGN.left)}>
           {props.title}
         </h3>) : null}
-      {props.text ? (<p className="text-sm leading-relaxed text-muted-foreground">{props.text}</p>) : null}
+      {props.text ? (<p data-text="blocks-details" className="text-sm leading-relaxed text-muted-foreground">{props.text}</p>) : null}
       <InfoCta label={props.ctaLabel} url={props.ctaUrl} accent={accent}/>
     </div>);
     const image = (<InfoImage src={props.image} className="aspect-[4/3] w-full bg-surface-card object-cover sm:aspect-auto sm:h-full" iconSize="h-10 w-10"/>);
@@ -879,7 +902,7 @@ function InfographicSplit({ props, accent }) {
 function quoteFigure(it) {
     return (<figure className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface-subtle p-5">
       <Quote className="h-5 w-5 shrink-0 text-text-tertiary"/>
-      <blockquote className="flex-1 text-sm leading-relaxed text-muted-foreground">
+      <blockquote data-text="blocks" className="flex-1 text-sm leading-relaxed text-muted-foreground">
         {it.quote}
       </blockquote>
       <figcaption className="flex items-center gap-3">
@@ -890,7 +913,7 @@ function quoteFigure(it) {
           <p className="truncate text-sm font-medium text-foreground">
             {it.name || "Anonymous"}
           </p>
-          {it.role ? (<p className="truncate text-xs text-text-secondary">{it.role}</p>) : null}
+          {it.role ? (<p data-text="blocks-details" className="truncate text-xs text-text-secondary">{it.role}</p>) : null}
         </div>
       </figcaption>
     </figure>);
@@ -967,10 +990,10 @@ function InfographicFooter({ props, accent }) {
 function showcaseCard(it) {
     const top = it.textSide === "top";
     const info = (<div className={cn(top ? "space-y-2" : "space-y-1.5")}>
-      {it.title ? (<p className={cn(top
+      {it.title ? (<p data-text="blocks" className={cn(top
             ? "text-xl font-bold leading-tight tracking-tight sm:text-2xl"
             : "truncate text-base font-semibold")}>{it.title}</p>) : null}
-      {it.text ? (<p className={cn(top
+      {it.text ? (<p data-text="blocks-details" className={cn(top
             ? "text-sm font-semibold leading-snug"
             : "line-clamp-3 text-sm leading-relaxed opacity-90")}>{it.text}</p>) : null}
       {it.link || it.ctaLabel ? (<span className={cn("inline-flex items-center gap-1 text-sm font-medium underline-offset-2", top ? "pt-1" : "pt-0.5")}>
@@ -1164,6 +1187,7 @@ export const BLOCK_RENDERERS = {
     spacer: SpacerBlock,
     buttons: ButtonsBlock,
     infographics: InfographicsBlock,
+    videos: VideosBlock,
 };
 const BLOCK_WIDTHS = { wide: "56rem", narrow: "40rem" };
 const BLOCK_ALIGN = { left: "text-left", center: "text-center", right: "text-right" };
@@ -1187,13 +1211,13 @@ function BlockShell({ layout, accent, children }) {
       {children}
     </div>);
 }
-export function PageBlock({ block, event, accent }) {
+export function PageBlock({ block, event, accent, lines }) {
     const Renderer = BLOCK_RENDERERS[block.type];
     if (!Renderer)
         return null;
     const note = getSectionNote(event, block.type);
     const content = (<BlockShell layout={block.layout} accent={accent}>
-      <Renderer event={event} props={block.props || {}} accent={accent}/>
+      <Renderer event={event} props={block.props || {}} accent={accent} lines={lines}/>
     </BlockShell>);
     if (!note)
         return content;

@@ -18,7 +18,7 @@ import { getPublicDietaryConfig } from "@/lib/supabase/dietary";
 import { verifyPayment } from "./checkout/verify_payment";
 import { buildTickets, groupTickets } from "./tickets";
 
-export function usePageData({ event: loaded, live }) {
+export function usePageData({ event: loaded, live, shared = false }) {
   const [resolvedTickets, setResolvedTickets] = useState(null);
 
   // Each code the visitor has entered, with the tickets it opens; the rest of the page reads them off the event.
@@ -148,13 +148,14 @@ export function usePageData({ event: loaded, live }) {
   // Read again when the event's own ticket list changes, so a preview follows edits.
   const savedTickets = JSON.stringify(loaded.tickets ?? null);
   useEffect(() => {
-    if (!event.id) return undefined;
+    // A shared draft or version brings its own tickets; these are the ones on sale now.
+    if (!event.id || shared) return undefined;
     let alive = true;
     listEventTicketsResolved(event.id).then((rows) => alive && setResolvedTickets(rows ?? []));
     return () => {
       alive = false;
     };
-  }, [event.id, savedTickets]);
+  }, [event.id, savedTickets, shared]);
 
   const guidelines = [
     ...(Array.isArray(venueData?.guidelines) ? venueData.guidelines : []),

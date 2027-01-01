@@ -10,6 +10,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* An event page's own line width. Set here and not by a rule, so border-t-0 and last:border-b-0 still win. */
+  --default-border-width: var(--ev-border-width, 1px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -289,19 +291,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 .ev-themed .ev-surface {
   box-shadow: var(--ev-elevation, none);
 }
-.ev-themed .border {
-  border-width: var(--ev-border-width, 1px);
-}
-.ev-themed .border-t {
-  border-top-width: var(--ev-border-width, 1px);
-}
-.ev-themed .border-b {
-  border-bottom-width: var(--ev-border-width, 1px);
-}
-.ev-themed .border-y {
-  border-top-width: var(--ev-border-width, 1px);
-  border-bottom-width: var(--ev-border-width, 1px);
-}
 .ev-themed ::selection {
   background-color: color-mix(in srgb, var(--ev-accent) 30%, transparent);
 }
@@ -469,8 +458,23 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
+/* Chrome ignores the ::-webkit-scrollbar rules, and draws arrows at both ends, as soon as a standard property is set. The desktop app keeps the standard ones. */
+@media (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    html:not([data-desktop]) .scrollbar-subtle {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+  }
+}
+
 .scrollbar-subtle::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
+  height: 10px;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-button {
+  display: none;
 }
 
 .scrollbar-subtle::-webkit-scrollbar-track {
@@ -478,9 +482,10 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .scrollbar-subtle::-webkit-scrollbar-thumb {
+  min-height: 40px;
   background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-clip: content-box;
 }
 

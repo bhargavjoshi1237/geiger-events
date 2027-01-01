@@ -5,12 +5,13 @@ import { ChevronDown, Menu, Moon, Share2, Sun, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { linkProps } from "@/lib/events/ctas";
-import { eventTimezoneLabel, eventWeekday } from "@/lib/events/schedule";
+import { sectionTitle } from "@/lib/events/section_titles";
 import { shortPlace } from "@/lib/events/place";
 import { phoneTitle, splitTitle, titleFontSize } from "@/lib/events/phone_layout";
+import { eventDate, eventTime } from "@/lib/events/when";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
-import { formatDate } from "../../../sample_data";
+import { MarkedTitle } from "../../event_name";
 import { CoverImage } from "../../hero";
 import { priceLabel, useScrollSpy } from "../shared";
 import { STRIP } from "./kit";
@@ -44,7 +45,7 @@ export function TopBar({ ctx, over, pinned }) {
       )}
     >
       {onCover ? (
-        <div aria-hidden className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
+        <div aria-hidden data-cover-shade className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
       ) : null}
       <div
         className={cn(
@@ -68,7 +69,7 @@ export function TopBar({ ctx, over, pinned }) {
         </span>
         <span className="flex shrink-0">
           {header.onShare ? (
-            <button type="button" aria-label="Share this event" onClick={header.onShare} className={ICON_BUTTON}>
+            <button type="button" data-part="share" aria-label="Share this event" onClick={header.onShare} className={ICON_BUTTON}>
               <Share2 className="size-5" />
             </button>
           ) : null}
@@ -151,7 +152,7 @@ export function Title({ ctx, cap, inset, className }) {
           textAlign,
         }}
       >
-        {name}
+        <MarkedTitle>{name}</MarkedTitle>
       </h1>
     );
   }
@@ -160,13 +161,13 @@ export function Title({ ctx, cap, inset, className }) {
     <h1 className={cn("break-words text-foreground", className)} style={{ textAlign }}>
       {kicker ? (
         <span className="block pb-1 leading-tight" style={{ fontSize: `${Math.max(18, Math.round(28 * scale))}px` }}>
-          {kicker}
+          <MarkedTitle>{kicker}</MarkedTitle>
         </span>
       ) : null}
       <span className="block leading-[1.02]" style={{ fontSize: titleFontSize(lines, theme, { inset, scale }), lineHeight }}>
         {lines.map((l) => (
           <span key={l} className="block">
-            {l}
+            <MarkedTitle>{l}</MarkedTitle>
           </span>
         ))}
       </span>
@@ -179,8 +180,8 @@ export function factsOf({ event, phone }) {
   const place = event.city === "Remote" ? "Online" : phone.address === "hidden" ? "" : known || "";
   const venue = event.venue || place || "Venue to be announced";
   return {
-    date: [eventWeekday(event), formatDate(event.date)].filter(Boolean).join(", ") || "Date to be announced",
-    time: event.time ? [event.time, eventTimezoneLabel(event)].filter(Boolean).join(" ") : "",
+    date: eventDate(event, { weekday: true }) || "Date to be announced",
+    time: eventTime(event, { zone: true }),
     venue,
     place: place === venue ? "" : place,
   };
@@ -189,8 +190,8 @@ export function factsOf({ event, phone }) {
 function Fact({ top, bottom }) {
   return (
     <div className="min-w-0">
-      <p className="font-semibold text-foreground">{top}</p>
-      {bottom ? <p className="text-text-secondary">{bottom}</p> : null}
+      <p data-text="facts" className="font-semibold text-foreground">{top}</p>
+      {bottom ? <p data-text="facts-details" className="text-text-secondary">{bottom}</p> : null}
     </div>
   );
 }
@@ -221,8 +222,8 @@ export function FactRows({ ctx, className }) {
     <dl className={cn("text-base leading-[22px]", className)}>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-6 border-t border-border py-3">
-          <dt className="shrink-0 text-text-secondary">{label}</dt>
-          <dd className="min-w-0 text-right font-semibold tabular-nums text-foreground">{value}</dd>
+          <dt data-text="facts-details" className="shrink-0 text-text-secondary">{label}</dt>
+          <dd data-text="facts" className="min-w-0 text-right font-semibold tabular-nums text-foreground">{value}</dd>
         </div>
       ))}
     </dl>
@@ -234,7 +235,7 @@ function Notice({ text }) {
   const cut = text.indexOf(". ") + 1;
   const short = cut > 20 && cut < 160 && text.length > cut + 60;
   return (
-    <p className="whitespace-pre-line text-sm leading-[21px] text-text-secondary">
+    <p data-text="notes" className="whitespace-pre-line text-sm leading-[21px] text-text-secondary">
       {short && !open ? text.slice(0, cut) : text}
       {short && !open ? (
         <button
@@ -256,11 +257,11 @@ export function Intro({ ctx, tagline, host: showHost, notice }) {
   if (!tagline && !host && !notice) return null;
   return (
     <section className="space-y-6 px-5 pt-8">
-      {tagline ? <p className="text-[19px] leading-[29px] text-foreground">{tagline}</p> : null}
+      {tagline ? <p data-text="tagline" className="text-[19px] leading-[29px] text-foreground">{tagline}</p> : null}
       {host ? (
-        <div className="flex items-center justify-between gap-4">
-          <p className="min-w-0 text-base text-text-secondary">
-            Hosted by <span className="font-semibold text-foreground">{host.name}</span>
+        <div data-part="host" className="flex items-center justify-between gap-4">
+          <p data-text="host" className="min-w-0 text-base text-text-secondary">
+            {sectionTitle(event, "hostedby")} <span className="font-semibold text-foreground">{host.name}</span>
             {others.length ? ` with ${others.map((h) => h.name).join(", ")}` : ""}
           </p>
           {event.projectId ? (
@@ -306,7 +307,7 @@ export function SectionNav({ items }) {
             i.id === active ? "border-foreground text-foreground" : "border-transparent text-text-secondary",
           )}
         >
-          {i.label}
+          <span data-text="menu">{i.label}</span>
         </a>
       ))}
     </nav>
@@ -328,8 +329,8 @@ export function SectionPicker({ items }) {
         onClick={() => setOpen((o) => !o)}
         className="flex h-[52px] w-full items-center gap-3 px-5 text-left"
       >
-        <span className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{items[at].label}</span>
-        <span className="shrink-0 text-[15px] tabular-nums text-text-secondary">
+        <span data-text="menu" className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{items[at].label}</span>
+        <span data-text="menu" className="shrink-0 text-[15px] tabular-nums text-text-secondary">
           {at + 1} of {items.length}
         </span>
         <ChevronDown aria-hidden className={cn("size-5 shrink-0 text-text-secondary transition-transform", open && "rotate-180")} />
@@ -347,7 +348,7 @@ export function SectionPicker({ items }) {
                   i.id === active ? "font-semibold text-foreground" : "text-text-secondary",
                 )}
               >
-                {i.label}
+                <span data-text="menu">{i.label}</span>
               </a>
             </li>
           ))}

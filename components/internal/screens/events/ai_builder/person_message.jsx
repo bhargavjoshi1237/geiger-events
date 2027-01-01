@@ -1,18 +1,19 @@
 "use client";
 
 import React from "react";
-import { CornerUpLeft, FileText, ImageIcon } from "lucide-react";
+import { CornerUpLeft, FileText, ImageIcon, SquareDashedMousePointer } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { QuietButton } from "./parts";
 
-export function FileTile({ name }) {
-  const Icon = /\.pdf$/i.test(name) ? FileText : ImageIcon;
+// `picked` is a part of the page instead of a file.
+export function FileTile({ name, picked }) {
+  const Icon = picked ? SquareDashedMousePointer : /\.pdf$/i.test(name) ? FileText : ImageIcon;
   return <span className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-surface-hover text-muted-foreground"><Icon className="size-3.5" aria-hidden="true" /></span>;
 }
 
 // `waiting` says when a message that hasn't gone out yet will. `onRetry` sends one that failed again.
-export function PersonMessage({ text, quote = "", files = [], waiting = "", unsent = false, onRetry }) {
+export function PersonMessage({ text, quote = "", picks = [], files = [], waiting = "", unsent = false, onRetry }) {
   return (
     <div className="flex flex-col items-end gap-1.5">
       {quote ? (
@@ -21,10 +22,10 @@ export function PersonMessage({ text, quote = "", files = [], waiting = "", unse
           <span className="line-clamp-3 min-w-0 break-words">{quote}</span>
         </blockquote>
       ) : null}
-      {files.map((name, i) => (
+      {[...picks.map((name) => ({ name, picked: true })), ...files.map((name) => ({ name }))].map(({ name, picked }, i) => (
         <span key={`${name}-${i}`} className="flex h-9 max-w-[84%] items-center gap-2 rounded-[10px] border border-border bg-surface-card pl-2 pr-3 text-[13px] text-foreground">
-          <FileTile name={name} />
-          <span className="truncate">{name}</span>
+          <FileTile name={name} picked={picked} />
+          <span className="truncate">{picked ? <span className="sr-only">Selected on the page: </span> : null}{name}</span>
         </span>
       ))}
       {text ? (

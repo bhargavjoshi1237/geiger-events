@@ -3,6 +3,7 @@
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { Anchored, Shell, EventMetaLine, OVER_COVER, StickyBuyBar, splitGrid } from "./shared";
 
@@ -34,7 +35,7 @@ export function GlassLayout({ ctx }) {
         style={event.coverUrl ? undefined : coverStyle}
       >
         <CoverImage event={event} />
-        <div className="absolute inset-0 bg-black/55" />
+        <div data-cover-shade className="absolute inset-0 bg-black/55" />
       </div>
 
       <div className="relative z-10" style={OVER_COVER}>
@@ -45,16 +46,16 @@ export function GlassLayout({ ctx }) {
           <header className="space-y-4 py-10 text-center">
             <div className="flex flex-wrap justify-center gap-2">
               {meta.tags.map((t) => (
-                <Badge key={t} variant="neutral">
+                <Badge key={t} data-text="tags" variant="neutral">
                   {t}
                 </Badge>
               ))}
             </div>
             <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             {themed && ctx.theme.tagline ? (
-              <p className="mx-auto max-w-xl text-lg text-text-secondary">
+              <p data-text="tagline" className="mx-auto max-w-xl text-lg text-text-secondary">
                 {ctx.theme.tagline}
               </p>
             ) : null}

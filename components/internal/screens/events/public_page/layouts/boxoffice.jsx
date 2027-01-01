@@ -5,7 +5,9 @@ import { Check } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
+import { TicketBadge } from "../ticket_badge";
 import { Anchored, Shell, EventMetaLine, MetaRows } from "./shared";
 
 function TierCard({ ticket, index, ctx }) {
@@ -17,22 +19,27 @@ function TierCard({ ticket, index, ctx }) {
 
   return (
     <div
+      data-card
       style={active ? { borderColor: ctx.accent.color } : undefined}
       className={cn(
         "flex flex-col rounded-2xl border p-5",
         active ? "bg-surface-card" : "border-border bg-surface-subtle",
       )}
     >
-      <p className="text-sm font-semibold text-foreground">{ticket.name}</p>
-      <p className="mt-4 text-3xl font-bold tabular-nums text-foreground">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <p data-text="tickets" className="min-w-0 text-sm font-semibold text-foreground">{ticket.name}</p>
+        <TicketBadge ticket={ticket} />
+      </div>
+      <p data-text="prices" className="mt-4 text-3xl font-bold tabular-nums text-foreground">
         {free ? "Free" : cta.money(ticket.price)}
       </p>
       {ticket.note ? (
-        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+        <p data-text="tickets-details" className="mt-2 text-sm leading-relaxed text-text-secondary">
           {ticket.note}
         </p>
       ) : null}
       <Button
+        data-text="buy-button"
         style={soldOut ? undefined : cta.primaryBtnStyle}
         disabled={soldOut}
         className={cn(
@@ -94,21 +101,21 @@ export function BoxOfficeLayout({ ctx }) {
       <Shell width={contentWidth} className="py-10">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
           <div className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
+            <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
               {meta.tags.join(" · ")}
             </p>
             <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             {themed && ctx.theme.tagline ? (
-              <p className="max-w-xl text-lg text-text-secondary">
+              <p data-text="tagline" className="max-w-xl text-lg text-text-secondary">
                 {ctx.theme.tagline}
               </p>
             ) : null}
             <EventMetaLine event={event} />
           </div>
           {event.coverUrl ? (
-            <div
+            <div data-cover-box
               className={cn(
                 "aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border",
                 coverClass,
@@ -132,7 +139,7 @@ export function BoxOfficeLayout({ ctx }) {
             ))}
           </div>
           {cta.showRemaining && Number.isFinite(cta.remaining) ? (
-            <p className="mt-5 text-center text-sm text-text-secondary">
+            <p data-text="tickets-details" className="mt-5 text-center text-sm text-text-secondary">
               {cta.soldOut
                 ? cta.closedLabel
                 : `${cta.remaining.toLocaleString("en-US")} tickets remaining`}
@@ -148,7 +155,7 @@ export function BoxOfficeLayout({ ctx }) {
             className={cn("min-w-0", themed ? "flex flex-col" : "space-y-10")}
             style={sectionGapStyle}
           >
-            {parts.hostsBlock}
+            <div className="empty:hidden [&>div]:border-t-0 [&>div]:pt-0">{parts.hostsBlock}</div>
             {parts.gallery}
             {blocks.map((b) => (
               <Anchored key={b.id} ctx={ctx} block={b} />

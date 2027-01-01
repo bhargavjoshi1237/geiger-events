@@ -6,6 +6,7 @@ import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import {
   Shell,
@@ -35,6 +36,7 @@ function CtaBand({ ctx, tone = "accent" }) {
             : `${priceLabel(cta)} · ${cta.showRemaining && Number.isFinite(cta.remaining) ? `${cta.remaining.toLocaleString("en-US")} tickets remaining` : "Book before it fills up"}`}
         </p>
         <Button
+          data-text="buy-button"
           size="lg"
           style={cta.soldOut ? undefined : cta.primaryBtnStyle}
           disabled={cta.soldOut}
@@ -45,7 +47,7 @@ function CtaBand({ ctx, tone = "accent" }) {
           onClick={() => cta.onCheckout(null)}
         >
           <Ticket className="h-4 w-4" />
-          {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+          {cta.soldOut ? cta.closedLabel : cta.buyLabel}
         </Button>
       </Shell>
     </section>
@@ -101,7 +103,7 @@ export function LandingLayout({ ctx }) {
           <CoverImage event={event} />
         </div>
         {event.coverUrl ? (
-          <div aria-hidden className="absolute inset-0 bg-black/60" />
+          <div aria-hidden data-cover-shade className="absolute inset-0 bg-black/60" />
         ) : null}
         <Shell
           width={contentWidth}
@@ -111,22 +113,23 @@ export function LandingLayout({ ctx }) {
           <div className="max-w-2xl space-y-5">
             <div className="flex flex-wrap gap-2">
               {meta.tags.map((t) => (
-                <Badge key={t} variant="neutral">
+                <Badge key={t} data-text="tags" variant="neutral">
                   {t}
                 </Badge>
               ))}
             </div>
             <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             {themed && ctx.theme.tagline ? (
-              <p className="max-w-xl text-lg text-text-secondary">
+              <p data-text="tagline" className="max-w-xl text-lg text-text-secondary">
                 {ctx.theme.tagline}
               </p>
             ) : null}
             <EventMetaLine event={event} />
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button
+                data-text="buy-button"
                 size="lg"
                 style={cta.soldOut ? undefined : cta.primaryBtnStyle}
                 disabled={cta.soldOut}
@@ -137,9 +140,9 @@ export function LandingLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.closedLabel : "Get Tickets"}
+                {cta.soldOut ? cta.closedLabel : cta.buyLabel}
               </Button>
-              <span className="text-sm font-medium text-text-secondary">
+              <span data-text="prices" className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}
               </span>
             </div>
