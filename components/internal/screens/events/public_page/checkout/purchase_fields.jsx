@@ -130,8 +130,9 @@ export function DonationField({
   accent,
   money,
 }) {
+  const symbol = money(0).replace(/[\d.,\s]/g, "");
   return (
-    <div className="space-y-2 border-t border-border pt-4">
+    <div className="space-y-2.5">
       <p className="flex items-center gap-2 text-sm font-medium text-foreground">
         <Heart className="h-4 w-4 text-muted-foreground" />
         {donCfg.prompt || (donCfg.cause ? `Support ${donCfg.cause}` : "Add a donation")}
@@ -161,8 +162,9 @@ export function DonationField({
           );
         })}
         {donCfg.allowCustom ? (
-          <div className="flex items-center gap-1">
-            <span className="text-sm text-text-secondary">{money(0).replace(/[\d.,\s]/g, "")}</span>
+          // At the right edge, in the same height and shape as the amounts, with the currency inside.
+          <div className="relative ml-auto [--input-box-padding-x:0.75rem] [--input-box-padding-y:0.375rem] [--input-box-radius:9999px]">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-text-secondary">{symbol}</span>
             <Input
               type="number"
               aria-label="Other amount"
@@ -175,7 +177,8 @@ export function DonationField({
                 setDonationAmount(Math.max(0, Number(v) || 0));
               }}
               placeholder="Other"
-              className="h-8 w-24 tabular-nums"
+              style={{ paddingInlineStart: `calc(1rem + ${symbol.length}ch)`, ...(donationCustom ? { borderColor: accent.color } : {}) }}
+              className="w-28 bg-transparent font-medium tabular-nums shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
           </div>
         ) : null}
@@ -196,7 +199,7 @@ export function DiscountField({
   discountBusy,
 }) {
   return (
-    <div className="border-t border-border pt-4">
+    <div>
       {appliedDiscount ? (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2">
           <span className="flex items-center gap-2 text-sm text-foreground">
@@ -230,7 +233,7 @@ export function DiscountField({
             variant="outline"
             disabled={discountBusy || !discountInput.trim()}
             onClick={applyDiscount}
-            className="shrink-0 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+            className="h-auto shrink-0 self-stretch border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
           >
             {discountBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
           </Button>

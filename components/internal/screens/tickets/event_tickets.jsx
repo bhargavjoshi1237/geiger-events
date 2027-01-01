@@ -55,6 +55,7 @@ import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listRecords } from "@/lib/supabase/ticketing";
 import { getDietaryConfig } from "@/lib/supabase/dietary";
+import { MAX_BADGE, badgeOf } from "@/lib/events/ticket_badge";
 import { getTicketReleases } from "@/lib/events/ticket_releases";
 
 import { TicketStub } from "./ticket_stub";
@@ -106,6 +107,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
       price: Number(draft.price) || 0,
       qty: Number(draft.qty) || 0,
       description: draft.description || "",
+      badge: badgeOf(draft) || undefined,
       ticketTypeId: draft.ticketTypeId || null,
       groupId: draft.groupId || null,
       discountIds: (draft.discountIds || []).map(String),
@@ -163,6 +165,15 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
               value={draft.description || ""}
               onChange={(e) => set({ description: e.target.value })}
               placeholder="e.g. Includes front-row seating and after-party access."
+            />
+          </Field>
+
+          <Field label="Badge" hint="A few words beside the ticket's name. Leave empty for none.">
+            <Input
+              value={draft.badge || ""}
+              maxLength={MAX_BADGE}
+              onChange={(e) => set({ badge: e.target.value })}
+              placeholder="e.g. Best value"
             />
           </Field>
 

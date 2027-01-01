@@ -7,14 +7,18 @@ import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Image as ImageIcon, Info,
 import { Field, SectionCard, SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
-import { ALWAYS_SHOWN, COUNTS, FOLDS, HEADING_SIZE, PHONE_SETTINGS, SECTION_BACKGROUNDS, TITLE_SIZE, phoneKey, phoneLines, phoneSection, resolvePhone, showsOnPhone, withPhone, withPhoneSection } from "@/lib/events/phone_design";
+import { ALWAYS_SHOWN, COUNTS, FOLDS, HEADING_SIZE, PHONE_SETTINGS, TITLE_SIZE, phoneKey, phoneLines, phoneSection, resolvePhone, showsOnPhone, withPhone, withPhoneSection } from "@/lib/events/phone_design";
 import { phoneSequence } from "@/lib/events/phone_layout";
+import { resolveParts } from "@/lib/events/page_look";
+import { resolveSizes } from "@/lib/events/text_sizes";
 import { PAGE_LAYOUTS } from "@/lib/events/theme";
 import { uploadEventImage } from "@/lib/supabase/storage";
 import { cn } from "@/lib/utils";
 import { ImageField } from "../checkin/badge/image_field";
 import { getBlockMeta } from "./page_block_library";
-import { OptionSelect } from "./theme_controls";
+import { PageParts, SectionFrameFields } from "./look_controls";
+import { TextSizes } from "./text_sizes";
+import { OptionSelect, PercentSlider } from "./theme_controls";
 
 const AUTO = "auto";
 const FIRST_OPTIONS = [{ key: AUTO, label: "Automatic" }, { key: 0, label: "All" }, ...[2, 3, 4, 5, 6, 8, 10, 15].map((n) => ({ key: n, label: `First ${n}` }))];
@@ -48,14 +52,9 @@ function PhonePick({ name, phone, onSet, auto = "Automatic", hint }) {
 
 function PhonePercent({ name, phone, onSet, range, hint }) {
   const { label } = PHONE_SETTINGS[name];
-  const value = phone[name] ?? 100;
   return (
     <PhoneField label={label} hint={hint} own={phone[name] !== undefined} onReset={() => onSet({ [name]: undefined })}>
-      <div className="flex h-9 items-center gap-3">
-        <input type="range" {...range} value={value} aria-valuetext={`${value}%`} onChange={(e) => onSet({ [name]: Number(e.target.value) })}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-active accent-primary" />
-        <span className="w-12 shrink-0 text-right text-xs tabular-nums text-text-secondary">{value}%</span>
-      </div>
+      <PercentSlider label={label} value={phone[name] ?? 100} range={range} onChange={(value) => onSet({ [name]: value })} />
     </PhoneField>
   );
 }
@@ -71,7 +70,7 @@ function PhoneText({ name, phone, onSet, placeholder, hint }) {
 
 const rowButton = "text-text-secondary hover:bg-surface-active hover:text-foreground disabled:opacity-30";
 
-function SectionRow({ block, name, icon: Icon, phone, first, last, onMove, onSection }) {
+function SectionRow({ block, name, icon: Icon, phone, start, first, last, onMove, onSection }) {
   const [open, setOpen] = useState(false);
   const key = phoneKey(block);
   const own = phoneSection(phone, block);
@@ -110,9 +109,7 @@ function SectionRow({ block, name, icon: Icon, phone, first, last, onMove, onSec
                 onChange={(value) => onSection(key, { first: value === AUTO ? undefined : value })} />
             </Field>
           ) : null}
-          <Field label="Background">
-            <OptionSelect value={own.background ?? AUTO} options={[{ key: AUTO, label: "Automatic" }, ...SECTION_BACKGROUNDS]} onChange={(value) => onSection(key, { background: value === AUTO ? undefined : value })} />
-          </Field>
+          <SectionFrameFields value={own} start={start} onChange={(patch) => onSection(key, patch)} />
         </div>
       ) : null}
     </li>
@@ -182,6 +179,14 @@ export function PhoneDesign({ value, theme, blocks, showGallery, event, eventId,
         </div>
       </SectionCard>
 
+      <SectionCard title="Single texts" description="The size and style of each text on phones.">
+        <TextSizes page="phone" sizes={phone.textSizes} styles={phone.textStyles} usual={resolveSizes(theme.textSizes)} onChange={set} />
+      </SectionCard>
+
+      <SectionCard title="Small parts" description="Turn off what phones don't need.">
+        <PageParts page="phone" parts={phone.parts} usual={resolveParts(theme.parts)} onChange={(parts) => set({ parts })} />
+      </SectionCard>
+
       <SectionCard
         title="Sections"
         description="Their order on phones, and how each one starts."
@@ -190,7 +195,7 @@ export function PhoneDesign({ value, theme, blocks, showGallery, event, eventId,
         <div className="space-y-4">
           <ul className="space-y-2">
             {sections.map((block, i) => (
-              <SectionRow key={block.id} block={block} name={nameOf(block)} icon={EXTRA[block.type]?.icon || getBlockMeta(block.type)?.icon} phone={phone} first={i === 0} last={i === sections.length - 1} onMove={(by) => move(i, by)} onSection={setSection} />
+              <SectionRow key={block.id} block={block} name={nameOf(block)} icon={EXTRA[block.type]?.icon || getBlockMeta(block.type)?.icon} phone={phone} start={theme.colors?.bg} first={i === 0} last={i === sections.length - 1} onMove={(by) => move(i, by)} onSection={setSection} />
             ))}
           </ul>
           <div className="grid gap-4 sm:grid-cols-2">

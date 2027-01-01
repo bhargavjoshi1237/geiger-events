@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { galleryItem } from "@/lib/events/gallery";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { Anchored, Shell, EventMetaLine } from "./shared";
 
@@ -66,14 +67,14 @@ export function GalleryLayout({ ctx }) {
 
       <Shell width={contentWidth} className="py-12">
         <header className="space-y-4 pb-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
+          <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
             {meta.tags.join(" · ")}
           </p>
           <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            {event.name}
+            <MarkedTitle>{event.name}</MarkedTitle>
           </h1>
           {themed && ctx.theme.tagline ? (
-            <p className="max-w-2xl text-lg text-text-secondary">
+            <p data-text="tagline" className="max-w-2xl text-lg text-text-secondary">
               {ctx.theme.tagline}
             </p>
           ) : null}

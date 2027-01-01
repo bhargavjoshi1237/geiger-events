@@ -10,6 +10,7 @@ import { bandTokens } from "@/lib/events/theme";
 
 import { MONTHS } from "../../constants";
 import { blockAnchor, OVER_COVER } from "../shared";
+import { MarkedLines, MarkedTitle } from "../../event_name";
 import { STRIP } from "./kit";
 import { Cover, FactRows, Facts, Title, TopBar, factsOf, openingHeight, shapeOf } from "./opening";
 
@@ -17,7 +18,7 @@ import { Cover, FactRows, Facts, Title, TopBar, factsOf, openingHeight, shapeOf 
 
 function Tagline({ ctx, className }) {
   if (!ctx.theme.tagline) return null;
-  return <p className={cn("text-[19px] leading-[28px] text-foreground", className)}>{ctx.theme.tagline}</p>;
+  return <p data-text="tagline" className={cn("text-[19px] leading-[28px] text-foreground", className)}>{ctx.theme.tagline}</p>;
 }
 
 // Spotlight. The cover stands undimmed in the top of the screen and fades into the page, so the title never sits on a face.
@@ -70,8 +71,8 @@ function CentredOpening({ ctx, tagline, shape = "aspect-[3/2]" }) {
         <Title ctx={ctx} cap={48} />
         {tagline ? <Tagline ctx={ctx} className="text-balance" /> : null}
         <p className="text-base leading-[23px] text-text-secondary">
-          <span className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
-          {[f.venue, f.place].filter(Boolean).join(", ")}
+          <span data-text="facts" className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+          <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
         </p>
       </div>
       {ctx.event.coverUrl ? <Cover ctx={ctx} className={shape} /> : null}
@@ -106,7 +107,7 @@ function OverCover({ ctx, className, tagline, cap }) {
     >
       <Cover ctx={ctx} fill className="absolute inset-0" />
       {event.coverUrl ? (
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+        <div aria-hidden data-cover-shade className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
       ) : null}
       <TopBar ctx={ctx} over />
       <div className="relative space-y-5 px-5 pb-7 pt-20" style={event.coverUrl ? OVER_COVER : undefined}>
@@ -154,8 +155,8 @@ function Row({ mark, top, bottom, href }) {
         {mark}
       </span>
       <span className="min-w-0 text-base leading-[22px]">
-        <span className="block font-semibold text-foreground">{top}</span>
-        {bottom ? <span className="block text-text-secondary">{bottom}</span> : null}
+        <span data-text="facts" className="block font-semibold text-foreground">{top}</span>
+        {bottom ? <span data-text="facts-details" className="block text-text-secondary">{bottom}</span> : null}
       </span>
     </Tag>
   );
@@ -209,8 +210,8 @@ export function GlassOpening({ ctx }) {
         <Title ctx={ctx} />
         <Tagline ctx={ctx} className="text-balance" />
         <p className="text-base leading-[23px] text-text-secondary">
-          <span className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
-          {[f.venue, f.place].filter(Boolean).join(", ")}
+          <span data-text="facts" className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+          <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
         </p>
       </div>
     </section>
@@ -269,6 +270,7 @@ export function MarqueeOpening({ ctx }) {
             {[0, 1, 2, 3].map((i) => (
               <span key={i} className="flex items-baseline whitespace-nowrap">
                 <span
+                  data-text="title"
                   className="pr-6 uppercase tracking-tight"
                   style={{
                     fontSize: `${Math.round(0.64 * (phone.titleSize || 100))}px`,
@@ -276,9 +278,9 @@ export function MarqueeOpening({ ctx }) {
                     fontWeight: "var(--ev-heading-weight, 700)",
                   }}
                 >
-                  {name}
+                  <MarkedTitle>{name}</MarkedTitle>
                 </span>
-                <span className="pr-6 text-xl font-semibold text-text-secondary">{date}</span>
+                <span data-text="facts" className="pr-6 text-xl font-semibold text-text-secondary">{date}</span>
               </span>
             ))}
           </div>
@@ -325,15 +327,17 @@ function PosterTitle({ ctx }) {
 
   return (
     <h1 ref={box} className={cn("text-foreground", phone.titleAlign === "center" && "[&>span]:mx-auto")}>
-      {lines.map((line, i) => (
-        <span
-          key={`${line}-${i}`}
-          className="block w-max whitespace-nowrap uppercase leading-[0.98] tracking-tight"
-          style={{ fontSize: titleFontSize([line.replace(/\s/g, "_")], theme, { cap: 72, scale }) }}
-        >
-          {line}{" "}
-        </span>
-      ))}
+      <MarkedLines
+        lines={lines}
+        line={(content, line) => (
+          <span
+            className="block w-max whitespace-nowrap uppercase leading-[0.98] tracking-tight"
+            style={{ fontSize: titleFontSize([line.replace(/\s/g, "_")], theme, { cap: 72, scale }) }}
+          >
+            {content}{" "}
+          </span>
+        )}
+      />
     </h1>
   );
 }
@@ -389,6 +393,7 @@ export function ZigzagOpening({ ctx }) {
   );
 }
 
+// Every tile also carries `data-card`, for the page's card shadow.
 const TILE = "rounded-2xl border border-border bg-surface-subtle";
 
 // Bento. Cover, date and venue as tiles.
@@ -402,16 +407,16 @@ export function BentoOpening({ ctx }) {
     <section id="sec-top">
       <TopBar ctx={ctx} />
       <div className="grid grid-cols-2 gap-2 px-2">
-        <div className={cn(TILE, "relative col-span-2 flex min-h-[116vw] flex-col justify-end overflow-hidden")} style={openingHeight(ctx)}>
+        <div data-card className={cn(TILE, "relative col-span-2 flex min-h-[116vw] flex-col justify-end overflow-hidden")} style={openingHeight(ctx)}>
           <Cover ctx={ctx} fill className="absolute inset-0" />
           {event.coverUrl ? (
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+            <div aria-hidden data-cover-shade className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
           ) : null}
           <div className="relative p-5" style={event.coverUrl ? OVER_COVER : undefined}>
             <Title ctx={ctx} inset={60} />
           </div>
         </div>
-        <div className={cn(TILE, "flex min-h-36 flex-col justify-between p-4")}>
+        <div data-card className={cn(TILE, "flex min-h-36 flex-col justify-between p-4")}>
           {at ? (
             <p className="flex items-baseline gap-2 font-bold leading-none text-foreground">
               <span className="text-[52px] tabular-nums tracking-tight">{at.day}</span>
@@ -419,13 +424,13 @@ export function BentoOpening({ ctx }) {
             </p>
           ) : null}
           <p className="text-[15px] leading-5 text-text-secondary">
-            <span className="block">{f.date}</span>
-            {f.time}
+            <span data-text="facts" className="block">{f.date}</span>
+            <span data-text="facts-details" className="block">{f.time}</span>
           </p>
         </div>
-        <Venue href={where} className={cn(TILE, "flex min-h-36 flex-col justify-between gap-3 p-4")}>
-          <span className="block break-words text-lg font-semibold leading-6 text-foreground">{f.venue}</span>
-          <span className="block text-[15px] leading-5 text-text-secondary">{f.place}</span>
+        <Venue data-card href={where} className={cn(TILE, "flex min-h-36 flex-col justify-between gap-3 p-4")}>
+          <span data-text="facts" className="block break-words text-lg font-semibold leading-6 text-foreground">{f.venue}</span>
+          <span data-text="facts-details" className="block text-[15px] leading-5 text-text-secondary">{f.place}</span>
         </Venue>
       </div>
     </section>
@@ -444,8 +449,8 @@ export function SummaryOpening({ ctx }) {
         <div className="min-w-0">
           <Title ctx={ctx} cap={24} inset={160} />
           <p className="pt-2 text-[15px] leading-[21px] text-text-secondary">
-            <span className="block">{[f.date, f.time].filter(Boolean).join(", ")}</span>
-            {[f.venue, f.place].filter(Boolean).join(", ")}
+            <span data-text="facts" className="block">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+            <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
           </p>
         </div>
       </div>
@@ -458,7 +463,7 @@ export function StackOpening({ ctx }) {
   return (
     <section id="sec-top">
       <TopBar ctx={ctx} />
-      <div className={cn(TILE, "mx-2 overflow-hidden")}>
+      <div data-card className={cn(TILE, "mx-2 overflow-hidden")}>
         <Cover ctx={ctx} className="aspect-[4/3]" />
         <div className="space-y-5 px-5 pb-6 pt-5">
           <Title ctx={ctx} cap={40} inset={60} />

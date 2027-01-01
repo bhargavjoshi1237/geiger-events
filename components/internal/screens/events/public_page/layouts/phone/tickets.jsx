@@ -5,11 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@geiger/ui/button";
 import { RadioGroup, RadioGroupItem } from "@geiger/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { activeCtas, normalizeCtas } from "@/lib/events/ctas";
+import { activeCtas, buyLabelOf } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
 import { splitDash } from "@/lib/events/phone_layout";
 import { eventCountdown } from "@/lib/events/schedule";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
+import { sectionTitle } from "@/lib/events/section_titles";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { aspectRatio } from "@/lib/seating/geometry";
 import { ticketsBySection } from "@/lib/seating/price_tiers";
@@ -17,6 +18,7 @@ import { getEventSeatPlan } from "@/lib/supabase/seating";
 
 import { groupTickets } from "../../tickets";
 import { AccessCodeField } from "../../sidebar_cards";
+import { TicketBadge } from "../../ticket_badge";
 import { priceLabel } from "../shared";
 import { Heading, LinkRow } from "./kit";
 
@@ -143,7 +145,7 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
         ))}
         {field ? <FieldShape field={plan.field} rect={field} /> : null}
       </svg>
-      <figcaption className="pt-3.5 text-sm leading-5 text-text-secondary">{caption}</figcaption>
+      <figcaption data-text="tickets-details" className="pt-3.5 text-sm leading-5 text-text-secondary">{caption}</figcaption>
     </figure>
   );
 }
@@ -159,6 +161,7 @@ function TicketRow({ ticket, index, active, money, showRemaining, board, card })
     .join(", ");
   return (
     <label
+      data-card={card || undefined}
       className={cn(
         "block",
         card ? cn("mx-5 mb-3 rounded-xl border px-4", active ? "border-foreground" : "border-border") : "px-5",
@@ -173,21 +176,24 @@ function TicketRow({ ticket, index, active, money, showRemaining, board, card })
           className="size-[22px] border-2 border-text-secondary bg-transparent data-[state=checked]:border-[7px] data-[state=checked]:border-foreground [&_svg]:hidden"
         />
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold leading-[22px] text-foreground">{second || first}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span data-text="tickets" className="min-w-0 text-base font-semibold leading-[22px] text-foreground">{second || first}</span>
+            <TicketBadge ticket={ticket} />
+          </span>
           {board ? (
-            <span className="block text-[30px] font-bold leading-10 tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+            <span data-text="prices" className="block text-[30px] font-bold leading-10 tabular-nums text-foreground">{priceOf(ticket, money)}</span>
           ) : null}
-          {small ? <span className="block text-sm leading-[19px] text-text-secondary">{small}</span> : null}
+          {small ? <span data-text="tickets-details" className="block text-sm leading-[19px] text-text-secondary">{small}</span> : null}
           {ticket.releaseNote ? (
-            <span className="block text-sm leading-[19px] text-text-secondary">{ticket.releaseNote}</span>
+            <span data-text="tickets-details" className="block text-sm leading-[19px] text-text-secondary">{ticket.releaseNote}</span>
           ) : null}
         </span>
         {board ? null : (
-          <span className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+          <span data-text="prices" className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
         )}
       </span>
       {(active || card) && ticket.note ? (
-        <span className="block pb-4 pl-[34px] text-sm leading-[21px] text-text-secondary">{ticket.note}</span>
+        <span className="block pb-4 pl-[34px] text-sm leading-[21px] text-text-secondary"><span data-text="tickets-details" className="block">{ticket.note}</span></span>
       ) : null}
     </label>
   );
@@ -235,7 +241,8 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
   return (
     <>
       <Heading note={note}>{title}</Heading>
-      <p className="px-5 pt-2.5 text-base leading-6 text-text-secondary">
+      <div className="px-5 pt-2.5">
+      <p data-text="tickets-details" className="text-base leading-6 text-text-secondary">
         {showRemaining && Number.isFinite(cta.eventRemaining) ? (
           <span className="text-foreground">
             {cta.eventRemaining.toLocaleString("en-US")} of {Number(event.capacity).toLocaleString("en-US")} {noun} left.{" "}
@@ -243,6 +250,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
         ) : null}
         {going > 0 ? `${going.toLocaleString("en-US")} going.` : null}
       </p>
+      </div>
 
       <ArenaPlan
         event={event}
@@ -268,7 +276,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
           ? groups.sections.map((g) => (
               <div key={g.tierId} className="pt-5">
                 <p className="px-5 pb-1 text-[15px] font-semibold leading-5 text-text-secondary">
-                  {splitDash(g.name).filter(Boolean).join(", ")}
+                  <span data-text="tickets-details" className="block">{splitDash(g.name).filter(Boolean).join(", ")}</span>
                 </p>
                 {g.items.map(row)}
               </div>
@@ -297,18 +305,18 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
           </Button>
         ) : null}
         {footnotes.map((t) => (
-          <p key={t} className="text-sm leading-[21px] text-text-secondary">
+          <p key={t} data-text="notes" className="text-sm leading-[21px] text-text-secondary">
             {t}
           </p>
         ))}
-        <div className="border-b border-border">
+        <div data-closing className="border-b border-border">
           {links.map((c) => (
             <LinkRow key={c.id} href={c.href}>
               {c.label}
             </LinkRow>
           ))}
           {buildEventICS(calendarEntry) ? (
-            <LinkRow onClick={() => downloadICS(calendarEntry)}>Add to calendar</LinkRow>
+            <div data-part="calendar"><LinkRow onClick={() => downloadICS(calendarEntry)}>{sectionTitle(event, "calendar")}</LinkRow></div>
           ) : null}
         </div>
       </div>
@@ -341,7 +349,7 @@ export function Dock({ ctx, picked, top: atTop }) {
 
   const label =
     ctx.phone.buyLabel?.trim() ||
-    normalizeCtas(event.ctas).primaryLabel.trim() || (current?.price === 0 ? "Register" : "Get tickets");
+    buyLabelOf(event, current);
   // One flat colour: the two-tone button fill reads as decoration at this size.
   const fill = primaryBtnStyle?.backgroundImage
     ? { ...primaryBtnStyle, backgroundImage: "none", backgroundColor: accent.color }
@@ -374,8 +382,8 @@ export function Dock({ ctx, picked, top: atTop }) {
     >
       <div className="flex h-[75px] items-center justify-between gap-4 pl-5 pr-3">
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold leading-6 tabular-nums text-foreground">{top}</p>
-          {bottom ? <p className="truncate text-sm leading-[19px] text-text-secondary">{bottom}</p> : null}
+          <p data-text="buy-bar" className="truncate text-lg font-semibold leading-6 tabular-nums text-foreground">{top}</p>
+          {bottom ? <p data-text="buy-bar" className="truncate text-sm leading-[19px] text-text-secondary">{bottom}</p> : null}
         </div>
         {tickets.length || gated ? (
           <Button
@@ -387,7 +395,7 @@ export function Dock({ ctx, picked, top: atTop }) {
               blocked || !ctaHover ? "hover:opacity-90" : ctaHover,
             )}
           >
-            <span className="truncate">{soldOut ? cta.soldOutAction : !tickets.length ? "Enter Code" : label}</span>
+            <span data-text="buy-button" className="truncate">{soldOut ? cta.soldOutAction : !tickets.length ? "Enter Code" : label}</span>
           </Button>
         ) : null}
       </div>

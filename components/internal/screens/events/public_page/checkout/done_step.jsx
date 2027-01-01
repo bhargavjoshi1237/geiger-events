@@ -15,7 +15,7 @@ import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
-import { formatDate } from "../../sample_data";
+import { eventWhen } from "@/lib/events/when";
 
 import { seatLabelSummary } from "../tickets";
 import { countedName } from "./order_payload";
@@ -106,8 +106,7 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
           </SummaryRow>
         ) : null}
         <SummaryRow icon={CalendarCheck} label="When">
-          {formatDate(event.date)}
-          {event.time ? ` · ${event.time}` : ""}
+          {eventWhen(event)}
         </SummaryRow>
         {event.venue ? (
           <SummaryRow icon={MapPin} label="Where">

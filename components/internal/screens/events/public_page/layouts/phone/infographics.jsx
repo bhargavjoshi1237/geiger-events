@@ -38,9 +38,9 @@ function ShowcaseRows({ props }) {
           const body = (
             <span className="flex w-full items-start gap-4 text-left">
               <span className={cn(BODY_TYPE, "min-w-0 flex-1 font-normal")}>
-                <span className="block text-[17px] font-semibold leading-[23px] text-foreground">{second || first}</span>
-                {second ? <span className="block text-[15px] leading-[21px] text-foreground">{first}</span> : null}
-                {it.text ? <span className="mt-1 block text-sm leading-5 text-text-secondary">{it.text}</span> : null}
+                <span data-text="blocks" className="block text-[17px] font-semibold leading-[23px] text-foreground">{second || first}</span>
+                {second ? <span data-text="blocks-details" className="block text-[15px] leading-[21px] text-foreground">{first}</span> : null}
+                {it.text ? <span data-text="blocks-details" className="mt-1 block text-sm leading-5 text-text-secondary">{it.text}</span> : null}
               </span>
               {it.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -61,7 +61,7 @@ function ShowcaseRows({ props }) {
               <AccordionItem value="more" className="border-b-0 border-t border-border">
                 <AccordionTrigger className="rounded-none py-3.5 hover:no-underline [&>svg]:hidden">{body}</AccordionTrigger>
                 <AccordionContent className="pb-4 text-[15px] leading-[23px] text-text-secondary">
-                  <p className="whitespace-pre-line">{it.details}</p>
+                  <p data-text="blocks-details" className="whitespace-pre-line">{it.details}</p>
                   <MoreLink href={href} label={it.ctaLabel} />
                 </AccordionContent>
               </AccordionItem>
@@ -88,10 +88,10 @@ function CarouselStrip({ props }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={it.image} alt="" loading="lazy" className="block h-[179px] w-full object-cover object-top" />
               ) : null}
-              <h3 className="break-words pt-3.5 text-2xl text-foreground">
+              <h3 data-text="blocks" className="break-words pt-3.5 text-2xl text-foreground">
                 {first} {second ? <span className="font-medium text-text-secondary">{second}</span> : null}
               </h3>
-              {it.text ? <p className="pt-1.5 text-sm leading-[21px] text-text-secondary">{it.text}</p> : null}
+              {it.text ? <p data-text="blocks-details" className="pt-1.5 text-sm leading-[21px] text-text-secondary">{it.text}</p> : null}
               <MoreLink href={it.link} label={it.ctaLabel} />
             </article>
           );
@@ -113,7 +113,7 @@ function SplitStory({ props }) {
       {props.title ? <Heading small className={props.image ? "pt-[22px]" : undefined}>{props.title}</Heading> : null}
       <div className="space-y-3 px-5 pt-2.5 text-[15px] leading-[23px]">
         {paragraphs.map((p, i) => (
-          <p key={i} className={i ? "text-text-secondary" : "text-foreground"}>
+          <p key={i} data-text="blocks-details" className={i ? "text-text-secondary" : "text-foreground"}>
             {p}
           </p>
         ))}
@@ -140,7 +140,7 @@ function QuoteBand({ props, event, theme }) {
           const speaker = speakers.get(q.name);
           return (
             <figure key={i} className="flex w-[304px] max-w-[80vw] shrink-0 snap-start flex-col justify-between gap-5">
-              <blockquote className="text-[26px] font-semibold leading-[34px] tracking-[-0.01em] text-foreground">
+              <blockquote data-text="blocks" className="text-[26px] font-semibold leading-[34px] tracking-[-0.01em] text-foreground">
                 “{String(q.quote).replace(/^["“]|["”]$/g, "")}”
               </blockquote>
               <figcaption className="flex items-end gap-3">
@@ -150,7 +150,7 @@ function QuoteBand({ props, event, theme }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={q.avatarUrl} alt="" className="mb-5 size-12 rounded-full object-cover" />
                 ) : null}
-                <span className="min-w-0 pb-5 text-sm leading-5">
+                <span data-text="blocks-details" className="min-w-0 pb-5 text-sm leading-5">
                   <span className="block font-bold text-foreground">{q.name}</span>
                   {q.role ? <span className="block text-text-secondary">{q.role}</span> : null}
                 </span>

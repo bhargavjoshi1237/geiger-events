@@ -5,6 +5,7 @@ import { Ticket } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import {
   Shell,
@@ -46,20 +47,21 @@ export function ShowcaseLayout({ ctx }) {
       <Shell width={contentWidth} className="py-12 lg:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
+            <p data-text="tags" className="text-xs font-semibold uppercase tracking-[0.25em] text-text-tertiary">
               {meta.tags.join(" · ")}
             </p>
             <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             {themed && ctx.theme.tagline ? (
-              <p className="max-w-md text-lg leading-relaxed text-text-secondary">
+              <p data-text="tagline" className="max-w-md text-lg leading-relaxed text-text-secondary">
                 {ctx.theme.tagline}
               </p>
             ) : null}
             <EventMetaLine event={event} />
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
+                data-text="buy-button"
                 size="lg"
                 style={cta.blocked ? undefined : cta.primaryBtnStyle}
                 disabled={cta.blocked}
@@ -70,9 +72,9 @@ export function ShowcaseLayout({ ctx }) {
                 onClick={() => cta.onCheckout(null)}
               >
                 <Ticket className="h-4 w-4" />
-                {cta.soldOut ? cta.soldOutAction : "Get Tickets"}
+                {cta.soldOut ? cta.soldOutAction : cta.buyLabel}
               </Button>
-              <span className="text-sm font-medium text-text-secondary">
+              <span data-text="prices" className="text-sm font-medium text-text-secondary">
                 {priceLabel(cta)}
               </span>
             </div>
@@ -84,7 +86,7 @@ export function ShowcaseLayout({ ctx }) {
               className="absolute -inset-4 rounded-[2.5rem] opacity-20 sm:-inset-6"
               style={{ backgroundColor: accent.color }}
             />
-            <div
+            <div data-cover-box
               className={cn(
                 "relative aspect-[4/5] w-full overflow-hidden rounded-[2rem] border border-border",
                 event.coverUrl ? "" : coverClass,

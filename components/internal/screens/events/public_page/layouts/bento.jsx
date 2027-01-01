@@ -3,8 +3,9 @@
 import { CalendarDays, Gauge, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { eventWhen } from "@/lib/events/when";
 
-import { formatDate } from "../../sample_data";
+import { MarkedTitle } from "../event_name";
 import { CoverImage, venueLine } from "../hero";
 import { blockAnchor, Shell, OVER_COVER, priceLabel } from "./shared";
 
@@ -24,6 +25,7 @@ const WIDE = new Set([
 function Tile({ id, className, children }) {
   return (
     <div
+      data-card
       id={id}
       className={cn(
         "overflow-hidden rounded-2xl border border-border bg-surface-subtle p-5",
@@ -40,10 +42,10 @@ function FactTile({ icon: Icon, label, value }) {
     <Tile className="flex flex-col justify-between gap-6 lg:col-span-2">
       <Icon className="h-5 w-5 text-text-tertiary" />
       <div>
-        <p className="text-xs uppercase tracking-widest text-text-tertiary">
+        <p data-text="facts-details" className="text-xs uppercase tracking-widest text-text-tertiary">
           {label}
         </p>
-        <p className="mt-1 text-lg font-semibold leading-tight text-foreground">
+        <p data-text="facts" className="mt-1 text-lg font-semibold leading-tight text-foreground">
           {value}
         </p>
       </div>
@@ -84,7 +86,7 @@ export function BentoLayout({ ctx }) {
           {event.coverUrl ? (
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"
+              data-cover-shade className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"
             />
           ) : null}
           <div
@@ -95,6 +97,7 @@ export function BentoLayout({ ctx }) {
               {meta.tags.map((t) => (
                 <span
                   key={t}
+                  data-text="tags"
                   className="rounded-full border border-border px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur"
                 >
                   {t}
@@ -102,10 +105,10 @@ export function BentoLayout({ ctx }) {
               ))}
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             {themed && ctx.theme.tagline ? (
-              <p className="mt-2 max-w-lg text-sm text-text-secondary">
+              <p data-text="tagline" className="mt-2 max-w-lg text-sm text-text-secondary">
                 {ctx.theme.tagline}
               </p>
             ) : null}
@@ -119,7 +122,7 @@ export function BentoLayout({ ctx }) {
         <FactTile
           icon={CalendarDays}
           label="Date"
-          value={`${formatDate(event.date)} · ${event.time}`}
+          value={eventWhen(event)}
         />
         <FactTile icon={MapPin} label="Venue" value={venueLine(event)} />
         <FactTile

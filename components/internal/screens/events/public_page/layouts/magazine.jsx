@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { Anchored, Shell, EventMetaLine, StickyBuyBar } from "./shared";
 
@@ -40,16 +41,16 @@ export function MagazineLayout({ ctx }) {
           {disclaimerSlot("top", "mb-8")}
           <div className="flex flex-wrap justify-center gap-2">
             {meta.tags.map((t) => (
-              <Badge key={t} variant="neutral">
+              <Badge key={t} data-text="tags" variant="neutral">
                 {t}
               </Badge>
             ))}
           </div>
           <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
-            {event.name}
+            <MarkedTitle>{event.name}</MarkedTitle>
           </h1>
           {themed && ctx.theme.tagline ? (
-            <p className="mx-auto max-w-xl text-lg leading-relaxed text-text-secondary">
+            <p data-text="tagline" className="mx-auto max-w-xl text-lg leading-relaxed text-text-secondary">
               {ctx.theme.tagline}
             </p>
           ) : null}
@@ -57,7 +58,7 @@ export function MagazineLayout({ ctx }) {
         </Shell>
 
         {event.coverUrl ? (
-          <div
+          <div data-cover-box
             className={cn(
               "relative mt-10 aspect-[21/9] w-full overflow-hidden",
               coverClass,

@@ -9,19 +9,22 @@ import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { useSidebar } from "@geiger/ui/sidebar";
 import { titleOf } from "@/lib/ai_builder/chat_list";
 import { describePage, partOf } from "@/lib/ai_builder/look";
+import { describePick } from "@/lib/ai_builder/pick";
 import { editorFor, findScreen } from "@/lib/ai_builder/sections";
-import { changesAfter, chatText } from "@/lib/ai_builder/turns";
+import { describePictures } from "@/lib/ai_builder/shoot";
+import { changesAfter, chatText, onPhone } from "@/lib/ai_builder/turns";
 import { getEvent, normalizeEvent } from "@/lib/supabase/events";
 import { cn } from "@/lib/utils";
 import { saveVersion } from "@/lib/supabase/event_versions";
 import { hasDraftCheck } from "../draft_check/nav";
 import { SECTIONS } from "../event_sections";
 import { NameDialog } from "../versions/name_dialog";
+import { openSharedPage } from "../versions/shared_pages";
 import { versionsChanged } from "../versions/use_versions";
 import { Chat } from "./chat";
 import { ChatHeader } from "./chat_header";
 import { ChatList } from "./chat_list";
-import { PreviewHeader } from "./preview_header";
+import { PickHeader, PreviewHeader } from "./preview_header";
 import { PreviewPane } from "./preview_pane";
 import { PublishDialog } from "./publish_dialog";
 import { copyText } from "./reply_actions";
@@ -30,6 +33,8 @@ import { useBuilder } from "./use_builder";
 import { useDialogOpen } from "./use_dialog_open";
 
 const WIDTH = { min: 340, max: 560, start: 400, step: 24 };
+const ONLY_PHONE = { content: "They are on a phone, so only the phone page can be looked at." };
+const OUT_OF_VIEW = { content: "The page isn't on their screen right now, so it can't be looked at. Go by the settings instead, and don't say how it looks." };
 const NOT_ON_PAGE = "That section isn't on the page yet. It appears once it has something to show.";
 const panes = (waiting) => [
   { value: "chat", label: waiting ? <>Chat<span className="size-1.5 rounded-full bg-primary" /><span className="sr-only">, waiting for you</span></> : "Chat" },
@@ -48,10 +53,13 @@ function useFullWidth() {
   }, []);
 }
 
-function Divider({ width, onChange, onDragging }) {
+// Moving it sets the width on the chat itself and React hears about it at the end, so the chat and the page aren't drawn again on every move.
+function Divider({ width, chat, onChange, onDragging }) {
   const from = useRef(null);
   const clamp = (value) => Math.min(WIDTH.max, Math.max(WIDTH.min, value));
   const end = () => {
+    if (!from.current) return;
+    onChange(from.current.now);
     from.current = null;
     onDragging(false);
   };
@@ -59,11 +67,15 @@ function Divider({ width, onChange, onDragging }) {
     <div role="separator" aria-orientation="vertical" aria-label="Resize the chat" aria-valuenow={width} aria-valuemin={WIDTH.min} aria-valuemax={WIDTH.max} tabIndex={0}
       className="relative hidden w-px shrink-0 cursor-col-resize touch-none bg-border outline-none transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-border-strong focus-visible:bg-ring lg:block"
       onPointerDown={(e) => {
-        from.current = { x: e.clientX, width };
+        from.current = { x: e.clientX, width, now: width };
         e.currentTarget.setPointerCapture(e.pointerId);
         onDragging(true);
       }}
-      onPointerMove={(e) => from.current && onChange(clamp(from.current.width + e.clientX - from.current.x))}
+      onPointerMove={(e) => {
+        if (!from.current) return;
+        from.current.now = clamp(from.current.width + e.clientX - from.current.x);
+        chat.current.style.setProperty("--chat-width", `${from.current.now}px`);
+      }}
       onPointerUp={end}
       onPointerCancel={end}
       onKeyDown={(e) => {
@@ -82,14 +94,19 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   const [device, setDevice] = useState("lg");
   const [pane, setPane] = useState("chat");
   const [width, setWidth] = useState(WIDTH.start);
-  const [dragging, setDragging] = useState(false);
   const [picked, setShown] = useState(null);
   // Publishing ends the checklist, so the window moves on to Overview.
   const shown = picked?.section === "draftcheck" && !hasDraftCheck(form) ? { ...picked, section: "overview" } : picked;
   const preview = useRef(null);
+  const screen = useRef(null);
+  // The page lets go of the pointer while something is dragged over it.
+  const setDragging = useCallback((on) => screen.current?.toggleAttribute("data-dragging", on), []);
   const page = useRef(null);
   const opener = useRef(null);
   const chat = useRef(null);
+  const composer = useRef(null);
+  // Choosing a part of the page for the next message: "" when not, "on", or "adding" while its picture is taken.
+  const [picking, setPicking] = useState("");
 
   // Counts what was saved by hand. A change asked for before the last of these can come back older than what is saved, and so can one after leaving.
   const saves = useRef(0);
@@ -113,6 +130,7 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   const open = (section, byPerson) => {
     if (byPerson && !shown) opener.current = document.activeElement;
     setShown({ section, byPerson });
+    setPicking("");
     // Someone typing on a phone isn't pulled away from it.
     if (byPerson || !chat.current?.contains(document.activeElement)) setPane("page");
   };
@@ -127,6 +145,35 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
     setShown(null);
   });
 
+  const startPicking = () => putAway(() => {
+    setShown(null);
+    setPane("page");
+    setPicking("on");
+  });
+  const stopPicking = useCallback(() => setPicking(""), []);
+  const onPick = useCallback(async ({ report, picture }) => {
+    // Where chat and page take turns on screen, the page stays until its picture is taken.
+    const hidden = !chat.current?.offsetParent;
+    setPicking(hidden ? "adding" : "");
+    if (hidden) await picture;
+    flushSync(() => {
+      if (hidden) setPicking("");
+      setPane("chat");
+    });
+    composer.current?.pick(describePick(report), picture);
+  }, []);
+  useEffect(() => {
+    if (picking !== "on") return undefined;
+    // Before the message box hears it, where Esc stops the reply.
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setPicking("");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [picking]);
+
   // True or false for whether the part is on the page; null when the page isn't on screen at all.
   const showSection = async (section) => {
     const part = findScreen(section)?.part;
@@ -134,6 +181,12 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   };
 
   const shownDevice = isMobile ? "sm" : device;
+  // Turns the preview to the page the assistant wants to look at, and says whether that is the phone one.
+  const turnTo = (screen) => {
+    const phone = screen ? screen === "phone" : shownDevice === "sm";
+    if (!isMobile && phone !== (shownDevice === "sm")) setDevice(phone ? "sm" : "lg");
+    return phone;
+  };
   const hooks = {
     // On a phone everyone sees the phone page, so there it says nothing about what they mean.
     seeing: () => (shownDevice === "sm" && !isMobile ? "They are looking at the phone page in the preview." : undefined),
@@ -150,11 +203,15 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
       return { content: `${screen.label} is open for them. They can edit it there while you talk.` };
     },
     lookAtPage: async ({ screen, section = "top" }) => {
-      if (screen === "computer" && isMobile) return { content: "They are on a phone, so only the phone page can be looked at." };
-      const phone = screen ? screen === "phone" : shownDevice === "sm";
-      if (!isMobile && phone !== (shownDevice === "sm")) setDevice(phone ? "sm" : "lg");
-      const report = await preview.current?.look(partOf(section), phone);
-      return { content: report ? describePage(report) : "The page isn't on their screen right now, so it can't be looked at. Go by the settings instead, and don't say how it looks." };
+      if (screen === "computer" && isMobile) return ONLY_PHONE;
+      const report = await preview.current?.look(partOf(section), turnTo(screen));
+      return report ? { content: describePage(report) } : OUT_OF_VIEW;
+    },
+    takePictures: async ({ screen, sections }) => {
+      if (screen === "computer" && isMobile) return ONLY_PHONE;
+      const phone = turnTo(screen);
+      const taken = await preview.current?.shoot(sections.map(partOf), phone);
+      return taken ? describePictures(taken, phone ? "phone" : "computer") : OUT_OF_VIEW;
     },
     showSection: async (section) => {
       const found = await showSection(section);
@@ -253,31 +310,37 @@ export function BuilderScreen({ form, dirty, saving, onFollow, onPatch, onCommit
   };
 
   const showChange = async (change) => {
-    if (change.title === "Phone page") setDevice("sm");
+    if (onPhone(change)) setDevice("sm");
     // On a phone the page has to be on screen before it can scroll.
     flushSync(() => setPane("page"));
     if (!(await showSection(change.section))) openSection(change.section);
   };
 
   return (
-    <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-background">
+    <div ref={screen} className="group/builder absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-background">
       <div className="border-b border-border px-3 py-2 lg:hidden">
-        <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem || elsewhere))} value={pane} onChange={setPane} fullWidth />
+        <SegmentedTabs tabs={panes(pane === "page" && Boolean(state.question || state.problem || elsewhere))} value={pane} onChange={(next) => {
+          setPane(next);
+          setPicking("");
+        }} fullWidth />
       </div>
       <div className="flex min-h-0 flex-1">
         <section ref={chat} aria-label="Chat" style={{ "--chat-width": `${width}px` }} className={cn("min-h-0 w-full min-w-0 flex-col lg:flex lg:w-(--chat-width) lg:shrink-0", pane === "chat" ? "flex" : "hidden")}>
-          <ChatHeader state={state} keepsChats={list.keepsChats} organizationId={organizationId} browsing={Boolean(browsing)} elsewhere={elsewhere} onBack={() => exitTo("overview")} onBrowse={setBrowsing} onNew={newChat}
-            onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} onVersions={() => openSection("versions")} />
+          <ChatHeader state={state} keepsChats={list.keepsChats} browsing={Boolean(browsing)} elsewhere={elsewhere} onBack={() => exitTo("overview")} onBrowse={(next) => {
+            setBrowsing(next);
+            setPicking("");
+          }} onNew={newChat}
+            onRename={() => setBrowsing({ rename: state.sessionId })} onCopyText={copyChat} onDuplicate={() => duplicate()} onVersions={() => openSection("versions")} onEffort={runner?.setEffort} />
           {browsing ? <ChatList chats={chats} list={list} currentId={state.sessionId} renameFirst={browsing.rename} onClose={() => setBrowsing(false)} /> : (
-            <Chat key={list.shown} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
+            <Chat key={list.shown} composer={composer} picking={picking === "on"} onSelect={picking ? stopPicking : startPicking} state={state} runner={runner} event={form} organizationId={organizationId} onShow={showChange} onEdit={openSection} onUndo={undo} onPublish={publish} onRate={rate}
               onBranch={list.keepsChats ? (turn) => duplicate(turn.position) : undefined} onRerun={rerun} onKeep={(at) => (at.partId ? keepVersion(at) : keepReply(at))} onRestart={() => chats.start({ items: runner.takeUnsent() })} />
           )}
         </section>
-        <Divider width={width} onChange={setWidth} onDragging={setDragging} />
+        <Divider width={width} chat={chat} onChange={setWidth} onDragging={setDragging} />
         <section ref={page} tabIndex={-1} aria-label="Event page" className={cn("outline-none min-h-0 min-w-0 flex-1 flex-col lg:flex", pane === "page" ? "flex" : "hidden")}>
-          <PreviewHeader event={form} device={shownDevice} onDevice={setDevice} onEdit={openSection} onKeep={keepNow} onPublish={publish} onViewLive={onViewLive} />
+          {picking ? <PickHeader device={shownDevice} onDevice={setDevice} adding={picking === "adding"} onCancel={stopPicking} /> : <PreviewHeader event={form} device={shownDevice} onBack={() => exitTo("overview")} onDevice={setDevice} onEdit={openSection} onKeep={keepNow} onPublish={publish} onShare={() => openSharedPage(form.id, { unsaved: dirty }).then((ok) => ok && versionsChanged())} onViewLive={onViewLive} />}
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <PreviewPane ref={preview} event={form} device={shownDevice} still={dragging} onEdit={(part) => openSection(editorFor(part))} />
+            <PreviewPane ref={preview} event={form} device={shownDevice} onEdit={(part) => openSection(editorFor(part))} picking={picking === "on"} onPick={onPick} onUnpick={stopPicking} />
             {shown ? (
               <SectionWindow section={shown.section} byPerson={shown.byPerson} event={form} dirty={dirty} saving={saving} onRead={readStored} onEdits={onEdits} onDragging={setDragging}
                 onPatch={onPatch} onCommit={async (partial) => {

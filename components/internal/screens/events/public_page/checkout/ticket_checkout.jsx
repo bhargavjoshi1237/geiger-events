@@ -10,8 +10,8 @@ import {
 import { CalendarDays, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { eventDate } from "@/lib/events/when";
 
-import { formatDate } from "../../sample_data";
 import { venueLine } from "../hero";
 
 import { useCheckout } from "./use_checkout";
@@ -85,7 +85,7 @@ export function TicketCheckout(props) {
                 <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
                   <span className="inline-flex shrink-0 items-center gap-1.5">
                     <CalendarDays className="h-3.5 w-3.5 text-text-tertiary" />
-                    {formatDate(event.date)}
+                    {eventDate(event)}
                   </span>
                   {event.venue ? (
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">

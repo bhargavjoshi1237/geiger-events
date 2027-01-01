@@ -70,6 +70,17 @@ export function OptionSelect({
 
 OptionSelect.takesFieldId = true;
 
+// The shared Slider can't name its handle for screen readers, so this stays a native one.
+export function PercentSlider({ label, value, range, onChange }) {
+  return (
+    <div className="flex h-9 items-center gap-3">
+      <input type="range" {...range} value={value} aria-label={label} aria-valuetext={`${value}%`} onChange={(e) => onChange(Number(e.target.value))}
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-active accent-primary" />
+      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-text-secondary">{value}%</span>
+    </div>
+  );
+}
+
 export function Segmented({
   value,
   onChange,

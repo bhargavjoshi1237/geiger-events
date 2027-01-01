@@ -28,6 +28,7 @@ import {
   resolveLogo,
   themeForMode,
 } from "@/lib/events/theme";
+import { resolveParts } from "@/lib/events/page_look";
 import { cn } from "@/lib/utils";
 
 // However slow the client is, a spinner is a promise the page has to keep. Past
@@ -42,7 +43,8 @@ const LOAD_TIMEOUT_MS = 12000;
 // `initialEvent` is the server's own read (see page.js). When it lands, the page
 // is complete in the HTML and needs no client fetch at all — which is what keeps
 // it readable when a chunk fails to load and nothing ever hydrates.
-export default function PublishedEventPage({ id, initialEvent = null }) {
+// `shared` is a page opened through a preview link, before the event or this version of it is live.
+export default function PublishedEventPage({ id, initialEvent = null, shared = false }) {
   // Server data first, then bundled sample data, then the live table.
   const [event, setEvent] = useState(() => initialEvent || findEventById(id));
   const [loading, setLoading] = useState(() => !initialEvent);
@@ -92,18 +94,19 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
   // param. Imported lazily so the affiliate code only loads on a link that
   // actually carries a ref, and silent when the event has no program.
   useEffect(() => {
-    if (!id || typeof window === "undefined") return;
+    if (!id || shared || typeof window === "undefined") return;
     if (!new URLSearchParams(window.location.search).has("ref")) return;
     import("@/addons/affiliates/lib/attribution")
       .then((mod) => mod.captureRefFromUrl(id))
       .catch(() => {});
-  }, [id]);
+  }, [id, shared]);
 
   const share = () => sharePage(event?.name);
 
   // A themed page can carry the source site's favicon; standard mode never does.
   const design = event?.pageDesign;
   const themed = !!design && design.mode !== "standard";
+  const parts = themed ? resolveParts(design.theme?.parts) : {};
   const brandFavicon = themed ? design.theme?.favicon || "" : "";
   // The page wrapper sits above the themed body, so on an imported brand it has
   // to take the same tokens — app-dark showing above a light brand page is the
@@ -263,6 +266,11 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
       {brandFavicon ? (
         <link rel="icon" href={brandFavicon} precedence="default" />
       ) : null}
+      {shared ? (
+        <p className="relative z-10 border-b border-border bg-surface-subtle px-4 py-2 text-center text-xs text-text-secondary">
+          This is a preview. Registration is off.
+        </p>
+      ) : null}
       {/* Top strip. The platform's own branded chrome bar is gone — a published
           page should open on the event (or on the source site's header), not on
           ours. With a brand bar the strip has nothing left to hold (Share moved
@@ -270,7 +278,7 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
           own header; it's dropped entirely and the header sits flush at the top
           the way it does on the source site. Without one it stays as a spacer
           carrying Share. */}
-      {hasBrandBar ? null : (
+      {hasBrandBar || parts.share === false ? null : (
         <div className="relative z-10 flex h-14 items-center justify-end px-4 sm:px-6">
           <Button
             variant="outline"
@@ -286,15 +294,15 @@ export default function PublishedEventPage({ id, initialEvent = null }) {
       <EventPublicPageContent
         event={event}
         design={design || defaultPageDesign()}
-        live
+        live={!shared}
+        shared={shared}
         onShare={hasBrandBar ? share : null}
         themeOverride={brandTheme}
-        modeSwitch={themed ? { mode: activeMode, toggle: toggleMode } : null}
+        modeSwitch={themed && parts.mode_switch !== false ? { mode: activeMode, toggle: toggleMode } : null}
       />
 
-      {/* Visitor light/dark switch — themed pages only. A standard page is the
-          platform's own look, which has no brand palette to flip between. */}
-      {themed ? (
+      {/* Themed pages only: a standard page has no palette of its own to flip between. */}
+      {themed && parts.mode_switch !== false ? (
         <button
           type="button"
           onClick={toggleMode}

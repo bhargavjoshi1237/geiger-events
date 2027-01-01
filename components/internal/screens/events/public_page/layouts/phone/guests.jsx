@@ -111,6 +111,7 @@ export function GuestsSection({ ctx, title, note }) {
               )}
               <span className={words(i)}>
                 <span
+                  data-text="guests"
                   className="block break-words text-[13px] leading-4 text-foreground"
                   style={{
                     fontFamily: "var(--ev-font-heading, inherit)",
@@ -121,7 +122,7 @@ export function GuestsSection({ ctx, title, note }) {
                   {g.name}
                 </span>
                 {g.company ? (
-                  <span className="block truncate pt-[3px] text-[13px] leading-[17px] tabular-nums text-text-secondary">
+                  <span data-text="guests-details" className="block truncate pt-[3px] text-[13px] leading-[17px] tabular-nums text-text-secondary">
                     {String(g.company).split(" · ")[0]}
                   </span>
                 ) : null}

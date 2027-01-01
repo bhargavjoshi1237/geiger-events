@@ -68,8 +68,8 @@ export function Heading({ children, note, small, className }) {
   );
 }
 
-// One collapsible row. `big` keeps the theme's heading type, otherwise the row reads as body text.
-export function Fold({ title, note, open = false, big = false, className, children }) {
+// One collapsible row. `big` keeps the theme's heading type, otherwise the row reads as body text. `text` and `body` are the names their sizes go by.
+export function Fold({ title, note, text = "rows", body = `${text}-details`, open = false, big = false, className, children }) {
   return (
     <Accordion type="single" collapsible defaultValue={open ? "fold" : undefined}>
       <AccordionItem value="fold" className={cn("border-b-0 border-t border-border", className)}>
@@ -81,7 +81,7 @@ export function Fold({ title, note, open = false, big = false, className, childr
           )}
           style={big ? { fontWeight: "inherit" } : undefined}
         >
-          <span className="min-w-0 flex-1">{title}</span>
+          <span data-text={text} className="min-w-0 flex-1">{title}</span>
           {note ? (
             <span className={cn(BODY_TYPE, "shrink-0 text-[15px] font-normal tabular-nums text-text-secondary")}>
               {note}
@@ -89,7 +89,7 @@ export function Fold({ title, note, open = false, big = false, className, childr
           ) : null}
         </AccordionTrigger>
         <AccordionContent className="pb-5 text-[15px] leading-[23px] text-text-secondary">
-          {children}
+          {big ? children : <div data-text={body}>{children}</div>}
         </AccordionContent>
       </AccordionItem>
     </Accordion>
@@ -126,7 +126,7 @@ export function LinkRow({ href, onClick, children }) {
       {...(href ? linkProps(href) : { type: "button", onClick })}
       className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-3 text-left text-base font-semibold text-foreground"
     >
-      <span className="min-w-0">{children}</span>
+      <span data-text="rows" className="min-w-0">{children}</span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-text-secondary" />
     </Tag>
   );

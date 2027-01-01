@@ -146,7 +146,7 @@ function TotalRow({ total, money }) {
 export function DetailsTotals({ event, checkout }) {
   const lines = orderLines(event, checkout);
   return (
-    <div className="border-t border-border pt-4">
+    <div>
       {lines.length > 1 ? <Lines lines={lines} className="mb-2 text-xs" /> : null}
       <TotalRow total={checkout.total} money={checkout.money} />
     </div>

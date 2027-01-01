@@ -2,6 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
+import { sectionTitle } from "@/lib/events/section_titles";
+import { BAR_LAYOUTS, lookCss, resolveSections } from "@/lib/events/page_look";
+import { phoneKey } from "@/lib/events/phone_design";
+import { phoneSizes, sizeCss } from "@/lib/events/text_sizes";
+
 import { AgendaLayout } from "./agenda";
 import { AnchoredLayout } from "./anchored";
 import { AppShellLayout } from "./appshell";
@@ -21,7 +26,10 @@ import { SpotlightLayout } from "./spotlight";
 import { SplitLayout } from "./split";
 import { StackLayout } from "./stack";
 import { ZigzagLayout } from "./zigzag";
-import { PhonePage } from "./phone";
+import { PhonePage, hasContent } from "./phone";
+import { TitleMarkContext } from "../event_name";
+import { SectionFrame } from "../section_frame";
+import { StickyBuyBar, blockLabel } from "./shared";
 
 const LAYOUTS = {
   classic: ClassicLayout,
@@ -56,6 +64,18 @@ function watchPhone(onChange) {
   return () => query.removeEventListener("change", onChange);
 }
 
+// The page's sections as a computer shows them: without the ones kept for phones, and with a frame around those that have a look of their own.
+function framed(ctx) {
+  const sections = resolveSections(ctx.theme.sections);
+  return ctx.blocks.flatMap((b) => {
+    const { only, lines, ...settings } = sections[phoneKey(b)] || {};
+    if (only === "phone") return [];
+    if (!Object.keys(settings).length || !hasContent(ctx.event, b.type)) return [b];
+    const title = sectionTitle(ctx.event, b.type) || blockLabel(b);
+    return [{ ...b, node: <SectionFrame key={b.id} settings={settings} title={title} colors={ctx.theme.colors}>{b.node}</SectionFrame> }];
+  });
+}
+
 // The server can't tell a phone from a desktop, so it sends both and CSS shows one; the browser then drops the other.
 export function PageLayout({ layout, ctx }) {
   const key = layout in LAYOUTS ? layout : "classic";
@@ -78,6 +98,7 @@ export function PageLayout({ layout, ctx }) {
     ...ctx,
     anchored,
     anchor,
+    blocks: framed(ctx),
     register: tickets(ctx.register),
     sidebarNodes: ctx.sidebarNodes.map((b) => (b.type === "register" ? { ...b, node: tickets(b.node) } : b)),
   };
@@ -88,19 +109,24 @@ export function PageLayout({ layout, ctx }) {
     if (id) document.getElementById(id)?.scrollIntoView();
   }, [anchored]);
 
+  const phoneLayout = ctx.phone.layout || key;
+  const styles = sizeCss(ctx.theme.textSizes, "computer") + sizeCss(phoneSizes(ctx.theme, ctx.phone), "phone") + lookCss({ theme: ctx.theme, phone: ctx.phone, layout: key, phoneLayout });
+
   return (
-    <>
+    <TitleMarkContext.Provider value={ctx.theme.titleMark}>
+      {styles ? <style dangerouslySetInnerHTML={{ __html: styles }} /> : null}
       {phone === true ? null : (
-        <div key="desktop" className="hidden md:contents">
+        <div key="desktop" data-page="computer" className="hidden md:contents">
           {OWN_TOP.has(key) ? null : <div id={anchor("sec-top")} />}
           <Layout ctx={desktop} />
+          {ctx.theme.parts?.buy_bar === true && !BAR_LAYOUTS.has(key) ? <StickyBuyBar ctx={desktop} added /> : null}
         </div>
       )}
       {phone === false ? null : (
-        <div key="phone" className="contents md:hidden">
-          <PhonePage layout={ctx.phone.layout || key} ctx={ctx} />
+        <div key="phone" data-page="phone" className="contents md:hidden">
+          <PhonePage layout={phoneLayout} ctx={ctx} />
         </div>
       )}
-    </>
+    </TitleMarkContext.Provider>
   );
 }

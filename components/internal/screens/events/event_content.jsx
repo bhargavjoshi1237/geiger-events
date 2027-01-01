@@ -62,7 +62,7 @@ function ItemDialog({ open, onOpenChange, title, description, fields, initial, o
     }
     onSave(
       Object.fromEntries(
-        fields.map((f) => [f.key, String(draft[f.key] || "").trim()]),
+        fields.map((f) => [f.key, f.type === "switch" ? draft[f.key] === true : String(draft[f.key] || "").trim()]),
       ),
     );
     onOpenChange(false);
@@ -76,7 +76,9 @@ function ItemDialog({ open, onOpenChange, title, description, fields, initial, o
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          {fields.map((f, i) => (
+          {fields.map((f, i) => f.type === "switch" ? (
+            <SettingRow key={f.key} title={f.label} description={f.hint} checked={draft[f.key] === true} onCheckedChange={set(f.key)} />
+          ) : (
             <Field key={f.key} label={f.label} hint={f.hint} htmlFor={`fld-${f.key}`}>
               {f.type === "textarea" ? (
                 <Textarea
@@ -441,6 +443,12 @@ export function OnDemandVideoSection({ event, headerItem }) {
           hint: "Optional",
           type: "textarea",
           placeholder: "What this video is about, and who it's for.",
+        },
+        {
+          key: "onPage",
+          label: "Show On The Event Page",
+          hint: "Anyone who opens the page can then watch it.",
+          type: "switch",
         },
       ]}
     />

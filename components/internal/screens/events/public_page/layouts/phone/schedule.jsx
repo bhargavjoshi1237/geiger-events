@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { arrangeSchedule, splitLead } from "@/lib/events/phone_layout";
 import { PHONE_COLLAPSE_AFTER, formatScheduleTime, sectionSettings } from "@/lib/events/schedule_items";
+import { sessionsOf } from "@/lib/events/when";
 
 import { ScheduleSlot } from "../../../page_blocks";
 import { BODY_TYPE, Fold, Heading, Portrait, ShowMore } from "./kit";
@@ -37,15 +38,15 @@ function Faces({ session, display, className }) {
 function Billing({ session, lead, size }) {
   return (
     <>
-      <span className={cn(BODY_TYPE, "flex justify-between gap-3 text-[15px] font-semibold leading-5")}>
+      <span data-text="schedule-details" className={cn(BODY_TYPE, "flex justify-between gap-3 text-[15px] font-semibold leading-5")}>
         <span>{session.label}</span>
-        <span className="tabular-nums">{formatScheduleTime(session.slot.time)}</span>
+        <span className="tabular-nums">{formatScheduleTime(session.slot.time, session.slot.clock)}</span>
       </span>
-      <span className="block leading-[1.12]" style={{ fontSize: size }}>
+      <span data-text="schedule" className="block leading-[1.12]" style={{ fontSize: size }}>
         <Lines lines={session.lines} />
       </span>
       {lead ? (
-        <span className={cn(BODY_TYPE, "block text-[15px] font-semibold leading-[22px] text-[var(--ev-accent)]")}>
+        <span data-text="schedule-details" className={cn(BODY_TYPE, "block text-[15px] font-semibold leading-[22px] text-[var(--ev-accent)]")}>
           {lead}
         </span>
       ) : null}
@@ -61,7 +62,7 @@ function LeadSession({ session, display }) {
       <h3 className="space-y-2.5 px-5 pt-4 text-foreground">
         <Billing session={session} lead={lead} size="var(--sp-lead)" />
       </h3>
-      {rest ? <p className="px-5 pt-2.5 text-[15px] leading-[23px] text-text-secondary">{rest}</p> : null}
+      {rest ? <p className="px-5 pt-2.5 text-[15px] leading-[23px] text-text-secondary"><span data-text="schedule-details" className="block">{rest}</span></p> : null}
     </article>
   );
 }
@@ -80,7 +81,7 @@ function Expandable({ rest, className, children }) {
         >
           {children}
         </AccordionTrigger>
-        <AccordionContent className="pb-4 pt-3 text-[15px] leading-[23px] text-text-secondary">{rest}</AccordionContent>
+        <AccordionContent className="pb-4 pt-3 text-[15px] leading-[23px] text-text-secondary"><div data-text="schedule-details">{rest}</div></AccordionContent>
       </AccordionItem>
     </Accordion>
   );
@@ -114,11 +115,11 @@ function SessionRow({ session, display }) {
     <Expandable rest={rest}>
       <span className="flex items-end justify-between gap-2">
         <span className="min-w-0 flex-1 self-center py-3">
-          <span className="block break-words leading-[1.15]" style={{ fontSize: "var(--sp-row)" }}>
+          <span data-text="schedule" className="block break-words leading-[1.15]" style={{ fontSize: "var(--sp-row)" }}>
             <Lines lines={session.lines} />
           </span>
-          <span className={cn(BODY_TYPE, "mt-1 block text-sm font-normal leading-5 text-text-secondary")}>
-            <span className="tabular-nums text-foreground">{formatScheduleTime(slot.time)}</span>
+          <span data-text="schedule-details" className={cn(BODY_TYPE, "mt-1 block text-sm font-normal leading-5 text-text-secondary")}>
+            <span className="tabular-nums text-foreground">{formatScheduleTime(slot.time, slot.clock)}</span>
             {lead ? <span className="ml-2">{lead}</span> : null}
             {rest ? <ChevronDown aria-hidden className="ml-1 inline size-4 align-[-3px]" /> : null}
           </span>
@@ -136,7 +137,7 @@ function SessionRow({ session, display }) {
 
 // `first` is how many sessions a phone shows before "Show more", 0 for all; left out, the schedule's own setting counts.
 export function ScheduleSection({ event, title, note, first }) {
-  const items = Array.isArray(event.schedule) ? event.schedule : [];
+  const items = sessionsOf(event);
   if (!items.length) return null;
 
   const settings = sectionSettings(items);
@@ -156,7 +157,7 @@ export function ScheduleSection({ event, title, note, first }) {
         {after.map(row)}
         {grouped
           ? groups.map((g, i) => (
-              <Fold key={g.name} big open={i === 0} title={g.name} note={formatScheduleTime(g.start)}>
+              <Fold key={g.name} text="schedule" big open={i === 0} title={g.name} note={formatScheduleTime(g.start, items[0]?.clock)}>
                 <div className="-mb-5">{g.items.map(row)}</div>
               </Fold>
             ))
@@ -166,7 +167,7 @@ export function ScheduleSection({ event, title, note, first }) {
             </ShowMore>
           )}
         {settings.sectionNote.trim() ? (
-          <p className="border-t border-border pt-4 text-sm leading-[21px] text-text-secondary">{settings.sectionNote}</p>
+          <p data-text="notes" className="border-t border-border pt-4 text-sm leading-[21px] text-text-secondary">{settings.sectionNote}</p>
         ) : null}
       </div>
     </>

@@ -57,6 +57,7 @@ function Tile({ item, index, open, controls, onClick, shape, tileRef }) {
           </span>
         </span>
         <span
+          data-text="blocks"
           className={cn(
             "text-base font-semibold leading-tight sm:text-lg",
             item.image ? "text-white" : "text-foreground",

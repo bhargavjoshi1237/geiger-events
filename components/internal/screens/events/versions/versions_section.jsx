@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Copy, Eye, GitCompare, History, Pencil, Trash2 } from "lucide-react";
+import { CalendarClock, Copy, ExternalLink, Eye, GitCompare, History, Pencil, Trash2 } from "lucide-react";
 
 import { ActionMenu, LogoLoading } from "@geiger/ui";
 import { Badge } from "@geiger/ui/badge";
@@ -14,6 +14,7 @@ import { isKept, liveVersion, titleOf, whatHappened, when } from "@/lib/events/v
 import { deleteVersion, duplicateVersion, renameVersion } from "@/lib/supabase/event_versions";
 import { NameDialog } from "./name_dialog";
 import { SchedulesCard } from "./schedules_card";
+import { SharedPagesCard, openSharedPage } from "./shared_pages";
 import { useNames, useVersions } from "./use_versions";
 import { useVersionView } from "./use_version_view";
 import { liveLabel } from "./version_dialog";
@@ -78,6 +79,7 @@ export function VersionsSection({ event, headerItem, unsaved, onReload }) {
     return (
       <>
         <SchedulesCard schedules={data.schedules} timezone={event.timezone} onChanged={reload} />
+        <SharedPagesCard event={event} versions={versions} />
         <Toolbar>
           <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
           <SearchInput value={search} onChange={setSearch} placeholder="Search versions…" />
@@ -102,6 +104,7 @@ export function VersionsSection({ event, headerItem, unsaved, onReload }) {
                       items={[
                         !isLive && { icon: GitCompare, label: "See Changes", onSelect: () => show(version) },
                         { icon: Eye, label: "Preview Page", onSelect: () => preview(version) },
+                        { icon: ExternalLink, label: "Open Shared Page", onSelect: () => openSharedPage(event.id, { versionId: version.id }).then((ok) => ok && reload()) },
                         !isLive && { icon: CalendarClock, label: "Schedule", onSelect: () => show(version, { scheduling: true }) },
                         { separator: true },
                         { icon: Pencil, label: version.name ? "Rename" : "Name", onSelect: () => setRenaming({ ...version, ...NAMING, title: `Name Version ${version.number}` }) },

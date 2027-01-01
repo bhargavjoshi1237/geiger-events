@@ -37,6 +37,7 @@ export function ClassicLayout({ ctx }) {
         <BannerHero
           event={event}
           tags={meta.tags}
+          tagline={themed ? ctx.theme.tagline : ""}
           coverClass={coverClass}
           coverStyle={coverStyle}
           bannerOverlay={bannerOverlay}

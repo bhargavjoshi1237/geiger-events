@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
+import { MarkedTitle } from "../event_name";
 import { CoverImage } from "../hero";
 import { Anchored, Shell, EventMetaLine, MetaRows } from "./shared";
 
@@ -29,7 +30,7 @@ export function CheckoutLayout({ ctx }) {
         <div>
           <header className="mb-8 space-y-4">
             <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              {event.name}
+              <MarkedTitle>{event.name}</MarkedTitle>
             </h1>
             <EventMetaLine event={event} />
           </header>
@@ -56,7 +57,7 @@ export function CheckoutLayout({ ctx }) {
 
         <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
           {event.coverUrl ? (
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-border">
+            <div data-cover-box className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-border">
               <CoverImage event={event} />
             </div>
           ) : null}
@@ -64,6 +65,7 @@ export function CheckoutLayout({ ctx }) {
             {meta.tags.map((t) => (
               <span
                 key={t}
+                data-text="tags"
                 className="rounded-full border border-border px-2.5 py-1 text-xs text-text-secondary"
               >
                 {t}
