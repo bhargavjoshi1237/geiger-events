@@ -74,6 +74,9 @@ import {
   Send,
   Workflow,
   MailX,
+  Smartphone,
+  FlaskConical,
+  UserPen,
   Tag,
   Store,
   Network,
@@ -355,19 +358,23 @@ export const workspaceNav = [
       { title: "Newsletters", icon: Newspaper },
       { title: "Automated Reminders", icon: Bell },
       { title: "Email Invites", icon: Mail },
+      { title: "SMS Invites", icon: MessageSquare },
+      { title: "WhatsApp Invites", icon: MessageCircle },
+      { title: "Text Blasts", icon: Send },
+      { title: "Push Notifications", icon: Smartphone },
       { title: "Segmentation", icon: ListChecks },
       { title: "Email Template Builder", icon: LayoutTemplate },
       { title: "Drip Sequences", icon: Workflow },
+      { title: "A/B Testing", icon: FlaskConical },
       { title: "Send Scheduling", icon: Clock },
+      { title: "Personalization", icon: UserPen },
       { title: "Deliverability", icon: MailX },
+      { title: "SMS & WhatsApp", icon: Settings },
     ],
   },
 
   {
-    // Paid-ads wrapper — a layman-friendly control surface over the ad platforms
-    // (Google AdSense, Facebook Marketplace, Google Ads, Meta Ads). Connections
-    // links the platforms; Ad Campaigns / Budgets are reusable records; Insights
-    // aggregates their performance. Backed by events.advertising_records.
+    // The project's own Meta Ads and Google Ads accounts, tracked links with real orders, and budgets. See screens/advertising.
     title: "Advertising",
     icon: BadgeDollarSign,
     subItems: [

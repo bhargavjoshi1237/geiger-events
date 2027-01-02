@@ -32,7 +32,7 @@ import {
 } from "@geiger/ui/select";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
-import { listEvents } from "@/lib/supabase/events";
+import { listEvents, updateEventMeta } from "@/lib/supabase/events";
 import { getCheckinSettings, updateCheckinSettings } from "@/lib/supabase/checkin";
 import { LanyardBadge } from "@/components/internal/shared/lanyard/lanyard_badge";
 import { SAMPLE_ATTENDEE, listPassAttendees, tiersOf } from "@/lib/passes/attendees";
@@ -54,13 +54,16 @@ import { printPasses } from "./badge/print";
 import { exportPassPng, exportPassesZip } from "./badge/export";
 
 import { LogoLoading } from "@geiger/ui";
-const isUpcoming = (e) =>
-  !e.date || new Date(e.date) >= new Date(new Date().toDateString());
+// Yesterday still counts: the event's day may be running where it is held, and nights end after midnight.
+const isUpcoming = (e) => {
+  const last = [e.date, e.endDate, String(e.location?.ends || "").slice(0, 10)].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "")).sort().at(-1);
+  return !last || last >= new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+};
 
 export function BadgePrintingScreen() {
   const { projectId } = useProject();
   // An event still in the URL means another screen handed off to this one (the
-  // event editor's Badge Printing section) — open on that event's passes.
+  // event editor's Badge Printing section): open on that event's passes.
   const { eventId: handedOffEventId } = useWorkspaceUrl();
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState("");
@@ -144,6 +147,8 @@ export function BadgePrintingScreen() {
 
   const templates = useMemo(() => slice.templates || [], [slice.templates]);
   const event = useMemo(() => events.find((e) => e.id === eventId) || null, [events, eventId]);
+  const badgesOn = Boolean(event?.badge?.enabled);
+  const eventDesignId = event?.badge?.templateId;
   const selected = useMemo(
     () => templates.find((t) => t.id === selectedId) || templates[0] || null,
     [templates, selectedId],
@@ -159,16 +164,15 @@ export function BadgePrintingScreen() {
     [attendees, previewIndex],
   );
 
-  // How many passes each template is responsible for — shown on the chips so a
-  // tier binding that matches nobody is obvious.
+  // Passes per design, shown on the chips so one that matches nobody is obvious.
   const counts = useMemo(() => {
     const out = {};
     for (const attendee of attendees) {
-      const template = resolveTemplate(templates, attendee.tier, attendee.role, event?.badge?.templateId);
+      const template = resolveTemplate(templates, attendee.tier, attendee.role, eventDesignId);
       if (template) out[template.id] = (out[template.id] || 0) + 1;
     }
     return out;
-  }, [attendees, templates, event?.badge?.templateId]);
+  }, [attendees, templates, eventDesignId]);
 
   const dirty = useMemo(() => JSON.stringify(slice) !== JSON.stringify(saved), [slice, saved]);
   useUnsavedGuard(dirty);
@@ -301,6 +305,19 @@ export function BadgePrintingScreen() {
       return;
     }
     toast.success("Designs saved.");
+  };
+
+  const turnOn = async () => {
+    const badge = { ...(event.badge || {}), enabled: true };
+    setBusy("badge");
+    const ok = await updateEventMeta(event.id, { badge });
+    setBusy("");
+    if (ok === false) {
+      toast.error("Couldn't turn badges on. Try again.");
+      return;
+    }
+    setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, badge } : e)));
+    toast.success("Badges on for this event.");
   };
 
   const handlePrint = () => {
@@ -490,11 +507,11 @@ export function BadgePrintingScreen() {
                     <Layers2 className="h-4 w-4" /> PNG of both sides
                   </DropdownMenuItem>
                 ) : null}
-                <DropdownMenuItem onClick={handleZip}>
+                <DropdownMenuItem onClick={handleZip} disabled={!badgesOn}>
                   <FileArchive className="h-4 w-4" /> ZIP of all passes
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-surface-strong" />
-                <DropdownMenuItem onClick={exportCsv}>
+                <DropdownMenuItem onClick={exportCsv} disabled={!badgesOn}>
                   <Download className="h-4 w-4" /> Pass data (CSV)
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -503,6 +520,7 @@ export function BadgePrintingScreen() {
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              disabled={!badgesOn}
               onClick={handlePrint}
             >
               <Printer className="h-4 w-4" /> Print / PDF
@@ -518,6 +536,15 @@ export function BadgePrintingScreen() {
             </Button>
           </div>
         </div>
+
+        {badgesOn ? null : (
+          <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-card px-4 py-2.5">
+            <p className="min-w-0 flex-1 text-sm text-text-secondary">Badges are off for this event, so you can design them but not print them.</p>
+            <Button size="sm" variant="outline" className="border-border bg-transparent" disabled={busy === "badge"} onClick={turnOn}>
+              {busy === "badge" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Turn On Badges
+            </Button>
+          </div>
+        )}
 
         {/* Three separate surfaces: fields rail · draggable canvas · inspector rail. */}
         <div className="flex min-h-0 flex-1 gap-3">

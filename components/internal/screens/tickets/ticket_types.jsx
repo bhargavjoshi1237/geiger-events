@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  Armchair,
   CalendarClock,
   Infinity as InfinityIcon,
   KeyRound,
@@ -77,14 +76,14 @@ function AvailabilitySection({ config, setConfig }) {
           />
           {sales.mode === "window" ? (
             <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-              <Field label="On Sale from">
+              <Field label="On sale from">
                 <Input
                   type="datetime-local"
                   value={sales.startAt || ""}
                   onChange={(e) => setSales({ startAt: e.target.value })}
                 />
               </Field>
-              <Field label="On Sale until">
+              <Field label="On sale until">
                 <Input
                   type="datetime-local"
                   value={sales.endAt || ""}
@@ -135,7 +134,7 @@ function RefundSection({ config, setConfig }) {
           <SettingRow
             icon={RotateCcw}
             title="Refundable"
-            description="Allow buyers to Request A Refund before the cutoff."
+            description="Let buyers ask for a refund before the cutoff."
             checked={!!refund.refundable}
             onCheckedChange={(v) => setRefund({ refundable: v })}
           />
@@ -199,7 +198,7 @@ function AccessSection({ config, setConfig }) {
             </Select>
           </Field>
           {config.visibility === "scheduled" ? (
-            <Field label="On Sale from">
+            <Field label="On sale from">
               <Input
                 type="datetime-local"
                 value={config.onSaleAt || ""}
@@ -227,18 +226,11 @@ function AccessSection({ config, setConfig }) {
                   value={access.code || ""}
                   onChange={(e) => setAccess({ code: e.target.value })}
                   placeholder="e.g. INSIDER25"
-                  className="w-full uppercase sm:max-w-xs"
+                  className="w-full sm:max-w-xs"
                 />
               </Field>
             </div>
           ) : null}
-          <SettingRow
-            icon={Armchair}
-            title="Reserved seating"
-            description="Buyers pick a seat from a map instead of general admission."
-            checked={!!config.reservedSeating}
-            onCheckedChange={(v) => set({ reservedSeating: v })}
-          />
         </SettingsList>
       </SectionCard>
     </div>

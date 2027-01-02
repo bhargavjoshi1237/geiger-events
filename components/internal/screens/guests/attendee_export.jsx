@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ClipboardCopy, Download, Users } from "lucide-react";
+import { ClipboardCopy, Download, Loader2, Users } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -25,6 +25,8 @@ import {
 } from "@geiger/ui/select";
 import { useProject } from "@/context/project-context";
 import { listAttendeeRows } from "@/lib/supabase/attendees";
+import { listRegistrationAnswers } from "@/lib/supabase/guest_answers";
+import { listRegistrations } from "@/lib/supabase/registrations";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import {
   EXPORT_SCOPE_OPTIONS,
@@ -49,6 +51,7 @@ const FIELDS = [
   { key: "partySize", header: "Party size", value: (r) => r.partySize, default: false, group: "registration" },
   { key: "dietary", header: "Dietary", value: (r) => r.dietary, default: false, group: "registration" },
   { key: "accessibility", header: "Accessibility", value: (r) => r.accessibility, default: false, group: "registration" },
+  { key: "answers", header: "Answers", value: (r, answers) => answers?.get(r.id) || "", default: false, group: "registration" },
   { key: "tags", header: "Tags", value: (r) => (r.tags || []).join("; "), default: false, group: "person" },
   { key: "company", header: "Company", value: (r) => r.company, default: false, group: "person" },
   { key: "title", header: "Title", value: (r) => r.title, default: false, group: "person" },
@@ -80,7 +83,17 @@ export function AttendeeExportScreen() {
   const [selected, setSelected] = useState(
     () => new Set(FIELDS.filter((f) => f.default).map((f) => f.key)),
   );
+  const [answers, setAnswers] = useState(null);
+  const [exporting, setExporting] = useState(false);
   const { projectId } = useProject();
+
+  // Read only once somebody asks for them: every registration's answers can be a lot.
+  const loadAnswers = useCallback(async () => {
+    const registrations = await listRegistrations(projectId);
+    const found = registrations && (await listRegistrationAnswers({ projectId, registrations }));
+    setAnswers(found);
+    return found;
+  }, [projectId]);
 
   useEffect(() => {
     let alive = true;
@@ -145,22 +158,24 @@ export function AttendeeExportScreen() {
 
   const activeFields = FIELDS.filter((f) => selected.has(f.key));
 
-  const toggleField = (key) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const choose = (keys) => {
+    setSelected(keys);
+    if (keys.has("answers") && !answers) loadAnswers();
+  };
+  const toggleField = (key) => {
+    const next = new Set(selected);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    choose(next);
+  };
 
   const allSelected = selected.size === FIELDS.length;
-  const toggleAll = () =>
-    setSelected(allSelected ? new Set() : new Set(FIELDS.map((f) => f.key)));
+  const toggleAll = () => choose(allSelected ? new Set() : new Set(FIELDS.map((f) => f.key)));
 
   const scopeLabel =
     EXPORT_SCOPE_OPTIONS.find((o) => o.value === scope)?.label || "attendees";
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!filtered.length) {
       toast.error("Nothing matches this scope.");
       return;
@@ -169,8 +184,18 @@ export function AttendeeExportScreen() {
       toast.error("Pick at least one field to export.");
       return;
     }
+    let found = answers;
+    if (selected.has("answers") && !found) {
+      setExporting(true);
+      found = await loadAnswers();
+      setExporting(false);
+      if (!found) {
+        toast.error("Couldn't load the answers, so nothing was exported. Try again.");
+        return;
+      }
+    }
     const slug = scopeLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    downloadCsv(activeFields, filtered, `attendees-${slug}.csv`);
+    downloadCsv(activeFields.map((f) => ({ header: f.header, value: (r) => f.value(r, found) })), filtered, `attendees-${slug}.csv`);
     toast.success(`Exported ${filtered.length} rows.`);
   };
 
@@ -195,7 +220,7 @@ export function AttendeeExportScreen() {
     header: f.header,
     render: (r) => (
       <span className="truncate text-sm text-foreground">
-        {String(f.value(r) ?? "") || "—"}
+        {String(f.value(r, answers) ?? "") || "—"}
       </span>
     ),
   }));
@@ -216,9 +241,10 @@ export function AttendeeExportScreen() {
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
+              disabled={exporting}
               onClick={handleExport}
             >
-              <Download className="h-4 w-4" /> Export CSV
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export CSV
             </Button>
           </div>
         }

@@ -6,12 +6,15 @@ import {
   ChevronDown,
   EyeOff,
   Handshake,
+  Loader2,
   Package,
   Pencil,
   Plus,
   Trash2,
+  Undo2,
   UserPlus,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   EditorSectionHeader,
@@ -40,10 +43,13 @@ import {
 } from "@geiger/ui/dialog";
 import { LoadingArea } from "@geiger/ui";
 import { conferenceApi } from "@/lib/supabase/conference";
+import { refundSponsor } from "@/lib/supabase/event_sponsorship";
+import { eventCurrency } from "@/lib/events/currencies";
 import {
   formatSpotPrice,
   newFill,
   newSpot,
+  normalizeSponsorshipPage,
   placeFill,
   removeFill,
   sponsorSnapshot,
@@ -74,7 +80,7 @@ function SponsorMark({ sponsor }) {
   );
 }
 
-function SpotCard({ spot, onEdit, onDelete, onFill, onEditFill, onRemoveFill }) {
+function SpotCard({ spot, spotCurrency, onEdit, onDelete, onFill, onEditFill, onRemoveFill, onRefund }) {
   const { filled, left } = spotCounts(spot);
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
@@ -92,7 +98,7 @@ function SpotCard({ spot, onEdit, onDelete, onFill, onEditFill, onRemoveFill }) 
             ) : null}
           </div>
           <p className="text-xs text-text-secondary">
-            {formatSpotPrice(spot)} · {filled} of {spot.quantity} filled
+            {formatSpotPrice(spot, spotCurrency)} · {filled} of {spot.quantity} filled
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -119,8 +125,10 @@ function SpotCard({ spot, onEdit, onDelete, onFill, onEditFill, onRemoveFill }) 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{fill.sponsor.name || "Unnamed sponsor"}</p>
                 <p className="truncate text-xs text-text-tertiary">
-                  {[fill.amount ? currency(fill.amount) : null, fill.note || null].filter(Boolean).join(" · ") ||
-                    "No amount recorded"}
+                  {(fill.orderId
+                    ? ["Paid online", formatSpotPrice({ price: fill.amount }, spotCurrency), fill.note]
+                    : [fill.amount ? currency(fill.amount) : null, fill.note]
+                  ).filter(Boolean).join(" · ") || "No amount recorded"}
                 </p>
               </div>
               <StatusPill status={fill.status} map={FILL_STATUS_MAP} />
@@ -129,7 +137,9 @@ function SpotCard({ spot, onEdit, onDelete, onFill, onEditFill, onRemoveFill }) 
                 items={[
                   { icon: Pencil, label: "Edit", onSelect: () => onEditFill(fill) },
                   { separator: true },
-                  { icon: Trash2, label: "Remove from spot", variant: "destructive", onSelect: () => onRemoveFill(fill) },
+                  fill.orderId
+                    ? { icon: Undo2, label: "Refund", variant: "destructive", onSelect: () => onRefund(fill) }
+                    : { icon: Trash2, label: "Remove from spot", variant: "destructive", onSelect: () => onRemoveFill(fill) },
                 ]}
               />
             </div>
@@ -155,12 +165,51 @@ function LegacyBanner({ count, onAdopt }) {
   );
 }
 
+function RefundDialog({ fill, amount, onClose, onRefunded }) {
+  const [busy, setBusy] = useState(false);
+  const name = fill?.sponsor.name || "this sponsor";
+  const refund = async () => {
+    setBusy(true);
+    const { error } = await refundSponsor(fill.orderId);
+    setBusy(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success("Refunded. The spot is open again.");
+    onRefunded();
+  };
+  return (
+    <Dialog open={!!fill} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Refund {name}</DialogTitle>
+          <DialogDescription>
+            {fill ? `${amount} goes back the way they paid, they leave the event page and the spot opens again. They stay in your Sponsors list.` : null}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button className="bg-red-500/90 text-white hover:bg-red-500" disabled={busy} onClick={refund}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} {busy ? "Refunding…" : "Refund"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
   const { spots, saveSpots, records, addRecord, projectId, loadError, reload } = useSponsorship(event, onPatch);
   const [packages, setPackages] = useState([]);
   const [spotEditor, setSpotEditor] = useState(null);
   const [filling, setFilling] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [refunding, setRefunding] = useState(null);
+  const sellOnline = normalizeSponsorshipPage(event?.sponsorshipPage).sellOnline;
+  const deletingPaid = Boolean(deleting?.fills.some((f) => f.orderId));
 
   useEffect(() => {
     let alive = true;
@@ -240,6 +289,12 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
         }
       />
 
+      <p className="text-sm text-text-secondary">
+        {sellOnline
+          ? "Open spots with a price can be bought on your sponsor page. Add any other sponsor yourself, as Pending until they've paid you."
+          : "Sponsors can't pay online. Add a sponsor as Pending when you agree the deal, send your own invoice, then mark them Confirmed once it's paid."}
+      </p>
+
       {loadError ? <SponsorshipLoadError onRetry={reload} /> : records === null ? (
         <LoadingArea panel label="Loading sponsorship" />
       ) : (
@@ -282,11 +337,13 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
                     <div className="min-w-0 flex-1">
                       <SpotCard
                         spot={spot}
+                        spotCurrency={eventCurrency(event)}
                         onEdit={() => setSpotEditor({ spot })}
                         onDelete={() => setDeleting(spot)}
                         onFill={() => setFilling({ spotId: spot.id })}
                         onEditFill={(fill) => setFilling({ spotId: spot.id, fill })}
                         onRemoveFill={(fill) => saveSpots(removeFill(spots, fill.id), "Removed from spot.")}
+                        onRefund={setRefunding}
                       />
                     </div>
                   </div>
@@ -329,15 +386,31 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
         }
       />
 
+      <RefundDialog
+        fill={refunding}
+        amount={formatSpotPrice({ price: refunding?.amount }, eventCurrency(event))}
+        onClose={() => setRefunding(null)}
+        onRefunded={() => {
+          setRefunding(null);
+          reload();
+        }}
+      />
+
       <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Delete spot</DialogTitle>
             <DialogDescription>
-              Delete <span className="font-medium text-foreground">{deleting?.name || "this spot"}</span>
-              {deleting?.fills.length
-                ? ` and its ${deleting.fills.length} sponsor${deleting.fills.length === 1 ? "" : "s"}? They stay in your Sponsors list.`
-                : "?"}
+              {deletingPaid ? (
+                "A sponsor paid online for this spot, so it can't be deleted. Refund them first."
+              ) : (
+                <>
+                  Delete <span className="font-medium text-foreground">{deleting?.name || "this spot"}</span>
+                  {deleting?.fills.length
+                    ? ` and its ${deleting.fills.length} sponsor${deleting.fills.length === 1 ? "" : "s"}? They stay in your Sponsors list.`
+                    : "?"}
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -345,6 +418,7 @@ export function EventSponsorSpotsSection({ event, headerItem, onPatch }) {
               Cancel
             </Button>
             <Button
+              disabled={deletingPaid}
               className="bg-red-500/90 text-white hover:bg-red-500"
               onClick={() => {
                 saveSpots(spots.filter((s) => s.id !== deleting.id), "Spot deleted.");

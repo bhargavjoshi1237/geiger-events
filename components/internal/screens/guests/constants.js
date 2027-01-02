@@ -42,6 +42,7 @@ export const GUEST_STATUS_MAP = {
   "Checked-in": { label: "Checked-in", variant: "info", dotClass: "bg-sky-400" },
   Pending: { label: "Pending", variant: "warning", dotClass: "bg-amber-400" },
   Waitlisted: { label: "Waitlisted", variant: "purple", dotClass: "bg-violet-300" },
+  Maybe: { label: "Maybe", variant: "neutral", dotClass: "bg-[#737373]" },
   Declined: { label: "Declined", variant: "outline", dotClass: "bg-[#525252]" },
   Cancelled: { label: "Cancelled", variant: "outline", dotClass: "bg-[#525252]" },
 };

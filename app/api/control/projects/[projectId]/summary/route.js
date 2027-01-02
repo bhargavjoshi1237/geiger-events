@@ -2,9 +2,8 @@ import { arrangeEvents } from "@/lib/control/events";
 import { withControl } from "@/lib/control/http";
 import { CONTROL_CAPABILITIES } from "@/lib/control/profile";
 import { allOrderRows, countRows } from "@/lib/control/queries";
-import { projectScope } from "@/lib/control/scope";
+import { projectReadScope } from "@/lib/control/scope";
 import { projectTotals } from "@/lib/control/stats";
-import { authorizeProjectAction } from "@/lib/staff_access/access";
 
 const WEEK = 7 * 86400000;
 
@@ -12,13 +11,9 @@ const WEEK = 7 * 86400000;
 export async function GET(request, { params }) {
   const { projectId } = await params;
   return withControl(request, async (ctx) => {
-    const scope = await projectScope(ctx, projectId, CONTROL_CAPABILITIES.events);
+    const scope = await projectReadScope(ctx, projectId, CONTROL_CAPABILITIES.events);
+    const { may } = scope;
     const now = new Date();
-    const may = async (key) =>
-      authorizeProjectAction(ctx.principal, projectId, key, scope.boundary).then(
-        () => true,
-        () => false,
-      );
     const [canOrders, canInbox, canAnalytics, canGuests] = await Promise.all([
       may(CONTROL_CAPABILITIES.orders),
       may(CONTROL_CAPABILITIES.inbox),
@@ -27,7 +22,7 @@ export async function GET(request, { params }) {
     ]);
 
     const [events, sales, pending, unread] = await Promise.all([
-      scope.boundary.listEvents(projectId, now),
+      scope.boundary.listEvents(projectId, now, scope.db),
       canOrders || canAnalytics
         ? allOrderRows(scope.db, { projectId, since: new Date(now.getTime() - WEEK).toISOString() })
         : null,

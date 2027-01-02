@@ -5,10 +5,11 @@ import { ArrowLeft, ChevronRight, Loader2, Lock } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 
 import { OrderSummary } from "./order_totals";
+import { PaymentChoice } from "./payment_choice";
 import { PurchaseGateInline } from "./purchase_gate";
 
 // The last stop before payment: what they're buying on the left, the organiser's terms and Pay on the right.
-export function ReviewStep({ event, checkout, accentStyle }) {
+export function ReviewStep({ event, checkout, accent, accentStyle }) {
   const {
     busy,
     setStep,
@@ -32,6 +33,8 @@ export function ReviewStep({ event, checkout, accentStyle }) {
       <OrderSummary event={event} checkout={checkout} />
 
       <div className="grid content-start gap-4 md:border-l md:border-border md:pl-6">
+        {approval ? null : <PaymentChoice checkout={checkout} accent={accent} />}
+
         <PurchaseGateInline
           cfg={gateCfg}
           checked={gateChecked}

@@ -549,9 +549,9 @@ export function Inspector({
       <Tabs defaultValue="design" className="flex h-full min-h-0 flex-col gap-0">
       <div className="shrink-0 border-b border-border p-2">
         <TabsList className="w-full">
-          <TabsTrigger value="design">Design</TabsTrigger>
-          <TabsTrigger value="binding">Binding</TabsTrigger>
-          <TabsTrigger value="output">Output</TabsTrigger>
+          <TabsTrigger value="design" className="min-w-0 px-1.5">Design</TabsTrigger>
+          <TabsTrigger value="binding" className="min-w-0 px-1.5">Binding</TabsTrigger>
+          <TabsTrigger value="output" className="min-w-0 px-1.5">Output</TabsTrigger>
         </TabsList>
       </div>
 

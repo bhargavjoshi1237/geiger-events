@@ -24,17 +24,20 @@ import { useEventConfig } from "@/lib/events/use-event-config";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listRecords } from "@/lib/supabase/ticketing";
+import { useEventCurrency } from "@/components/internal/screens/orders/use_project_currency";
 import { DiscountStub } from "@/components/internal/screens/tickets/discount_stub";
-import { ticketDiscountIds } from "@/lib/events/discount_rules";
+import { codeReach, reachLabel, withCode } from "@/lib/events/discount_tickets";
 
 import { LogoLoading } from "@geiger/ui";
 const DEFAULT_SETTINGS = { enabled: true, appliesTo: "order" };
 
 export function EventDiscountsSection({ event, headerItem }) {
   const { projectId } = useProject();
+  const currency = useEventCurrency(event);
   const { setTab } = useWorkspaceUrl();
   const [settings, , saveSettings] = useEventConfig(event, "discountSettings", DEFAULT_SETTINGS);
   const [attached, , saveAttached] = useEventConfig(event, "attached", {});
+  const [tickets, , saveTickets, savingTickets] = useEventConfig(event, "tickets", []);
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
@@ -61,30 +64,17 @@ export function EventDiscountsSection({ event, headerItem }) {
 
   const patch = (p, opts) => saveSettings({ ...cfg, ...p }, opts);
 
-  const toggleCoupon = (id) => {
-    const next = selected.includes(id)
-      ? selected.filter((x) => x !== id)
-      : [...selected, id];
-    saveAttached({ ...attached, discount: next });
-  };
-
-  // Codes redeem per TICKET, so the useful thing to surface here is how many of
-  // this event's tickets actually accept each one. `selected` only curates the
-  // picker on the Tickets tab — it no longer decides redemption.
-  const tickets = Array.isArray(event?.tickets) ? event.tickets : [];
-  const onTicketCount = new Map();
-  for (const t of tickets) {
-    for (const id of ticketDiscountIds(t)) {
-      onTicketCount.set(id, (onTicketCount.get(id) || 0) + 1);
-    }
-  }
-
-  const scopeLabelFor = (id) => {
-    const n = onTicketCount.get(String(id)) || 0;
-    if (!n) return "Not on any ticket";
-    return n === tickets.length
-      ? `On all ${tickets.length} ticket${tickets.length > 1 ? "s" : ""}`
-      : `On ${n} of ${tickets.length} tickets`;
+  // A code works where a ticket lists it, so the switch writes the tickets; `attached` only puts it first in each ticket's picker.
+  const hasTickets = Array.isArray(tickets) && tickets.length > 0;
+  const isOn = (r) => codeReach(tickets, r.id) > 0;
+  const toggleCoupon = async (r) => {
+    if (savingTickets || !hasTickets) return;
+    const on = !isOn(r);
+    const label = r.config?.code || r.name || "The code";
+    const ok = await saveTickets(withCode(tickets, r.id, on), { successMsg: on ? `${label} works on every ticket.` : `${label} is off for this event.` });
+    if (!ok) return;
+    const others = selected.filter((x) => x !== r.id);
+    saveAttached({ ...attached, discount: on ? [...others, r.id] : others });
   };
 
   return (
@@ -93,7 +83,7 @@ export function EventDiscountsSection({ event, headerItem }) {
         title={headerItem?.label || "Discounts"}
         description={
           headerItem?.desc ||
-          "Let buyers redeem discount codes at checkout. Codes are switched on per TICKET. Add them from the Tickets tab, and a code only ever works on the tickets you put it on."
+          "Codes buyers can type at checkout, and which of this event's tickets take them."
         }
         action={
           <Button
@@ -112,7 +102,7 @@ export function EventDiscountsSection({ event, headerItem }) {
           <span>
             <span className="block text-sm font-medium text-foreground">Allow discount codes</span>
             <span className="mt-0.5 block text-xs text-text-secondary">
-              Show a code field at checkout. On by default.
+              Checkout shows a code field on tickets that take a code.
             </span>
           </span>
           <Switch
@@ -124,7 +114,7 @@ export function EventDiscountsSection({ event, headerItem }) {
         </label>
         {enabled ? (
           <div className="border-t border-border pt-4">
-            <Field label="Discount applies to" hint="What a code takes its percentage/amount off.">
+            <Field label="Discount applies to" hint="What a code takes its percentage or amount off.">
               <Select value={cfg.appliesTo} onValueChange={(v) => patch({ appliesTo: v })}>
                 <SelectTrigger className="max-w-xs">
                   <SelectValue />
@@ -132,7 +122,7 @@ export function EventDiscountsSection({ event, headerItem }) {
                 <SelectContent>
                   <SelectItem value="order">
                     <span className="flex items-center gap-2">
-                      <ShoppingCart className="h-4 w-4" /> Whole order (tickets + add-ons)
+                      <ShoppingCart className="h-4 w-4" /> Whole order (tickets and add-ons)
                     </span>
                   </SelectItem>
                   <SelectItem value="tickets">
@@ -154,10 +144,15 @@ export function EventDiscountsSection({ event, headerItem }) {
               Codes for this event
             </p>
             <p className="mt-0.5 text-xs text-text-secondary">
-              Switching a code on here makes it appear in each ticket&apos;s
-              discount picker. A buyer can only redeem it on tickets that have
-              it ticked.
+              {hasTickets
+                ? "Switching a code on puts it on every ticket. To use it on some tickets only, choose it in those tickets under Tickets."
+                : "Add a ticket under Tickets first. A code only works on a ticket."}
             </p>
+            {event?.ticketRules?.earlybird && event?.earlybird?.stackable === false ? (
+              <p className="mt-0.5 text-xs text-text-secondary">
+                Codes don&apos;t work while the early-bird price is on. You can change that under Early-bird.
+              </p>
+            ) : null}
           </div>
 
           {loadFailed ? (
@@ -171,9 +166,7 @@ export function EventDiscountsSection({ event, headerItem }) {
               items={coupons}
               itemLabel="codes"
               textOf={(r) => `${r.name || ""} ${r.config?.code || ""}`}
-              isOn={(r) => selected.includes(r.id)}
-              onLabel="In The Ticket Picker"
-              offLabel="Not In The Ticket Picker"
+              isOn={isOn}
               className="space-y-3"
             >
               {(r) => (
@@ -182,17 +175,19 @@ export function EventDiscountsSection({ event, headerItem }) {
                   code={r.config?.code}
                   discountType={r.config?.discountType}
                   value={r.config?.value}
+                  currency={currency}
                   usageLimit={r.config?.usageLimit}
                   rules={r.config?.rules}
                   active={r.active}
-                  attached={selected.includes(r.id)}
-                  scopeLabel={scopeLabelFor(r.id)}
-                  onToggle={() => toggleCoupon(r.id)}
+                  attached={isOn(r)}
+                  scopeLabel={reachLabel(tickets, r.id)}
+                  onToggle={() => toggleCoupon(r)}
                   control={
                     <Switch
-                      checked={selected.includes(r.id)}
-                      onCheckedChange={() => toggleCoupon(r.id)}
-                      aria-label={selected.includes(r.id) ? "Detach code" : "Attach code"}
+                      checked={isOn(r)}
+                      disabled={savingTickets || !hasTickets}
+                      onCheckedChange={() => toggleCoupon(r)}
+                      aria-label={`${r.config?.code || r.name || "Code"} on this event`}
                     />
                   }
                 />
@@ -203,7 +198,7 @@ export function EventDiscountsSection({ event, headerItem }) {
               compact
               icon={Percent}
               title="No coupon codes yet"
-              description="Create one under Discounts & Codes, then attach it here."
+              description="Create one under Discounts & Codes, then switch it on here."
               actionLabel="Create Code"
               onAction={() => setTab("Discounts & Codes")}
             />

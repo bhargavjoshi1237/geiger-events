@@ -34,6 +34,7 @@ import { getOrder } from "@/lib/supabase/orders";
 import { putBack, settle } from "@/lib/settle";
 import { refundDone } from "@/components/internal/screens/orders/constants";
 import { RefundDialog } from "@/components/internal/screens/orders/order_detail_drawer";
+import { useProjectCurrency } from "@/components/internal/screens/orders/use_project_currency";
 
 import { SettingsScreen } from "./settings_kit";
 import { NumField as Num } from "./controls";
@@ -57,6 +58,7 @@ function RefundRequestsList() {
   // The request being refunded, with the order the money comes from.
   const [refunding, setRefunding] = useState(null);
   const [pending, setPending] = useState(false);
+  const base = useProjectCurrency();
 
   useEffect(() => {
     let alive = true;
@@ -100,7 +102,7 @@ function RefundRequestsList() {
     }
     const { row } = refunding;
     setRefunding(null);
-    toast.success(refundDone(input.amount, res));
+    toast.success(refundDone(input.amount, res, refunding.order.currency));
     setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status: "Refunded" } : r)));
     if (!(await updateRefundRequest(row.id, { status: "Refunded" }))) {
       setRows((prev) => prev.map((r) => (r.id === row.id ? row : r)));
@@ -133,7 +135,7 @@ function RefundRequestsList() {
       <EmptyState
         icon={RotateCcw}
         title="No refund requests"
-        description="When buyers Request A Refund, they'll show up here to review."
+        description="When buyers ask for a refund, it shows up here to review."
       />
     );
   }
@@ -154,7 +156,7 @@ function RefundRequestsList() {
                 <StatusPill status={r.status} map={REFUND_STATUS_MAP} />
               </div>
               <p className="mt-0.5 truncate text-xs text-text-secondary">
-                {currency(r.amount)} · {r.reason || "No reason given"} ·{" "}
+                {currency(r.amount, r.currency || base)} · {r.reason || "No reason given"} ·{" "}
                 {formatDate(r.createdAt)}
               </p>
             </div>
@@ -202,13 +204,13 @@ function RefundPolicySection({ config, set }) {
         <SettingRow
           icon={RotateCcw}
           title="Allow refunds"
-          description="Let buyers Request A Refund before the cutoff."
+          description="Lets buyers ask for a refund in their account until the window closes."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
         <SettingRow
           title="Auto-approve requests"
-          description="Approve refund requests automatically instead of reviewing each."
+          description="Sends the money straight back to the card when a request is within your terms."
           checked={!!config.autoApprove}
           onCheckedChange={(v) => set({ autoApprove: v })}
         />
@@ -266,7 +268,7 @@ const SECTIONS = [
     key: "policy",
     label: "Refund policy",
     icon: RotateCcw,
-    desc: "Whether and when buyers can get their money back. Events can tighten this from their ticket settings.",
+    desc: "Whether and when buyers can get their money back. An event's order policy or a ticket type's own refund rule wins over this.",
     render: RefundPolicySection,
   },
   {

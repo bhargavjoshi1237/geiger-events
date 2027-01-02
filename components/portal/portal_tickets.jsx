@@ -14,7 +14,6 @@ import {
   Building2,
   Package,
   Check,
-  LucideAArrowDown,
   LucideArrowDown,
   LucideArrowUp,
 } from "lucide-react";
@@ -39,8 +38,12 @@ import {
   fmtDate,
   fmtDay,
   isUpcoming,
+  totalLabel,
 } from "./portal_kit";
+import { TicketOffers } from "./ticket_offers";
+import { BuyerActions } from "@/components/internal/screens/orders/buyer_actions";
 import { locationText } from "@/lib/portal/calendar";
+import { seatNotes } from "@/lib/seating/seat_fields";
 
 export const REFUND_STATUS = {
   Requested: { label: "Refund requested", dotClass: "bg-amber-400" },
@@ -67,7 +70,7 @@ function TicketCard({ t, onOpen }) {
       description={t.ticket || "Admission"}
       meta={meta}
       stubValue={Number(t.total) > 0 ? money(t.total, t.currency) : "Free"}
-      stubLabel="paid"
+      stubLabel={t.paidFor ? "price" : t.payInParts ? "total" : "paid"}
     />
   );
 }
@@ -75,11 +78,11 @@ function TicketCard({ t, onOpen }) {
 function Row({ icon: Icon, label, children }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="flex items-center gap-1.5 text-text-secondary">
+      <span className="flex shrink-0 items-center gap-1.5 text-text-secondary">
         {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
         {label}
       </span>
-      <span className="text-right text-foreground">{children}</span>
+      <span className="min-w-0 break-words text-right text-foreground">{children}</span>
     </div>
   );
 }
@@ -200,7 +203,7 @@ function CollectSection({ entitlements }) {
   );
 }
 
-function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
+function TicketDialog({ ticket, onClose, onMessage, onRequestRefund, onChanged }) {
   const loc = ticket ? locationText(ticket) : "";
   return (
     <Dialog open={Boolean(ticket)} onOpenChange={(o) => !o && onClose()}>
@@ -211,7 +214,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
               <DialogTitle>{ticket.eventName}</DialogTitle>
             </DialogHeader>
 
-            <TicketQr orderId={ticket.id} />
+            <TicketQr orderId={ticket.id} live={ticket.liveCode} />
             <p className="-mt-2 text-center text-xs text-text-tertiary">
               Please Present At Entrance · {ticket.orderCode}
             </p>
@@ -221,6 +224,9 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
                 <span className="min-w-0 break-words">{ticket.seatLabel}</span>
               </p>
             ) : null}
+            {seatNotes(ticket.seats).map((note) => (
+              <p key={note} className="-mt-2 text-center text-xs text-text-secondary">{note}</p>
+            ))}
 
             <div className="space-y-2 rounded-xl border border-border bg-surface-card p-4 text-sm">
               {ticket.lines?.length > 1 ? (
@@ -290,6 +296,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
             <div className="space-y-2 rounded-xl border border-border bg-surface-card p-4 text-sm">
               <Row label="Order">{ticket.orderCode}</Row>
               {ticket.createdAt ? <Row label="Purchased">{fmtDate(ticket.createdAt)}</Row> : null}
+              {ticket.receivedFrom ? <Row label="Received from">{ticket.receivedFrom}</Row> : null}
               {ticket.slot ? (
                 <Row label="Slot">
                   {ticket.slot.label}
@@ -368,9 +375,15 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
                   <span className="tabular-nums text-foreground">{money(ticket.donation.amount, ticket.currency)}</span>
                 </div>
               ) : null}
-              <div className="mt-1 flex items-center justify-between border-t border-border pt-2 font-semibold text-foreground">
-                <span>Total paid</span>
-                <span className="tabular-nums">{money(ticket.total, ticket.currency)}</span>
+              {ticket.tax ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-text-secondary">{ticket.tax.inclusive ? "Includes tax" : "Tax"}</span>
+                  <span className="tabular-nums text-foreground">{money(ticket.tax.amount, ticket.currency)}</span>
+                </div>
+              ) : null}
+              <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-2 font-semibold text-foreground">
+                <span className="min-w-0">{totalLabel(ticket)}</span>
+                <span className="shrink-0 tabular-nums">{money(ticket.total, ticket.currency)}</span>
               </div>
             </div>
 
@@ -388,7 +401,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
               </Button>
             </div>
 
-            <RefundPanel ticket={ticket} onRequestRefund={onRequestRefund} />
+            <BuyerActions key={ticket.id} order={ticket} onChanged={onChanged} refundPanel={<RefundPanel ticket={ticket} onRequestRefund={onRequestRefund} />} />
           </>
         ) : null}
       </DialogContent>
@@ -396,7 +409,7 @@ function TicketDialog({ ticket, onClose, onMessage, onRequestRefund }) {
   );
 }
 
-export function PortalTickets({ tickets, onMessage, onRequestRefund }) {
+export function PortalTickets({ tickets, offers, onMessage, onRequestRefund, onChanged }) {
   const [open, setOpen] = useState(null);
 
   const { upcoming, past } = useMemo(() => {
@@ -406,9 +419,9 @@ export function PortalTickets({ tickets, onMessage, onRequestRefund }) {
     return { upcoming: up, past: pa };
   }, [tickets]);
 
-  // Keep the open dialog's data fresh after a refund refetch.
+  // Keep the open dialog's data fresh after a refetch. A ticket that went to someone else closes.
   const openTicket = useMemo(
-    () => (open ? (tickets || []).find((t) => t.id === open.id) || open : null),
+    () => (open ? (tickets || []).find((t) => t.id === open.id) || null : null),
     [open, tickets],
   );
 
@@ -418,6 +431,8 @@ export function PortalTickets({ tickets, onMessage, onRequestRefund }) {
         title="Tickets"
         description="Your tickets, ready to scan at the door. Tap one for the QR, calendar and directions."
       />
+
+      <TicketOffers offers={offers} onChanged={onChanged} />
 
       {!tickets?.length ? (
         <div className="rounded-xl border border-border bg-surface-subtle">
@@ -461,6 +476,7 @@ export function PortalTickets({ tickets, onMessage, onRequestRefund }) {
           onMessage?.(t);
         }}
         onRequestRefund={onRequestRefund}
+        onChanged={onChanged}
       />
     </MainScreenWrapper>
   );

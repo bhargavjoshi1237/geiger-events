@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Ban, Eye, Pencil, RotateCcw, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
+import { Armchair, Ban, Download, Eye, List, Loader2, Pencil, RotateCcw, ShoppingBag } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -9,6 +10,7 @@ import {
   EmptyState,
   ScreenHeader,
   SearchInput,
+  SegmentedTabs,
   StatsBar,
   StatusPill,
   Toolbar,
@@ -33,21 +35,38 @@ import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
-import { listProjectOrders, cancelOrder } from "@/lib/supabase/orders";
+import { listOrderAnswers } from "@/lib/supabase/guest_answers";
+import { listOrders, listProjectOrders, cancelOrder } from "@/lib/supabase/orders";
 import { settle } from "@/lib/settle";
 
+import { downloadCsv } from "../registrations/csv";
 import { OrderDetailDrawer } from "./order_detail_drawer";
+import { OrderEditOverlay } from "./order_edit_overlay";
 import { OrderEditScreen } from "./order_edit_screen";
+import { orderColumns } from "./orders_csv";
+import { SeatSalesMap } from "./seat_sales_map";
 import {
   ORDER_STATUS_MAP,
   ORDER_STATUS_FILTER_OPTIONS,
   currency,
   formatDate,
-  orderRef,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
-export function AllOrdersScreen() {
+const VIEWS = [
+  { value: "list", label: "List", icon: List },
+  { value: "map", label: "Seat map", icon: Armchair },
+];
+
+// Every order in the project, or with `event` just that event's, for its own editor. `onOrders` is told whenever they change.
+export function AllOrdersScreen({ event = null, onOrders }) {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
+  const onlyId = event?.id;
+  const onlyName = event?.name;
+  const [mapEvents, setMapEvents] = useState([]);
+  const [view, setView] = useState("list");
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
@@ -58,16 +77,18 @@ export function AllOrdersScreen() {
   const [openId, setOpenId] = useState(null);
   const [editId, setEditId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    Promise.all([listProjectOrders(projectId), listEvents(projectId)]).then(
+    Promise.all(onlyId ? [listOrders(onlyId), [{ id: onlyId, name: onlyName }]] : [listProjectOrders(projectId), listEvents(projectId)]).then(
       ([rows, events]) => {
         if (!alive) return;
         setOrders(rows ?? []);
         const map = {};
         for (const e of events ?? []) map[e.id] = e.name;
         setEventNames(map);
+        setMapEvents(events ?? []);
         setLoadFailed(Boolean(projectId) && !rows);
         setLoading(false);
       },
@@ -75,7 +96,15 @@ export function AllOrdersScreen() {
     return () => {
       alive = false;
     };
-  }, [projectId, attempt, setLoadFailed]);
+  }, [projectId, onlyId, onlyName, attempt, setLoadFailed]);
+
+  useEffect(() => {
+    if (!loading && !loadFailed) onOrders?.(orders);
+  }, [orders, loading, loadFailed, onOrders]);
+
+  // The seat map needs one event, and that event needs a map.
+  const mapEvent = event ?? mapEvents.find((e) => e.id === eventId);
+  const hasMap = Boolean(mapEvent?.seating?.seatMapId);
 
   const eventFilterOptions = useMemo(
     () => [
@@ -92,28 +121,25 @@ export function AllOrdersScreen() {
       if (eventId !== "all" && o.eventId !== eventId) return false;
       if (
         q &&
-        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${orderRef(o.id)}`
+        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${ref(o.id)}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [orders, search, status, eventId, eventNames]);
+  }, [orders, search, status, eventId, eventNames, ref]);
 
   const stats = useMemo(() => {
     const live = orders.filter((o) => !o.cancelledAt);
     // Cancelling an order doesn't return money, so cancelled ones still count here; refunds are what lower the net.
-    const gross = orders.reduce((s, o) => s + o.total, 0);
-    const refunded = orders.reduce((s, o) => s + (o.refundedTotal || 0), 0);
-    const net = gross - refunded;
     const count = live.length;
-    const aov = count ? Math.round(net / count) : 0;
+    const refunded = orders.filter((o) => o.refundedTotal > 0).length;
     return [
-      { label: "Gross revenue", value: currency(gross), footer: "Before refunds" },
-      { label: "Net revenue", value: currency(net), footer: "After refunds" },
+      { label: "Gross revenue", value: totals(orders, (o) => o.total), footer: "Before refunds" },
+      { label: "Net revenue", value: totals(orders, (o) => o.total - o.refundedTotal), footer: "After refunds" },
       { label: "Orders", value: String(count), footer: `${orders.length} all-time` },
-      { label: "Refunded", value: currency(refunded), footer: `AOV ${currency(aov)}` },
+      { label: "Refunded", value: totals(orders, (o) => o.refundedTotal), footer: `${refunded} ${refunded === 1 ? "order" : "orders"}` },
     ];
   }, [orders]);
 
@@ -169,10 +195,35 @@ export function AllOrdersScreen() {
     if (o.cancelledAt) return;
     const ok = await settle(cancelOrder(o.id), {
       success: "Order cancelled.",
-      error: `Couldn't cancel ${orderRef(o.id)}. Try again.`,
+      error: `Couldn't cancel ${ref(o.id)}. Try again.`,
     });
     if (ok) applyCancel(o.id);
   };
+
+  // The orders that match the filters, with what came with them and what buyers answered.
+  const handleExport = async () => {
+    if (!filtered.length) {
+      toast.error("There are no orders to export here.");
+      return;
+    }
+    setExporting(true);
+    const answers = await listOrderAnswers({ projectId, eventId: onlyId || (eventId === "all" ? null : eventId), orders: filtered });
+    setExporting(false);
+    if (!answers) {
+      toast.error("Couldn't load what buyers answered, so nothing was exported. Try again.");
+      return;
+    }
+    const ticketNames = new Map((event ? [event] : mapEvents).map((e) => [e.id, new Map((e.tickets || []).map((t) => [String(t.id), t.name]))]));
+    downloadCsv(orderColumns({ ref, eventNames, ticketNames, answers }), filtered, "orders.csv");
+    toast.success(`Exported ${filtered.length.toLocaleString("en-US")} ${filtered.length === 1 ? "order" : "orders"}.`);
+  };
+
+  const exportButton = (
+    <Button variant="outline" disabled={loading || loadFailed || exporting} onClick={handleExport}>
+      {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+      {exporting ? "Exporting…" : "Export"}
+    </Button>
+  );
 
   const columns = [
     {
@@ -186,7 +237,7 @@ export function AllOrdersScreen() {
           <div className="flex flex-col gap-1">
             <span className="font-medium text-foreground">{o.name || "Unnamed"}</span>
             <span className="text-xs text-text-secondary">
-              {orderRef(o.id)} · {o.email || "—"}
+              {ref(o.id)} · {o.email || "—"}
             </span>
           </div>
         </div>
@@ -222,10 +273,10 @@ export function AllOrdersScreen() {
       className: "text-right font-semibold tabular-nums text-foreground dark:text-white",
       render: (o) => (
         <div>
-          {currency(o.total)}
+          {currency(o.total, o.currency)}
           {o.refundedTotal > 0 ? (
             <span className="block text-xs font-normal text-red-700 dark:text-red-300">
-              -{currency(o.refundedTotal)}
+              -{currency(o.refundedTotal, o.currency)}
             </span>
           ) : null}
         </div>
@@ -245,7 +296,7 @@ export function AllOrdersScreen() {
       className: "text-right",
       render: (o) => (
         <ActionMenu
-          label={`Actions for order ${orderRef(o.id)}`}
+          label={`Actions for order ${ref(o.id)}`}
           items={[
             {
               icon: Pencil,
@@ -273,8 +324,9 @@ export function AllOrdersScreen() {
 
   // The editor takes the whole screen, the same way a record's edit page does.
   if (editOrder) {
+    const Editor = event ? OrderEditOverlay : OrderEditScreen;
     return (
-      <OrderEditScreen
+      <Editor
         key={editOrder.id}
         order={editOrder}
         eventName={eventNames[editOrder.eventId]}
@@ -288,45 +340,63 @@ export function AllOrdersScreen() {
     );
   }
 
+  const Wrapper = event ? "div" : MainScreenWrapper;
   return (
-    <MainScreenWrapper>
-      <ScreenHeader
+    <Wrapper className={event ? "space-y-5" : undefined}>
+      {event ? null : <ScreenHeader
         title="All Orders"
         description="Every ticket order across your events. Search, filter, and manage refunds, cancellations and receipts from one place."
-      />
+        actions={exportButton}
+      />}
 
-      <StatsBar stats={stats} />
+      {event ? null : <StatsBar stats={stats} />}
 
       <Toolbar>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:flex-wrap">
           <FilterDropdown
             value={status}
             onValueChange={setStatus}
             options={ORDER_STATUS_FILTER_OPTIONS}
             height="h-9"
           />
-          <FilterDropdown
+          {event ? null : <FilterDropdown
             value={eventId}
             onValueChange={setEventId}
             options={eventFilterOptions}
             height="h-9"
-          />
+          />}
+          {hasMap ? <SegmentedTabs tabs={VIEWS} value={view} onChange={setView} className="w-auto" /> : null}
         </div>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search name, email, order, event…"
-        />
+        <div className="ml-auto flex items-center gap-2">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={event ? "Search name, email, order…" : "Search name, email, order, event…"}
+          />
+          {event ? exportButton : null}
+        </div>
       </Toolbar>
 
       {loadFailed ? (
         <LoadError what="your orders" onRetry={retryLoad} />
       ) : loading ? (
         <LoadingArea panel label="Loading orders" />
+      ) : hasMap && view === "map" ? (
+        <SeatSalesMap
+          key={mapEvent.id}
+          event={mapEvent}
+          orders={orders}
+          matching={search.trim() || status !== "all" ? filtered : null}
+          orderRef={ref}
+          onOpen={(order) => {
+            setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev : [order, ...prev]));
+            setOpenId(order.id);
+          }}
+        />
       ) : (
         <div className="space-y-5">
           <DataTable
-            columns={columns}
+            columns={event ? columns.filter((c) => c.key !== "event") : columns}
             data={pager.pageItems}
             getRowKey={(o) => o.id}
             onRowClick={(o) => setOpenId(o.id)}
@@ -354,6 +424,10 @@ export function AllOrdersScreen() {
         onOpenChange={(o) => !o && setOpenId(null)}
         onRefunded={applyRefund}
         onCancelled={applyCancel}
+        onReissued={(id, newId) => {
+          setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, id: newId } : o)));
+          setOpenId(newId);
+        }}
       />
 
       <Dialog
@@ -366,7 +440,7 @@ export function AllOrdersScreen() {
             <DialogDescription>
               Cancel{" "}
               <span className="font-medium text-foreground">
-                {orderRef(cancelTarget?.id)}
+                {ref(cancelTarget?.id)}
               </span>{" "}
               from{" "}
               <span className="font-medium text-foreground">
@@ -391,7 +465,7 @@ export function AllOrdersScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainScreenWrapper>
+    </Wrapper>
   );
 }
 

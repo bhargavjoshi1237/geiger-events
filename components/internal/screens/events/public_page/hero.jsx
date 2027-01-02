@@ -7,12 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@geiger/ui/avatar";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 import { cn } from "@/lib/utils";
 
-import { MarkedTitle } from "./event_name";
 import { EVENT_TYPE_MAP, initials } from "../sample_data";
 import { resolveGallery, coverKind } from "@/lib/events/gallery";
 import { sectionTitle } from "@/lib/events/section_titles";
-import { eventWhen } from "@/lib/events/when";
+import { pageText } from "@/lib/events/page_text";
+import { eventWhen, whenLine } from "@/lib/events/when";
 import { PhotoGallery } from "../page_gallery";
+import { MarkedTitle } from "./event_name";
 
 export function CoverImage({ event, style }) {
   if (!event.coverUrl) return null;
@@ -43,7 +44,14 @@ export function CoverImage({ event, style }) {
 }
 
 export function venueLine(event) {
-  return `${event.venue}${event.city && event.city !== "Remote" ? `, ${event.city}` : ""}`;
+  const place = [event.venue, event.location?.room, event.city && event.city !== "Remote" ? event.city : ""].filter(Boolean).join(", ");
+  return place || pageText(event, event.type === "Online" ? "Online" : "Venue to be announced");
+}
+
+// The start in the visitor's own time zone; nothing when that says nothing new. `text` names its size where no mark around it does.
+export function VisitorTime({ event, text, className }) {
+  const { local } = eventWhen(event);
+  return local ? <span data-text={text} className={className}>{pageText(event, "{time} your time", { time: local })}</span> : null;
 }
 
 function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
@@ -79,8 +87,9 @@ function TitleMeta({ event, themed, theme, tags, centered, onVenueClick }) {
       >
         <span className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-text-secondary" />
-          {eventWhen(event)}
+          {whenLine(event)}
         </span>
+        <VisitorTime event={event} className="text-text-secondary" />
         {event.venueId ? (
           <button
             type="button"
@@ -126,7 +135,7 @@ function CoverWrap({ event, effective, TypeIcon }) {
           <div data-part="format" className="absolute left-4 top-4 flex gap-2">
             <Badge variant={EVENT_TYPE_MAP[event.type]?.variant || "neutral"}>
               <TypeIcon className="h-3 w-3" />
-              {event.type}
+              {pageText(event, event.type)}
             </Badge>
           </div>
         </div>
@@ -202,8 +211,9 @@ export function BannerHero({ event, tags, tagline, coverClass, coverStyle, banne
           <div data-text="facts" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              {eventWhen(event)}
+              {whenLine(event)}
             </span>
+            <VisitorTime event={event} />
             <span className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               {venueLine(event)}

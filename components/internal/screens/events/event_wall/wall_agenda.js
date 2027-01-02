@@ -70,17 +70,18 @@ export function formatClock(date = new Date()) {
   return `${formatTime(`${pad(date.getHours())}:${pad(date.getMinutes())}`)}`;
 }
 
-export function byStatus(events, status) {
+// `sortBy` is the order chosen in the wall's settings: "date_asc", "date_desc" or "recent".
+export function byStatus(events, status, sortBy = "date_asc") {
   const today = todayISO();
   const list = (Array.isArray(events) ? events : []).filter((e) => e.date);
   const scoped =
     status === "past"
       ? list.filter((e) => e.date < today)
       : list.filter((e) => e.date >= today);
-  const dir = status === "past" ? -1 : 1;
-  return [...scoped].sort(
-    (a, b) => dir * (a.date.localeCompare(b.date) || String(a.time).localeCompare(String(b.time))),
-  );
+  const byDate = (a, b) => a.date.localeCompare(b.date) || String(a.time).localeCompare(String(b.time));
+  if (sortBy === "recent") return [...scoped].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || byDate(a, b));
+  const dir = sortBy === "date_desc" ? -1 : 1;
+  return [...scoped].sort((a, b) => dir * byDate(a, b));
 }
 
 export function typeCounts(events) {

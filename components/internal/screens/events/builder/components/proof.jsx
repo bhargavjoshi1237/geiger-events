@@ -15,12 +15,19 @@ import {
 
 import { Avatar, AvatarFallback } from "@geiger/ui/avatar";
 import { entryUrl } from "@/lib/events/gallery";
+import { sectionTitle } from "@/lib/events/section_titles";
 import { cn } from "@/lib/utils";
 import { RichText } from "../../page_blocks";
+import { useSpeakers } from "../../public_page/attached_blocks";
 import { initials } from "../../sample_data";
 
 const SOURCE_OPTIONS = [
   { key: "event", label: "From the event" },
+  { key: "custom", label: "Custom list" },
+];
+
+const PEOPLE_OPTIONS = [
+  { key: "event", label: "Speakers chosen for the event" },
   { key: "custom", label: "Custom list" },
 ];
 
@@ -45,21 +52,22 @@ function Heading({ children }) {
   return <h2 className="text-xl font-semibold text-foreground">{children}</h2>;
 }
 
-function Speakers({ props, event }) {
-  const source =
-    props.source === "custom"
-      ? Array.isArray(props.items)
-        ? props.items
-        : []
-      : Array.isArray(event?.guests)
-        ? event.guests
-        : [];
-  const people = source.filter((p) => p?.name);
-  if (!people.length) return null;
+function Speakers({ props, event, ctx }) {
+  const chosen = useSpeakers(event);
+  const custom = Array.isArray(props.items) ? props.items : [];
+  const people = props.source === "custom" ? custom.filter((p) => p?.name) : chosen.map((s) => ({ id: s.id, name: s.name, role: s.line, bio: s.bio, image: s.photo }));
+  if (!people.length) {
+    if (!ctx?.editing) return null;
+    return (
+      <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-text-tertiary">
+        {props.source === "custom" ? "Add people to this list and they appear here." : "Choose this event's speakers under Speakers and they appear here. Until then visitors don't see this section."}
+      </p>
+    );
+  }
 
   return (
     <section className="space-y-4">
-      <Heading>{props.title}</Heading>
+      <Heading>{props.title ?? sectionTitle(event, "speakers")}</Heading>
       <div className={cn("grid grid-cols-1 gap-4", gridCols(props.columns))}>
         {people.map((person, i) => (
           <div
@@ -386,7 +394,7 @@ export const PROOF_COMPONENTS = [
     },
     fields: [
       { key: "title", label: "Heading", type: "text", bindable: true },
-      { key: "source", label: "People", type: "select", options: SOURCE_OPTIONS },
+      { key: "source", label: "People", type: "select", options: PEOPLE_OPTIONS },
       { key: "columns", label: "Columns", type: "select", options: COLUMN_OPTIONS },
       { key: "showBio", label: "Show bios", type: "switch" },
       {
@@ -498,7 +506,7 @@ export const PROOF_COMPONENTS = [
       items: [
         { value: "{{counts.going | number}}", label: "Going" },
         { value: "{{counts.sessions}}", label: "Sessions" },
-        { value: "{{counts.guests}}", label: "Speakers" },
+        { value: "{{counts.speakers}}", label: "Speakers" },
       ],
     },
     fields: [

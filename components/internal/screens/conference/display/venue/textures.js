@@ -65,10 +65,10 @@ export function useTickerTexture() {
 
 // The stylised IMAG camera feed of whoever is on stage.
 export function useImagTexture() {
-  const { theme, sessions } = useVenue();
+  const { theme, event, sessions } = useVenue();
   const draw = useMemo(
-    () => (ctx, t) => drawImag(ctx, { width: 432, height: 768, theme, sessions, t }),
-    [theme, sessions],
+    () => (ctx, t) => drawImag(ctx, { width: 432, height: 768, theme, event, sessions, t }),
+    [theme, event, sessions],
   );
   return useCanvasTexture(432, 768, draw, 24);
 }

@@ -15,13 +15,13 @@ function JoiningSection({ config, set }) {
       <SettingRow
         icon={BadgeCheck}
         title="Enable memberships"
-        description="Turn on the Memberships section for this project."
+        description="Plans can only be bought while this is on. People who already have one keep it."
         checked={!!config.enabled}
         onCheckedChange={(v) => set({ enabled: v })}
       />
       <SettingRow
         title="Public join"
-        description="Let people buy a membership from your public event pages and the members portal."
+        description="Let people buy a plan in the members portal, once they have an order or a membership with you. The money goes to your connected Stripe account."
         checked={!!config.publicJoin}
         onCheckedChange={(v) => set({ publicJoin: v })}
       />
@@ -35,7 +35,7 @@ function RenewalSection({ config, set }) {
       <SettingRow
         icon={RefreshCw}
         title="Auto-renew"
-        description="Automatically renew memberships at the end of each period."
+        description="Charge the member's card again when a monthly or yearly plan ends, until they or you stop it. While off, the membership ends and they can buy it again. One-time plans never end. Applies to plans bought from now on."
         checked={!!config.autoRenew}
         onCheckedChange={(v) => set({ autoRenew: v })}
       />
@@ -68,7 +68,7 @@ const SECTIONS = [
     key: "renewal",
     label: "Renewal",
     icon: RefreshCw,
-    desc: "What happens at the end of each membership period.",
+    desc: "What happens when a paid period ends.",
     render: RenewalSection,
   },
   {
@@ -85,7 +85,7 @@ export function MembershipSettingsScreen() {
     <SettingsScreen
       module="membership"
       title="Membership Settings"
-      description="Enable memberships and set how they renew and how people join. Build the plans themselves under Membership Plans."
+      description="How people join and how plans renew. Build the plans themselves under Membership Plans."
       defaultConfig={defaultMembershipConfig}
       sections={SECTIONS}
     />

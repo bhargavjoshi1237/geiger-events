@@ -25,6 +25,7 @@ import {
 import { useProject } from "@/context/project-context";
 import { listRecords } from "@/lib/supabase/ticketing";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { RecordsScreen } from "./records_kit";
 import { Segmented, NumField as Num } from "./controls";
 import { currency, defaultBundleConfig } from "./constants";
@@ -34,13 +35,13 @@ const KINDS = [
 ];
 
 // List-card summary line: "3 items · $120" (or "sum of items" when unpriced).
-function summarize(r) {
+function summarize(r, code) {
   const c = r.config || {};
   const items = Array.isArray(c.items) ? c.items : [];
   const count = items.reduce((n, it) => n + (Number(it.qty) || 0), 0);
   const noun = count === 1 ? "item" : "items";
   const price =
-    c.pricingMode === "fixed" ? currency(c.price) : "sum of items";
+    c.pricingMode === "fixed" ? currency(c.price, code) : "sum of items";
   return `${count} ${noun} · ${price}`;
 }
 
@@ -159,6 +160,7 @@ function BundleItemsSection({ config, setConfig }) {
 }
 
 function BundlePricingSection({ config, setConfig }) {
+  const code = useProjectCurrency();
   const set = (patch) => setConfig({ ...config, ...patch });
 
   return (
@@ -180,7 +182,7 @@ function BundlePricingSection({ config, setConfig }) {
       {config.pricingMode !== "sum" ? (
         <Field label="Bundle price">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm text-text-secondary">$</span>
+            <span className="text-sm text-text-secondary">{code.toUpperCase()}</span>
             <Input
               type="number"
               min={0}
@@ -242,15 +244,16 @@ const SECTIONS = [
 ];
 
 export function BundlesScreen() {
+  const code = useProjectCurrency();
   return (
     <RecordsScreen
       module="bundle"
       title="Bundles"
-      description="Reusable bundles: several tickets sold together at one price. Create one here, then attach it to any event."
+      description="Several tickets sold together at one price. A bundle is on sale at every event that has a ticket of each type in it, unless that event switches bundles off."
       singular="bundle"
       icon={Package}
       kinds={KINDS}
-      summarize={summarize}
+      summarize={(r) => summarize(r, code)}
       sections={SECTIONS}
     />
   );

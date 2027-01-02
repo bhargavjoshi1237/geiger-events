@@ -19,6 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { useProjectCurrency } from "@/components/internal/screens/orders/use_project_currency";
+import { CURRENCY_PRESETS } from "@/components/internal/screens/tickets/constants";
 import { useCardRules } from "@/components/internal/screens/tickets/payments/use_card_rules";
 import { useEventConfig, useReportEdits } from "@/lib/events/use-event-config";
 
@@ -26,18 +28,14 @@ import { EventCardRules } from "./event_card_rules";
 
 const DEFAULT_PAYMENTS = {
   enabled: true,
-  currency: "usd",
+  // Empty follows the project's currency.
+  currency: "",
   statementDescriptor: "",
   supportEmail: "",
 };
 
-const CURRENCIES = [
-  { value: "usd", label: "USD: US Dollar" },
-  { value: "eur", label: "EUR: Euro" },
-  { value: "gbp", label: "GBP: British Pound" },
-  { value: "cad", label: "CAD: Canadian Dollar" },
-  { value: "aud", label: "AUD: Australian Dollar" },
-];
+// Radix can't hold an empty value, so "follow the project" has its own.
+const PROJECT = "project";
 
 export function PaymentsSection({ event, headerItem }) {
   const [payments, setPayments, savePayments, saving] = useEventConfig(
@@ -47,6 +45,7 @@ export function PaymentsSection({ event, headerItem }) {
   );
   const rules = useCardRules(event?.projectId, event?.id);
   useReportEdits(rules.dirty);
+  const projectCurrency = useProjectCurrency().toUpperCase();
   const [descTouched, setDescTouched] = useState(false);
   const setField = (key) => (value) =>
     setPayments({ ...payments, [key]: value });
@@ -96,16 +95,17 @@ export function PaymentsSection({ event, headerItem }) {
           <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
             <Field label="Currency">
               <Select
-                value={payments.currency || "usd"}
-                onValueChange={setField("currency")}
+                value={payments.currency || PROJECT}
+                onValueChange={(value) => setField("currency")(value === PROJECT ? "" : value)}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.label}
+                  <SelectItem value={PROJECT}>Project currency ({projectCurrency})</SelectItem>
+                  {CURRENCY_PRESETS.map((c) => (
+                    <SelectItem key={c.code} value={c.code.toLowerCase()}>
+                      {c.code} · {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

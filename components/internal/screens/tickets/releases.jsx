@@ -25,7 +25,7 @@ function ReleaseEnableSection({ config, set }) {
         <SettingRow
           icon={Layers}
           title="Enable batched releases"
-          description="Let this project's events split tickets into waves, e.g. 100 now, 100 on 1 Nov or 10 days after the first sells out."
+          description="While off, the event editor tells your team this project doesn't use waves. Waves already set on an event keep working either way."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
@@ -84,7 +84,7 @@ const SECTIONS = [
     key: "defaults",
     label: "Defaults",
     icon: SlidersHorizontal,
-    desc: "Starting values events inherit. Each event can override them per wave.",
+    desc: "What a new wave starts from. Each event can change it per wave.",
     render: ReleaseDefaultsSection,
   },
 ];
@@ -94,7 +94,7 @@ export function BatchedReleasesScreen() {
     <SettingsScreen
       module="release"
       title="Batched Releases"
-      description="Project-wide ticket waves. Enable it and set defaults here; events split their tickets into waves on their edit page."
+      description="Sell a ticket in waves, for example 100 now and 100 on 1 November. Set the starting values here; waves are made on each event's edit page."
       defaultConfig={defaultReleaseConfig}
       sections={SECTIONS}
     />

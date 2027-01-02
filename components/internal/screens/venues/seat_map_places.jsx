@@ -137,6 +137,7 @@ export function EditablePlaces({ places, view, ar, selectedId, onSelect, onChang
     return (
       <div
         key={place.id}
+        data-place={place.id}
         role="button"
         tabIndex={0}
         aria-label={placeName(place)}
@@ -202,7 +203,8 @@ function NumberField({ label, hint, value, onSave, ...props }) {
 
 // The chosen place's details. Give it the place's id as its key, so a name being typed never lands on another one.
 export function PlacePanel({ place, onChange, onDelete }) {
-  const [name, setName] = useState(place.label);
+  // What's being typed; null shows the saved name, so undo reaches the box too.
+  const [name, setName] = useState(null);
   const known = placeKind(place.kind);
   return (
     <SectionCard
@@ -241,11 +243,12 @@ export function PlacePanel({ place, onChange, onDelete }) {
         </Field>
         <Field label="Name" hint="Shown on the map. Leave it empty to show just the icon.">
           <Input
-            value={name}
+            value={name ?? place.label}
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => {
-              if (name.trim() !== place.label) onChange({ label: name.trim() });
+              if (name !== null && name.trim() !== place.label) onChange({ label: name.trim() });
+              setName(null);
             }}
             placeholder={known?.label}
           />
@@ -285,7 +288,7 @@ export function PlacesCard({ places, onSelect }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-text-secondary">None yet. Use Add place above the map, then drag it to where it is.</p>
+        <p className="text-sm text-text-secondary">None yet. Use Add Place above the map, then drag it to where it is.</p>
       )}
     </SectionCard>
   );

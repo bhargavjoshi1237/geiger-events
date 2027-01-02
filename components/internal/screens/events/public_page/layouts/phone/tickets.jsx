@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@geiger/ui/button";
 import { RadioGroup, RadioGroupItem } from "@geiger/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { activeCtas, buyLabelOf } from "@/lib/events/ctas";
+import { activeCtas } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
 import { splitDash } from "@/lib/events/phone_layout";
 import { eventCountdown } from "@/lib/events/schedule";
+import { pageText } from "@/lib/events/page_text";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
+import { pageLocale, readsEnglish } from "@/lib/events/when";
 import { sectionTitle } from "@/lib/events/section_titles";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { aspectRatio } from "@/lib/seating/geometry";
@@ -17,7 +19,7 @@ import { ticketsBySection } from "@/lib/seating/price_tiers";
 import { getEventSeatPlan } from "@/lib/supabase/seating";
 
 import { groupTickets } from "../../tickets";
-import { AccessCodeField } from "../../sidebar_cards";
+import { AccessCodeField, EventTerms, GuestListLine } from "../../sidebar_cards";
 import { TicketBadge } from "../../ticket_badge";
 import { priceLabel } from "../shared";
 import { Heading, LinkRow } from "./kit";
@@ -35,10 +37,10 @@ function ticketsLeft(t) {
   return Math.min(tier, released);
 }
 
-function priceOf(ticket, money) {
+function priceOf(ticket, { money, event }) {
   if (isPaused(ticket)) return "Paused";
-  if (ticket.soldOut) return "Sold out";
-  return ticket.price === 0 ? "Free" : money(ticket.price);
+  if (ticket.soldOut) return pageText(event, "Sold out");
+  return ticket.price === 0 ? pageText(event, "Free") : money(ticket.price);
 }
 
 // The size of the drawing: every block's corners after rotation, plus the field.
@@ -150,7 +152,7 @@ function ArenaPlan({ event, tickets, active, onPick, caption }) {
   );
 }
 
-function TicketRow({ ticket, index, active, money, showRemaining, board, card }) {
+function TicketRow({ event, ticket, index, active, price, showRemaining, board, card }) {
   const [first, second] = splitDash(ticket.name);
   const left = ticketsLeft(ticket);
   const small = [
@@ -166,7 +168,7 @@ function TicketRow({ ticket, index, active, money, showRemaining, board, card })
         "block",
         card ? cn("mx-5 mb-3 rounded-xl border px-4", active ? "border-foreground" : "border-border") : "px-5",
         active && "bg-surface-subtle",
-        ticket.soldOut && "opacity-70",
+        (ticket.soldOut || ticket.saleNote) && "opacity-70",
         board && "border-t border-border py-2",
       )}
     >
@@ -181,15 +183,15 @@ function TicketRow({ ticket, index, active, money, showRemaining, board, card })
             <TicketBadge ticket={ticket} />
           </span>
           {board ? (
-            <span data-text="prices" className="block text-[30px] font-bold leading-10 tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+            <span data-text="prices" className="block text-[30px] font-bold leading-10 tabular-nums text-foreground">{price}</span>
           ) : null}
           {small ? <span data-text="tickets-details" className="block text-sm leading-[19px] text-text-secondary">{small}</span> : null}
-          {ticket.releaseNote ? (
-            <span data-text="tickets-details" className="block text-sm leading-[19px] text-text-secondary">{ticket.releaseNote}</span>
+          {ticket.saleNote || ticket.releaseNote ? (
+            <span data-text="tickets-details" className="block text-sm leading-[19px] text-text-secondary">{pageText(event, ticket.saleNote || ticket.releaseNote)}</span>
           ) : null}
         </span>
         {board ? null : (
-          <span data-text="prices" className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{priceOf(ticket, money)}</span>
+          <span data-text="prices" className="shrink-0 text-[17px] font-semibold tabular-nums text-foreground">{price}</span>
         )}
       </span>
       {(active || card) && ticket.note ? (
@@ -199,6 +201,8 @@ function TicketRow({ ticket, index, active, money, showRemaining, board, card })
   );
 }
 
+const nounOf = ({ event, cta }) => (event.seating?.seatMapId ? "seats" : cta.rsvp ? "places" : "tickets");
+
 // `view`: rows, prices (set large, for comparing them down the page), or cards with every ticket's own note open.
 export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows" }) {
   const { event, cta } = ctx;
@@ -207,7 +211,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
   const selection = ticketSelectionActive(event);
   const chosen = picked ? tickets[selected] : null;
   const going = Number(cta.soldCount) || 0;
-  const noun = event.seating?.seatMapId ? "seats" : "tickets";
+  const noun = nounOf(ctx);
   const calendarEntry = eventCalendarEntry(event);
   const chosenLeft = chosen ? ticketsLeft(chosen) : Infinity;
   const caption = chosen
@@ -219,10 +223,11 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
     return (
       <TicketRow
         key={t.id || t.bundleId || t.name}
+        event={event}
         ticket={t}
         index={index}
         active={picked && index === selected}
-        money={money}
+        price={priceOf(t, { money, event })}
         showRemaining={showRemaining}
         board={view === "prices"}
         card={view === "cards"}
@@ -245,12 +250,15 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
       <p data-text="tickets-details" className="text-base leading-6 text-text-secondary">
         {showRemaining && Number.isFinite(cta.eventRemaining) ? (
           <span className="text-foreground">
-            {cta.eventRemaining.toLocaleString("en-US")} of {Number(event.capacity).toLocaleString("en-US")} {noun} left.{" "}
+            {readsEnglish(event) && event.capacity > 0
+              ? `${cta.eventRemaining.toLocaleString("en-US")} of ${Number(event.capacity).toLocaleString("en-US")} ${noun} left.`
+              : pageText(event, cta.rsvp ? "{n} places left" : "{n} tickets remaining", { n: cta.eventRemaining.toLocaleString(pageLocale(event)) })}{" "}
           </span>
         ) : null}
-        {going > 0 ? `${going.toLocaleString("en-US")} going.` : null}
+        {going > 0 && !cta.rsvp ? `${pageText(event, "{n} going", { n: going.toLocaleString(pageLocale(event)) })}.` : null}
       </p>
       </div>
+      {cta.rsvp ? <div className="px-5 pt-4 empty:hidden"><GuestListLine event={event} /></div> : null}
 
       <ArenaPlan
         event={event}
@@ -319,6 +327,7 @@ export function TicketsSection({ ctx, title, note, picked, onPick, view = "rows"
             <div data-part="calendar"><LinkRow onClick={() => downloadICS(calendarEntry)}>{sectionTitle(event, "calendar")}</LinkRow></div>
           ) : null}
         </div>
+        <EventTerms event={event} className="border-t-0 pt-0 text-sm" />
       </div>
     </>
   );
@@ -332,24 +341,21 @@ export function Dock({ ctx, picked, top: atTop }) {
   const current = tickets[selected] || null;
   const chosen = picked ? current : null;
   const selection = ticketSelectionActive(event);
-  const noun = event.seating?.seatMapId ? "seats" : "tickets";
   const gated = cta.accessCode.gatedIds.size > 0;
   const past = now && eventCountdown(event, now)?.tone === "past";
 
-  let top = priceLabel(cta);
+  let top = priceLabel(cta, event);
   let bottom = "";
   if (!tickets.length) top = gated ? "By access code" : "Not on sale yet";
   else if (chosen) {
-    top = priceOf(chosen, money);
+    top = priceOf(chosen, { money, event });
     bottom = shortName(chosen);
-  } else if (past) bottom = "Past event";
+  } else if (past) bottom = pageText(event, "Past event");
   else if (cta.showRemaining && Number.isFinite(cta.eventRemaining)) {
-    bottom = `${cta.eventRemaining.toLocaleString("en-US")} ${noun} left`;
+    bottom = readsEnglish(event) ? `${cta.eventRemaining.toLocaleString("en-US")} ${nounOf(ctx)} left` : cta.remainingLine;
   }
 
-  const label =
-    ctx.phone.buyLabel?.trim() ||
-    buyLabelOf(event, current);
+  const label = (cta.rsvpFull ? "" : ctx.phone.buyLabel?.trim()) || cta.buyLabel;
   // One flat colour: the two-tone button fill reads as decoration at this size.
   const fill = primaryBtnStyle?.backgroundImage
     ? { ...primaryBtnStyle, backgroundImage: "none", backgroundColor: accent.color }

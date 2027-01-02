@@ -10,7 +10,6 @@ import {
   Field,
   ScreenHeader,
   SearchInput,
-  StatsBar,
   StatusPill,
   Toolbar,
   LoadError,
@@ -40,8 +39,6 @@ import {
 import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import {
-  EVENTS,
-  EVENT_SERIES,
   EVENT_STATUS_MAP,
   SERIES_CADENCE_OPTIONS,
   SERIES_STATUS_FILTER_OPTIONS,
@@ -68,6 +65,7 @@ import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
+import { useEventAccess } from "@/lib/events/use-event-access";
 import { putBack, settle } from "@/lib/settle";
 import { SeriesDetailScreen } from "./series_detail";
 
@@ -178,8 +176,8 @@ function CreateSeriesDialog({ open, onOpenChange, onCreate }) {
 }
 
 export function EventSeriesScreen() {
-  const [seriesList, setSeriesList] = useState(EVENT_SERIES);
-  const [events, setEvents] = useState(EVENTS);
+  const [seriesList, setSeriesList] = useState([]);
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
@@ -191,6 +189,7 @@ export function EventSeriesScreen() {
   const { openEventInTab } = useWorkspaceUrl();
   const { projectId } = useProject();
   const defaultOrganizer = useDefaultOrganizer();
+  const { canEdit, canDelete } = useEventAccess();
 
   useEffect(() => {
     let alive = true;
@@ -232,27 +231,6 @@ export function EventSeriesScreen() {
       return true;
     });
   }, [seriesList, search, status]);
-
-  const stats = useMemo(() => {
-    const grouped = Object.values(eventsBySeries).reduce(
-      (s, arr) => s + arr.length,
-      0,
-    );
-    const live = seriesList.filter((s) =>
-      ["On Sale", "Scheduled"].includes(s.status),
-    ).length;
-    return [
-      { label: "Series", value: String(seriesList.length), footer: `${live} active` },
-      { label: "Grouped events", value: String(grouped), footer: "Across all series" },
-      {
-        label: "Avg. per series",
-        value: seriesList.length
-          ? String(Math.round((grouped / seriesList.length) * 10) / 10)
-          : "0",
-        footer: "Events each",
-      },
-    ];
-  }, [seriesList, eventsBySeries]);
 
   const handleCreate = (draft) => {
     const series = {
@@ -377,7 +355,7 @@ export function EventSeriesScreen() {
       capacity: defaults.capacity || 0,
       sold: 0,
       revenue: 0,
-      visibility: defaults.visibility || "Public",
+      visibility: defaults.visibility || series?.visibility || "Public",
       organizer: defaults.organizer || defaultOrganizer,
       summary: "",
       coverUrl: "",
@@ -392,6 +370,13 @@ export function EventSeriesScreen() {
       error: "Couldn't add the draft event. Try again.",
       undo: () => setEvents((prev) => prev.filter((e) => e.id !== id)),
     });
+  };
+
+  // The server saved the schedule and may have created events, so the list is read again.
+  const handleScheduleSaved = async (id, { cadence, recurrence, created }) => {
+    setSeriesList((prev) => prev.map((s) => (s.id === id ? { ...s, cadence, settings: { ...s.settings, recurrence } } : s)));
+    const rows = created ? await listEvents(projectId) : null;
+    if (rows) setEvents(rows);
   };
 
   const selectedSeries = selectedId
@@ -410,6 +395,7 @@ export function EventSeriesScreen() {
         }
         onSetEventSeries={handleSetEventSeries}
         onPatchEvent={handlePatchEvent}
+        onScheduleSaved={(saved) => handleScheduleSaved(selectedSeries.id, saved)}
         onCreateEventInSeries={handleCreateEventInSeries}
         onOpenEvent={(id) => openEventInTab(id, "All Events")}
       />
@@ -465,13 +451,7 @@ export function EventSeriesScreen() {
           label={`Actions for ${s.name}`}
           items={[
             { icon: Settings2, label: "Manage", onSelect: () => setSelectedId(s.id) },
-            { separator: true },
-            {
-              icon: Trash2,
-              label: "Delete",
-              variant: "destructive",
-              onSelect: () => setDeleteTarget(s),
-            },
+            ...(canDelete ? [{ separator: true }, { icon: Trash2, label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(s) }] : []),
           ]}
         />
       ),
@@ -482,17 +462,17 @@ export function EventSeriesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Event Series"
-        description="Group related events under one series. Attendees can follow the whole run, and you manage shared settings in one place."
+        description="Group related events, set shared defaults and create coming dates on a schedule."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={!canEdit}
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="h-4 w-4" /> New Series
           </Button>
         }
       />
-
 
       <Toolbar>
         <FilterDropdown
@@ -535,6 +515,7 @@ export function EventSeriesScreen() {
                 action={
                   <Button
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
+                    disabled={!canEdit}
                     onClick={() => setCreateOpen(true)}
                   >
                     <Plus className="h-4 w-4" /> New Series

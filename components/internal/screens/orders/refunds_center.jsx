@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { RotateCcw, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
@@ -43,14 +42,17 @@ import {
   REFUND_STATUS_FILTER_OPTIONS,
   currency,
   formatDate,
-  orderRef,
   reasonLabel,
   methodLabel,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
+import { putBack, settle } from "@/lib/settle";
 
 const NEXT_STATUS = ["Requested", "Approved", "Denied", "Issued"];
 
 export function RefundsCenterScreen() {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
   const [refunds, setRefunds] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -118,48 +120,54 @@ export function RefundsCenterScreen() {
       if (ticket !== "all" && !o?.lines.some((line) => line.name === ticket)) return false;
       if (
         q &&
-        !`${o?.name || ""} ${o?.email || ""} ${eventNames[r.eventId] || ""} ${orderRef(r.orderId)}`
+        !`${o?.name || ""} ${o?.email || ""} ${eventNames[r.eventId] || ""} ${ref(r.orderId)}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [refunds, search, status, eventId, ticket, ordersById, eventNames]);
+  }, [refunds, search, status, eventId, ticket, ordersById, eventNames, ref]);
 
   const stats = useMemo(() => {
     const issued = refunds.filter((r) => r.status === "Issued");
-    const issuedTotal = issued.reduce((s, r) => s + r.amount, 0);
+    // Each refund is in its own order's currency.
+    const amounts = issued.map((r) => ({ amount: r.amount, currency: ordersById[r.orderId]?.currency }));
+    const refundedOrders = orders.filter((o) => o.refundedTotal > 0).length;
     const pending = refunds.filter((r) => r.status === "Requested").length;
-    const gross = orders.reduce((s, o) => s + o.total, 0);
-    const rate = gross ? Math.round((issuedTotal / gross) * 100) : 0;
+    const paid = orders.filter((o) => o.total > 0).length;
+    const rate = paid ? Math.round((refundedOrders / paid) * 100) : 0;
     return [
       { label: "Refunds", value: String(refunds.length), footer: `${pending} pending` },
       { label: "Issued", value: String(issued.length), footer: "Completed" },
-      { label: "Refunded", value: currency(issuedTotal), footer: "Total refunded" },
-      { label: "Refund rate", value: `${rate}%`, footer: "Of gross revenue" },
+      { label: "Refunded", value: totals(amounts, (r) => r.amount), footer: "Total refunded" },
+      { label: "Refund rate", value: `${rate}%`, footer: "Of paid orders" },
     ];
-  }, [refunds, orders]);
+  }, [refunds, orders, ordersById]);
 
   const openOrder = useMemo(
     () => (openId ? orders.find((o) => o.id === openId) || null : null),
     [openId, orders],
   );
 
-  const setStatusFor = async (r, next) => {
-    setRefunds((prev) =>
-      prev.map((x) => (x.id === r.id ? { ...x, status: next } : x)),
-    );
-    const ok = await updateRefundStatus(r.id, next);
-    if (!ok) toast.error("Couldn't update on the server.");
-    else toast.success(`Marked ${next.toLowerCase()}.`);
+  const setStatusFor = (r, next) => {
+    const put = (status) => setRefunds((prev) => prev.map((x) => (x.id === r.id ? { ...x, status } : x)));
+    put(next);
+    settle(updateRefundStatus(r.id, next), {
+      success: `Marked ${next.toLowerCase()}.`,
+      error: "Couldn't change this refund. Try again.",
+      undo: () => put(r.status),
+    });
   };
 
-  const remove = async (r) => {
+  const remove = (r) => {
+    const index = refunds.indexOf(r);
     setRefunds((prev) => prev.filter((x) => x.id !== r.id));
-    toast.success("Refund removed.");
-    const ok = await softDeleteOrderRefund(r.id);
-    if (!ok) toast.error("Couldn't remove on the server.");
+    settle(softDeleteOrderRefund(r.id), {
+      success: "Refund removed.",
+      error: "Couldn't remove this refund. Try again.",
+      undo: () => setRefunds((prev) => putBack(prev, r, index)),
+    });
   };
 
   const columns = [
@@ -174,7 +182,7 @@ export function RefundsCenterScreen() {
               {o?.name || "Unknown buyer"}
             </span>
             <span className="text-xs text-text-secondary">
-              {orderRef(r.orderId)} · {eventNames[r.eventId] || "—"}
+              {ref(r.orderId)} · {eventNames[r.eventId] || "—"}
             </span>
           </div>
         );
@@ -199,7 +207,7 @@ export function RefundsCenterScreen() {
       header: "Amount",
       align: "right",
       className: "text-right font-semibold tabular-nums text-foreground dark:text-white",
-      render: (r) => currency(r.amount),
+      render: (r) => currency(r.amount, ordersById[r.orderId]?.currency),
     },
     {
       key: "date",
@@ -217,7 +225,7 @@ export function RefundsCenterScreen() {
         <ActionMenu
           label="Refund actions"
           items={[
-            { icon: RotateCcw, label: "View order", onSelect: () => setOpenId(r.orderId) },
+            { icon: RotateCcw, label: "View Order", onSelect: () => setOpenId(r.orderId) },
             // A refund Stripe has sent is final, so only recorded ones can be changed.
             ...(r.stripeRefundId
               ? []
@@ -322,9 +330,9 @@ export function RefundsCenterScreen() {
           <DialogHeader>
             <DialogTitle>Remove refund</DialogTitle>
             <DialogDescription>
-              Remove the {currency(removeTarget?.amount || 0)} refund against{" "}
+              Remove the {currency(removeTarget?.amount || 0, ordersById[removeTarget?.orderId]?.currency)} refund against{" "}
               <span className="font-medium text-foreground">
-                {orderRef(removeTarget?.orderId)}
+                {ref(removeTarget?.orderId)}
               </span>
               ? This can&apos;t be undone.
             </DialogDescription>

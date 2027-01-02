@@ -10,10 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@geiger/ui/button";
-import { Input } from "@geiger/ui/input";
-import { Textarea } from "@geiger/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -38,6 +35,7 @@ import {
   defaultConfig,
   groupByGroup,
 } from "./constants";
+import { StepFields } from "./step_fields";
 
 const newStepId = () =>
   `step_${
@@ -45,53 +43,6 @@ const newStepId = () =>
       ? crypto.randomUUID()
       : Math.random().toString(36).slice(2)
   }`;
-
-// Selects are sized from the shared input-box tokens (not the default h-10) so
-// a select and an input sitting in the same row are exactly the same height.
-const SELECT_AS_INPUT =
-  "!h-auto !rounded-[var(--input-box-radius)] !px-[var(--input-box-padding-x)] !py-[var(--input-box-padding-y)] leading-5";
-
-// One config control, rendered from a catalog field descriptor.
-function FieldControl({ field, value, onChange }) {
-  if (field.type === "select") {
-    return (
-      <Select value={value || field.default} onValueChange={onChange}>
-        <SelectTrigger aria-label={field.label} className={SELECT_AS_INPUT}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {field.options.map((opt) => (
-            <SelectItem key={opt} value={opt}>
-              {opt}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  }
-  if (field.type === "textarea") {
-    // Fixed height + no resize: a stretched textarea is what made step cards
-    // ragged next to one another.
-    return (
-      <Textarea
-        aria-label={field.label}
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={field.label}
-        className="h-[84px] min-h-0 resize-none"
-      />
-    );
-  }
-  return (
-    <Input
-      aria-label={field.label}
-      type={field.type === "number" ? "number" : "text"}
-      value={value || ""}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={field.label}
-    />
-  );
-}
 
 // A connector between cards: a vertical line + a downward chevron.
 function Connector() {
@@ -161,7 +112,7 @@ function AddStepMenu({ onAdd }) {
 
 // The linear step-list builder. `steps` is the canonical array; steps[0] is the
 // trigger. Edits flow up through onChange so the builder can persist.
-export function WorkflowStepList({ steps, onChange }) {
+export function WorkflowStepList({ steps, onChange, setup }) {
   const list = Array.isArray(steps) ? steps : [];
   const triggerStep = list[0];
   const rest = list.slice(1);
@@ -170,16 +121,11 @@ export function WorkflowStepList({ steps, onChange }) {
 
   const setTriggerType = (type) => {
     const next = [...list];
-    next[0] = { ...next[0], type };
+    next[0] = { ...next[0], type, config: defaultConfig(catalogEntry(type)) };
     onChange(next);
   };
 
-  const setStepConfig = (index, key, value) => {
-    const next = [...list];
-    const step = next[index];
-    next[index] = { ...step, config: { ...step.config, [key]: value } };
-    onChange(next);
-  };
+  const setConfig = (index, config) => onChange(list.map((s, i) => (i === index ? { ...s, config } : s)));
 
   const addStep = (kind, type) => {
     const entry = catalogEntry(type);
@@ -202,6 +148,8 @@ export function WorkflowStepList({ steps, onChange }) {
     if (target < 1 || target >= list.length) return; // keep trigger at [0]
     const next = [...list];
     [next[index], next[target]] = [next[target], next[index]];
+    // Placing a step by hand puts it in the chain.
+    next[target] = { ...next[target], detached: false };
     onChange(next);
   };
 
@@ -231,6 +179,8 @@ export function WorkflowStepList({ steps, onChange }) {
             </Select>
           </div>
         </div>
+        {triggerEntry?.description ? <p className="mt-1 pl-12 text-xs text-text-secondary">{triggerEntry.description}</p> : null}
+        {triggerStep ? <StepFields step={triggerStep} setup={setup} onChange={(config) => setConfig(0, config)} className="mt-3 pl-12 sm:grid-cols-2" /> : null}
       </div>
 
       {/* Step cards */}
@@ -260,6 +210,7 @@ export function WorkflowStepList({ steps, onChange }) {
                   <p className="text-sm font-medium text-foreground">
                     {entry?.label || step.type}
                   </p>
+                  <p className="text-xs text-text-secondary">{step.detached ? "Not connected on the canvas, so it doesn't run. Move it to put it back." : entry?.description}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
@@ -292,32 +243,7 @@ export function WorkflowStepList({ steps, onChange }) {
                 </div>
               </div>
 
-              {/* Inline config */}
-              {entry?.fields?.length ? (
-                <div className="mt-3 grid gap-3 pl-12 sm:grid-cols-2">
-                  {entry.fields.map((field) => (
-                    // A textarea — or a lone field — takes the full row so no
-                    // card is left with a half-empty column.
-                    <div
-                      key={field.key}
-                      className={cn(
-                        "space-y-1.5",
-                        (field.type === "textarea" || entry.fields.length === 1) &&
-                          "sm:col-span-2",
-                      )}
-                    >
-                      <label className="text-xs font-medium text-text-secondary">
-                        {field.label}
-                      </label>
-                      <FieldControl
-                        field={field}
-                        value={step.config?.[field.key]}
-                        onChange={(v) => setStepConfig(index, field.key, v)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
+              <StepFields step={step} setup={setup} onChange={(config) => setConfig(index, config)} className="mt-3 pl-12 sm:grid-cols-2" />
             </div>
           </React.Fragment>
         );

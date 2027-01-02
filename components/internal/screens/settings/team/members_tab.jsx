@@ -33,6 +33,7 @@ export default function MembersTab({
   roleIdOf,
   grantByUser,
   canAssign,
+  canSuspend,
   groupById,
   roles,
   search,
@@ -119,7 +120,7 @@ export default function MembersTab({
             label="Member actions"
             items={[
               { icon: Users, label: "Manage", onSelect: () => onOpen(m) },
-              canAssign && {
+              canAssign && canSuspend(m) && {
                 icon: m.status === "suspended" ? CircleCheck : Ban,
                 label: m.status === "suspended" ? "Reactivate" : "Suspend",
                 onSelect: () => onToggleSuspend(m),

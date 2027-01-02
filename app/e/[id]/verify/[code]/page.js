@@ -1,4 +1,4 @@
-import { ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
+import { Download, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { normaliseCode } from "@/lib/workspace/documents/model";
 import { documentStore } from "@/lib/workspace/documents/store";
 
@@ -66,6 +66,13 @@ export default async function CertificateCheckPage({ params }) {
                   <dd className={label === "Code" ? "font-mono" : "break-words"}>{value}</dd>
                 </div>
               ))}
+              {certificate.pdf && !revoked ? (
+                <div className="pt-4">
+                  <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/e/${id}/verify/${certificate.code}/pdf`} className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                    <Download className="h-4 w-4" aria-hidden /> Download PDF
+                  </a>
+                </div>
+              ) : null}
             </dl>
           ) : canonical ? (
             <p className="mt-4 font-mono text-sm text-text-secondary">{canonical}</p>

@@ -25,7 +25,7 @@ import {
   refField,
 } from "@/components/internal/shared/records/builders";
 import { RECORDING_STATUS_MAP } from "../constants";
-import { mediaSection, presenceSum } from "./shared";
+import { accessSection, mediaSection, presenceSum } from "./shared";
 
 // ------------------------------------------------------ Recordings & Replay ---
 export const RECORDING_MODULE = {
@@ -34,8 +34,8 @@ export const RECORDING_MODULE = {
   singular: "Recording",
   icon: Video,
   description:
-    "The on-demand library: a journal of session recordings. Attach the events they came from, drop in an external video link, and publish a shareable replay page.",
-  createLabel: "Add recording",
+    "Recordings of your sessions. Published ones show on the Watch page of the events you attach, and any of them can have a public page.",
+  createLabel: "Add Recording",
   searchPlaceholder: "Search recordings, sessions, speakers…",
   search: (r) => `${r.name} ${r.config.session || ""} ${r.config.speaker || ""}`,
   statusMap: RECORDING_STATUS_MAP,
@@ -90,9 +90,10 @@ export const RECORDING_MODULE = {
         key: "video",
         label: "Video",
         icon: PlayCircle,
-        desc: "The external video link. Geiger plays it client-side and never hosts it.",
+        desc: "The link the video plays from.",
         render: ({ record, commit }) => <RecordingVideoField record={record} commit={commit} />,
       },
+      accessSection("Who can watch it on the event's Watch page. A public page is open to anyone with the link."),
       {
         key: "events",
         label: "Events",

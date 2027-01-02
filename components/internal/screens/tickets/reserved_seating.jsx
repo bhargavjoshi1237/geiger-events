@@ -1,19 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Armchair, CalendarDays, SlidersHorizontal } from "lucide-react";
+import { Armchair, CalendarDays, Timer } from "lucide-react";
 
 import {
   SectionCard,
-  SettingsList,
-  SettingRow,
   StatusPill,
   EmptyState,
-  Field,
   LoadError,
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { Input } from "@geiger/ui/input";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 
@@ -23,13 +19,11 @@ import { defaultReservedSeatingConfig, formatDate } from "./constants";
 
 import { LogoLoading } from "@geiger/ui";
 const SEAT_STATUS_MAP = {
-  on: { label: "Reserved seating", dotClass: "bg-emerald-400" },
-  off: { label: "General admission", dotClass: "bg-slate-400", variant: "neutral" },
+  on: { label: "Seat map", dotClass: "bg-emerald-400" },
+  off: { label: "No seat map", dotClass: "bg-slate-400", variant: "neutral" },
 };
 
-// Read-only roster of the project's events and whether each uses reserved
-// seating (per-event flag stored in event.ticketRules.reservedSeating).
-// Rendered as a section body, so its hooks are its own.
+// Read-only: which of the project's events sell from a seat map.
 function EventsReservedSeatingList() {
   const { projectId } = useProject();
   const [events, setEvents] = useState([]);
@@ -55,7 +49,7 @@ function EventsReservedSeatingList() {
         id: e.id,
         name: e.name,
         date: e.date,
-        on: !!e.ticketRules?.reservedSeating,
+        on: !!e.seating?.seatMapId,
       })),
     [events],
   );
@@ -75,7 +69,7 @@ function EventsReservedSeatingList() {
       <EmptyState
         icon={Armchair}
         title="No events yet"
-        description="Create an event, then enable reserved seating for it from its edit page."
+        description="Create an event, then pick a seat map for it under Seating on its edit page."
       />
     );
   }
@@ -105,72 +99,34 @@ function EventsReservedSeatingList() {
 // --- Edit sections -----------------------------------------------------------
 // settings_kit renders each as an element, never calls it.
 
-function ReservedSeatingSection({ config, set }) {
+function SeatHoldSection({ config, set }) {
   return (
     <SectionCard bare>
-      <SettingsList>
-        <SettingRow
-          icon={Armchair}
-          title="Enable reserved seating"
-          description="Allow seat-map selection for this project's events."
-          checked={!!config.enabled}
-          onCheckedChange={(v) => set({ enabled: v })}
-        />
-        <SettingRow
-          title="Pick-your-seat"
-          description="Let buyers choose their own seat from the map."
-          checked={!!config.allowPickYourSeat}
-          onCheckedChange={(v) => set({ allowPickYourSeat: v })}
-        />
-      </SettingsList>
-    </SectionCard>
-  );
-}
-
-function SeatingDefaultsSection({ config, set }) {
-  return (
-    <SectionCard bare>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Num
-          label="Seat hold"
-          hint="Minutes a seat is held during checkout."
-          value={config.holdMinutes ?? 10}
-          onChange={(v) => set({ holdMinutes: v })}
-          unit="min"
-        />
-        <Field label="Default seat map" hint="Name of the map events start from.">
-          <Input
-            value={config.defaultMapName || ""}
-            onChange={(e) => set({ defaultMapName: e.target.value })}
-            placeholder="e.g. Main hall"
-          />
-        </Field>
-      </div>
+      <Num
+        label="Seat hold"
+        hint="Minutes a buyer's seats stay theirs while they check out. Used by events that haven't set their own."
+        value={config.holdMinutes ?? 10}
+        onChange={(v) => set({ holdMinutes: v })}
+        unit="min"
+      />
     </SectionCard>
   );
 }
 
 const SECTIONS = [
   {
-    key: "seating",
-    label: "Reserved seating",
-    icon: Armchair,
-    desc: "Buyers pick a specific seat instead of general admission. Turn it on per event from its edit page.",
-    render: ReservedSeatingSection,
-  },
-  {
-    key: "defaults",
-    label: "Defaults",
-    icon: SlidersHorizontal,
-    desc: "Starting values events inherit. Each event can override them.",
-    render: SeatingDefaultsSection,
-  },
-  {
     key: "events",
     label: "Events",
     icon: CalendarDays,
-    desc: "Which events use reserved seating. Toggle it per event from its edit page → Ticket Rules.",
+    desc: "Events with a seat map let buyers pick their seats. Choose the map under Seating on the event's edit page.",
     render: EventsReservedSeatingList,
+  },
+  {
+    key: "hold",
+    label: "Seat hold",
+    icon: Timer,
+    desc: "How long seats are kept for someone who is buying.",
+    render: SeatHoldSection,
   },
 ];
 
@@ -179,7 +135,7 @@ export function ReservedSeatingScreen() {
     <SettingsScreen
       module="reserved_seating"
       title="Reserved Seating"
-      description="Project-wide reserved-seating settings, plus which events use it. Enable and configure here; toggle per event on its edit page."
+      description="Which events sell seats from a map, and how long a seat is held during checkout. Draw the maps under Venues."
       defaultConfig={defaultReservedSeatingConfig}
       sections={SECTIONS}
     />

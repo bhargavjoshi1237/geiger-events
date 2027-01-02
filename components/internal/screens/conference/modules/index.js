@@ -28,7 +28,6 @@ import { BREAKOUT_MODULE } from "./breakout";
 import { SPONSOR_ROOM_MODULE } from "./sponsor_room";
 import { PORTAL_INVITE_MODULE } from "./portal_invite";
 import { SIMULIVE_MODULE } from "./simulive";
-import { CAPTION_MODULE } from "./caption";
 import { AGENDA_ASSIGNMENT_MODULE } from "./agenda_assignment";
 
 // Insertion order is the order the modules appear across the Conference area.
@@ -49,7 +48,6 @@ export const MODULES = {
   sponsor_room: SPONSOR_ROOM_MODULE,
   portal_invite: PORTAL_INVITE_MODULE,
   simulive: SIMULIVE_MODULE,
-  caption: CAPTION_MODULE,
   agenda_assignment: AGENDA_ASSIGNMENT_MODULE,
 };
 

@@ -2,17 +2,21 @@
 /* eslint-disable @next/next/no-img-element -- portal renders remote Supabase cover URLs; next/image adds no value here */
 
 import React, { useEffect, useState } from "react";
-import { CalendarPlus, LucideGamepadDirectional, LucideMousePointer2, MapPin, Ticket } from "lucide-react";
+import { CalendarPlus, LucideMousePointer2, Ticket } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { eventMoney } from "@/lib/events/money";
 import { buildEventICS, directionsUrl, downloadICS } from "@/lib/portal/calendar";
+import { LiveTicketQr } from "./live_ticket_qr";
 
 // ---- formatters -----------------------------------------------------------
 export const money = (n, currency = "usd") => eventMoney({ payments: { currency } })(n);
 
 // "2026-12-22" alone would parse as midnight UTC, which is the day before in the Americas.
 const asDate = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
+
+// What an order's total is to the person holding it: someone else may have paid, or only part of it is paid yet.
+export const totalLabel = (order) => (order.paidFor ? "Total, paid by someone else" : order.payInParts ? "Order total" : "Total paid");
 
 export const fmtDate = (d) =>
   d
@@ -75,7 +79,7 @@ export function isUpcoming(dateStr) {
 
 // ---- countdown ------------------------------------------------------------
 function diffParts(target) {
-  const t = new Date(`${target}T00:00:00`).getTime();
+  const t = asDate(target).getTime();
   if (Number.isNaN(t)) return null;
   let ms = t - Date.now();
   const done = ms <= 0;
@@ -282,9 +286,9 @@ export function Cover({ url, name, className = "" }) {
 }
 
 // ---- ticket actions -------------------------------------------------------
-export function TicketQr({ orderId }) {
+export function TicketQr({ orderId, live = false }) {
   const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
-  return (
+  const picture = (
     <div className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-3">
       <img
         src={`${base}/api/portal/ticket/${orderId}/qr`}
@@ -295,6 +299,7 @@ export function TicketQr({ orderId }) {
       />
     </div>
   );
+  return live ? <LiveTicketQr orderId={orderId} fallback={picture} /> : picture;
 }
 
 export function CalendarButton({ order, className = "" }) {

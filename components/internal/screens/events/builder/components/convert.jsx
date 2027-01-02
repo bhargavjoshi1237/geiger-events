@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Timer, Table2, Ticket, Mail, Flame, Check } from "lucide-react";
+import { Timer, Table2, Ticket, Mail, Flame, Check, Loader2 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
+import { postJson } from "@/lib/messaging/post_json";
 import { cn } from "@/lib/utils";
+
+const CONSENT_TEXT = "You agree to get emails about our events. Unsubscribe at any time.";
 
 function money(amount, currency = "USD") {
   const n = Number(amount);
@@ -183,15 +186,31 @@ function PricingTable({ props, event, accent }) {
   );
 }
 
-function EmailCapture({ props, accent }) {
+// Without a form address of its own it saves to the Contact Book, and only on the live page: the editor and previews save nothing.
+function EmailCapture({ props, event, accent, ctx }) {
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const action = String(props.action || "").trim();
+  const live = Boolean(ctx?.runScripts && event?.id);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!live) return setDone(true);
+    const email = new FormData(e.currentTarget).get("email");
+    setBusy(true);
+    setError("");
+    const saved = await postJson(`/api/e/${event.id}/capture`, { email });
+    setBusy(false);
+    if (saved.ok) setDone(true);
+    else setError(saved.error);
+  };
 
   if (done) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-surface-subtle p-6 text-sm text-foreground">
         <Check className="h-4 w-4 text-emerald-400" />
-        {props.successText || "Thanks. We'll be in touch."}
+        {live || action ? props.successText || "Thanks. We'll be in touch." : "This is a preview, so nothing was saved."}
       </div>
     );
   }
@@ -200,14 +219,7 @@ function EmailCapture({ props, accent }) {
     <form
       className="space-y-4 rounded-2xl border border-border bg-surface-subtle p-6"
       {...(action ? { action, method: "post" } : {})}
-      onSubmit={
-        action
-          ? undefined
-          : (e) => {
-              e.preventDefault();
-              setDone(true);
-            }
-      }
+      onSubmit={action ? undefined : submit}
     >
       <div className="space-y-1">
         {props.title ? (
@@ -228,12 +240,20 @@ function EmailCapture({ props, accent }) {
         />
         <Button
           type="submit"
+          disabled={busy}
           style={{ backgroundColor: accent.color, color: accent.text }}
           className="shrink-0 hover:opacity-90"
         >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {props.buttonLabel || "Notify Me"}
         </Button>
       </div>
+      {error ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      ) : null}
+      {action ? null : <p className="text-xs text-text-tertiary">{props.consentText || CONSENT_TEXT}</p>}
     </form>
   );
 }
@@ -365,8 +385,9 @@ export const CONVERT_COMPONENTS = [
       title: "Can't make it this time?",
       subtitle: "Get a heads-up when we announce the next one.",
       placeholder: "you@example.com",
-      buttonLabel: "Notify me",
+      buttonLabel: "Notify Me",
       action: "",
+      consentText: CONSENT_TEXT,
       successText: "Thanks. We'll be in touch.",
     },
     fields: [
@@ -378,8 +399,9 @@ export const CONVERT_COMPONENTS = [
         key: "action",
         label: "Form endpoint",
         type: "text",
-        hint: "Where the form POSTs. Leave empty to just show a confirmation.",
+        hint: "Leave empty to save addresses in your Contact Book. Fill it in to send them to another service instead.",
       },
+      { key: "consentText", label: "What people agree to", type: "text", hint: "Shown under the button when addresses go to your Contact Book." },
       { key: "successText", label: "Confirmation text", type: "text" },
     ],
     render: EmailCapture,

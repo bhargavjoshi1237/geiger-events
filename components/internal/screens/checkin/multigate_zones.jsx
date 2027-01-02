@@ -64,11 +64,11 @@ export function MultiGateZonesScreen() {
   return (
     <CheckinSettingsScreen
       title="Multi-gate & Zones"
-      description="Support multiple entrances and restricted areas with a single ticket. Define the gates and zones here, then assign them per event."
+      description="Several entrances and restricted areas on one ticket. List them here, then add them to each event under Check-in in the event editor."
       icon={Map}
       feature="multiGate"
       enableLabel="Multi-gate & zones"
-      enableHint="Track which gate an attendee entered and which zones a ticket can access."
+      enableHint="Staff pick their gate or zone in the scanner, and each zone can be kept for some tickets."
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
@@ -83,7 +83,7 @@ export function MultiGateZonesScreen() {
                 onChange={(gates) => set({ gates })}
               />
             </SectionCard>
-            <SectionCard title="Zones" description="Restricted areas a ticket may grant access to.">
+            <SectionCard title="Zones" description="Areas inside the venue. Choose which tickets open each one in the event editor.">
               <NamedList
                 label="Zones"
                 placeholder="e.g. Backstage"

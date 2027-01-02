@@ -1,254 +1,214 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { CalendarClock, Loader2 } from "lucide-react";
+import React, { useContext, useEffect, useState } from "react";
+import { CalendarClock, ExternalLink, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
-import {
-  DataTable,
-  Field,
-  SectionCard,
-  StatusPill,
-} from "@/components/internal/shared/screen_kit";
+import { DataTable, EmptyState, Field, SectionCard, SettingRow, SettingsList, StatusPill } from "@/components/internal/shared/screen_kit";
+import { LogoLoading } from "@geiger/ui";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
+import { AHEAD_OPTIONS, DAYS, datesToCreate, describeRule, normalizeRule } from "@/lib/events/recurrence";
+import { useEventAccess } from "@/lib/events/use-event-access";
+import { EventSavedContext } from "@/lib/events/use-event-config";
+import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { postJson } from "@/lib/messaging/post_json";
+import { listOccurrences } from "@/lib/supabase/events";
 import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
+
+import { EventDatePicker } from "./date_time_fields";
 import { EVENT_STATUS_MAP, formatDate } from "./sample_data";
-import { useEventConfig } from "@/lib/events/use-event-config";
 import { Segmented } from "./theme_controls";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 const ENDS_OPTIONS = [
+  { key: "after", label: "After a number of dates" },
+  { key: "on", label: "On a date" },
   { key: "never", label: "Never" },
-  { key: "on", label: "On a specific date" },
-  { key: "after", label: "After a number of occurrences" },
 ];
 
-const FREQ_LABEL = {
-  daily: "day",
-  weekly: "week",
-  monthly: "month",
-};
+// How a rule repeats. Shared by one event's schedule and a series'.
+export function RepeatEnds({ rule, set, disabled }) {
+  return (
+    <>
+      <Field label="Ends">
+        <Segmented value={rule.ends} onChange={(value) => !disabled && set("ends")(value)} options={ENDS_OPTIONS} />
+      </Field>
+      {rule.ends === "after" ? (
+        <Field label="Number of dates" hint="Counting the first one.">
+          <Input type="number" min={1} max={366} disabled={disabled} className="sm:max-w-40" value={rule.count} onChange={(e) => set("count")(e.target.value)} />
+        </Field>
+      ) : null}
+      {rule.ends === "on" ? (
+        <Field label="Last possible date">
+          <EventDatePicker value={rule.until} onChange={set("until")} />
+        </Field>
+      ) : null}
+    </>
+  );
+}
 
-const toISO = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
-
-function nextOccurrences({ freq, interval, days, count }) {
-  const total = Math.min(Number(count) || 0, 6);
-  if (total <= 0) return [];
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-
-  if (freq === "daily") {
-    const out = [];
-    for (let i = 1; i <= total; i++) {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i * (Number(interval) || 1));
-      out.push(toISO(d));
-    }
-    return out;
-  }
-
-  if (freq === "monthly") {
-    const out = [];
-    for (let i = 1; i <= total; i++) {
-      const d = new Date(start);
-      d.setMonth(start.getMonth() + i * (Number(interval) || 1));
-      out.push(toISO(d));
-    }
-    return out;
-  }
-
-  const monday = new Date(start);
-  monday.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const wantDays = (
-    days.length ? days.map((d) => DAYS.indexOf(d)) : [(start.getDay() + 6) % 7]
-  ).sort((a, b) => a - b);
-  const out = [];
-  for (let w = 0; out.length < total && w < 104; w++) {
-    for (const di of wantDays) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + w * 7 * (Number(interval) || 1) + di);
-      if (d > start) out.push(toISO(d));
-      if (out.length >= total) break;
-    }
-  }
-  return out;
+export function RepeatOptions({ rule, set, disabled, canPublish }) {
+  return (
+    <>
+      <Field label="Create events" hint="More are added every day as time passes.">
+        <Select value={String(rule.aheadDays)} disabled={disabled} onValueChange={(value) => set("aheadDays")(Number(value))}>
+          <SelectTrigger className="sm:max-w-60"><SelectValue /></SelectTrigger>
+          <SelectContent>{AHEAD_OPTIONS.map((days) => <SelectItem key={days} value={String(days)}>{days === 365 ? "A year ahead" : `${days} days ahead`}</SelectItem>)}</SelectContent>
+        </Select>
+      </Field>
+      <SettingsList>
+        <SettingRow
+          title="Publish new dates straight away"
+          description={canPublish ? "They go live with the same status as the event they copy. Off, they wait as drafts for you to check." : "Your role can't publish events, so new dates are drafts."}
+          checked={rule.publish}
+          disabled={disabled || (!canPublish && !rule.publish)}
+          onCheckedChange={set("publish")}
+        />
+      </SettingsList>
+    </>
+  );
 }
 
 export function RecurringEventsSection({ event }) {
-  const [rule, setRule, saveRule, saving] = useEventConfig(event, "recurring", {
-    freq: "weekly",
-    interval: 1,
-    days: ["Tue"],
-    ends: "after",
-    count: 8,
-  });
-  const [previewSeed, setPreviewSeed] = useState(0);
-  const { freq, interval, days, ends, count } = rule;
-  const setField = (key) => (value) => setRule({ ...rule, [key]: value });
-  const setFreq = setField("freq");
-  const setInterval = setField("interval");
-  const setEnds = setField("ends");
-  const setCount = setField("count");
+  const onSaved = useContext(EventSavedContext);
+  const { openEventInTab } = useWorkspaceUrl();
+  const { canEdit, canPublish } = useEventAccess(event?.id);
+  const [rule, setRule] = useState(() => normalizeRule(event?.recurring));
+  const [made, setMade] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const set = (key) => (value) => setRule((r) => ({ ...r, [key]: value }));
+  const copyOf = event?.occurrence?.sourceId;
 
-  const toggleDay = (d) =>
-    setRule({
-      ...rule,
-      days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d],
-    });
+  useEffect(() => {
+    let alive = true;
+    listOccurrences(event?.id).then((rows) => alive && setMade(rows));
+    return () => {
+      alive = false;
+    };
+  }, [event?.id]);
 
-  const summary = `Every ${interval > 1 ? `${interval} ` : ""}${FREQ_LABEL[freq]}${interval > 1 ? "s" : ""}${
-    freq === "weekly" && days.length ? ` on ${days.join(", ")}` : ""
-  }${ends === "after" ? `, ${count} times` : ends === "on" ? ", until a set date" : ", with no end"}`;
+  const toggleDay = (day) => set("days")(rule.days.includes(day) ? rule.days.filter((d) => d !== day) : [...rule.days, day]);
 
-  const occurrences = useMemo(
-    () =>
-      nextOccurrences({
-        freq,
-        interval,
-        days,
-        count,
-      }).map((date, i) => ({
-        id: i,
-        date,
-        status: i === 0 ? "On Sale" : "Scheduled",
-      })),
-    [freq, interval, days, count, previewSeed],
-  );
-
-  const save = () => {
-    saveRule(rule, { successMsg: "Recurrence rule saved." });
-    setPreviewSeed((n) => n + 1);
+  const save = async (active) => {
+    if (active && rule.ends === "on" && !rule.until) {
+      toast.error("Choose the last possible date.");
+      return;
+    }
+    setSaving(true);
+    const res = await postJson("/api/events/recurring", { eventId: event.id, rule: { ...rule, active } });
+    setSaving(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    setRule(res.rule);
+    onSaved?.({ recurring: res.rule });
+    if (!active) toast.success("Repeating is off. Events already created stay as they are.");
+    else toast.success(res.created.length ? `${res.created.length} ${res.created.length === 1 ? "event" : "events"} created.` : "Schedule saved. No new dates are due yet.");
+    setMade(await listOccurrences(event.id));
   };
 
-  const occColumns = [
-    {
-      key: "n",
-      header: "#",
-      render: (o) => <span className="text-text-secondary">{o.id + 1}</span>,
-    },
-    {
-      key: "date",
-      header: "Date",
-      render: (o) => (
-        <span className="font-medium text-foreground">{formatDate(o.date)}</span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (o) => <StatusPill status={o.status} map={EVENT_STATUS_MAP} />,
-    },
-  ];
+  if (copyOf) {
+    return (
+      <EmptyState
+        icon={CalendarClock}
+        title="This event is one date of a repeating event"
+        description="Changes here affect this date only. Change the schedule on the event it was copied from."
+        action={<Button variant="outline" onClick={() => openEventInTab(copyOf)}><ExternalLink className="h-4 w-4" /> Open the Original</Button>}
+      />
+    );
+  }
+
+  const next = event?.date ? datesToCreate({ ...rule, active: true }, event.date, { timezone: event.timezone, taken: [event.date, ...(made || []).map((e) => e.occurrence?.date)] }).slice(0, 12) : [];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
-        <SectionCard title="Recurrence rule">
-          <div className="grid gap-5">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Repeats">
-                <Select value={freq} onValueChange={setFreq}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Every">
-                <Input
-                  type="number"
-                  min={1}
-                  value={interval}
-                  onChange={(e) => setInterval(Number(e.target.value) || 1)}
-                />
-              </Field>
-            </div>
-
-            {freq === "weekly" ? (
-              <Field label="On days">
-                <div className="flex flex-wrap gap-2">
-                  {DAYS.map((d) => {
-                    const active = days.includes(d);
-                    return (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => toggleDay(d)}
-                        className={cn(
-                          "h-9 w-12 rounded-md border text-sm font-medium transition-colors",
-                          active
-                            ? "border-primary bg-primary/15 text-foreground"
-                            : "border-border bg-surface-card text-muted-foreground hover:bg-surface-active",
-                        )}
-                      >
-                        {d}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Field>
-            ) : null}
-
-            <Field label="Ends">
-              <Segmented
-                value={ends}
-                onChange={setEnds}
-                options={ENDS_OPTIONS}
-              />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
+      <SectionCard title="Schedule" description="Each date becomes its own event with its own tickets, guests and page, copied from this one.">
+        {event?.date ? null : <p className="mb-4 text-sm text-text-secondary">Set this event&apos;s date first. It&apos;s the first date of the schedule.</p>}
+        <div className="grid gap-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Repeats">
+              <Select value={rule.freq} disabled={!canEdit} onValueChange={set("freq")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
-            {ends === "after" ? (
-              <Field label="Occurrences">
-                <Input
-                  type="number"
-                  min={1}
-                  value={count}
-                  onChange={(e) => setCount(Number(e.target.value) || 1)}
-                />
-              </Field>
-            ) : null}
+            <Field label={{ daily: "Every (days)", weekly: "Every (weeks)", monthly: "Every (months)" }[rule.freq]}>
+              <Input type="number" min={1} max={99} disabled={!canEdit} value={rule.interval} onChange={(e) => set("interval")(e.target.value)} />
+            </Field>
           </div>
+
+          {rule.freq === "weekly" ? (
+            <Field label="On days" hint="With none chosen, it repeats on the same day as this event.">
+              <div className="flex flex-wrap gap-2">
+                {DAYS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    disabled={!canEdit}
+                    aria-pressed={rule.days.includes(d)}
+                    onClick={() => toggleDay(d)}
+                    className={cn("h-9 w-12 rounded-md border text-sm font-medium transition-colors", rule.days.includes(d) ? "border-primary bg-primary/15 text-foreground" : "border-border bg-surface-card text-muted-foreground hover:bg-surface-active")}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          ) : null}
+          {rule.freq === "monthly" ? (
+            <Field label="On">
+              <Select value={rule.monthlyOn} disabled={!canEdit} onValueChange={set("monthlyOn")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="date">The same day of the month</SelectItem>
+                  <SelectItem value="weekday">The same weekday, like the second Tuesday</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : null}
+          <RepeatEnds rule={rule} set={set} disabled={!canEdit} />
+          <RepeatOptions rule={rule} set={set} disabled={!canEdit} canPublish={canPublish} />
+        </div>
+      </SectionCard>
+
+      <div className="space-y-6">
+        <SectionCard title={rule.active ? "Repeating" : "Not repeating yet"}>
+          <p className="text-sm text-foreground">{describeRule(rule, event?.date)}</p>
+          <p className="mt-1 text-xs text-text-secondary">Start time and time zone stay the same on every date, also when clocks change.</p>
+          {canEdit ? (
+            <div className="mt-4 grid gap-2">
+              <Button disabled={saving || !event?.date} onClick={() => save(true)}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {rule.active ? "Save Schedule" : "Start Repeating"}
+              </Button>
+              {rule.active ? <Button variant="outline" disabled={saving} onClick={() => save(false)}>Stop Repeating</Button> : null}
+            </div>
+          ) : null}
+          {next.length ? <p className="mt-4 text-xs text-text-secondary">Next to create: {next.map((d) => formatDate(d)).join(", ")}{next.length === 12 ? " and more" : ""}.</p> : null}
         </SectionCard>
 
-        <div className="space-y-6">
-          <SectionCard title="Summary">
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-card p-3">
-              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-              <p className="text-sm text-foreground">{summary}</p>
-            </div>
-            <Button
-              className="mt-4 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-              disabled={saving}
-              onClick={save}
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {saving ? "Saving…" : "Save Rule"}
-            </Button>
-          </SectionCard>
-
-          <SectionCard title="Upcoming occurrences" bodyPadding={false}>
+        <SectionCard title="Created events" bodyPadding={false}>
+          {made === null ? (
+            <div className="flex justify-center py-8"><LogoLoading size={36} /></div>
+          ) : (
             <DataTable
-              columns={occColumns}
-              data={occurrences}
-              getRowKey={(o) => o.id}
+              columns={[
+                { key: "date", header: "Date", render: (e) => <span className="font-medium text-foreground">{formatDate(e.date)}</span> },
+                { key: "status", header: "Status", render: (e) => <StatusPill status={e.status} map={EVENT_STATUS_MAP} /> },
+              ]}
+              data={made}
+              getRowKey={(e) => e.id}
+              onRowClick={(e) => openEventInTab(e.id)}
               className="rounded-none border-0"
+              empty={<EmptyState icon={CalendarClock} title="No dates created yet" description="They appear here once you start repeating." />}
             />
-          </SectionCard>
-        </div>
+          )}
+        </SectionCard>
       </div>
     </div>
   );

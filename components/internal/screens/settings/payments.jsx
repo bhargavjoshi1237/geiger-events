@@ -105,8 +105,8 @@ export function PaymentsSettingsScreen() {
 
       <p className="text-xs text-text-secondary">
         Connected accounts belong to your organization, so every Geiger app uses the same ones. Demo mode, PayPal and who
-        takes your cards are set per project. Only organization owners can change any of it. Payment methods and card
-        rules are under Tickets, Payments & Methods.
+        takes your cards are set per project. Only organization owners whose role here
+        allows Manage billing can change any of it. Payment methods and card rules are under Tickets, Payments & Methods.
       </p>
     </MainScreenWrapper>
   );

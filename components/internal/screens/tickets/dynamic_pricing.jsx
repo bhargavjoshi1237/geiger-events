@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { RecordsScreen } from "./records_kit";
 import { Segmented, withIcons, NumField as Num } from "./controls";
 import {
@@ -45,8 +46,7 @@ const TRIGGER_OPTIONS = withIcons(TIME_TRIGGER_OPTIONS, {
   on_date: CalendarDays,
 });
 
-// Four kinds of reusable rule. Three move the ticket price — each is a trigger
-// plus an adjustment — and `resale` caps what a buyer may resell a ticket for.
+// Three kinds move the ticket price. `resale` is an old kind that does nothing and can't be created any more.
 const KINDS = [
   {
     value: "demand",
@@ -67,6 +67,7 @@ const KINDS = [
     value: "resale",
     label: "Resale rule",
     defaultConfig: defaultPricingResaleRuleConfig,
+    retired: true,
   },
 ];
 
@@ -75,14 +76,14 @@ const KINDS = [
 const toAmount = (raw) => (raw === "" ? null : Number(raw) || 0);
 const fromAmount = (v) => (v == null ? "" : v);
 
-// A flat adjustment is money, so it takes a "$" prefix; a percent one reads
-// better as a unit on the number field.
+// A flat adjustment is money in the project's currency; a percent one reads better as a unit on the number field.
 function AdjustmentValue({ config, set }) {
+  const code = useProjectCurrency();
   if (config.adjustment === "flat") {
     return (
       <Field label="Amount" hint="Added to, or taken off, the ticket price.">
         <div className="flex items-center gap-1.5">
-          <span className="text-sm text-text-secondary">$</span>
+          <span className="text-sm text-text-secondary">{code.toUpperCase()}</span>
           <Input
             type="number"
             min={0}
@@ -149,6 +150,17 @@ function AdjustmentFields({ config, set }) {
 // records_kit renders each as an element, never calls it. Every kind carries a
 // different trigger and a different adjustment, so each section branches on
 // `record.kind` — the same shape Discounts uses for its four kinds.
+
+// Tickets can be transferred but not sold on, so a resale rule has nothing to act on.
+function NoResale() {
+  return (
+    <SectionCard bare>
+      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-text-secondary">
+        Buyers can&apos;t resell tickets on Geiger Events, so this rule does nothing. You can delete it. Transfer rules live under Anti-scalping &amp; Resale.
+      </p>
+    </SectionCard>
+  );
+}
 
 function TriggerSection({ record, config, setConfig }) {
   const set = (patch) => setConfig({ ...config, ...patch });
@@ -243,19 +255,7 @@ function TriggerSection({ record, config, setConfig }) {
     );
   }
 
-  // resale
-  return (
-    <SectionCard bare>
-      <Num
-        label="Transfers per ticket"
-        hint="How many times one ticket may change hands."
-        value={config.transferCap ?? 2}
-        onChange={(v) => set({ transferCap: v })}
-        unit="transfers"
-        fullWidth
-      />
-    </SectionCard>
-  );
+  return <NoResale />;
 }
 
 function AdjustmentSection({ record, config, setConfig }) {
@@ -277,20 +277,7 @@ function AdjustmentSection({ record, config, setConfig }) {
     );
   }
 
-  if (kind === "resale") {
-    return (
-      <SectionCard bare>
-        <Num
-          label="Max resale price"
-          hint="Ceiling for a resale listing, as a share of face value. 100% means a buyer may not list above what they paid."
-          value={config.maxPricePercent ?? 100}
-          onChange={(v) => set({ maxPricePercent: v })}
-          unit="% of face"
-          fullWidth
-        />
-      </SectionCard>
-    );
-  }
+  if (kind === "resale") return <NoResale />;
 
   return (
     <SectionCard bare>
@@ -299,29 +286,19 @@ function AdjustmentSection({ record, config, setConfig }) {
   );
 }
 
-// A rule can move the price a long way once several stack, so every
-// price-moving kind carries an optional floor and ceiling. Resale rules cap a
-// listing rather than the ticket price, so they get a pointer instead.
+// Several rules can stack, so each price-moving kind carries an optional floor and ceiling.
 function GuardrailsSection({ record, config, setConfig }) {
+  const code = useProjectCurrency();
   const set = (patch) => setConfig({ ...config, ...patch });
 
-  if (record.kind === "resale") {
-    return (
-      <SectionCard bare>
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-text-secondary">
-          A resale rule caps what a buyer may list a ticket for. It never moves
-          the ticket&apos;s own price, so there is nothing to bound here.
-        </p>
-      </SectionCard>
-    );
-  }
+  if (record.kind === "resale") return <NoResale />;
 
   return (
     <SectionCard bare>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Price floor" hint="Blank = no floor.">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm text-text-secondary">$</span>
+            <span className="text-sm text-text-secondary">{code.toUpperCase()}</span>
             <Input
               type="number"
               min={0}
@@ -335,7 +312,7 @@ function GuardrailsSection({ record, config, setConfig }) {
         </Field>
         <Field label="Price ceiling" hint="Blank = no ceiling.">
           <div className="flex items-center gap-1.5">
-            <span className="text-sm text-text-secondary">$</span>
+            <span className="text-sm text-text-secondary">{code.toUpperCase()}</span>
             <Input
               type="number"
               min={0}
@@ -377,16 +354,18 @@ const SECTIONS = [
 ];
 
 export function DynamicPricingScreen() {
+  const code = useProjectCurrency();
   return (
     <RecordsScreen
       module="pricing_rule"
       title="Dynamic Pricing"
-      description="Reusable pricing rules, by sell-through, by date, or by how many tickets a buyer takes. Create one here, then attach it to any event."
+      description="Reusable pricing rules, by sell-through, by date, or by how many tickets a buyer takes. Attach one to an event, or switch it on for every event. Buyers see and pay the changed price."
       singular="rule"
       icon={TrendingUp}
       kinds={KINDS}
-      summarize={pricingRuleSummary}
+      summarize={(rule) => pricingRuleSummary(rule, code)}
       sections={SECTIONS}
+      allEvents={{ hint: "Counts at every event that hasn't attached its own pricing rules." }}
     />
   );
 }

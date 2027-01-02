@@ -8,15 +8,18 @@ import {
   Clock,
   Mail,
   MapPin,
+  Share2,
   Ticket,
 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { cn } from "@/lib/utils";
+import { sharePage } from "@/lib/events/share";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
-import { eventWhen } from "@/lib/events/when";
+import { whenLine } from "@/lib/events/when";
 
+import { WalletButtons } from "../../../orders/wallet_buttons";
 import { seatLabelSummary } from "../tickets";
 import { countedName } from "./order_payload";
 import { PostPurchaseRequest } from "./post_purchase_request";
@@ -36,10 +39,12 @@ function SummaryRow({ icon: Icon, label, wrap = false, children }) {
 
 export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose }) {
   const { regStatus, order, qty, doneTicketName, ticket, seatSel, email, name } = checkout;
+  const isConfirmed = regStatus !== "Pending" && regStatus !== "Waitlisted";
+  // The attached form's own wording is for a confirmed booking only.
+  const own = isConfirmed && !order?.message ? event.registrationForm?.confirmation || {} : {};
   const calendarEntry = eventCalendarEntry(event);
   // The picked seats live in this tab only; after the trip to Stripe the label comes with the confirmed order.
   const seatLabel = seatSel?.seats?.length ? seatLabelSummary(seatSel.seats, seatSel.sections) : order?.seatLabel || "";
-  const isConfirmed = regStatus !== "Pending" && regStatus !== "Waitlisted";
   // Paid orders coming back from Stripe show the ticket email's real state instead of a plain address row.
   const tracksEmail = isConfirmed && !!order?.sessionId;
 
@@ -66,18 +71,22 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
 
       <div className="space-y-1.5">
         <p className="text-xl font-semibold text-foreground">
-          {regStatus === "Pending"
+          {order?.message
+            ? "Your group order needs approval"
+            : regStatus === "Pending"
             ? "Registration received"
             : regStatus === "Waitlisted"
               ? "You're on the waitlist"
-              : "You're going!"}
+              : own.title || "You're going!"}
         </p>
-        <p className="mx-auto max-w-sm text-sm text-text-secondary">
-          {regStatus === "Pending"
+        <p className="mx-auto max-w-sm whitespace-pre-line text-sm text-text-secondary">
+          {order?.message
+            ? order.message
+            : regStatus === "Pending"
             ? `Your registration for ${event.name} is pending approval.`
             : regStatus === "Waitlisted"
               ? `${event.name} is full. We've saved your place in line.`
-              : `You're all set for ${event.name}.`}
+              : own.body || `You're all set for ${event.name}.`}
         </p>
         {order?.preview ? (
           <div className="pt-1">
@@ -106,7 +115,7 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
           </SummaryRow>
         ) : null}
         <SummaryRow icon={CalendarCheck} label="When">
-          {eventWhen(event)}
+          {whenLine(event)}
         </SummaryRow>
         {event.venue ? (
           <SummaryRow icon={MapPin} label="Where">
@@ -141,15 +150,26 @@ export function DoneStep({ event, checkout, accentStyle, daConfig, live, onClose
         />
       ) : null}
 
+      {live && isConfirmed && order?.orderId ? <WalletButtons orderId={order.orderId} /> : null}
+
       {isConfirmed ? (
-        <div className="flex w-full gap-2">
-          {buildEventICS(calendarEntry) ? (
+        <div className="flex w-full flex-wrap gap-2">
+          {own.showCalendar !== false && buildEventICS(calendarEntry) ? (
             <Button
               variant="outline"
               className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
               onClick={() => downloadICS(calendarEntry)}
             >
               <CalendarCheck className="h-4 w-4" /> Add To Calendar
+            </Button>
+          ) : null}
+          {own.showShare ? (
+            <Button
+              variant="outline"
+              className="flex-1 border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() => sharePage(event.name)}
+            >
+              <Share2 className="h-4 w-4" /> Share
             </Button>
           ) : null}
           <Button

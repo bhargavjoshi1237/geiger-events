@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { PageBlock, videosOf } from "../page_blocks";
@@ -13,7 +13,9 @@ import {
 import { cn } from "@/lib/utils";
 
 import { typeIconFor } from "./constants";
+import { LanguageMenu } from "./language_menu";
 import { usePageData } from "./use_page_data";
+import { usePageLanguage } from "./use_page_language";
 import { usePageTheme } from "./use_page_theme";
 import { BrandBar } from "./brand_bar";
 import { BannerHero, HeroRegion, HostsBlock, galleryStripOf } from "./hero";
@@ -25,14 +27,21 @@ import {
   GuidelinesCard,
 } from "./sidebar_cards";
 import { VenueDetailsDialog } from "./venue_dialog";
+import { CLOSED_LABELS, rsvpClosed, rsvpSettings, takesRsvp } from "@/lib/events/rsvp/rules";
 import { TicketCheckout } from "./checkout/ticket_checkout";
 import { WaitlistDialog } from "./checkout/waitlist_dialog";
+import { RsvpDialog, useBookingGate } from "./rsvp/rsvp_dialog";
+import { useWaitingRoom } from "./waiting/use_waiting_room";
+import { WaitingRoomDialog } from "./waiting/waiting_room_dialog";
 import { makeDisclaimerSlot } from "./disclaimer";
 import { getSectionNote } from "./section_note";
+import { requiresApproval } from "@/lib/events/approval";
 import { buyLabelOf } from "@/lib/events/ctas";
 import { eventMoney } from "@/lib/events/money";
 import { resolveSections } from "@/lib/events/page_look";
+import { pageText } from "@/lib/events/page_text";
 import { closedLabel, salesClosed } from "@/lib/events/sale_checks";
+import { pageLocale, readsEnglish } from "@/lib/events/when";
 import { waitlistTickets } from "@/lib/waitlist/rules";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
 import {
@@ -54,8 +63,9 @@ export function EventPublicPageContent({
   const data = usePageData({ event: loaded, live, shared });
   const page = usePageTheme({ design, live, themeOverride });
 
+  const { event, languages, choose: chooseLanguage } = usePageLanguage(data.event, live || shared);
+  const t = (text, vars) => pageText(event, text, vars);
   const {
-    event,
     gatedIds,
     codeInput,
     setCodeInput,
@@ -135,37 +145,75 @@ export function EventPublicPageContent({
         ? selectedTicket.releaseState.remaining
         : Infinity)
     : Infinity;
-  const remaining = Math.min(eventRemaining, tierRemaining, releaseRemaining);
+  // Nothing to buy: people answer an invitation, and places are counted from the answers.
+  const rsvp = takesRsvp(event);
+  const remaining = rsvp && Number.isFinite(event.placesLeft) ? event.placesLeft : Math.min(eventRemaining, tierRemaining, releaseRemaining);
   // The organiser's own preview of a draft keeps its working buttons.
-  const closed = (live || event.status !== "Draft") && Boolean(salesClosed(event));
-  const soldOut = closed || (Number.isFinite(remaining) && remaining <= 0);
+  const windowClosed = now ? rsvpClosed(event, now) : "";
+  const shut = ["early", "late"].includes(windowClosed) || (rsvp && Boolean(windowClosed));
+  const closed = (live || event.status !== "Draft") && (Boolean(salesClosed(event)) || shut);
+  const full = Number.isFinite(remaining) && remaining <= 0;
+  // A full RSVP event with its waitlist on still takes answers; its button just says so.
+  const rsvpFull = rsvp && full && rsvpSettings(event).waitlist !== false;
+  const offSale = !closed && Boolean(selectedTicket?.offSale);
+  const soldOut = closed || offSale || (full && !rsvpFull);
+  const closedText = t(shut ? CLOSED_LABELS[windowClosed] : offSale ? selectedTicket.saleNote : rsvp && full ? "Fully booked" : closedLabel(event));
+  const notOpenYet = event.status === "Draft" || windowClosed === "early" || (offSale && selectedTicket.saleNote.startsWith("On sale"));
   const checkoutRemaining = Number.isFinite(remaining) ? remaining : 9999;
   // Sold-out tickets a guest can wait for; a sold-out button then opens the waitlist instead of being switched off.
   const waitIds = new Set(waitlistTickets({ ...event, sold: soldCount }).map((t) => t.id));
-  const canWaitFor = (ticket) => Boolean(ticket) && !ticket.bundleId && waitIds.has(String(ticket.id ?? ""));
-  const canWait = soldOut && canWaitFor(selectedTicket);
+  const canWaitFor = (ticket) => Boolean(ticket) && !ticket.bundleId && !ticket.offSale && waitIds.has(String(ticket.id ?? ""));
+  const canWait = soldOut && !shut && canWaitFor(selectedTicket);
   const [waitingFor, setWaitingFor] = useState(null);
   const showRemaining = event.regSettings?.showRemaining !== false;
+  const remainingLine = Number.isFinite(remaining) ? t(rsvp ? "{n} places left" : "{n} tickets remaining", { n: remaining.toLocaleString(pageLocale(event)) }) : "";
+  const ownBuyLabel = event.ctas?.primaryLabel?.trim();
+  const buyLabel = rsvpFull ? t("Join Waitlist") : ownBuyLabel || t(rsvp ? "RSVP" : buyLabelOf(event, selectedTicket));
 
   // In "replace" placement a plain Get Tickets click on a paid ticket lands in Express Lane.
-  const express = activeExpress(event, expressTickets(event, tickets));
+  const express = activeExpress(event, expressTickets(event, tickets.filter((ticket) => !ticket.offSale)));
   const [checkoutEntry, setCheckoutEntry] = useState(null);
+  const booking = useBookingGate({ event, live });
+  const [rsvpOpen, setRsvpOpen] = useState(false);
+  const line = useWaitingRoom({ event, live, start: () => showCheckout() });
+  // Every way to buy, register or wait comes through here. A shared preview stops it all.
+  const book = (action) => {
+    if (shared) toast("This is a preview, so registration is off.");
+    else booking.run(action);
+  };
+  const joinWaitlist = (ticket) => book(() => setWaitingFor(ticket));
   const openCheckout = (entry) => {
-    // Every way to buy or register comes through here.
-    if (shared) {
-      toast("This is a preview, so registration is off.");
-      return;
-    }
-    if (canWait) {
-      setWaitingFor(selectedTicket);
-      return;
-    }
+    if (canWait) return joinWaitlist(selectedTicket);
+    return book(() => {
+      // Asking to be approved isn't buying; an approved guest waits for their turn when they come back to pay.
+      if (rsvp) setRsvpOpen(true);
+      else if (requiresApproval(event)) showCheckout(entry);
+      else line.run(() => showCheckout(entry));
+    });
+  };
+  const approvedTurn = useEffectEvent((guest) => line.run(() => {
+    setApprovedResume(guest);
+    setCheckoutOpen(true);
+  }));
+  useEffect(() => {
+    if (approvedResume) approvedTurn(approvedResume);
+  }, [approvedResume]);
+  function showCheckout(entry) {
     const viaExpress =
       !entry &&
       express?.placement === "replace" &&
       expressTicketEligible(event, selectedTicket);
     setCheckoutEntry(viaExpress ? "express" : entry || null);
     setCheckoutOpen(true);
+  }
+
+  const closeCheckout = () => {
+    setCheckoutOpen(false);
+    setCheckoutEntry(null);
+    // Kept while it isn't settled, so opening the window again doesn't offer to pay twice.
+    if (!resumeResult?.retry) setResumeResult(null);
+    setOpenPayment(null);
+    setApprovedResume(null);
   };
 
   const disclaimerSlot = makeDisclaimerSlot(event);
@@ -196,10 +244,7 @@ export function EventPublicPageContent({
         teamAvatars.get(name) ||
         "",
     }));
-  const language =
-    Array.isArray(event.languages) && event.languages.length
-      ? (event.languages.find((l) => l.isDefault) || event.languages[0]).name
-      : "English";
+  const language = languages.map((l) => l.native).join(", ");
 
   const sidebarCards = {
     register: (
@@ -219,12 +264,16 @@ export function EventPublicPageContent({
         soldOut={soldOut}
         canWait={canWait}
         remaining={remaining}
+        remainingLine={remainingLine}
         showRemaining={showRemaining}
         primaryBtnStyle={primaryBtnStyle}
         ctaHover={ctaHover}
         note={getSectionNote(event, "register")}
         onCheckout={openCheckout}
         express={express}
+        rsvp={rsvp}
+        buyLabel={buyLabel}
+        closedText={closedText}
       />
     ),
     goodtoknow: (
@@ -265,8 +314,14 @@ export function EventPublicPageContent({
     />
   );
 
+  // Sections with content of their own show even when the design was saved before they existed, unless the organiser hid them.
+  const placed = new Set([...effective.blocks, ...sidebarBlocks].map((b) => b.type));
+  const filled = { speakers: event.speakers ?? event.speakerIds, ondemand: event.videos, stays: event.stays ?? event.stayIds };
   const contentBlocks = [
     ...orderedBlocks,
+    ...Object.entries(filled)
+      .filter(([type, items]) => Array.isArray(items) && items.length > 0 && !placed.has(type))
+      .map(([type]) => ({ id: type, type })),
     ...(Array.isArray(event.infographics) && event.infographics.length
       ? [{ id: "infographics", type: "infographics" }]
       : []),
@@ -322,7 +377,7 @@ export function EventPublicPageContent({
     },
     blocks: contentBlocks.map((b) => ({
       ...b,
-      navLabel: customSectionTitle(event, b.type),
+      navLabel: customSectionTitle(event, b.type) || (readsEnglish(event) ? "" : sectionTitle(event, b.type)),
       node: <PageBlock key={b.id} block={b} event={event} accent={accent} lines={b.type === "about" ? aboutLines : undefined} />,
     })),
     sidebarNodes,
@@ -335,17 +390,22 @@ export function EventPublicPageContent({
       setSelected,
       soldOut,
       closed,
-      closedLabel: closedLabel(event),
+      closedLabel: closedText,
       // Sold out with nothing left to do; `soldOutAction` is what a sold-out button says.
       blocked: soldOut && !canWait,
-      soldOutAction: canWait ? "Join Waitlist" : closedLabel(event),
+      soldOutAction: canWait ? t("Join Waitlist") : closedText,
       canWaitFor,
-      joinWaitlist: shared ? () => openCheckout() : setWaitingFor,
-      buyLabel: buyLabelOf(event, selectedTicket),
+      joinWaitlist,
+      buyLabel,
+      rsvp,
+      rsvpFull,
+      notOpenYet,
+      remainingLine,
       remaining,
       showRemaining,
       soldCount,
-      eventRemaining,
+      // An RSVP event counts its places from the answers.
+      eventRemaining: rsvp ? remaining : eventRemaining,
       express,
       primaryBtnStyle,
       ctaHover,
@@ -364,7 +424,9 @@ export function EventPublicPageContent({
         themed ? "ev-themed min-h-screen bg-background" : fontClass,
       )}
       style={wrapperStyle}
+      lang={event.locale}
     >
+      <LanguageMenu languages={languages} locale={event.locale} onChoose={chooseLanguage} />
       {webfonts.map((w) => (
         <link key={w.css} rel="stylesheet" href={w.css} precedence="default" />
       ))}
@@ -464,15 +526,17 @@ export function EventPublicPageContent({
         { maxWidth: contentWidth },
       )}
 
+      {booking.dialog}
+      <RsvpDialog open={rsvpOpen} onClose={() => setRsvpOpen(false)} event={event} live={live} accent={accent} daConfig={daConfig} known={booking.known} />
+
+      <WaitingRoomDialog event={event} line={line} accent={accent} />
       <TicketCheckout
-        open={checkoutOpen}
-        onClose={() => {
-          setCheckoutOpen(false);
-          setCheckoutEntry(null);
-          // Kept while it isn't settled, so opening the window again doesn't offer to pay twice.
-          if (!resumeResult?.retry) setResumeResult(null);
-          setOpenPayment(null);
-          setApprovedResume(null);
+        open={checkoutOpen && !(rsvp && !resumeResult && !openPayment) && (!approvedResume || line.clear)}
+        onClose={closeCheckout}
+        turn={line.turn}
+        onTurnEnd={() => {
+          closeCheckout();
+          line.ranOut();
         }}
         entry={checkoutEntry}
         event={event}
@@ -488,6 +552,7 @@ export function EventPublicPageContent({
         daConfig={daConfig}
         onPurchased={(res) => {
           if (typeof res.sold === "number") setSoldOverride(res.sold);
+          line.finish();
         }}
       />
 

@@ -6,6 +6,8 @@ import { gatewaySummaries, isStale, requireGateway } from "@/lib/pay/gateways";
 import { pay, projectPayments, saveProjectPayments } from "@/lib/pay/server";
 import { isDemoConfigured } from "@/lib/stripe/server";
 
+const WRITE = { write: true };
+
 async function stripeAccount(organizationId, refresh) {
   if (!pay.configured) return { status: ACCOUNT_STATUS.NOT_CONNECTED };
   const account = await pay.accounts.summary(organizationId);
@@ -26,7 +28,7 @@ export async function GET(request) {
       stripeAccount(organizationId, refresh),
       gatewaySummaries(organizationId, { refresh }),
       projectPayments(projectId),
-      canManage(session, organizationId),
+      canManage(session, organizationId, projectId),
     ]);
     return { account, gateways, ...payments, canManage: manage, stripeConfigured: pay.configured, demoAvailable: isDemoConfigured() };
   });
@@ -60,7 +62,7 @@ export async function POST(request) {
       refreshUrl: returnTo("refresh"),
     });
     return { url };
-  });
+  }, WRITE);
 }
 
 export async function PATCH(request) {
@@ -68,7 +70,7 @@ export async function PATCH(request) {
   return withProject(body.projectId, async ({ organizationId }) => {
     requireStripe();
     return { account: await pay.accounts.refresh(organizationId) };
-  });
+  }, WRITE);
 }
 
 export async function DELETE(request) {
@@ -76,7 +78,7 @@ export async function DELETE(request) {
   return withProject(body.projectId, async ({ session, organizationId }) => {
     requireStripe();
     return { account: await pay.accounts.disconnect({ session, organizationId }) };
-  });
+  }, WRITE);
 }
 
 const SWITCHES = {
@@ -91,12 +93,12 @@ export async function PUT(request) {
   return withProject(projectId, async ({ session, user, organizationId }) => {
     const changes = Object.entries(body).filter(([name]) => Object.hasOwn(SWITCHES, name));
     if (!changes.length || changes.some(([name, value]) => !SWITCHES[name](value))) throw new PayError("invalid_request", "There is nothing to change.");
-    await requireOwner(session, organizationId, "Only organization owners can change how this project takes payments.");
+    await requireOwner(session, organizationId, projectId, "Only organization owners can change how this project takes payments.");
     if (body.demoMode && !isDemoConfigured()) {
       throw new PayError("demo_unavailable", "Geiger's demo sandbox isn't configured.", { status: 503 });
     }
     if (body.cardProvider === "square") requireGateway("square");
     if (body.paypal) requireGateway("paypal");
     return saveProjectPayments(projectId, Object.fromEntries(changes), user.id);
-  });
+  }, WRITE);
 }

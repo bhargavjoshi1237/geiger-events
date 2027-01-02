@@ -490,7 +490,7 @@ function ThreadParticipantsDialog({ open, onOpenChange, projectId, channel }) {
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-strong text-text-secondary">
                         <Users className="h-3.5 w-3.5" />
                       </span>
-                      <span className="truncate text-sm text-foreground">Member</span>
+                      <span className="truncate text-sm text-foreground">{p.name || "Member"}</span>
                       {p.muted ? (
                         <span className="shrink-0 rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
                           Muted
@@ -751,7 +751,6 @@ export function QaThreadsScreen() {
   const deleteThread = async () => {
     if (!active) return;
     const id = active.id;
-    const name = active.name;
     setDeleteOpen(false);
     const ok = await softDeleteChannel(id);
     if (!ok) {
@@ -827,22 +826,22 @@ export function QaThreadsScreen() {
                     >
                       {active.postingMode === "open" ? (
                         <>
-                          <Megaphone className="h-4 w-4" /> Switch to announce-only
+                          <Megaphone className="h-4 w-4" /> Switch To Announce-only
                         </>
                       ) : (
                         <>
-                          <Radio className="h-4 w-4" /> Switch to open discussion
+                          <Radio className="h-4 w-4" /> Switch To Open Discussion
                         </>
                       )}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="cursor-pointer gap-2" onClick={toggleArchive}>
                       {archived ? (
                         <>
-                          <ArchiveRestore className="h-4 w-4" /> Reopen thread
+                          <ArchiveRestore className="h-4 w-4" /> Reopen Thread
                         </>
                       ) : (
                         <>
-                          <Archive className="h-4 w-4" /> Archive thread
+                          <Archive className="h-4 w-4" /> Archive Thread
                         </>
                       )}
                     </DropdownMenuItem>
@@ -852,7 +851,7 @@ export function QaThreadsScreen() {
                       className="cursor-pointer gap-2"
                       onClick={() => setDeleteOpen(true)}
                     >
-                      <Trash2 className="h-4 w-4" /> Delete thread
+                      <Trash2 className="h-4 w-4" /> Delete Thread
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -886,7 +885,7 @@ export function QaThreadsScreen() {
         <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Delete thread</DialogTitle>
+              <DialogTitle>Delete Thread</DialogTitle>
               <DialogDescription>
                 Are you sure you want to delete{" "}
                 <span className="font-medium text-foreground">{active?.name}</span>

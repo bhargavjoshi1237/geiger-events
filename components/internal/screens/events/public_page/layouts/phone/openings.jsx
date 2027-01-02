@@ -11,6 +11,7 @@ import { bandTokens } from "@/lib/events/theme";
 import { MONTHS } from "../../constants";
 import { blockAnchor, OVER_COVER } from "../shared";
 import { MarkedLines, MarkedTitle } from "../../event_name";
+import { VisitorTime } from "../../hero";
 import { STRIP } from "./kit";
 import { Cover, FactRows, Facts, Title, TopBar, factsOf, openingHeight, shapeOf } from "./opening";
 
@@ -72,6 +73,7 @@ function CentredOpening({ ctx, tagline, shape = "aspect-[3/2]" }) {
         {tagline ? <Tagline ctx={ctx} className="text-balance" /> : null}
         <p className="text-base leading-[23px] text-text-secondary">
           <span data-text="facts" className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+          <VisitorTime event={ctx.event} text="facts-details" className="block" />
           <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
         </p>
       </div>
@@ -192,7 +194,7 @@ export function LumaOpening({ ctx }) {
             ) : null
           }
           top={f.date}
-          bottom={f.time}
+          bottom={f.times}
         />
         <Row mark={<MapPin aria-hidden className="size-5" />} top={f.venue} bottom={f.place} href={locationLink(ctx)} />
       </div>
@@ -211,6 +213,7 @@ export function GlassOpening({ ctx }) {
         <Tagline ctx={ctx} className="text-balance" />
         <p className="text-base leading-[23px] text-text-secondary">
           <span data-text="facts" className="block font-semibold text-foreground">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+          <VisitorTime event={ctx.event} text="facts-details" className="block" />
           <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
         </p>
       </div>
@@ -425,7 +428,7 @@ export function BentoOpening({ ctx }) {
           ) : null}
           <p className="text-[15px] leading-5 text-text-secondary">
             <span data-text="facts" className="block">{f.date}</span>
-            <span data-text="facts-details" className="block">{f.time}</span>
+            <span data-text="facts-details" className="block">{f.times}</span>
           </p>
         </div>
         <Venue data-card href={where} className={cn(TILE, "flex min-h-36 flex-col justify-between gap-3 p-4")}>
@@ -450,6 +453,7 @@ export function SummaryOpening({ ctx }) {
           <Title ctx={ctx} cap={24} inset={160} />
           <p className="pt-2 text-[15px] leading-[21px] text-text-secondary">
             <span data-text="facts" className="block">{[f.date, f.time].filter(Boolean).join(", ")}</span>
+            <VisitorTime event={event} text="facts-details" className="block" />
             <span data-text="facts-details" className="block">{[f.venue, f.place].filter(Boolean).join(", ")}</span>
           </p>
         </div>

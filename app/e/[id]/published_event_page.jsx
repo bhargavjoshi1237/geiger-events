@@ -18,6 +18,7 @@ import { findEventById } from "@/components/internal/screens/events/sample_data"
 import {
   EventPublicPageContent,
 } from "@/components/internal/screens/events/event_public_page";
+import { EventGate } from "@/components/internal/screens/events/public_page/access/event_gate";
 import { defaultPageDesign } from "@/components/internal/screens/events/page_design";
 import { sharePage } from "@/lib/events/share";
 import { getEvent } from "@/lib/supabase/events";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/events/theme";
 import { resolveParts } from "@/lib/events/page_look";
 import { cn } from "@/lib/utils";
+import { PageVisit } from "@/lib/visits/page_visit";
 
 // However slow the client is, a spinner is a promise the page has to keep. Past
 // this, the fetch is treated as failed and the visitor gets something to act on.
@@ -204,6 +206,8 @@ export default function PublishedEventPage({ id, initialEvent = null, shared = f
     };
   }, [brandTheme?.colors?.bg]);
 
+  if (event?.locked) return <EventGate id={id} lock={event.locked} onOpen={setEvent} />;
+
   if (!event) {
     if (loading) {
       return (
@@ -258,10 +262,9 @@ export default function PublishedEventPage({ id, initialEvent = null, shared = f
         themed && "ev-themed",
       )}
     >
-      {/* Tab identity. React hoists title/meta/link into <head> from anywhere,
-          so a client page can still own these. Without them the tab carries the
-          app's own name and icon, which gives the game away first. */}
-      {pageTitle ? <title>{pageTitle}</title> : null}
+      {shared ? null : <PageVisit eventId={event.id} />}
+      {/* Tab identity. The server sets the title; a page unlocked in the browser sets its own. */}
+      {pageTitle && (!initialEvent || initialEvent.locked) ? <title>{pageTitle}</title> : null}
       {themeColor ? <meta name="theme-color" content={themeColor} /> : null}
       {brandFavicon ? (
         <link rel="icon" href={brandFavicon} precedence="default" />
@@ -271,13 +274,7 @@ export default function PublishedEventPage({ id, initialEvent = null, shared = f
           This is a preview. Registration is off.
         </p>
       ) : null}
-      {/* Top strip. The platform's own branded chrome bar is gone — a published
-          page should open on the event (or on the source site's header), not on
-          ours. With a brand bar the strip has nothing left to hold (Share moved
-          into the bar), so it would be an empty painted band above the site's
-          own header; it's dropped entirely and the header sits flush at the top
-          the way it does on the source site. Without one it stays as a spacer
-          carrying Share. */}
+      {/* Only holds Share, which moves into the brand bar when the page has one. */}
       {hasBrandBar || parts.share === false ? null : (
         <div className="relative z-10 flex h-14 items-center justify-end px-4 sm:px-6">
           <Button

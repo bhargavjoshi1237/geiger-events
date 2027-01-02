@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Armchair, LucideFlag, LucidePencil, LucideTrash, Pen, Plus } from "lucide-react";
+import { Armchair, Copy, Loader2, LucideFlag, LucidePencil, LucideTrash, MoreHorizontal, Plus } from "lucide-react";
 
 import {
   EmptyState,
@@ -14,6 +14,7 @@ import {
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
+import { useConfirm } from "@/components/internal/shared/use_confirm";
 import {
   ActionMenu,
   Button,
@@ -33,18 +34,20 @@ import {
 } from "@geiger/ui";
 import { useOptionalProject } from "@/context/project-context";
 import { getUser } from "@/lib/supabase/user";
+import { nextSectionName } from "@/lib/seating/duplicate";
 import {
+  copySeatMap,
   createSeatMap,
+  eventsUsingSeatMap,
   listSeatMaps,
   softDeleteSeatMap,
   updateSeatMap,
 } from "@/lib/supabase/seat_maps";
 
 import { SeatMapEditor } from "./seat_map_editor";
+import { deleteMapText } from "./seat_map_words";
 
-// Seat map configurations for a venue. A venue has several (end-stage concert,
-// in-the-round, banquet rounds); an event picks one, so a recurring room builds
-// its map once and reuses it forever.
+// Seat map configurations for a venue. A room can have several, such as end-stage or in-the-round, and each event picks one.
 
 const SEAT_MAP_STATUS_MAP = {
   Draft: { label: "Draft", variant: "muted", dotClass: "bg-text-tertiary" },
@@ -148,6 +151,9 @@ export function SeatMapsSection({ venue, headerItem }) {
   const [openId, setOpenId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [userId, setUserId] = useState(null);
+  // The map being copied, or checked before it is deleted: { id, text }.
+  const [busy, setBusy] = useState(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   // Bumping the token re-runs the fetch effect; handlers use it to reconcile
   // after a failed write rather than calling the loader directly.
@@ -167,7 +173,7 @@ export function SeatMapsSection({ venue, headerItem }) {
     return () => {
       alive = false;
     };
-  }, [venue?.id, reloadToken, attempt, setLoadFailed]);
+  }, [venue?.id, projectId, reloadToken, attempt, setLoadFailed]);
 
   const openMap = useMemo(() => maps.find((m) => m.id === openId) || null, [maps, openId]);
 
@@ -200,7 +206,34 @@ export function SeatMapsSection({ venue, headerItem }) {
     });
   };
 
+  const handleCopy = async (map) => {
+    setBusy({ id: map.id, text: "Copying the sections and seats…" });
+    const copy = await copySeatMap(map.id, { name: nextSectionName(map.name || "Configuration", maps.map((m) => m.name)), createdBy: userId });
+    setBusy(null);
+    if (!copy) {
+      toast.error("Couldn't duplicate the configuration.");
+      return;
+    }
+    setMaps((prev) => [copy, ...prev]);
+    toast.success(`${copy.name} is ready to edit.`);
+  };
+
   const handleDelete = async (map) => {
+    const name = map.name || "this configuration";
+    setBusy({ id: map.id, text: "Checking which events use it…" });
+    const events = await eventsUsingSeatMap(map.id);
+    setBusy(null);
+    if (!events) {
+      toast.error(`Couldn't check which events use ${name}, so it can't be deleted right now. Try again.`);
+      return;
+    }
+    const sure = await confirm({
+      title: `Delete ${name}?`,
+      description: deleteMapText(events),
+      action: "Delete Configuration",
+      destructive: true,
+    });
+    if (!sure) return;
     setMaps((prev) => prev.filter((m) => m.id !== map.id));
     const ok = await softDeleteSeatMap(map.id);
     if (!ok) {
@@ -212,7 +245,7 @@ export function SeatMapsSection({ venue, headerItem }) {
   };
 
   if (openMap) {
-    return <SeatMapEditor mapId={openMap.id} onBack={() => setOpenId(null)} />;
+    return <SeatMapEditor key={openMap.id} mapId={openMap.id} onBack={() => setOpenId(null)} />;
   }
 
   const header = (
@@ -282,22 +315,30 @@ export function SeatMapsSection({ venue, headerItem }) {
                     {map.name || "Untitled configuration"}
                   </span>
                   <span className="mt-0.5 block text-xs text-text-secondary">
-                    Open The Floor Editor
+                    {busy?.id === map.id ? busy.text : "Open The Floor Editor"}
                   </span>
                 </button>
                 <StatusPill status={map.status} map={SEAT_MAP_STATUS_MAP} />
                 <ActionMenu
                   label={`Actions for ${map.name}`}
+                  icon={busy?.id === map.id ? Loader2 : MoreHorizontal}
+                  triggerClassName={busy?.id === map.id ? "[&_svg]:animate-spin" : undefined}
+                  disabled={Boolean(busy)}
                   items={[
                     {
                       icon: LucidePencil,
                       label: "Open Editor",
                       onSelect: () => setOpenId(map.id),
                     },
+                    {
+                      icon: Copy,
+                      label: "Duplicate",
+                      onSelect: () => handleCopy(map),
+                    },
                     ...STATUS_OPTIONS.filter((s) => s !== map.status).map((s) => ({
                       key: s,
                       icon: LucideFlag,
-                      label: `Mark ${s.toLowerCase()}`,
+                      label: `Mark ${s}`,
                       onSelect: () => handleStatus(map, s),
                     })),
                     { separator: true },
@@ -315,6 +356,7 @@ export function SeatMapsSection({ venue, headerItem }) {
         )}
 
         <CreateDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={handleCreate} />
+        {confirmDialog}
       </SectionCard>
     </div>
   );

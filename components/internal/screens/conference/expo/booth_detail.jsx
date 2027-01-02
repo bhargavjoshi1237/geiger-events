@@ -45,7 +45,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpenPlan, onAssign, refreshKey }) {
+export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpenPlan, onAssign, onExhibitor, refreshKey }) {
   const [draft, setDraft] = useState(() => draftOf(booth));
   const [saving, setSaving] = useState(false);
   const [states, setStates] = useState(demoStates || null);
@@ -202,7 +202,7 @@ export function BoothDetail({ booth, events, demoStates, onBack, onSaved, onOpen
                 const a = state.assignment;
                 const items = demoStates
                   ? []
-                  : boothEventActions({ event, booth, state, onAssign, onDone: () => setStateKey((k) => k + 1) });
+                  : boothEventActions({ event, booth, state, onAssign, onExhibitor, onDone: () => setStateKey((k) => k + 1) });
                 return (
                   <li key={event.id} className="flex items-start gap-3 px-5 py-4">
                     <div className="min-w-0 flex-1 space-y-1">

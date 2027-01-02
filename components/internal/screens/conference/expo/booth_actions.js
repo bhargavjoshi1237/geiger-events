@@ -47,7 +47,7 @@ export async function releaseBooth(booth, assignment) {
 }
 
 // The menu items a booth offers for one event, by its current state.
-export function boothEventActions({ event, booth, state, onAssign, onDone }) {
+export function boothEventActions({ event, booth, state, onAssign, onExhibitor, onDone }) {
   const run = (fn) => async () => (await fn()) && onDone?.();
   if (state.key === "available") {
     return [
@@ -56,8 +56,9 @@ export function boothEventActions({ event, booth, state, onAssign, onDone }) {
     ];
   }
   if (state.key === "blocked") return [{ label: "Put back on sale", onSelect: run(() => unblockBooth(event, booth)) }];
+  const page = state.assignment && onExhibitor ? [{ label: "Exhibitor's own page…", onSelect: () => onExhibitor(state.assignment) }] : [];
   if (state.key === "comp" && state.assignment) {
-    return [{ label: "Release booth", destructive: true, onSelect: run(() => releaseBooth(booth, state.assignment)) }];
+    return [...page, { label: "Release booth", destructive: true, onSelect: run(() => releaseBooth(booth, state.assignment)) }];
   }
-  return [];
+  return page;
 }

@@ -1,43 +1,23 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  Globe,
-  Instagram,
-  Linkedin,
-  MapPin,
-  Music2,
-  Twitter,
-  UserCheck,
-  Youtube,
-} from "lucide-react";
+import { Check, MapPin, UserCheck } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@geiger/ui/avatar";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 import { requiresApproval } from "@/lib/events/approval";
-import { eventWeekday } from "@/lib/events/schedule";
-import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
-import { eventDate, eventTime } from "@/lib/events/when";
+import { pageText } from "@/lib/events/page_text";
+import { sectionTitle } from "@/lib/events/section_titles";
+import { eventTime, eventWhen, formatDay, pageLocale } from "@/lib/events/when";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
 import { MarkedTitle } from "../event_name";
 import { initials } from "../../sample_data";
 import { MONTHS } from "../constants";
-import { AccessCodeField, ExtraButtons } from "../sidebar_cards";
-import { CoverImage } from "../hero";
+import { AccessCodeField, EventTerms, ExtraButtons, GuestListLine } from "../sidebar_cards";
+import { CoverImage, VisitorTime } from "../hero";
 import { TicketBadge } from "../ticket_badge";
 import { Anchored, Shell } from "./shared";
-
-const LONG_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-const SOCIALS = [Instagram, Twitter, Youtube, Music2, Linkedin, Globe];
 
 function parseYmd(iso) {
   const [y, m, d] = String(iso || "").split("-").map(Number);
@@ -51,16 +31,17 @@ function LumaTicketCard({ ctx }) {
   const list = Array.isArray(tickets) && tickets.length ? tickets : [];
   const current = list[selected] || list[0] || null;
   const price = current ? Number(current.price) || 0 : 0;
-  const fmtPrice = (n) => (Number(n) > 0 ? cta.money(n) : "Free");
+  const fmtPrice = (n) => (Number(n) > 0 ? cta.money(n) : pageText(event, "Free"));
   const requireApproval = requiresApproval(event);
 
   return (
     <div data-card className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
       <p data-text="cards" className="border-b border-border bg-surface-card px-4 py-2.5 text-sm font-semibold text-foreground">
-        {cta.buyLabel}
+        {pageText(event, cta.rsvp ? "RSVP" : "Tickets")}
       </p>
 
       <div className="divide-y divide-border">
+        {cta.rsvp ? <div className="px-4 py-3.5 empty:hidden"><GuestListLine event={event} /></div> : null}
         {requireApproval ? (
           <div className="flex items-start gap-3 px-4 py-3.5">
             <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-card text-text-secondary">
@@ -80,7 +61,7 @@ function LumaTicketCard({ ctx }) {
         <div className="space-y-2 px-4 py-3.5">
           {list.length > 1 ? (
             <>
-              <p data-text="tickets-details" className="text-xs font-medium text-text-secondary">Select ticket</p>
+              <p data-text="tickets-details" className="text-xs font-medium text-text-secondary">{sectionTitle(event, "register")}</p>
               <div className="space-y-2">
                 {list.map((t, i) => {
                   const isActive = (selected ?? 0) === i;
@@ -112,12 +93,13 @@ function LumaTicketCard({ ctx }) {
                           <Check className="h-3 w-3" style={{ color: accent.text }} />
                         ) : null}
                       </span>
-                      <span data-text="tickets" className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                        {t.name}
+                      <span className="min-w-0 flex-1">
+                        <span data-text="tickets" className="block truncate text-sm font-medium text-foreground">{t.name}</span>
+                        {t.saleNote ? <span data-text="tickets-details" className="block truncate text-xs text-text-secondary">{pageText(event, t.saleNote)}</span> : null}
                       </span>
                       <TicketBadge ticket={t} />
                       <span data-text="prices" className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                        {t.soldOut ? "Sold Out" : fmtPrice(t.price)}
+                        {t.soldOut ? pageText(event, "Sold Out") : fmtPrice(t.price)}
                       </span>
                     </button>
                   );
@@ -126,7 +108,7 @@ function LumaTicketCard({ ctx }) {
             </>
           ) : (
             <>
-              <p data-text="tickets-details" className="text-xs font-medium text-text-secondary">Ticket Price</p>
+              <p data-text="tickets-details" className="text-xs font-medium text-text-secondary">{current?.name || ""}</p>
               <p data-text="prices" className="text-2xl font-semibold tabular-nums text-foreground">
                 {fmtPrice(price)}
               </p>
@@ -135,9 +117,6 @@ function LumaTicketCard({ ctx }) {
         </div>
 
         <div className="space-y-3 px-4 py-3.5">
-          <p data-text="tickets-details" className="text-sm font-medium text-foreground">
-            Welcome! To join the event, please get your ticket below.
-          </p>
           <Button
             data-text="buy-button"
             style={blocked ? undefined : primaryBtnStyle}
@@ -148,13 +127,7 @@ function LumaTicketCard({ ctx }) {
             )}
             onClick={() => onCheckout(null)}
           >
-            {soldOut
-              ? cta.soldOutAction
-              : requireApproval
-                ? "Request To Join"
-                : price === 0
-                  ? "Register"
-                  : cta.buyLabel}
+            {soldOut ? cta.soldOutAction : requireApproval && !cta.rsvp ? pageText(event, "Request To Join") : cta.buyLabel}
           </Button>
           <ExtraButtons event={event} primaryBtnStyle={primaryBtnStyle} ctaHover={ctaHover} />
           <AccessCodeField event={event} {...cta.accessCode} />
@@ -186,13 +159,14 @@ export function LumaLayout({ ctx }) {
       : [];
 
   const ymd = parseYmd(event.date);
-  const styled = event.timezoneSettings?.dateStyle || eventDate(event).includes(" to ");
-  const dateHead = ymd && !styled ? `${eventWeekday(event, { long: true })}, ${LONG_MONTHS[ymd.m - 1]} ${ymd.d}` : eventDate(event) || "Date to be announced";
+  const when = eventWhen(event);
+  const styled = event.timezoneSettings?.dateStyle || when.lastDay;
+  const dateHead = when.date && !styled ? formatDay(event.date, pageLocale(event), { weekday: "long", month: "long", day: "numeric" }) : when.date || pageText(event, "Date to be announced");
   const timeLine = eventTime(event, { zone: true });
   const city = event.city && event.city !== "Remote" ? event.city : "";
   const locSub = [city, event.address && event.address !== city ? event.address : ""]
     .filter(Boolean)
-    .join(" · ") || (city ? `${city}, United States` : event.address || "");
+    .join(" · ");
 
   const description = event.summary || event.description || "";
 
@@ -228,10 +202,9 @@ export function LumaLayout({ ctx }) {
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p data-text="host" className="text-[11px] leading-tight text-text-tertiary">Presented by</p>
+                  <p data-text="host" className="text-[11px] leading-tight text-text-tertiary">{sectionTitle(event, "hostedby")}</p>
                   <p data-text="host" className="flex min-w-0 items-center gap-0.5 text-sm font-semibold text-foreground">
                     <span className="truncate">{primaryHost.name}</span>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
                   </p>
                 </div>
                 {event.projectId ? (
@@ -242,22 +215,14 @@ export function LumaLayout({ ctx }) {
                   />
                 ) : null}
               </div>
-              <p data-text="host" className="text-xs text-text-tertiary">
-                Events managed by {event.organizer || primaryHost.name}
-              </p>
-              <div className="flex items-center gap-3 text-text-tertiary">
-                {SOCIALS.map((Icon, i) => (
-                  <Icon key={i} className="h-4 w-4" />
-                ))}
-              </div>
             </div>
           ) : null}
 
-          {hosts.length ? (
+          {hosts.length > 1 ? (
             <div>
-              <p data-text="cards" className="text-sm font-semibold text-foreground">Hosted By</p>
+              <p data-text="cards" className="text-sm font-semibold text-foreground">{sectionTitle(event, "cohost")}</p>
               <div className="mt-2 space-y-3 border-t border-border pt-3">
-                {hosts.map((h) => (
+                {hosts.slice(1).map((h) => (
                   <div key={h.name} className="flex items-center gap-2.5">
                     <Avatar className="h-7 w-7 shrink-0 border border-border">
                       {h.avatarUrl ? (
@@ -270,27 +235,13 @@ export function LumaLayout({ ctx }) {
                     <p data-text="host" className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                       {h.name}
                     </p>
-                    <span className="flex shrink-0 items-center gap-2.5 text-text-tertiary">
-                      <Instagram className="h-4 w-4" />
-                      <Twitter className="h-4 w-4" />
-                    </span>
                   </div>
                 ))}
               </div>
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            {["Contact the Host", "Refund Policy", "Report Event"].map((label) => (
-              <button
-                key={label}
-                type="button"
-                className="block text-left text-sm text-text-secondary transition-colors hover:text-foreground"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <EventTerms event={event} />
 
           {tags.length ? (
             <div className="flex flex-wrap gap-2">
@@ -309,17 +260,7 @@ export function LumaLayout({ ctx }) {
 
         {/* Right column — title, facts, tickets, content */}
         <div className="min-w-0">
-          {city ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-2.5 py-1 text-xs text-text-secondary">
-              <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-500/20 text-orange-400">
-                <CalendarDays className="h-3 w-3" />
-              </span>
-              Featured in <span className="font-semibold text-foreground">{city}</span>
-              <ChevronRight className="h-3.5 w-3.5 text-text-tertiary" />
-            </span>
-          ) : null}
-
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-foreground sm:text-[2.75rem] sm:leading-[1.05]">
+          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-[2.75rem] sm:leading-[1.05]">
             <MarkedTitle>{event.name}</MarkedTitle>
           </h1>
 
@@ -336,6 +277,7 @@ export function LumaLayout({ ctx }) {
                 {timeLine ? (
                   <span data-text="facts-details" className="block text-sm text-text-secondary">{timeLine}</span>
                 ) : null}
+                <VisitorTime event={event} text="facts-details" className="block text-sm text-text-tertiary" />
               </span>
             </div>
 
@@ -344,9 +286,8 @@ export function LumaLayout({ ctx }) {
                 <MapPin className="h-5 w-5" />
               </span>
               <span className="min-w-0 pt-0.5">
-                <span data-text="facts" className="flex items-center gap-1 text-[15px] font-semibold text-foreground">
-                  {event.venue || "Venue to be announced"}
-                  <ArrowUpRight className="h-4 w-4 text-text-tertiary" />
+                <span data-text="facts" className="block text-[15px] font-semibold text-foreground">
+                  {[event.venue, event.location?.room].filter(Boolean).join(", ") || pageText(event, event.type === "Online" ? "Online" : "Venue to be announced")}
                 </span>
                 {locSub ? (
                   <span data-text="facts-details" className="block text-sm text-text-secondary">{locSub}</span>
@@ -361,7 +302,7 @@ export function LumaLayout({ ctx }) {
 
           <div className="mt-8">
             <p data-text="headings" className="border-b border-border pb-2 text-sm font-semibold text-foreground">
-              {customSectionTitle(event, "about") || "About Event"}
+              {sectionTitle(event, "about")}
             </p>
             <div className="space-y-4 pt-4 text-[15px] leading-relaxed text-foreground/90">
               {description ? <p data-text="about">{description}</p> : null}
@@ -379,7 +320,7 @@ export function LumaLayout({ ctx }) {
               {sectionTitle(event, "location")}
             </p>
             <p data-text="location" className="pt-3 text-sm font-medium text-foreground">
-              {event.venue || "Venue to be announced"}
+              {event.venue || pageText(event, event.type === "Online" ? "Online" : "Venue to be announced")}
             </p>
             {event.address ? (
               <p data-text="location-details" className="text-sm text-text-secondary">{event.address}</p>

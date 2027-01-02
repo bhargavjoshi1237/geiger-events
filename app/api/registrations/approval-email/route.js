@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 
 import { sendNotificationEmail } from "@/lib/email/notifications";
+import { takesRsvp } from "@/lib/events/rsvp/rules";
+import { loadEventRow, loadRegistration, sendRsvpEmail } from "@/lib/events/rsvp/server";
 import { settleGuestEmail } from "@/lib/guest_emails/runner";
 import { ownBaseUrl } from "@/lib/net/return_url";
 import { approvalEmail } from "@/lib/registrations/approval_email";
 import { UUID_RE, userClient } from "@/lib/sourcing/server";
 import { getEvent } from "@/lib/supabase/events";
 
-// Emails an approved guest their link to finish booking. The caller names a registration only:
+// Emails an approved guest: their place where there is nothing to buy, or their link to finish booking. The caller names a registration only:
 // it is read through their own session, so nobody can mail a stranger or choose the link.
 export async function POST(request) {
   const { registrationId } = await request.json().catch(() => ({}));
@@ -35,6 +37,13 @@ export async function POST(request) {
 
   const event = await getEvent(reg.event_id, { client: session.sb });
   if (!event) return NextResponse.json({ ok: false, error: "Event not found." }, { status: 404 });
+
+  if (takesRsvp(event)) {
+    const [row, registration] = await Promise.all([loadEventRow(event.id), loadRegistration(registrationId)]);
+    const sent = await sendRsvpEmail("Confirmed", { event: row, registration, baseUrl: ownBaseUrl(request) });
+    if (sent.ok) await settleGuestEmail(`registration:${registrationId}:Confirmed`);
+    return NextResponse.json({ ok: sent.ok, skipped: sent.skipped, error: sent.error });
+  }
 
   const params = new URLSearchParams({ approved: "1", email: reg.email });
   if (reg.name) params.set("name", reg.name);

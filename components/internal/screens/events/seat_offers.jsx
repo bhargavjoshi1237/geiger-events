@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { Accessibility } from "lucide-react";
 
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui";
@@ -9,6 +9,7 @@ import { OFFER_SORTS } from "@/lib/seating/offers";
 import { sectionTitle } from "@/lib/seating/seat_labels";
 
 import { Swatch, priceText } from "./seat_legend";
+import { SectionView } from "./section_view";
 
 // An arena has over a thousand rows, so the list draws this many and adds more as the buyer nears its end.
 const PAGE = 60;
@@ -40,9 +41,11 @@ function VenueThumb({ picture, venueId, sectionId, color }) {
   );
 }
 
-function ResultRow({ picture, venueId, sectionId, color, title, detail, warning, price, left, selected, accent, label, ...props }) {
+// `note` is what the organiser wrote about the seats it picks, and `view` the section when its photo goes here. The photo's button sits
+// under the row's own, so opening it doesn't choose the seats.
+function ResultRow({ picture, venueId, sectionId, color, title, detail, note, view, warning, price, left, selected, accent, label, ...props }) {
   return (
-    <li className="border-b border-border last:border-b-0">
+    <li className="border-b border-border last:border-b-0" style={selected ? { boxShadow: `inset 3px 0 0 ${accent || "var(--primary)"}` } : undefined}>
       <button
         type="button"
         aria-label={label}
@@ -50,9 +53,8 @@ function ResultRow({ picture, venueId, sectionId, color, title, detail, warning,
           "flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
           "disabled:cursor-not-allowed disabled:opacity-60",
-          selected ? "bg-surface-active" : "enabled:hover:bg-surface-hover",
+          !selected && "enabled:hover:bg-surface-hover",
         )}
-        style={selected ? { boxShadow: `inset 3px 0 0 ${accent || "var(--primary)"}` } : undefined}
         {...props}
       >
         <VenueThumb picture={picture} venueId={venueId} sectionId={sectionId} color={color} />
@@ -60,17 +62,19 @@ function ResultRow({ picture, venueId, sectionId, color, title, detail, warning,
           <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
           <span className="mt-0.5 block truncate text-sm text-text-secondary">{detail}</span>
           {warning ? <span className={cn("mt-0.5 block truncate text-xs", WARN)}>{warning}</span> : null}
+          {note ? <span className="mt-0.5 line-clamp-3 break-words text-xs text-text-secondary">{note}</span> : null}
         </span>
         <span className="shrink-0 text-right tabular-nums">
           <span className="block text-sm font-semibold text-foreground">{price}</span>
           <span className="mt-0.5 block text-xs text-text-tertiary">{left}</span>
         </span>
       </button>
+      <SectionView section={view} className="mb-3 ml-[6.5rem]" />
     </li>
   );
 }
 
-function OfferRow({ offer, best, party, formatPrice, onSelect, selected, ...rest }) {
+function OfferRow({ offer, best, note, party, formatPrice, onSelect, selected, ...rest }) {
   const kind = offerKind(offer);
   const price = priceText(formatPrice, offer.price, offer.several);
   const warning = [rowProblem(offer, party), offer.restricted ? "Restricted view" : ""].filter(Boolean).join(" · ");
@@ -89,10 +93,11 @@ function OfferRow({ offer, best, party, formatPrice, onSelect, selected, ...rest
           {[best ? "Best available" : "", offer.accessible ? "Accessible" : "", kind].filter(Boolean).join(" · ")}
         </>
       }
+      note={note}
       warning={warning}
       price={price}
       left={`${offer.available} left`}
-      label={[title, best ? "best available" : "", kind, offer.accessible ? "accessible seats" : "", warning, `${plural(offer.available, "seat")} left`, price].filter(Boolean).join(", ")}
+      label={[title, best ? "best available" : "", kind, offer.accessible ? "accessible seats" : "", warning, note, `${plural(offer.available, "seat")} left`, price].filter(Boolean).join(", ")}
     />
   );
 }
@@ -119,9 +124,12 @@ function ZoneRow({ zone, selected, onSelect, formatPrice, ...rest }) {
   );
 }
 
-// Everything the buyer can take, a row at a time. `picture` is the venue as SVG paths, from venuePicture().
+// Everything the buyer can take, a row at a time. `picture` is the venue as SVG paths, from venuePicture(); `noteOf` gives the notes on
+// the seats an offer would pick, "" when there are none.
 export function SeatOffers({
+  sections,
   offers,
+  noteOf,
   zones = [],
   picture,
   selectedZoneId = null,
@@ -144,6 +152,18 @@ export function SeatOffers({
   const venueId = useId();
   const [shown, setShown] = useState(PAGE);
   const shared = { picture, venueId, formatPrice, accent };
+  // A section's photo is offered once, on the first of its rows in the list.
+  const firstIn = useMemo(() => {
+    const photos = new Map(sections.filter((section) => section.viewUrl).map((section) => [section.id, section]));
+    const byOffer = new Map();
+    for (const offer of offers) {
+      if (!photos.size) break;
+      if (!photos.has(offer.sectionId)) continue;
+      byOffer.set(offer.id, photos.get(offer.sectionId));
+      photos.delete(offer.sectionId);
+    }
+    return byOffer;
+  }, [sections, offers]);
   // A row that mixes price levels has an offer for each.
   const rowCount = new Set(offers.map((offer) => `${offer.sectionId}::${offer.rowLabel}`)).size;
 
@@ -216,6 +236,7 @@ export function SeatOffers({
                 key={zone.id}
                 {...shared}
                 zone={zone}
+                view={sections.find((section) => section.id === zone.id)}
                 selected={zone.id === selectedZoneId}
                 onSelect={onSelectZone}
                 color={colorBySectionId?.[zone.id]?.hex}
@@ -227,6 +248,8 @@ export function SeatOffers({
                 {...shared}
                 offer={offer}
                 best={offers.length > 1 && offer.id === bestOfferId}
+                note={noteOf(offer)}
+                view={firstIn.get(offer.id)}
                 party={party}
                 selected={offer.id === selectedOfferId}
                 onSelect={onSelectOffer}

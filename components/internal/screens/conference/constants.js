@@ -39,6 +39,7 @@ export const PAPER_STATUS_MAP = {
   Accepted: { label: "Accepted", variant: "success", dotClass: "bg-emerald-400" },
   Waitlisted: { label: "Waitlisted", variant: "warning", dotClass: "bg-amber-400" },
   Rejected: { label: "Rejected", variant: "danger", dotClass: "bg-red-400" },
+  Withdrawn: { label: "Withdrawn", variant: "neutral", dotClass: "bg-[#525252]" },
 };
 
 export const CERTIFICATE_STATUS_MAP = {
@@ -157,22 +158,6 @@ export const SIMULIVE_MODE_MAP = {
   Encore: { label: "Encore", variant: "warning", dotClass: "bg-amber-400" },
 };
 
-// Captions & Transcription — the state of a per-session captioning job.
-export const CAPTION_STATUS_MAP = {
-  Requested: { label: "Requested", variant: "neutral", dotClass: "bg-[#737373]" },
-  Scheduled: { label: "Scheduled", variant: "info", dotClass: "bg-sky-400" },
-  Live: { label: "Live", variant: "success", dotClass: "bg-emerald-400" },
-  Processing: { label: "Processing", variant: "warning", dotClass: "bg-amber-400" },
-  Ready: { label: "Ready", variant: "purple", dotClass: "bg-violet-400" },
-  Failed: { label: "Failed", variant: "danger", dotClass: "bg-red-400" },
-};
-
-export const CAPTION_MODE_MAP = {
-  "Live CART": { label: "Live CART", variant: "success", dotClass: "bg-emerald-400" },
-  "AI auto": { label: "AI auto", variant: "info", dotClass: "bg-sky-400" },
-  "Post-edited": { label: "Post-edited", variant: "purple", dotClass: "bg-violet-400" },
-};
-
 // Assign Agenda — a curated set of sessions assigned to a targeted guest group.
 export const AGENDA_ASSIGN_STATUS_MAP = {
   Draft: { label: "Draft", variant: "neutral", dotClass: "bg-[#737373]" },
@@ -180,8 +165,6 @@ export const AGENDA_ASSIGN_STATUS_MAP = {
   Published: { label: "Published", variant: "success", dotClass: "bg-emerald-400" },
   Archived: { label: "Archived", variant: "outline", dotClass: "bg-[#525252]" },
 };
-
-export const AGENDA_DELIVERY_OPTIONS = ["In-app", "Email", "Push", "Calendar invite"];
 
 // Sponsor / package tier → StatusPill styling (rendered as a pill in tables).
 export const TIER_MAP = {

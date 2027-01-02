@@ -191,8 +191,10 @@ export function SellAddonDialog({
   const [description, setDescription] = useState(sale.description || "");
   const [price, setPrice] = useState(String(sale.price ?? item?.unitPrice ?? ""));
   const [stock, setStock] = useState(
-    sale.stock === null || sale.stock === undefined ? String(available ?? "") : String(sale.stock),
+    sale.stock === null || sale.stock === undefined ? (Number(available) > 0 ? String(available) : "") : String(sale.stock),
   );
+  // Checkout stops at the smaller of the cap and what's allocated.
+  const planned = Math.floor((Number(allocation?.plannedQty) || 0) / (Number(allocation?.qtyPerAttendee) || 1));
   const [allowMultiple, setAllowMultiple] = useState(Boolean(sale.allowMultiple));
   const [maxPerOrder, setMaxPerOrder] = useState(
     sale.maxPerOrder == null ? "" : String(sale.maxPerOrder),
@@ -206,6 +208,10 @@ export function SellAddonDialog({
   const submit = () => {
     if (!name.trim()) {
       flagField("Add-on name", "Give the add-on a name.");
+      return;
+    }
+    if (stock !== "" && !(Number(stock) >= 1)) {
+      flagField("Checkout cap", "Enter 1 or more, or leave it empty for no cap.");
       return;
     }
     onPublish({
@@ -224,8 +230,8 @@ export function SellAddonDialog({
         <DialogHeader>
           <DialogTitle>{published ? "Add-on settings" : "Sell as an add-on"}</DialogTitle>
           <DialogDescription>
-            Puts this item in the event&apos;s checkout add-ons. Buying it entitles
-            the buyer; stock only leaves the shelf when they collect it.
+            Puts this item in the event&apos;s checkout add-ons, charged once for each
+            ticket in the order. Stock leaves the shelf when the buyer collects it.
           </DialogDescription>
         </DialogHeader>
 
@@ -275,7 +281,7 @@ export function SellAddonDialog({
             </Field>
             <Field
               label="Checkout cap"
-              hint="How many may be sold. Defaults to what's available."
+              hint={planned > 0 ? `How many may be sold. Checkout also stops at the ${qty(planned)} allocated to this event.` : "How many may be sold. Empty means no cap."}
             >
               <Input
                 type="number"
@@ -290,7 +296,8 @@ export function SellAddonDialog({
 
           {capWarning ? (
             <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-              That cap is higher than the {qty(available)} you can currently promise. You may oversell unless you receive more stock.
+              That&apos;s more than the {qty(available)} you have to promise, so
+              you&apos;d need to receive more stock before the event.
             </p>
           ) : null}
 

@@ -39,7 +39,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@geiger/ui/dropdown-menu";
 import {
@@ -58,6 +57,7 @@ import { getDietaryConfig } from "@/lib/supabase/dietary";
 import { MAX_BADGE, badgeOf } from "@/lib/events/ticket_badge";
 import { getTicketReleases } from "@/lib/events/ticket_releases";
 
+import { useEventCurrency } from "../orders/use_project_currency";
 import { TicketStub } from "./ticket_stub";
 import { DiscountCodeChips, DiscountCodePicker } from "./discount_code_picker";
 import { TIER_COLOR_OPTIONS } from "./constants";
@@ -89,7 +89,7 @@ function visibilityLabel(type) {
 // Dialog for creating/editing a single event ticket's identity, applied type,
 // and the discount codes that may be redeemed against it. (Batched waves live
 // in the event editor's Batched Releases section, not here.)
-function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
+function TicketEditDialog({ ticket, types, groups, coupons, currency, onClose, onSave }) {
   const [draft, setDraft] = useState(() => ({ ...ticket }));
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const type = draft.ticketTypeId
@@ -138,7 +138,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Price">
               <div className="flex items-center gap-1.5">
-                <span className="text-sm text-text-secondary">$</span>
+                <span className="text-sm text-text-secondary">{currency.toUpperCase()}</span>
                 <Input
                   type="number"
                   min={0}
@@ -227,6 +227,7 @@ function TicketEditDialog({ ticket, types, groups, coupons, onClose, onSave }) {
           >
             <div className="py-1.5">
               <DiscountCodePicker
+                currency={currency}
                 coupons={coupons}
                 value={draft.discountIds || []}
                 onChange={(ids) => set({ discountIds: ids })}
@@ -355,6 +356,7 @@ function TicketMenu({ pos, section, onEdit, onMoveUp, onMoveDown, onDelete }) {
 }
 
 export function EventTicketsSection({ event, headerItem }) {
+  const currency = useEventCurrency(event);
   const { projectId } = useProject();
   const { setTab } = useWorkspaceUrl();
   const [tickets, , save] = useEventConfig(event, "tickets", []);
@@ -513,6 +515,7 @@ export function EventTicketsSection({ event, headerItem }) {
           key={t.id}
           name={t.name}
           price={t.price}
+          currency={currency}
           qty={t.qty}
           description={t.description}
           typeName={type?.name || null}
@@ -698,6 +701,7 @@ export function EventTicketsSection({ event, headerItem }) {
 
       {editingTicket ? (
         <TicketEditDialog
+          currency={currency}
           key={editingId}
           ticket={editingTicket}
           types={types}

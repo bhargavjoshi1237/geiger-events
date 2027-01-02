@@ -25,7 +25,7 @@ function EarlybirdSection({ config, set }) {
         <SettingRow
           icon={Timer}
           title="Enable early-bird sales"
-          description="Offer early-bird pricing across this project's events."
+          description="Give the discount below at every event that has a date and hasn't decided for itself."
           checked={!!config.enabled}
           onCheckedChange={(v) => set({ enabled: v })}
         />
@@ -87,7 +87,7 @@ const SECTIONS = [
     key: "defaults",
     label: "Defaults",
     icon: SlidersHorizontal,
-    desc: "Starting values events inherit. Each event can override them.",
+    desc: "The discount and when it ends, for events that haven't set their own.",
     render: EarlybirdDefaultsSection,
   },
 ];

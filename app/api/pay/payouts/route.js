@@ -1,6 +1,6 @@
 import { PayError } from "@geiger/pay/server";
 
-import { requireStripe, withProject } from "@/lib/pay/access";
+import { requireOwner, requireStripe, withProject } from "@/lib/pay/access";
 import { requireGateway } from "@/lib/pay/gateways";
 import { pay } from "@/lib/pay/server";
 
@@ -14,10 +14,12 @@ function payoutsOf(provider) {
   return payouts;
 }
 
-// The organization's balance and payouts at one provider; `after` reads the next page. The package lets owners in only.
+// The organization's balance and payouts at one provider; `after` reads the next page. Money is for the people who manage it.
 export async function GET(request) {
   const params = new URL(request.url).searchParams;
-  return withProject(params.get("projectId"), async ({ session, organizationId }) => {
+  const projectId = params.get("projectId");
+  return withProject(projectId, async ({ session, organizationId }) => {
+    await requireOwner(session, organizationId, projectId, "Only organization owners can see payouts.");
     const payouts = payoutsOf(params.get("provider") || "stripe");
     const after = params.get("after");
     return after ? payouts.list({ session, organizationId, after }) : payouts.overview({ session, organizationId });

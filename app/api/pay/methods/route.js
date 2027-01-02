@@ -3,9 +3,10 @@ import { pay } from "@/lib/pay/server";
 
 // The ways buyers can pay, as they are set on the organization's own Stripe account.
 export async function GET(request) {
-  return withProject(new URL(request.url).searchParams.get("projectId"), async ({ session, organizationId }) => {
+  const projectId = new URL(request.url).searchParams.get("projectId");
+  return withProject(projectId, async ({ session, organizationId }) => {
     requireStripe();
-    const [{ methods }, manage] = await Promise.all([pay.methods.list(organizationId), canManage(session, organizationId)]);
+    const [{ methods }, manage] = await Promise.all([pay.methods.list(organizationId), canManage(session, organizationId, projectId)]);
     return { methods, canManage: manage };
   });
 }
@@ -17,5 +18,5 @@ export async function PATCH(request) {
     requireStripe();
     const { methods } = await pay.methods.update({ session, organizationId, changes: body.changes });
     return { methods };
-  });
+  }, { write: true });
 }

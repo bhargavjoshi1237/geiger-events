@@ -45,6 +45,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 import { listRegistrations } from "@/lib/supabase/registrations";
@@ -171,6 +172,8 @@ export function ContactBookScreen() {
       return true;
     });
   }, [contacts, search, statusFilter, consentFilter, tagFilter, blockFilter]);
+
+  const pager = usePagination(filtered, { resetKey: [search, statusFilter, consentFilter, tagFilter, blockFilter].join("|") });
 
   const stats = useMemo(() => {
     const total = contacts.length;
@@ -363,6 +366,7 @@ export function ContactBookScreen() {
     const list = regsByEmail.get(String(openContact.email || "").toLowerCase()) || [];
     return list.map((r) => ({
       id: r.eventId,
+      registrationId: r.id,
       name: eventNames[r.eventId]?.name || "Event",
       date: eventNames[r.eventId]?.date || "",
       status: r.status,
@@ -509,13 +513,13 @@ export function ContactBookScreen() {
                   className="focus:bg-surface-hover"
                   onClick={() => setView("dedupe")}
                 >
-                  <Merge className="h-4 w-4" /> Find duplicates
+                  <Merge className="h-4 w-4" /> Find Duplicates
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="focus:bg-surface-hover"
                   onClick={() => setBlockEmailOpen(true)}
                 >
-                  <ShieldBan className="h-4 w-4" /> Block an email
+                  <ShieldBan className="h-4 w-4" /> Block An Email
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
@@ -575,43 +579,46 @@ export function ContactBookScreen() {
           <LogoLoading size={40} label="Loading contacts" />
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          getRowKey={(c) => c.id}
-          onRowClick={(c) => setOpenId(c.id)}
-          empty={
-            <EmptyState
-              icon={Contact}
-              title={
-                filtersActive ? "No contacts match your filters" : "No contacts yet"
-              }
-              description={
-                filtersActive
-                  ? "Try adjusting or clearing your filters."
-                  : "Add people by hand, import a CSV, or they'll appear as guests register."
-              }
-              action={
-                filtersActive ? (
-                  <Button
-                    variant="outline"
-                    className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-                    onClick={clearFilters}
-                  >
-                    Clear Filters
-                  </Button>
-                ) : (
-                  <Button
-                    className="bg-primary text-primary-foreground hover:bg-primary/90"
-                    onClick={() => setCreateOpen(true)}
-                  >
-                    <UserPlus className="h-4 w-4" /> Add Contact
-                  </Button>
-                )
-              }
-            />
-          }
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={pager.pageItems}
+            getRowKey={(c) => c.id}
+            onRowClick={(c) => setOpenId(c.id)}
+            empty={
+              <EmptyState
+                icon={Contact}
+                title={
+                  filtersActive ? "No contacts match your filters" : "No contacts yet"
+                }
+                description={
+                  filtersActive
+                    ? "Try adjusting or clearing your filters."
+                    : "Add people by hand or import a CSV. Everyone who registers or buys a ticket is added for you."
+                }
+                action={
+                  filtersActive ? (
+                    <Button
+                      variant="outline"
+                      className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                      onClick={clearFilters}
+                    >
+                      Clear Filters
+                    </Button>
+                  ) : (
+                    <Button
+                      className="bg-primary text-primary-foreground hover:bg-primary/90"
+                      onClick={() => setCreateOpen(true)}
+                    >
+                      <UserPlus className="h-4 w-4" /> Add Contact
+                    </Button>
+                  )
+                }
+              />
+            }
+          />
+          {filtered.length ? <ListPagination {...pager} itemLabel="contacts" /> : null}
+        </>
       )}
 
       <CreateContactDialog
@@ -631,6 +638,7 @@ export function ContactBookScreen() {
         projectId={projectId}
         userId={userId}
         attendedEvents={attendedEvents}
+        nameOfEvent={(id) => eventNames[id]?.name || ""}
         segments={segments}
         onPatch={handlePatch}
         onDelete={(c) => setDeleteTarget(c)}
@@ -820,10 +828,10 @@ function BlockEmailDialog({ open, onOpenChange, onBlock }) {
       <DialogContent className="max-w-md bg-background">
         <form onSubmit={handleSubmit}>
         <DialogHeader>
-          <DialogTitle>Block an email</DialogTitle>
+          <DialogTitle>Block An Email</DialogTitle>
           <DialogDescription>
-            Blocked emails can&apos;t register. If they&apos;re already a contact,
-            we&apos;ll flag that record; otherwise a blocked record is created.
+            A blocked address can&apos;t RSVP, register or buy tickets for this project&apos;s events. Bookings
+            it already has stay as they are.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">

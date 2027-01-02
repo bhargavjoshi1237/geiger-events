@@ -10,12 +10,14 @@ import {
   resolveTicketReleases,
   releaseSummaryForTicket,
 } from "@/lib/events/ticket_releases";
+import { ticketClosedLabel, ticketWindow } from "@/lib/events/ticket_rules";
 import { listEventTicketsResolved } from "@/lib/supabase/ticketing";
 import { getVenue } from "@/lib/supabase/venues";
 import { getWallByProject } from "@/lib/supabase/event_wall";
 import { getPublicDietaryConfig } from "@/lib/supabase/dietary";
 
 import { returningPayment } from "./checkout/gateway_payment";
+import { useMemberOffer } from "./checkout/use_member_offer";
 import { verifyPayment } from "./checkout/verify_payment";
 import { buildTickets, groupTickets } from "./tickets";
 
@@ -63,7 +65,10 @@ export function usePageData({ event: loaded, live, shared = false }) {
     event.releaseSoldOutAt && typeof event.releaseSoldOutAt === "object"
       ? event.releaseSoldOutAt
       : {};
-  const baseTickets = buildTickets(event, resolvedTickets)
+  const listed = buildTickets(event, resolvedTickets);
+  // Some members may buy before everyone else, so ask only when a ticket hasn't opened yet.
+  const member = useMemberOffer(event.id, live && Boolean(now) && listed.some((t) => ticketWindow(t.rules, event.timezone).opensAt > now));
+  const baseTickets = listed
     .filter((t) => !gatedIds.has(String(t.id)) || unlockedCodes[String(t.id)])
     .map((t) =>
       gatedIds.has(String(t.id)) && unlockedCodes[String(t.id)]
@@ -79,9 +84,14 @@ export function usePageData({ event: loaded, live, shared = false }) {
         soldOutAtMap,
         now: now || new Date(),
       });
+      // Why this ticket can't be bought at the moment: its sales haven't opened, or they have closed.
+      const saleNote = ticketClosedLabel(t, event, now || new Date(), { headStartHours: member?.headStartHours || 0 });
       return {
         ...t,
         sold,
+        saleNote,
+        // The organiser's own preview of a draft keeps its working buttons.
+        offSale: Boolean(saleNote) && (live || event.status !== "Draft"),
         soldOut:
           (Number(t.qty) > 0 && sold >= Number(t.qty)) ||
           (releaseState.hasReleases && (releaseState.remaining || 0) <= 0),
@@ -104,7 +114,8 @@ export function usePageData({ event: loaded, live, shared = false }) {
 
   // Until the visitor picks, preselect the second ticket, or the first one still on sale.
   const [picked, setSelected] = useState(null);
-  const preferred = tickets[1] && !tickets[1].soldOut ? 1 : tickets.findIndex((t) => !t.soldOut);
+  const onSale = (t) => Boolean(t) && !t.soldOut && !t.offSale;
+  const preferred = onSale(tickets[1]) ? 1 : tickets.findIndex(onSale);
   const selected = picked != null && picked < tickets.length ? picked : Math.max(0, preferred);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 

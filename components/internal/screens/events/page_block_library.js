@@ -21,6 +21,9 @@ import {
   ClipboardList,
   Accessibility,
   Handshake,
+  Mic,
+  PlayCircle,
+  BedDouble,
 } from "lucide-react";
 
 export const PAGE_MODES = [
@@ -143,6 +146,9 @@ export const BLOCK_LIBRARY = [
   { type: "location", label: "Location & directions", icon: MapPin, category: "event", singleton: true },
   { type: "whosgoing", label: "Who's going", icon: Users, category: "event", singleton: true },
   { type: "guests", label: "Guests", icon: Users, category: "event", singleton: true },
+  { type: "speakers", label: "Speakers", icon: Mic, category: "event", singleton: true },
+  { type: "ondemand", label: "On-demand video", icon: PlayCircle, category: "event", singleton: true },
+  { type: "stays", label: "Housing & travel", icon: BedDouble, category: "event", singleton: true },
   { type: "sponsors", label: "Sponsors", icon: Handshake, category: "event", singleton: true },
   { type: "faq", label: "FAQ", icon: HelpCircle, category: "event", singleton: true },
   {

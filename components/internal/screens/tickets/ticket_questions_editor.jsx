@@ -6,8 +6,12 @@ import { GripVertical, HelpCircle, Plus, Trash2 } from "lucide-react";
 import {
   EmptyState,
   Field,
+  LoadError,
   SectionCard,
+  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { ChoicesInput } from "@/components/internal/shared/choices_input";
+import { putBack, settle } from "@/lib/settle";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Switch } from "@geiger/ui/switch";
@@ -29,6 +33,9 @@ import {
 import { QUESTION_TYPE_OPTIONS } from "./constants";
 
 import { LogoLoading } from "@geiger/ui";
+
+const SAVE_ERROR = "Couldn't save the question. Check your connection and try again.";
+
 // Editor for a ticket type's questions (asked per attendee at checkout, before
 // paying). Questions are normalized rows in events.ticket_questions; the ticket
 // only stores an ordered array of their ids in config.questionIds. Rows persist
@@ -43,8 +50,9 @@ export function TicketQuestionsEditor({ config, setConfig }) {
   // Loading only matters when there's something to resolve; seed it from the
   // mount-time id count so the effect never has to setState synchronously.
   const [loading, setLoading] = useState(ids.length > 0);
+  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
 
-  // Resolve config.questionIds -> ordered rows once on mount.
+  // Resolve config.questionIds -> ordered rows once on mount, and again after a failed load.
   useEffect(() => {
     let alive = true;
     getUser().then((u) => alive && setUserId(u?.id || null));
@@ -53,6 +61,7 @@ export function TicketQuestionsEditor({ config, setConfig }) {
         if (!alive) return;
         const byId = new Map((rows ?? []).map((r) => [r.id, r]));
         setQuestions(ids.map((id) => byId.get(id)).filter(Boolean));
+        setLoadFailed(!rows);
         setLoading(false);
       });
     }
@@ -60,7 +69,7 @@ export function TicketQuestionsEditor({ config, setConfig }) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const setIds = (nextIds) =>
     setConfig((c) => ({ ...c, questionIds: nextIds }));
@@ -77,7 +86,13 @@ export function TicketQuestionsEditor({ config, setConfig }) {
     };
     setQuestions((prev) => [...prev, q]);
     setIds([...ids, q.id]);
-    createQuestion(q);
+    settle(createQuestion(q), {
+      error: "Couldn't add the question. Check your connection and try again.",
+      undo: () => {
+        setQuestions((prev) => prev.filter((x) => x.id !== q.id));
+        setConfig((c) => ({ ...c, questionIds: (c.questionIds || []).filter((x) => x !== q.id) }));
+      },
+    });
   };
 
   // Local edit; `commit` persists the current row (called on blur / control change).
@@ -85,14 +100,29 @@ export function TicketQuestionsEditor({ config, setConfig }) {
     setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
 
   const commit = (id, patch) => {
+    const before = questions.find((q) => q.id === id);
     edit(id, patch);
-    updateQuestion(id, patch);
+    settle(updateQuestion(id, patch), {
+      error: SAVE_ERROR,
+      undo: () => edit(id, Object.fromEntries(Object.keys(patch).map((key) => [key, before?.[key]]))),
+    });
   };
 
+  // What was typed stays on screen when it can't be saved, so leaving the field again retries it.
+  const saveTyped = (id, patch) => settle(updateQuestion(id, patch), { error: SAVE_ERROR });
+
   const remove = (id) => {
+    const index = questions.findIndex((q) => q.id === id);
+    const question = questions[index];
     setQuestions((prev) => prev.filter((q) => q.id !== id));
     setIds(ids.filter((x) => x !== id));
-    softDeleteQuestion(id);
+    settle(softDeleteQuestion(id), {
+      error: "Couldn't remove the question, so it's back. Try again.",
+      undo: () => {
+        setQuestions((prev) => putBack(prev, question, index));
+        setIds(ids);
+      },
+    });
   };
 
   const move = (index, dir) => {
@@ -122,6 +152,8 @@ export function TicketQuestionsEditor({ config, setConfig }) {
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-text-secondary">
           <LogoLoading size={40} label="Loading questions" />
         </div>
+      ) : loadFailed ? (
+        <LoadError what="these questions" onRetry={retryLoad} />
       ) : questions.length ? (
         <div className="space-y-3">
           {questions.map((q, i) => (
@@ -158,7 +190,7 @@ export function TicketQuestionsEditor({ config, setConfig }) {
                       <Input
                         value={q.label}
                         onChange={(e) => edit(q.id, { label: e.target.value })}
-                        onBlur={() => updateQuestion(q.id, { label: q.label })}
+                        onBlur={() => saveTyped(q.id, { label: q.label })}
                       />
                     </Field>
                     <Field label="Response type">
@@ -181,19 +213,11 @@ export function TicketQuestionsEditor({ config, setConfig }) {
                   </div>
 
                   {q.type === "select" ? (
-                    <Field label="Options" hint="Comma-separated choices for the dropdown.">
-                      <Input
-                        value={(q.options || []).join(", ")}
-                        onChange={(e) =>
-                          edit(q.id, {
-                            options: e.target.value
-                              .split(",")
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        onBlur={() => updateQuestion(q.id, { options: q.options })}
-                        placeholder="e.g. Small, Medium, Large"
+                    <Field label="Choices" hint={(q.options || []).length ? "One choice per line." : "One choice per line. Until there is one, people type their own answer."}>
+                      <ChoicesInput
+                        value={q.options}
+                        onChange={(options) => edit(q.id, { options })}
+                        onBlur={() => saveTyped(q.id, { options: q.options })}
                       />
                     </Field>
                   ) : null}

@@ -8,6 +8,8 @@ import { releaseHoldsThrough } from "@/lib/waitlist/serve";
 
 // An organization's Square or PayPal account; `provider` in the body says which. The package lets owners in only.
 
+const WRITE = { write: true };
+
 // `{ url }` to sign in at the provider, which comes back to /api/pay/callback/<provider>.
 export async function POST(request) {
   const body = await readJson(request);
@@ -24,20 +26,20 @@ export async function POST(request) {
     });
     if (state) (await cookies()).set(connectCookie(state));
     return { url };
-  });
+  }, WRITE);
 }
 
 export async function PATCH(request) {
   const body = await readJson(request);
-  return withProject(body.projectId, async ({ organizationId }) => ({ account: await requireGateway(body.provider).accounts.refresh(organizationId) }));
+  return withProject(body.projectId, async ({ organizationId }) => ({ account: await requireGateway(body.provider).accounts.refresh(organizationId) }), WRITE);
 }
 
 export async function DELETE(request) {
   const body = await readJson(request);
   return withProject(body.projectId, async ({ session, organizationId }) => {
     const { accounts, label } = requireGateway(body.provider);
-    await requireOwner(session, organizationId, `Only organization owners can disconnect ${label}.`);
+    await requireOwner(session, organizationId, body.projectId, `Only organization owners can disconnect ${label}.`);
     await releaseHoldsThrough(organizationId, body.provider).catch((error) => console.error("[pay.disconnect] held cards", error?.message));
     return { account: await accounts.disconnect({ session, organizationId }) };
-  });
+  }, WRITE);
 }

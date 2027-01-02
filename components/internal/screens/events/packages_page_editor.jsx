@@ -346,7 +346,7 @@ export function EventPackagesPageSection({ event, headerItem }) {
             </Field>
             <Field
               label="Send enquiries to"
-              hint="Blank sends them to the event's organizer address"
+              hint="Blank sends them to the event's support email, or to whoever created the event"
               htmlFor="pkgpage-leadsrecipient"
             >
               <Input

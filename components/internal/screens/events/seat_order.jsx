@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, CircleAlert, EyeOff, X } from "lucide-react";
+import { ChevronDown, CircleAlert, EyeOff, Info, X } from "lucide-react";
 
 import { Button, Select, SelectContent, SelectItem, SelectTrigger } from "@geiger/ui";
 import { sectionTitle } from "@/lib/seating/seat_labels";
-import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
+import { noteLines, seatLine } from "@/lib/seating/seat_rules";
 import { cn } from "@/lib/utils";
 
 import { clockFace, useCountdown } from "./public_page/checkout/hold_countdown";
 import { QtyStepper } from "./public_page/checkout/qty_stepper";
 import { Swatch } from "./seat_legend";
+import { SectionView } from "./section_view";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -28,8 +29,8 @@ function RemoveButton(props) {
   );
 }
 
-// One chosen seat. Its place shows it on the map; a seat sold under several tickets also has its menu.
-function SeatRow({ pick, section, onShow, onRemove, onTicket, formatPrice, disabled }) {
+// One chosen seat. Its place shows it on the map; a seat sold under several tickets also has its menu. `view` is the section when its photo goes here.
+function SeatRow({ pick, section, view, onShow, onRemove, onTicket, formatPrice, disabled }) {
   const { seat, sale, ticket } = pick;
   const name = `row ${seat.rowLabel} seat ${seat.seatLabel}`;
   const choices = sale?.tickets.length > 1 ? sale.tickets : null;
@@ -42,7 +43,7 @@ function SeatRow({ pick, section, onShow, onRemove, onTicket, formatPrice, disab
           aria-label={`Show ${name} on the map`}
           className={cn("block max-w-full truncate text-left text-sm font-medium tabular-nums text-foreground underline-offset-4 hover:underline", FOCUS)}
         >
-          {sectionTitle(section)} · Row {seat.rowLabel} · Seat {seat.seatLabel}
+          {sectionTitle(section?.name)} · Row {seat.rowLabel} · Seat {seat.seatLabel}
         </button>
         {choices ? (
           <Select value={String(ticket?.id)} onValueChange={(id) => onTicket(seat.id, id)} disabled={disabled}>
@@ -64,6 +65,7 @@ function SeatRow({ pick, section, onShow, onRemove, onTicket, formatPrice, disab
         ) : (
           <p className="truncate text-xs text-text-secondary">{ticket?.name || "Not on sale any more"}</p>
         )}
+        <SectionView section={view} className="mt-1.5" />
       </div>
       <span className="shrink-0 text-sm tabular-nums text-foreground">{formatPrice(Number(ticket?.price) || 0)}</span>
       <RemoveButton onClick={() => onRemove(seat)} disabled={disabled} aria-label={`Remove ${name}`} />
@@ -71,12 +73,29 @@ function SeatRow({ pick, section, onShow, onRemove, onTicket, formatPrice, disab
   );
 }
 
-function Note({ icon: Icon, children, ...props }) {
+function Note({ as: Tag = "p", icon: Icon, warn = false, children, ...props }) {
   return (
-    <p className="flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400" {...props}>
+    <Tag className={cn("flex items-start gap-1.5 text-xs", warn ? "font-medium text-amber-700 dark:text-amber-400" : "text-text-secondary")} {...props}>
       <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
-      {children}
-    </p>
+      <span className="min-w-0 break-words">{children}</span>
+    </Tag>
+  );
+}
+
+// A restricted view is a warning; any other note is just something to know. Several long ones scroll, so the confirm button stays in view.
+function SeatNotes({ notes }) {
+  return (
+    <ul
+      aria-label="About your seats"
+      tabIndex={notes.length > 1 ? 0 : undefined}
+      className={cn("scrollbar-subtle max-h-16 space-y-1 overflow-y-auto lg:max-h-28", FOCUS)}
+    >
+      {notes.map(({ restricted, text }) => (
+        <Note key={text} as="li" icon={restricted ? EyeOff : Info} warn={restricted}>
+          {text}
+        </Note>
+      ))}
+    </ul>
   );
 }
 
@@ -110,8 +129,11 @@ export function SeatOrder({
   const [open, setOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const seats = picks.map((pick) => pick.seat);
   const held = seats.length > 0 || Boolean(standing);
-  const note = restrictedNote(seats);
-  const names = new Map(sections.map((s) => [s.id, s.name]));
+  const notes = noteLines(seats, sections);
+  const sectionById = new Map(sections.map((s) => [s.id, s]));
+  // A section's photo is offered once, on the first seat chosen there.
+  const firstIn = new Map();
+  for (const seat of seats) if (!firstIn.has(seat.sectionId)) firstIn.set(seat.sectionId, seat.id);
   const count = standing ? plural(standing.qty, "place") : needed > seats.length ? `${seats.length} of ${plural(needed, "seat")}` : plural(seats.length, "seat");
 
   return (
@@ -120,7 +142,7 @@ export function SeatOrder({
         {standing
           ? `${plural(standing.qty, "standing place")} in ${standing.name}, ${formatPrice(total)} total.`
           : held
-            ? `${plural(seats.length, "seat")} held: ${seatLine(seats, sections)}, ${formatPrice(total)} total.${note ? ` ${note}.` : ""}`
+            ? [`${plural(seats.length, "seat")} held: ${seatLine(seats, sections)}, ${formatPrice(total)} total.`, ...notes.map((note) => `${note.text}.`)].join(" ")
             : "No seats selected."}
       </p>
       {held ? (
@@ -157,6 +179,7 @@ export function SeatOrder({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{standing.name}</p>
                   <p className="text-xs text-text-secondary">Standing</p>
+                  <SectionView section={sectionById.get(standing.id)} className="mt-1.5" />
                 </div>
                 {standing.onQty ? (
                   <QtyStepper
@@ -175,7 +198,8 @@ export function SeatOrder({
                     <SeatRow
                       key={pick.seat.id}
                       pick={pick}
-                      section={names.get(pick.seat.sectionId) || ""}
+                      section={sectionById.get(pick.seat.sectionId)}
+                      view={firstIn.get(pick.seat.sectionId) === pick.seat.id ? sectionById.get(pick.seat.sectionId) : null}
                       onShow={onShow}
                       onRemove={onRemove}
                       onTicket={onTicket}
@@ -198,11 +222,11 @@ export function SeatOrder({
             )}
           </div>
 
-          {note || problem ? (
+          {notes.length || problem ? (
             <div className="mt-2 space-y-1">
-              {note ? <Note icon={EyeOff}>{note}</Note> : null}
+              {notes.length ? <SeatNotes notes={notes} /> : null}
               {problem ? (
-                <Note icon={CircleAlert} id="seat-choice-problem" aria-live="polite">
+                <Note icon={CircleAlert} warn id="seat-choice-problem" aria-live="polite">
                   {problem}
                 </Note>
               ) : null}

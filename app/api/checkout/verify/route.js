@@ -5,12 +5,20 @@ import { isGateway } from "@/lib/pay/gateway_names";
 import { isDemoConfigured, isStripeConfigured } from "@/lib/stripe/server";
 import { loadPayment } from "@/lib/checkout/payments";
 import { seatFields } from "@/lib/seating/seat_fields";
+import { adminClient } from "@/lib/supabase/admin";
 import { seatsForOrders } from "@/lib/supabase/order_seats";
 
 // The payment that was open beside the one the buyer used, e.g. PayPal beside the card form: closed, so it can't go through later.
 async function closeOther(value) {
   const [name, id] = String(value).split(":");
   await loadPayment(name, id, { closeUnpaid: true }).catch((error) => console.error("[checkout.verify] other payment", name, error?.message));
+}
+
+async function isTransferred(orderId) {
+  if (!orderId) return false;
+  const { data, error } = await adminClient().from("event_orders").select("from:metadata->transferredFrom").eq("id", orderId).maybeSingle();
+  if (error) throw new Error(`Load order: ${error.message}`);
+  return Boolean(data?.from);
 }
 
 export async function GET(request) {
@@ -37,6 +45,10 @@ export async function GET(request) {
       if (other.ok || other.paid || other.retry) result = { ...other, used: { sessionId: id, pay } };
     }
     if (!result.ok || !result.orderId) return NextResponse.json(result);
+    // The page address outlives a transfer; the new holder's ticket must not show up in the old holder's browser.
+    if (await isTransferred(result.orderId)) {
+      return NextResponse.json({ ok: false, error: "You transferred this order to someone else, so its tickets are theirs now." });
+    }
     const bought = await seatsForOrders([result.orderId]);
     return NextResponse.json({ ...result, ...seatFields(bought?.get(result.orderId)?.seats) });
   } catch (error) {

@@ -3,7 +3,9 @@ import { actorOf, must, projectPermissions, readJson } from "@/lib/control/scope
 import { TEAM_KEYS, canAdministerRoles, requireAllowed, requireRoleAdmin } from "@/lib/control/team/keys";
 import { DEFAULT_SEAT_LIMIT, isOwnerRole, memberView, parseInviteEmails, roleIdOf } from "@/lib/control/team/members";
 import { audit, loadRoster } from "@/lib/control/team/roster";
+import { ownBaseUrl } from "@/lib/net/return_url";
 import { ApiError } from "@/lib/staff_access/errors";
+import { sendTeamInvitations } from "@/lib/staff_access/invitations";
 
 const KEYS = [TEAM_KEYS.view, TEAM_KEYS.invite, TEAM_KEYS.assign];
 
@@ -25,7 +27,7 @@ export async function GET(request, { params }) {
   });
 }
 
-// POST { emails, roleId } — invitations land on the roster as "invited", the same rows the dashboard writes.
+// POST { emails, roleId } — adds them to the roster as "invited", like the dashboard, and emails each one.
 export async function POST(request, { params }) {
   const { projectId } = await params;
   return withControl(request, async (ctx) => {
@@ -53,6 +55,13 @@ export async function POST(request, { params }) {
         audit(access.db, { projectId, actorUserId: ctx.principal.id, actorName: actor, targetMemberId: m.id, targetName: m.email, action: "invited", detail: { email: m.email } }),
       ),
     );
-    return { invited: created.map((m) => memberView(m, m.role_id, roster.roleById)) };
+    const mailed = await sendTeamInvitations({
+      session: { sb: access.db, user: { id: ctx.principal.id, email: actor } },
+      kind: "project",
+      ids: created.map((m) => m.id),
+      baseUrl: ownBaseUrl(request),
+    }).catch((error) => console.error("[team.invite.email]", error));
+    const emailed = Object.values(mailed?.results || {}).filter((outcome) => outcome === "sent").length;
+    return { emailed, invited: created.map((m) => memberView(m, m.role_id, roster.roleById)) };
   });
 }

@@ -6,11 +6,12 @@ import { Clock, MapPin, Ticket } from "lucide-react";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 
+import { pageText } from "@/lib/events/page_text";
 import { getBlockMeta } from "../../page_block_library";
-import { venueLine } from "../hero";
+import { VisitorTime, venueLine } from "../hero";
 import { sidebarSplitColumns } from "@/lib/events/theme";
 import { sectionTitle } from "@/lib/events/section_titles";
-import { eventDate, eventTime, eventWhen } from "@/lib/events/when";
+import { eventDate, eventTime, joinedFromAfar, whenLine } from "@/lib/events/when";
 
 export function Shell({ width, className, style, children }) {
   return (
@@ -33,18 +34,18 @@ export function splitGrid(ctx, ticketFirst, fallbackClass) {
   };
 }
 
-export function priceLabel({ tickets, money }) {
+export function priceLabel({ tickets, money }, event) {
   const prices = (tickets || []).map((t) => Number(t.price) || 0);
   if (!prices.length) return "";
   const low = Math.min(...prices);
-  if (low === 0) return "Free";
-  return prices.length > 1 ? `From ${money(low)}` : money(low);
+  if (low === 0) return pageText(event, "Free");
+  return prices.length > 1 ? pageText(event, "From {price}", { price: money(low) }) : money(low);
 }
 
 // `added` is one on a layout that comes without it, where the page makes room for it.
 export function StickyBuyBar({ ctx, added }) {
   const { event, cta } = ctx;
-  const { tickets, soldOut, blocked, onCheckout, primaryBtnStyle, ctaHover } = cta;
+  const { soldOut, blocked, onCheckout, primaryBtnStyle, ctaHover } = cta;
 
   return (
     <div data-part="buy_bar" data-added-bar={added || undefined} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4">
@@ -54,7 +55,7 @@ export function StickyBuyBar({ ctx, added }) {
             {event.name}
           </p>
           <p data-text="buy-bar" className="truncate text-xs text-text-secondary">
-            {[eventDate(event), priceLabel(cta)].filter(Boolean).join(" · ")}
+            {[eventDate(event), priceLabel(cta, event)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <Button
@@ -77,12 +78,13 @@ export function StickyBuyBar({ ctx, added }) {
 
 export function MetaRows({ ctx, className }) {
   const { event, cta } = ctx;
+  const time = eventTime(event, { zone: joinedFromAfar(event) });
   const rows = [
-    ["Date", eventDate(event)],
-    ["Time", eventTime(event)],
-    ["Venue", venueLine(event)],
-    [sectionTitle(event, "format"), event.type, "format"],
-    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
+    [pageText(event, "Date"), eventDate(event)],
+    [pageText(event, "Time"), time && <>{time}<VisitorTime event={event} className="block text-xs font-normal text-text-secondary" /></>],
+    [pageText(event, "Venue"), venueLine(event)],
+    [sectionTitle(event, "format"), pageText(event, event.type), "format"],
+    [pageText(event, "Tickets"), cta.soldOut ? cta.closedLabel : priceLabel(cta, event)],
   ].filter(([, v]) => v);
 
   return (
@@ -116,8 +118,9 @@ export function EventMetaLine({ event, className }) {
     >
       <span className="flex items-center gap-2">
         <Clock className="h-4 w-4" />
-        {eventWhen(event)}
+        {whenLine(event)}
       </span>
+      <VisitorTime event={event} />
       <span className="flex items-center gap-2">
         <MapPin className="h-4 w-4" />
         {venueLine(event)}

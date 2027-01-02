@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, UserCheck, UserPlus } from "lucide-react";
+import { Download, Loader2, UserCheck, UserPlus } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -16,12 +16,15 @@ import {
   LoadError,
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
+import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
+import { answersLine } from "@/lib/registrations/answers";
 import { listGuests, createContact, updateContact } from "@/lib/supabase/contacts";
+import { listGuestAnswers } from "@/lib/supabase/guest_answers";
 import { listSegments, updateSegment } from "@/lib/supabase/segments";
 import { getUser } from "@/lib/supabase/user";
 import { settle } from "@/lib/settle";
@@ -52,6 +55,7 @@ export function GuestListScreen() {
   const [eventFilter, setEventFilter] = useState("all");
   const [openContact, setOpenContact] = useState(null);
   const [userId, setUserId] = useState(null);
+  const [exporting, setExporting] = useState(false);
   const { projectId } = useProject();
 
   useEffect(() => {
@@ -100,6 +104,8 @@ export function GuestListScreen() {
     });
   }, [guests, search, eventFilter]);
 
+  const pager = usePagination(filtered, { resetKey: `${search}|${eventFilter}` });
+
   const stats = useMemo(() => {
     const total = guests.length;
     const going = guests.filter((g) => g.going).length;
@@ -115,11 +121,28 @@ export function GuestListScreen() {
 
   const filtersActive = eventFilter !== "all" || Boolean(search.trim());
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!filtered.length) {
       toast.error("No guests to export.");
       return;
     }
+    setExporting(true);
+    const people = await listGuestAnswers({ projectId, eventId: eventFilter === "all" ? null : eventFilter });
+    setExporting(false);
+    if (!people) {
+      toast.error("Couldn't load the answers, so nothing was exported. Try again.");
+      return;
+    }
+    // One cell per guest: with several events, each event's answers come after its name.
+    const answers = new Map();
+    for (const person of people) {
+      const email = String(person.email || "").trim().toLowerCase();
+      answers.set(email, [...(answers.get(email) || []), { event: eventById[person.eventId]?.name || "Event", text: answersLine(person) }]);
+    }
+    const answersOf = (g) => {
+      const said = answers.get(String(g.email || "").trim().toLowerCase()) || [];
+      return said.map((a) => (said.length > 1 ? `${a.event}: ${a.text}` : a.text)).join(" | ");
+    };
     downloadCsv(
       [
         { header: "Name", value: (g) => g.name },
@@ -127,6 +150,7 @@ export function GuestListScreen() {
         { header: "Phone", value: (g) => g.phone },
         { header: "Events", value: (g) => g.eventsCount },
         { header: "Latest status", value: (g) => latestStatus(g) || "" },
+        { header: "Answers", value: answersOf },
         { header: "In contacts", value: (g) => (g.contactId ? "Yes" : "No") },
         { header: "Last seen", value: (g) => formatDateTime(g.lastSeenAt) },
       ],
@@ -224,6 +248,7 @@ export function GuestListScreen() {
     if (!g) return [];
     return (g.events || []).map((ev) => ({
       id: ev.eventId,
+      registrationId: ev.id,
       name: eventById[ev.eventId]?.name || "Event",
       date: eventById[ev.eventId]?.date || "",
       status: ev.status,
@@ -306,9 +331,10 @@ export function GuestListScreen() {
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+            disabled={exporting}
             onClick={handleExport}
           >
-            <Download className="h-4 w-4" /> Export Attendees
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export Attendees
           </Button>
         }
       />
@@ -335,39 +361,42 @@ export function GuestListScreen() {
           <LogoLoading size={40} label="Loading guests" />
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          getRowKey={(g) => g.id}
-          onRowClick={openGuestDrawer}
-          empty={
-            <EmptyState
-              icon={UserCheck}
-              title={
-                filtersActive ? "No guests match your filters" : "No guests yet"
-              }
-              description={
-                filtersActive
-                  ? "Try a different event or search."
-                  : "As people register or buy tickets for your events, they appear here as guests."
-              }
-              action={
-                filtersActive ? (
-                  <Button
-                    variant="outline"
-                    className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-                    onClick={() => {
-                      setEventFilter("all");
-                      setSearch("");
-                    }}
-                  >
-                    Clear Filters
-                  </Button>
-                ) : null
-              }
-            />
-          }
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={pager.pageItems}
+            getRowKey={(g) => g.id}
+            onRowClick={openGuestDrawer}
+            empty={
+              <EmptyState
+                icon={UserCheck}
+                title={
+                  filtersActive ? "No guests match your filters" : "No guests yet"
+                }
+                description={
+                  filtersActive
+                    ? "Try a different event or search."
+                    : "As people register or buy tickets for your events, they appear here as guests."
+                }
+                action={
+                  filtersActive ? (
+                    <Button
+                      variant="outline"
+                      className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                      onClick={() => {
+                        setEventFilter("all");
+                        setSearch("");
+                      }}
+                    >
+                      Clear Filters
+                    </Button>
+                  ) : null
+                }
+              />
+            }
+          />
+          {filtered.length ? <ListPagination {...pager} itemLabel="guests" /> : null}
+        </>
       )}
 
       <ContactDrawer
@@ -375,6 +404,7 @@ export function GuestListScreen() {
         projectId={projectId}
         userId={userId}
         attendedEvents={drawerAttendedEvents}
+        nameOfEvent={(id) => eventById[id]?.name || ""}
         segments={segments}
         onPatch={handlePatch}
         onDelete={() => {

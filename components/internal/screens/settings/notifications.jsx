@@ -66,9 +66,12 @@ const GROUP_ICONS = {
   marketing: Megaphone,
 };
 
+// These go out whenever someone books or passes on a ticket, or asks for a receipt, so there is nothing to switch.
+const ALWAYS_SENT = new Set(["order_receipt", "ticket_transfer"]);
+
 // A type is on unless explicitly switched off; a key absent from the bag means "never touched".
 function isOn(config, key) {
-  return config?.types?.[key] !== false;
+  return ALWAYS_SENT.has(key) || config?.types?.[key] !== false;
 }
 
 function setType(config, key, value) {
@@ -101,14 +104,16 @@ function NotificationRow({ notification, config, set, disabled }) {
         </span>
       }
       description={`${notification.audience} · ${notification.description}`}
-      control={
+      control={ALWAYS_SENT.has(notification.key) ? (
+        <span className="shrink-0 text-xs text-text-secondary">Always sent</span>
+      ) : (
         <Switch
           checked={isOn(config, notification.key)}
           disabled={disabled}
           onCheckedChange={(v) => set(setType(config, notification.key, v))}
           aria-label={`${isOn(config, notification.key) ? "Disable" : "Enable"} ${notification.label}`}
         />
-      }
+      )}
     />
   );
 }
@@ -132,7 +137,7 @@ function DeliverySection({ config, set }) {
         <SettingRow
           icon={Mail}
           title="Send transactional emails"
-          description="The master switch. Off, this project sends no automated mail at all. Every type below is suppressed."
+          description="The master switch. Off, this project sends no automated email except receipts and ticket transfers, which always go out."
           checked={config.enabled !== false}
           onCheckedChange={(v) => set({ enabled: v })}
         />

@@ -28,16 +28,19 @@ function CtaBand({ ctx, tone = "accent" }) {
     >
       <Shell width={ctx.contentWidth} className="text-center">
         <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {cta.soldOut ? (cta.closedLabel === "Sold out" ? "This event is sold out" : cta.closedLabel) : `Secure your place at ${event.name}`}
+          {cta.soldOut ? cta.closedLabel : event.name}
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-text-secondary">
           {cta.soldOut
-            ? event.status === "Draft"
+            ? cta.notOpenYet
               ? "Tickets will be available here once sales open."
               : cta.blocked
                 ? "Registration has closed for this event."
                 : "Join the waitlist and we'll email you if a place opens up."
-            : `${priceLabel(cta)} · ${cta.showRemaining && Number.isFinite(cta.remaining) ? `${cta.remaining.toLocaleString("en-US")} tickets remaining` : "Book before it fills up"}`}
+            : [
+                priceLabel(cta, event),
+                cta.showRemaining && Number.isFinite(cta.remaining) ? cta.remainingLine : "",
+              ].filter(Boolean).join(" · ")}
         </p>
         <Button
           data-text="buy-button"
@@ -147,7 +150,7 @@ export function LandingLayout({ ctx }) {
                 {cta.soldOut ? cta.soldOutAction : cta.buyLabel}
               </Button>
               <span data-text="prices" className="text-sm font-medium text-text-secondary">
-                {priceLabel(cta)}
+                {priceLabel(cta, event)}
               </span>
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { CreditCard, Eye, Loader2, Mail, StickyNote, Ticket, User } from "lucide-react";
+import { CreditCard, Eye, ListPlus, Loader2, Mail, StickyNote, Ticket, User } from "lucide-react";
 
 import { EditorShell } from "@/components/internal/shared/editor_shell";
 import {
@@ -14,6 +14,7 @@ import {
   StatusPill,
 } from "@/components/internal/shared/screen_kit";
 import { IconInput } from "@/components/internal/shared/icon_input";
+import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import { NumField } from "../tickets/controls";
 import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
@@ -21,7 +22,9 @@ import { Textarea } from "@geiger/ui/textarea";
 import { addOrderEvent } from "@/lib/supabase/order_events";
 import { updateOrder } from "@/lib/supabase/orders";
 
-import { ORDER_STATUS_MAP, currency, formatDateTime, orderRef } from "./constants";
+import { ORDER_STATUS_MAP, currency, formatDateTime } from "./constants";
+import { OrderExtras } from "./order_extras";
+import { useOrderSettings } from "./use_order_settings";
 
 // Money is stored to the cent, so everything the editor computes rounds there.
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -70,7 +73,7 @@ function BuyerSection({ config, setConfig }) {
 }
 
 // An order that mixes tickets: each line belongs to its own seats and stock, so only the total can be corrected.
-function MixedTickets({ lines, total, onTotal }) {
+function MixedTickets({ lines, total, code, onTotal }) {
   return (
     <SectionCard bare>
       <SettingsList>
@@ -78,10 +81,10 @@ function MixedTickets({ lines, total, onTotal }) {
           <SettingRow
             key={line.ticketId}
             title={line.name}
-            description={`${line.qty} × ${currency(line.unit)}`}
+            description={`${line.qty} × ${currency(line.unit, code)}`}
             control={
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {currency(line.unit * line.qty)}
+                {currency(line.unit * line.qty, code)}
               </span>
             }
           />
@@ -97,7 +100,7 @@ function MixedTickets({ lines, total, onTotal }) {
           hint="Changing this changes the event's reported revenue."
           value={total}
           fullWidth
-          unit="USD"
+          unit={code.toUpperCase()}
           onChange={onTotal}
         />
       </div>
@@ -115,6 +118,8 @@ function TicketsSection({ record, config, setConfig }) {
   // picked, so an override survives a reload without a new column.
   const matchesAuto = Math.abs((Number(config.total) || 0) - autoTotal) < 0.005;
   const mode = config.totalMode || (matchesAuto ? "auto" : "manual");
+  // Add-ons, discounts, a donation or tax are in the total but not in price × quantity.
+  const hasMore = Math.abs(record.total - round2(record.price * record.quantity)) >= 0.005;
 
   const setPrice = (v) =>
     set(mode === "auto" ? { price: v, total: round2(v * quantity) } : { price: v });
@@ -127,7 +132,7 @@ function TicketsSection({ record, config, setConfig }) {
 
   if (record.lines.length > 1) {
     return (
-      <MixedTickets lines={record.lines} total={Number(config.total) || 0} onTotal={(v) => set({ total: round2(v) })} />
+      <MixedTickets code={record.currency} lines={record.lines} total={Number(config.total) || 0} onTotal={(v) => set({ total: round2(v) })} />
     );
   }
 
@@ -148,7 +153,7 @@ function TicketsSection({ record, config, setConfig }) {
           label="Unit price"
           value={price}
           fullWidth
-          unit="USD"
+          unit={record.currency.toUpperCase()}
           onChange={setPrice}
         />
         <NumField
@@ -163,7 +168,7 @@ function TicketsSection({ record, config, setConfig }) {
           label="Total mode"
           hint={
             mode === "auto"
-              ? "Auto: the total tracks unit price × quantity."
+              ? `Auto: the total tracks unit price × quantity.${hasMore ? " That leaves out this order's add-ons, discounts and tax." : ""}`
               : "Manual: the total stays where you put it."
           }
         >
@@ -184,7 +189,7 @@ function TicketsSection({ record, config, setConfig }) {
           hint="Changing this changes the event's reported revenue."
           value={Number(config.total) || 0}
           fullWidth
-          unit="USD"
+          unit={record.currency.toUpperCase()}
           onChange={(v) => set({ total: round2(v) })}
         />
       </div>
@@ -229,7 +234,7 @@ function PaymentSection({ record, config, setConfig }) {
             description="Refunds are issued from the order drawer, so the ledger and timeline stay in step."
             control={
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {currency(record.refundedTotal || 0)}
+                {currency(record.refundedTotal || 0, record.currency)}
               </span>
             }
           />
@@ -246,6 +251,10 @@ function PaymentSection({ record, config, setConfig }) {
       </div>
     </SectionCard>
   );
+}
+
+function ExtrasSection({ record }) {
+  return <OrderExtras order={record} showEmpty />;
 }
 
 function NotesSection({ config, setConfig }) {
@@ -284,6 +293,13 @@ const SECTIONS = [
     render: TicketsSection,
   },
   {
+    key: "extras",
+    label: "Add-ons & answers",
+    icon: ListPlus,
+    desc: "What else was bought, and what the buyer answered. These can't be changed here.",
+    render: ExtrasSection,
+  },
+  {
     key: "payment",
     label: "Payment",
     icon: CreditCard,
@@ -300,6 +316,7 @@ const SECTIONS = [
 ];
 
 export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
+  const { ref } = useOrderSettings();
   const [config, setConfig] = useState(() => ({
     name: order.name || "",
     email: order.email || "",
@@ -312,6 +329,8 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
     note: order.note || "",
   }));
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(config);
+  const { leave, dialog } = useUnsavedGuard(Object.keys(saved).some((key) => key !== "totalMode" && String(config[key]) !== String(saved[key])));
 
   const save = async () => {
     const email = (config.email || "").trim();
@@ -348,18 +367,20 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
       summary: "Order details edited",
     });
     setSaving(false);
+    setConfig({ ...config, ...patch });
+    setSaved({ ...config, ...patch });
     toast.success("Order saved.");
     onSaved?.(order.id, patch);
   };
 
   return (
     <EditorShell
-      back={{ label: "All Orders", onClick: onBack }}
-      title={orderRef(order.id)}
+      back={{ label: "All Orders", onClick: () => leave(onBack) }}
+      title={ref(order.id)}
       badges={
         <>
           <StatusPill status={order.displayStatus} map={ORDER_STATUS_MAP} />
-          <Badge variant="neutral">{currency(order.total)}</Badge>
+          <Badge variant="neutral">{currency(order.total, order.currency)}</Badge>
         </>
       }
       meta={`${order.name || "Unnamed buyer"} · ${eventName || "Unknown event"} · Placed ${formatDateTime(order.createdAt)}`}
@@ -368,7 +389,7 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
           <Button
             variant="outline"
             className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={onView}
+            onClick={() => leave(onView)}
           >
             <Eye className="h-4 w-4" /> View Order
           </Button>
@@ -384,6 +405,7 @@ export function OrderEditScreen({ order, eventName, onBack, onView, onSaved }) {
       }
       nav={SECTIONS}
       defaultSection={SECTIONS[0].key}
+      after={dialog}
     >
       {({ activeItem }) => {
         const Body = activeItem.render;

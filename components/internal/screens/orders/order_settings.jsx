@@ -11,13 +11,6 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { IconInput } from "@/components/internal/shared/icon_input";
 import { Textarea } from "@geiger/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
 
 import { SettingsScreen } from "../tickets/settings_kit";
 import {
@@ -42,7 +35,7 @@ function OrderSettingsForm({ config, set }) {
     <div className="space-y-6">
       <SectionCard
         title="Order numbering"
-        description="How order references read on receipts and in the cockpit."
+        description="How order references read on these screens and on receipts."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Order prefix" hint={`Preview: ${orderRef("00000000-0000-0000-0000-000000000000", config.orderPrefix || "ORD")}`}>
@@ -51,24 +44,9 @@ function OrderSettingsForm({ config, set }) {
               wrapperClassName="w-full"
               className="w-full"
               value={config.orderPrefix || ""}
-              onChange={(e) => set({ orderPrefix: e.target.value.toUpperCase() })}
+              onChange={(e) => set({ orderPrefix: e.target.value.toUpperCase().slice(0, 12) })}
               placeholder="ORD"
             />
-          </Field>
-          <Field label="Default refund policy">
-            <Select
-              value={config.defaultRefundPolicy || "partial"}
-              onValueChange={(v) => set({ defaultRefundPolicy: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No refunds</SelectItem>
-                <SelectItem value="partial">Partial</SelectItem>
-                <SelectItem value="full">Full</SelectItem>
-              </SelectContent>
-            </Select>
           </Field>
         </div>
       </SectionCard>
@@ -93,7 +71,7 @@ function OrderSettingsForm({ config, set }) {
 
       <SectionCard
         title="Refund methods"
-        description="How refunds can be paid back."
+        description="How staff can pay a refund back. Who gets one is set under Tickets, in Refunds."
       >
         <SettingsList>
           {REFUND_METHOD_OPTIONS.map((m) => (
@@ -109,7 +87,7 @@ function OrderSettingsForm({ config, set }) {
         </SettingsList>
       </SectionCard>
 
-      <SectionCard title="Receipt footer" description="Shown at the bottom of every receipt.">
+      <SectionCard title="Receipt footer" description="Shown at the bottom of receipts and invoices, unless the event's invoice profile has its own.">
         <Field label="Footer text">
           <Textarea
             rows={2}

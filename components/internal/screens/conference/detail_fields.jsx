@@ -16,7 +16,7 @@ import {
   Switch,
   cn,
 } from "@geiger/ui";
-import { SectionCard, StatusPill } from "@/components/internal/shared/screen_kit";
+import { StatusPill } from "@/components/internal/shared/screen_kit";
 import { IconInput } from "@/components/internal/shared/icon_input";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
@@ -24,7 +24,8 @@ import { listEvents } from "@/lib/supabase/events";
 import { conferenceApi } from "@/lib/supabase/conference";
 import { describeSpec, resolveAudienceEmails } from "@/lib/audience/resolve";
 import { formatDate, initials } from "@/components/internal/screens/events/sample_data";
-import { toEmbed } from "@/lib/video-embed";
+import { RoomPlayer } from "@/components/conference_public/room_player";
+import { roomPlayer } from "@/lib/live/rooms";
 import { PORTAL_STATUS_MAP, AGENDA_ASSIGN_STATUS_MAP } from "./constants";
 
 // Custom detail-editor sections shared by the Conference modules that outgrow the
@@ -209,35 +210,16 @@ export function EventMultiField({ record, commit, configKey = "eventIds" }) {
 // --- Video preview -----------------------------------------------------------
 
 export function VideoPreview({ url, className }) {
-  const embed = toEmbed(url);
-  if (embed.type === "none") {
+  const player = roomPlayer(url);
+  if (player.type === "none") {
     return (
-      <div
-        className={cn(
-          "flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card text-text-secondary",
-          className,
-        )}
-      >
+      <div className={cn("flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-card text-text-secondary", className)}>
         <PlayCircle className="h-6 w-6" />
         <p className="text-sm">Paste a video link to preview it here.</p>
       </div>
     );
   }
-  return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-black", className)}>
-      {embed.type === "iframe" ? (
-        <iframe
-          src={embed.src}
-          title="Recording preview"
-          className="aspect-video w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      ) : (
-        <video src={embed.src} controls className="aspect-video w-full bg-black" />
-      )}
-    </div>
-  );
+  return <div className={className}><RoomPlayer player={player} title="Preview" /></div>;
 }
 
 // RecordingVideoField — the external video URL + a live preview. The link is

@@ -20,6 +20,7 @@ const ALLOWED = [
 
 function isAllowed(type) {
   const t = (type || "").toLowerCase();
+  if (!t) return true; // servers that omit it are usually serving fonts
   return ALLOWED.some((prefix) => t.startsWith(prefix));
 }
 

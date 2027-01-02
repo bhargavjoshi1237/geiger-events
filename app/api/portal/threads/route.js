@@ -31,5 +31,6 @@ export async function POST(request) {
   if (!thread) {
     return NextResponse.json({ error: "Couldn't open the thread." }, { status: 500 });
   }
+  if (thread.error) return NextResponse.json({ error: thread.error }, { status: 409 });
   return NextResponse.json({ thread });
 }

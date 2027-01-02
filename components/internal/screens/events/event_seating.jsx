@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@geiger/ui";
 import { useEventConfig } from "@/lib/events/use-event-config";
+import { seatChangeSettings } from "@/lib/seating/seat_change";
 import { focusChoices } from "@/lib/seating/seat_view";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listSeatMaps, listSections } from "@/lib/supabase/seat_maps";
@@ -39,7 +40,8 @@ const DEFAULT_SEATING = {
   seatMapId: "",
   mode: "map-first",
   sectionTiers: {},
-  holdMinutes: 10,
+  // Empty follows the project's hold time.
+  holdMinutes: null,
 };
 
 const NONE = "__none__";
@@ -175,6 +177,8 @@ export function EventSeatingSection({ event, headerItem, onCommit, onPatch, onNa
     };
   }, [mapId]);
 
+  const changes = seatChangeSettings({ seating });
+
   const patch = async (partial) => {
     const next = { ...seating, ...partial };
     setSeating(next);
@@ -293,14 +297,15 @@ export function EventSeatingSection({ event, headerItem, onCommit, onPatch, onNa
                 </Select>
               </Field>
 
-              <Field label="Hold seats for" hint="Minutes a seat stays reserved while a buyer pays.">
+              <Field label="Hold seats for" hint="Minutes a seat stays reserved while a buyer pays. Empty uses the project's time, 10 unless you changed it.">
                 <Input
                   type="number"
                   min={1}
                   max={60}
                   inputMode="numeric"
-                  value={seating.holdMinutes ?? 10}
-                  onChange={(e) => setSeating({ ...seating, holdMinutes: Number(e.target.value) || 10 })}
+                  placeholder="Project default"
+                  value={seating.holdMinutes ?? ""}
+                  onChange={(e) => setSeating({ ...seating, holdMinutes: Number(e.target.value) || null })}
                   onBlur={() => saveSeating(seating)}
                   className="tabular-nums"
                 />
@@ -340,6 +345,42 @@ export function EventSeatingSection({ event, headerItem, onCommit, onPatch, onNa
                     This map has nothing for seats to look at yet, so buyers won&apos;t see the button. Add a stage or a screen to it on the venue first.
                   </p>
                 )
+              ) : null}
+
+              <SettingRow
+                title="Let buyers change their seats"
+                description="From their account, buyers can move to other open seats and pay the difference by card. Orders paid in parts, group orders and bundles still go through you."
+                checked={changes.enabled}
+                onCheckedChange={(enabled) => patch({ changes: { ...changes, enabled } })}
+              />
+
+              {changes.enabled ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="When the new seat costs less">
+                    <Select value={changes.cheaper} onValueChange={(cheaper) => patch({ changes: { ...changes, cheaper } })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="no">Don&apos;t allow it</SelectItem>
+                        <SelectItem value="keep">Allow it, no money back</SelectItem>
+                        <SelectItem value="refund">Allow it and refund the difference</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Stop changes" hint="Days before the event starts. 0 allows them until it starts.">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={365}
+                      inputMode="numeric"
+                      value={seating.changes?.cutoffDays ?? changes.cutoffDays}
+                      onChange={(e) => setSeating({ ...seating, changes: { ...changes, cutoffDays: e.target.value } })}
+                      onBlur={() => patch({ changes })}
+                      className="tabular-nums"
+                    />
+                  </Field>
+                </div>
               ) : null}
             </>
           ) : null}

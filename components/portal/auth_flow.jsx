@@ -32,9 +32,9 @@ const CTA_CLASS =
 // Email-first members auth. Steps: email -> password | setup-prompt -> check-email;
 // a ?setup= token enters at set-password. First password / reset always goes
 // through a one-time emailed link (ownership proof).
-export function AuthFlow({ initialSetupToken = null }) {
+export function AuthFlow({ initialSetupToken = null, initialEmail = "" }) {
   const [step, setStep] = useState(initialSetupToken ? "set-password" : "email");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 

@@ -108,6 +108,7 @@ export async function POST(request) {
           : reason === "POINT_INACTIVE" ||
               reason === "CREDENTIAL_INACTIVE" ||
               reason === "TICKET_INVALID" ||
+              reason === "NO_REENTRY" ||
               reason === "CAPACITY_FULL"
             ? 409
             : 400;

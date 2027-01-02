@@ -1,6 +1,6 @@
 "use client";
 
-import { Award } from "lucide-react";
+import { Award, BadgeCheck, ListChecks } from "lucide-react";
 
 import {
   nameCol,
@@ -16,6 +16,7 @@ import {
   c,
   optionsFrom,
 } from "@/components/internal/shared/records/builders";
+import { CertificateIssue, CertificateRule } from "../certificate_tabs";
 import { CERTIFICATE_STATUS_MAP } from "../constants";
 
 // ------------------------------------------------------ CEU & Certificates ---
@@ -25,8 +26,8 @@ export const CERTIFICATE_MODULE = {
   singular: "Certificate",
   icon: Award,
   description:
-    "Certificates and continuing-education credits attendees can earn: credit hours, accreditation, and linked sessions.",
-  createLabel: "Add certificate",
+    "Certificates people earn by being checked in to your event or its sessions, with credit hours, a PDF and a public page to check each one.",
+  createLabel: "Add Certificate",
   searchPlaceholder: "Search certificates, bodies…",
   search: (r) => `${r.name} ${r.config.accreditingBody || ""} ${r.config.kind || ""}`,
   statusMap: CERTIFICATE_STATUS_MAP,
@@ -48,7 +49,7 @@ export const CERTIFICATE_MODULE = {
   ],
   defaults: {
     status: "Draft",
-    config: { kind: "Certificate", creditHours: 0, accreditingBody: "", sessions: [], description: "" },
+    config: { kind: "Certificate", creditHours: 0, accreditingBody: "", rule: "event", eventId: "", sessionIds: [], minHours: "", description: "" },
   },
   createFields: [
     nameField("Certificate name", "e.g. Certified Attendee"),
@@ -56,24 +57,34 @@ export const CERTIFICATE_MODULE = {
     c("creditHours", "Credit hours", "number", { placeholder: "e.g. 8" }),
   ],
   detail: {
-    depth: "light",
-    panels: [
+    depth: "rich",
+    nav: [
       {
-        title: "Certificate details",
+        key: "certificate",
+        label: "Certificate",
+        icon: Award,
+        desc: "What it's called, what it says and what it's worth.",
         fields: [
           nameField("Certificate name"),
           statusField(CERTIFICATE_STATUS_MAP),
           c("kind", "Type", "select", { options: optionsFrom(["Certificate", "CEU credit"]) }),
-          c("creditHours", "Credit hours", "number", { placeholder: "e.g. 8" }),
-          c("accreditingBody", "Accrediting body", "text", { placeholder: "e.g. IACET" }),
+          c("accreditingBody", "Accrediting body", "text", { placeholder: "e.g. IACET", hint: "Printed as you type it. Use it only when that body accredits you." }),
+          c("description", "Text on the certificate", "textarea", { placeholder: "e.g. for completing the two-day safety programme" }),
         ],
       },
       {
-        title: "Content",
-        fields: [
-          c("sessions", "Linked sessions", "list", { placeholder: "Add a session…" }),
-          c("description", "Description", "textarea", { placeholder: "What earning this certificate involves…" }),
-        ],
+        key: "rule",
+        label: "Who gets it",
+        icon: ListChecks,
+        desc: "Decided from check-in: the event itself, or the sessions people were scanned into.",
+        render: ({ record, patch }) => <CertificateRule record={record} patch={patch} />,
+      },
+      {
+        key: "issued",
+        label: "Issued",
+        icon: BadgeCheck,
+        desc: "Give it to everyone who earned it. Each person gets an email with a page to download it.",
+        render: ({ record }) => <CertificateIssue record={record} />,
       },
     ],
   },

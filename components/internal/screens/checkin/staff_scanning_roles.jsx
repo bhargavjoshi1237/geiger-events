@@ -88,12 +88,12 @@ function permSummary(p) {
   const abilities = [
     p.canScan && "Scan",
     p.canSell && "Sell",
-    p.canOverride && "Override",
+    p.canOverride && "Full areas",
   ].filter(Boolean);
   const scope = (p.gates?.length || 0) + (p.zones?.length || 0);
   return [
     abilities.length ? abilities.join(" · ") : "No abilities",
-    scope ? `${scope} gate/zone${scope > 1 ? "s" : ""}` : "all areas",
+    scope ? `${scope} ${scope > 1 ? "places" : "place"} only` : "everywhere",
   ].join(" · ");
 }
 
@@ -125,12 +125,32 @@ function ChipPicker({ options, selected, onToggle, emptyHint }) {
   );
 }
 
-// Single-section body: abilities, scope, and the access code all together —
-// this role editor doesn't have enough content to earn its own section nav.
-function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, code, setCode, copyCode }) {
+function AccessCode({ code, setCode, copyCode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="rounded-lg border border-border bg-surface-card px-4 py-2 font-mono text-lg tracking-[0.3em] text-foreground">{code}</span>
+      <Button variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground" onClick={() => setCode(newStaffCode())}>
+        <RefreshCw className="h-4 w-4" /> New Code
+      </Button>
+      <Button variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground" onClick={copyCode}>
+        <Copy className="h-4 w-4" /> Copy Code
+      </Button>
+    </div>
+  );
+}
+
+// Abilities, places and the access code on one page.
+function RoleSettingsSection({ role, perms, setPerm, gates, zones, placesOn, toggleIn, code, setCode, copyCode }) {
+  if (role.type === "kiosk") {
+    return (
+      <SectionCard title="Access code" description="Enter this code on the kiosk to unlock it. What guests can do there is set under Kiosk Mode.">
+        <AccessCode code={code} setCode={setCode} copyCode={copyCode} />
+      </SectionCard>
+    );
+  }
   return (
     <div className="space-y-6">
-      <SectionCard title="Abilities" description="What staff with this role can do on the check-in routes.">
+      <SectionCard title="Abilities" description="What staff with this role can do at the door.">
         <SettingsList>
           <SettingRow
             title="Scan & admit"
@@ -140,21 +160,22 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
           />
           <SettingRow
             title="Sell at the door"
-            description="Take walk-in door sales (requires Door Sales enabled)."
+            description="Sell walk-in tickets, at events where Door Sales is on."
             checked={perms.canSell}
             onCheckedChange={(v) => setPerm({ canSell: v })}
           />
           <SettingRow
-            title="Override warnings"
-            description="Admit despite a duplicate or invalid-ticket warning."
+            title="Let guests into a full area"
+            description="Go past an area's limit, with a reason that is kept. Tickets that aren't valid stay refused."
             checked={perms.canOverride}
             onCheckedChange={(v) => setPerm({ canOverride: v })}
           />
         </SettingsList>
       </SectionCard>
 
-      <SectionCard title="Scope" description="Which gates and zones this role may work. None selected = all areas.">
+      <SectionCard title="Gates and zones" description="Pick some and this role works only there. Pick none and it works everywhere.">
         <div className="space-y-4">
+          {placesOn ? null : <p className="text-sm text-text-secondary">Multi-gate & Zones is off for this project, so this role works everywhere.</p>}
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">Gates</p>
             <ChipPicker
@@ -176,33 +197,8 @@ function RoleSettingsSection({ role, perms, setPerm, gates, zones, toggleIn, cod
         </div>
       </SectionCard>
 
-      <SectionCard
-        title="Access code"
-        description={
-          role.type === "kiosk"
-            ? "Enter this PIN on the kiosk device to unlock it."
-            : "Staff enter this PIN to open the check-in routes for their shift."
-        }
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-lg border border-border bg-surface-card px-4 py-2 font-mono text-lg tracking-[0.3em] text-foreground">
-            {code}
-          </span>
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => setCode(newStaffCode())}
-          >
-            <RefreshCw className="h-4 w-4" /> Regenerate
-          </Button>
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={copyCode}
-          >
-            <Copy className="h-4 w-4" /> Copy Code
-          </Button>
-        </div>
+      <SectionCard title="Access code" description="Staff enter this code to open the scanner and door sales. A new code stops the old one as soon as you save.">
+        <AccessCode code={code} setCode={setCode} copyCode={copyCode} />
       </SectionCard>
     </div>
   );
@@ -213,12 +209,12 @@ const ROLE_EDIT_SECTIONS = [
     key: "settings",
     label: "Role settings",
     icon: Users,
-    desc: "Abilities, scope, and the access code for this role.",
+    desc: "What this role may do, where, and its access code.",
     ownHeader: true,
   },
 ];
 
-function RoleEditPage({ role, gates, zones, onBack, onSave }) {
+function RoleEditPage({ role, gates, zones, placesOn, onBack, onSave }) {
   const [name, setName] = useState(role.name);
   const [perms, setPerms] = useState({ ...defaultPermissions(), ...role.permissions });
   const [code, setCode] = useState(role.accessCode || newStaffCode());
@@ -274,7 +270,7 @@ function RoleEditPage({ role, gates, zones, onBack, onSave }) {
           <Badge variant="neutral" className="font-mono">{code}</Badge>
         </>
       }
-      meta={permSummary(perms)}
+      meta={role.type === "kiosk" ? "Unlocks a kiosk" : permSummary(perms)}
       actions={
         <Button
           className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
@@ -294,6 +290,7 @@ function RoleEditPage({ role, gates, zones, onBack, onSave }) {
         setPerm={setPerm}
         gates={gates}
         zones={zones}
+        placesOn={placesOn}
         toggleIn={toggleIn}
         code={code}
         setCode={setCode}
@@ -318,6 +315,7 @@ export function StaffScanningRolesScreen() {
   const [userId, setUserId] = useState(null);
   const [gates, setGates] = useState([]);
   const [zones, setZones] = useState([]);
+  const [placesOn, setPlacesOn] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -333,6 +331,7 @@ export function StaffScanningRolesScreen() {
       const mg = withDefaults(res?.config || {}, "multiGate");
       setGates(mg.gates || []);
       setZones(mg.zones || []);
+      setPlacesOn(!!mg.enabled);
     });
     return () => {
       alive = false;
@@ -410,6 +409,7 @@ export function StaffScanningRolesScreen() {
         role={openRole}
         gates={gates}
         zones={zones}
+        placesOn={placesOn}
         onBack={() => setOpenId(null)}
         onSave={handleSave}
       />
@@ -432,7 +432,7 @@ export function StaffScanningRolesScreen() {
             <div className="min-w-0">
               <span className="font-medium text-foreground">{role.name}</span>
               <p className="mt-0.5 truncate text-xs text-text-secondary">
-                {permSummary({ ...defaultPermissions(), ...role.permissions })}
+                {role.type === "kiosk" ? "Unlocks a kiosk" : permSummary({ ...defaultPermissions(), ...role.permissions })}
               </p>
             </div>
           </div>
@@ -483,7 +483,7 @@ export function StaffScanningRolesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Staff Scanning Roles"
-        description="Define what door staff and kiosk devices can do, and the access codes they use to unlock their routes. Staff and kiosk codes are managed and validated separately."
+        description="The access codes that open the scanner, door sales and kiosks, and what each one may do."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -567,8 +567,7 @@ export function StaffScanningRolesScreen() {
           <DialogHeader>
             <DialogTitle>New role</DialogTitle>
             <DialogDescription>
-              Name it and pick a type. You&apos;ll set abilities, scope, and the
-              access code on its edit page.
+              Name it and pick a type. You set what it may do on the next page.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">

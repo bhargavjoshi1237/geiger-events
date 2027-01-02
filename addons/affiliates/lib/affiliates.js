@@ -1,7 +1,9 @@
 "use client";
 
+import { balanceOf } from "@/lib/conference/affiliate_money";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/events";
+import { selectAll } from "@/lib/supabase/select_all";
 import { getUser } from "@/lib/supabase/user";
 
 const TABLE = "affiliates";
@@ -56,12 +58,7 @@ export async function listAffiliates(projectId) {
   if (!projectId || !isSupabaseConfigured()) return null;
   try {
     const sb = createClient();
-    const { data, error } = await sb
-      .from(TABLE)
-      .select("*")
-      .eq("project_id", projectId)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false });
+    const { data, error } = await selectAll(() => sb.from(TABLE).select("*").eq("project_id", projectId).is("deleted_at", null).order("created_at", { ascending: false }).order("id"));
     if (error) {
       console.error("[affiliates.list]", error.message);
       return null;
@@ -105,6 +102,7 @@ export async function createAffiliate(projectId, input) {
       invited_at: input.invitedAt || new Date().toISOString(),
       created_by: user?.id ?? null,
     };
+    if (input.id) payload.id = input.id; // honour the optimistic UUID
     const { data, error } = await sb
       .from(TABLE)
       .insert(payload)
@@ -161,35 +159,30 @@ export async function softDeleteAffiliate(id) {
   }
 }
 
-export async function listAffiliateTotals(projectId) {
-  if (!projectId || !isSupabaseConfigured()) return null;
+async function figures(name, args) {
+  if (!args.p_project || !isSupabaseConfigured()) return null;
   try {
-    const sb = createClient();
-    const { data, error } = await sb
-      .from("affiliate_commissions")
-      .select("affiliate_id, amount, state")
-      .eq("project_id", projectId);
-    if (error) {
-      console.error("[affiliates.totals]", error.message);
-      return null;
-    }
-    const totals = {};
-    (data || []).forEach((row) => {
-      const key = row.affiliate_id;
-      if (!totals[key]) {
-        totals[key] = { earned: 0, pending: 0, approved: 0, paid: 0, orders: 0 };
-      }
-      const amount = Number(row.amount) || 0;
-      if (row.state === "reversed") return;
-      totals[key].earned += amount;
-      totals[key].orders += 1;
-      if (row.state === "pending") totals[key].pending += amount;
-      if (row.state === "approved") totals[key].approved += amount;
-      if (row.state === "paid") totals[key].paid += amount;
-    });
-    return totals;
+    const { data, error } = await createClient().rpc(name, args);
+    if (error) throw error;
+    return data || [];
   } catch (e) {
-    console.error("[affiliates.totals]", e);
+    console.error(`[affiliates.${name}]`, e?.message || e);
     return null;
   }
+}
+
+// What each affiliate has earned, is owed and was paid, one row per currency.
+export const listBalances = (projectId) => figures("affiliate_balances", { p_project: projectId }).then((rows) => rows && rows.map(balanceOf));
+
+// Visits, orders and commission per tracked link: { [enrolmentId]: { clicks, orders, earned: [{ currency, amount }] } }.
+export async function listLinkFigures(projectId, programId) {
+  const rows = await figures("affiliate_link_figures", { p_project: projectId, p_program: programId });
+  if (!rows) return null;
+  const out = {};
+  for (const r of rows) {
+    const mine = (out[r.enrolment_id] ||= { clicks: Number(r.clicks) || 0, orders: 0, earned: [] });
+    mine.orders += Number(r.orders) || 0;
+    if (r.currency) mine.earned.push({ currency: r.currency, amount: Number(r.earned) || 0 });
+  }
+  return out;
 }

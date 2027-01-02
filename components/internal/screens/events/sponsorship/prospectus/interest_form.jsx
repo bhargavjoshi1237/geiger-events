@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { FormFieldsInputs } from "@/components/internal/shared/form_fields_inputs";
-import { answersSnapshot, validateFields } from "@/lib/forms/fields";
+import { validateFields } from "@/lib/forms/fields";
 import { FIXED_ENQUIRY_FIELDS } from "@/lib/events/sponsorship";
 import { submitSponsorEnquiry } from "@/lib/supabase/sponsor_enquiries";
 
@@ -24,6 +24,7 @@ export function SponsorInterestForm({ event, page, spots, spotId, onSpotChange, 
   const fields = [...FIXED_ENQUIRY_FIELDS, ...page.fields];
   const [values, setValues] = useState({});
   const [consent, setConsent] = useState(false);
+  const [fax, setFax] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -40,21 +41,11 @@ export function SponsorInterestForm({ event, page, spots, spotId, onSpotChange, 
       toast.error("Please tick the box to agree before sending.");
       return;
     }
-    const spot = requestable.find((s) => s.id === spotId);
     setBusy(true);
-    const ok = await submitSponsorEnquiry({
-      eventId: event?.id,
-      projectId: event?.projectId,
-      spotId: spot?.id || null,
-      spotName: spot?.name || "",
-      company: String(values.company || "").trim(),
-      contactName: String(values.contactName || "").trim(),
-      email: String(values.email || "").trim(),
-      answers: answersSnapshot(page.fields, values),
-    });
+    const res = await submitSponsorEnquiry(event?.id, { spotId: requestable.find((s) => s.id === spotId)?.id || null, values, consent, fax });
     setBusy(false);
-    if (!ok) {
-      toast.error("That didn't send. Please try again in a moment.");
+    if (res.error) {
+      toast.error(res.error);
       return;
     }
     setSent(true);
@@ -100,6 +91,8 @@ export function SponsorInterestForm({ event, page, spots, spotId, onSpotChange, 
         ) : null}
 
         <FormFieldsInputs fields={fields} values={values} onChange={onChange} idPrefix="sponsor" />
+        {/* Only scripts fill this in. */}
+        <input type="text" name="fax" value={fax} onChange={(e) => setFax(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
 
         {page.consent.trim() ? (
           <label className="flex cursor-pointer items-start gap-2.5">

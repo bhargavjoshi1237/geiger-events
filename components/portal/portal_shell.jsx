@@ -30,10 +30,14 @@ export function PortalShell({ member: initialMember }) {
       const p = new URLSearchParams(window.location.search);
       if (p.get("membership_session")) return "memberships";
       if (p.get("topic")) return "discussions";
-      if (p.get("tab") === "meetings") return "meetings";
+      if (["meetings", "messages", "tickets", "orders", "memberships"].includes(p.get("tab"))) return p.get("tab");
     }
     return "home";
   });
+  // An order to open first, from a link or the way back from paying a transfer fee.
+  const [firstOrder] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("order") || ""));
+  // A conversation to open first, from the email about an answer.
+  const [firstThread] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("thread") || ""));
   const [data, setData] = useState(null);
   const [dataFailed, setDataFailed] = useState(false);
   const [plans, setPlans] = useState({ plans: [], paymentsEnabled: false });
@@ -188,7 +192,7 @@ export function PortalShell({ member: initialMember }) {
     });
     const d = await r.json();
     if (r.ok) {
-      toast.success("Refund request sent to the organiser.");
+      toast.success(d.refunded ? "Refunded. It can take a few days to reach the card that paid." : "Refund request sent to the organiser.");
       await loadData();
       return true;
     }
@@ -214,6 +218,7 @@ export function PortalShell({ member: initialMember }) {
           threads={threads || []}
           loading={threads === null}
           initialCompose={messageDraft}
+          initialOpenId={firstThread}
           onConsumeCompose={() => setMessageDraft(null)}
           onRefresh={loadThreads}
         />
@@ -225,6 +230,7 @@ export function PortalShell({ member: initialMember }) {
           items={notifications.items}
           loading={false}
           onOpen={(n) => {
+            if (n.link?.href) window.open(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${n.link.href}`, "_blank", "noopener");
             if (n.link?.tab === "discussions") setOpenTopicId(n.link.topicId || null);
             if (n.link?.tab === "meetings") setMeetingEventId(n.link.eventId || null);
             if (n.link?.tab) setTab(n.link.tab);
@@ -275,6 +281,7 @@ export function PortalShell({ member: initialMember }) {
             member={member}
             data={data}
             onNavigate={setTab}
+            onChanged={loadData}
             availablePlans={(plans.plans || []).filter((p) => !p.held).length}
           />
         );
@@ -282,8 +289,10 @@ export function PortalShell({ member: initialMember }) {
         return (
           <PortalTickets
             tickets={data.tickets}
+            offers={data.offers}
             onMessage={messageOrganiser}
             onRequestRefund={requestRefund}
+            onChanged={loadData}
           />
         );
       case "orders":
@@ -292,6 +301,8 @@ export function PortalShell({ member: initialMember }) {
             orders={data.orders}
             onMessage={messageOrganiser}
             onRequestRefund={requestRefund}
+            onChanged={loadData}
+            initialOpenId={firstOrder}
           />
         );
       case "memberships":
@@ -302,6 +313,7 @@ export function PortalShell({ member: initialMember }) {
             paymentsEnabled={plans.paymentsEnabled}
             busyPlanId={busyPlanId}
             onBuy={buyMembership}
+            onChanged={loadData}
           />
         );
       default:

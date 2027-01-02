@@ -33,8 +33,10 @@ import {
 import { listVenues } from "@/lib/supabase/venues";
 import { venueFullAddress } from "@/components/internal/screens/venues/constants";
 import { EventSavedContext, useEventConfig } from "@/lib/events/use-event-config";
+import { DATE_STYLES, eventWhen, scheduleProblem, timeSettings } from "@/lib/events/when";
 import { updateEventMeta } from "@/lib/supabase/events";
 import { EventDatePicker, EventTimeField } from "./date_time_fields";
+import { TimezoneSelect } from "./timezone_select";
 import {
   EventMap,
   NearbyList,
@@ -55,7 +57,6 @@ import {
   DEFAULT_LOCATION_DISPLAY,
   resolveLocationDisplay,
 } from "@/lib/events/section_display";
-import { DATE_STYLES } from "@/lib/events/when";
 import { resolveEventLocation, geocodeAddress } from "@/lib/map/geo";
 
 function eventAddress(event) {
@@ -73,20 +74,6 @@ const EMPTY_NEARBY = {
   nearbyHotels: [],
   nearbyFood: [],
 };
-
-const COMMON_TIMEZONES = [
-  { value: "Europe/London", label: "London" },
-  { value: "America/New_York", label: "New York" },
-  { value: "America/Los_Angeles", label: "Los Angeles" },
-  { value: "Europe/Berlin", label: "Berlin" },
-  { value: "Asia/Singapore", label: "Singapore" },
-];
-// An event can be anywhere, so the zone it has is always in the list.
-const timezonesWith = (zone) =>
-  !zone || COMMON_TIMEZONES.some((item) => item.value === zone)
-    ? COMMON_TIMEZONES
-    : [{ value: zone, label: zone.split("/").pop().replaceAll("_", " ") }, ...COMMON_TIMEZONES];
-
 
 export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
   const onSaved = useContext(EventSavedContext);
@@ -106,7 +93,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
 
   const [loc, setLoc, saveLoc, saving] = useEventConfig(event, "location", {
     room: "",
-    doorsOpen: event?.time || "18:00",
+    doorsOpen: "",
     ends: "",
   });
   const setLocField = (key) => (value) => setLoc({ ...loc, [key]: value });
@@ -176,6 +163,11 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
   };
 
   const save = async () => {
+    const problem = scheduleProblem({ date: event?.date, time: event?.time, location: loc });
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     commit({
       venue: event?.venue,
       venueId: event?.venueId ?? null,
@@ -212,8 +204,8 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
 
       {isRemote ? (
         <div className="rounded-xl border border-dashed border-border bg-surface-subtle px-4 py-8 text-center text-sm text-text-secondary">
-          This is a remote event. An access link is sent on registration, so
-          there&apos;s no physical location to pin.
+          This is a remote event, so there&apos;s no place to pin. Add its join
+          link under Hybrid Mode, and guests get it with their confirmation.
         </div>
       ) : (
         <LocationPicker
@@ -275,21 +267,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
             />
           </Field>
           <Field label="Timezone">
-            <Select
-              value={event?.timezone || "Europe/London"}
-              onValueChange={(v) => patch({ timezone: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {timezonesWith(event?.timezone).map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <TimezoneSelect value={event?.timezone || "Europe/London"} onChange={(v) => patch({ timezone: v })} date={event?.date} />
           </Field>
         </div>
 
@@ -312,7 +290,7 @@ export function LocationTimeSection({ event, headerItem, onPatch, onCommit }) {
               onChange={(time) => setLocField("doorsOpen")(time)}
             />
           </Field>
-          <Field label="Ends" hint="Optional. Set for multi-day events.">
+          <Field label="Ends" hint="Shown on the page and in guests' calendars. A time alone means the same day, or past midnight.">
             <div className="flex gap-2">
               <EventDatePicker
                 value={(loc.ends || "").split("T")[0] || ""}
@@ -606,7 +584,7 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
           </div>
         ) : (
           <div className="mb-5 rounded-lg border border-dashed border-border bg-surface-card px-4 py-6 text-center text-sm text-text-secondary">
-            Run <span className="text-foreground">Auto-detect</span> to list
+            Use <span className="text-foreground">Nearby Amenities</span> to list
             nearby transport, parking, cycling, hotels and food.
           </div>
         )}
@@ -645,14 +623,11 @@ export function MapDirectionsSection({ event, headerItem, onPatch }) {
 
 
 export function TimezoneSupportSection({ event, headerItem }) {
-  const [tz, , saveTz] = useEventConfig(event, "timezoneSettings", {
-    default: event?.timezone || "Europe/London",
-    format: "",
-    dateStyle: "",
-    localTz: true,
-    showLabel: true,
-  });
-  const setTzField = (key) => (value) => saveTz({ ...tz, [key]: value });
+  const [saved, , saveTz] = useEventConfig(event, "timezoneSettings", {});
+  const tz = timeSettings({ timezoneSettings: saved });
+  // Only what was chosen is stored, so a default stays a default.
+  const setTzField = (key) => (value) => saveTz({ ...saved, [key]: value });
+  const example = event?.date && event?.time ? eventWhen({ ...event, timezoneSettings: tz }) : null;
 
   return (
     <div className="space-y-6">
@@ -661,22 +636,8 @@ export function TimezoneSupportSection({ event, headerItem }) {
         description={headerItem?.desc}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Workspace default timezone">
-          <Select value={tz.default} onValueChange={setTzField("default")}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {timezonesWith(tz.default).map((t) => (
-                <SelectItem key={t.value} value={t.value}>
-                  {t.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
         <Field label="Time format">
-          <Select value={tz.format || undefined} onValueChange={setTzField("format")}>
+          <Select value={saved.format || undefined} onValueChange={setTzField("format")}>
             <SelectTrigger>
               <SelectValue placeholder={`As entered (${event?.time || "18:30"})`} />
             </SelectTrigger>
@@ -687,7 +648,7 @@ export function TimezoneSupportSection({ event, headerItem }) {
           </Select>
         </Field>
         <Field label="Date style">
-          <Select value={tz.dateStyle || "short"} onValueChange={setTzField("dateStyle")}>
+          <Select value={saved.dateStyle || "short"} onValueChange={setTzField("dateStyle")}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -700,19 +661,22 @@ export function TimezoneSupportSection({ event, headerItem }) {
             </SelectContent>
           </Select>
         </Field>
+        <Field label="On the event page">
+          <p className="py-2 text-sm text-foreground">{example?.line || "Set a date and start time under Location & Time."}</p>
+        </Field>
       </div>
       <SettingsList className="mt-5">
         <SettingRow
           icon={Clock}
-          title="Show times in attendee's local timezone"
-          description="Online events display converted times based on the visitor's device."
+          title="Also show the visitor's own time"
+          description="For online and hybrid events. Someone in another time zone sees when it starts for them."
           checked={tz.localTz}
           onCheckedChange={setTzField("localTz")}
         />
         <SettingRow
           icon={Globe}
-          title="Display timezone label"
-          description="Append the timezone (e.g. BST) next to every time."
+          title="Show the time zone"
+          description="Adds the zone, such as BST or GMT+1, after the event's times."
           checked={tz.showLabel}
           onCheckedChange={setTzField("showLabel")}
         />
@@ -738,6 +702,7 @@ export function TimezoneSupportSection({ event, headerItem }) {
           onCheckedChange={setTzField("showDoors")}
         />
       </SettingsList>
+      <p className="text-xs text-text-secondary">The event&apos;s own time zone is set under Location &amp; Time.</p>
     </div>
   );
 }

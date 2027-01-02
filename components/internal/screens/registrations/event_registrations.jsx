@@ -8,6 +8,7 @@ import {
   Check,
   Download,
   Loader2,
+  MessageSquareText,
   Trash2,
   UserPlus,
   X,
@@ -19,7 +20,6 @@ import {
   SearchInput,
   SegmentedTabs,
   StatusPill,
-  Toolbar,
 } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
@@ -27,6 +27,8 @@ import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
 import { Checkbox } from "@geiger/ui/checkbox";
 import { ActionMenu } from "@geiger/ui/action-menu";
+import { useProject } from "@/context/project-context";
+import { listRegistrationAnswers } from "@/lib/supabase/guest_answers";
 import {
   REGISTRATION_STATUS_MAP,
   SOURCE_MAP,
@@ -35,6 +37,7 @@ import {
   formatDateTime,
   initials,
 } from "./constants";
+import { EventAnswers } from "./event_answers";
 import { countRegs, PipelineBar, PipelineChips } from "./pipeline";
 import {
   RegistrationDrawer,
@@ -55,6 +58,9 @@ export function EventRegistrationsDetail({
   onDelete,
   onCreate,
 }) {
+  const { projectId } = useProject();
+  const [showAnswers, setShowAnswers] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_ROWS);
@@ -129,9 +135,16 @@ export function EventRegistrationsDetail({
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!filtered.length) {
       toast.error("Nothing to export here.");
+      return;
+    }
+    setExporting(true);
+    const answers = await listRegistrationAnswers({ projectId, eventId: event.id, registrations: regs });
+    setExporting(false);
+    if (!answers) {
+      toast.error("Couldn't load the answers, so nothing was exported. Try again.");
       return;
     }
     downloadCsv(
@@ -141,8 +154,10 @@ export function EventRegistrationsDetail({
         { header: "Status", value: (r) => r.status },
         { header: "Source", value: (r) => r.source },
         { header: "Party", value: (r) => r.partySize },
+        { header: "Joining", value: (r) => (r.attending === "online" ? "Online" : r.attending ? "In person" : "") },
         { header: "Dietary", value: (r) => r.dietary },
         { header: "Accessibility", value: (r) => r.accessibility },
+        { header: "Answers", value: (r) => answers.get(r.id) || "" },
         { header: "Registered", value: (r) => formatDateTime(r.createdAt) },
       ],
       filtered,
@@ -281,6 +296,8 @@ export function EventRegistrationsDetail({
     },
   ];
 
+  if (showAnswers) return <EventAnswers event={event} onBack={() => setShowAnswers(false)} />;
+
   const cap = event.capacity || 0;
   const typeVariant = EVENT_TYPE_MAP_LITE[event.type] || "neutral";
 
@@ -314,9 +331,17 @@ export function EventRegistrationsDetail({
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() => setShowAnswers(true)}
+            >
+              <MessageSquareText className="h-4 w-4" /> Answers
+            </Button>
+            <Button
+              variant="outline"
+              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              disabled={exporting}
               onClick={handleExport}
             >
-              <Download className="h-4 w-4" /> Export
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export
             </Button>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"

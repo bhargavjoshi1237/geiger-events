@@ -1,6 +1,6 @@
 "use client";
 
-import { Handshake, SquarePen, Contact, Gift } from "lucide-react";
+import { Contact, FileText, Gift, Handshake, Link2, SquarePen, Store } from "lucide-react";
 
 import {
   avatarNameCol,
@@ -12,7 +12,10 @@ import {
   c,
   currency,
   numberSort,
+  refField,
 } from "@/components/internal/shared/records/builders";
+import { PartnerFigures, PartnerLinkTab, ResourcesField } from "../partner_tabs";
+import { RecordFiles } from "../record_files";
 import { mediaSection, imageField } from "./shared";
 
 // -------------------------------------------------------------- Sponsors ---
@@ -25,7 +28,7 @@ export const SPONSOR_MODULE = {
   icon: Handshake,
   description:
     "Companies backing your events: their logo, a short description, the amount committed, and who to contact.",
-  createLabel: "Add sponsor",
+  createLabel: "Add Sponsor",
   searchPlaceholder: "Search sponsors, contacts…",
   search: (r) =>
     `${r.name} ${r.config.contactName || ""} ${r.config.description || ""}`,
@@ -34,6 +37,7 @@ export const SPONSOR_MODULE = {
   columns: [
     avatarNameCol((r) => r.config.description, { shape: "square" }),
     textCol("contact", "Contact", (r) => r.config.contactName),
+    textCol("leads", "Leads", (r) => (r._figures ? String(r._figures.leads) : "")),
     moneyCol("amount", "Amount", (r) => r.config.amount),
   ],
   stats: (records) => [
@@ -65,6 +69,7 @@ export const SPONSOR_MODULE = {
         fields: [
           nameField("Company name"),
           c("amount", "Amount", "number", { placeholder: "e.g. 15000" }),
+          refField("packageId", "Package", "package", { placeholder: "No package" }),
           c("description", "Description", "textarea", {
             placeholder: "What they do, and what the sponsorship covers…",
           }),
@@ -87,6 +92,39 @@ export const SPONSOR_MODULE = {
         icon: Gift,
         desc: "What this sponsorship includes.",
         fields: [c("benefits", "Benefits", "list", { placeholder: "Add a benefit…" })],
+      },
+      {
+        key: "page",
+        label: "On the event page",
+        icon: Store,
+        desc: "What guests see on the sponsors and expo page of the events this sponsor is confirmed for.",
+        fields: [
+          c("ctaLabel", "Button text", "text", { placeholder: "e.g. Book a demo" }),
+          c("ctaUrl", "Button link", "text", { placeholder: "https://…" }),
+          c("videoUrl", "Video", "text", { placeholder: "YouTube, Vimeo or a video file" }),
+          c("reps", "People at the stand", "list", { placeholder: "Add a name…" }),
+        ],
+      },
+      {
+        key: "resources",
+        label: "Links to share",
+        icon: Link2,
+        desc: "Brochures and pages guests can open from the sponsor's place on the event page.",
+        render: ({ record, patch }) => <ResourcesField record={record} patch={patch} />,
+      },
+      {
+        key: "portal",
+        label: "Their own page",
+        icon: Contact,
+        desc: "A private link where the sponsor adds their logo, text, video and links, and collects the people who visit them.",
+        render: ({ record, patch }) => <><PartnerFigures record={record} /><PartnerLinkTab record={record} patch={patch} /></>,
+      },
+      {
+        key: "files",
+        label: "Files",
+        icon: FileText,
+        desc: "Artwork and documents, private to your team and this sponsor.",
+        render: ({ record }) => <RecordFiles record={record} who="The sponsor" />,
       },
       mediaSection("Logo", "Logo", "aspect-[16/9]"),
     ],

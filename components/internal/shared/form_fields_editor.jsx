@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { FIELD_TYPE_OPTIONS, newField } from "@/lib/forms/fields";
+import { ChoicesInput } from "./choices_input";
 
 // The question builder shared by registration forms and sponsor enquiries; `lockedFields` are always asked and can't be edited.
 export function FormFieldsEditor({
@@ -135,19 +136,8 @@ export function FormFieldsEditor({
                   </div>
 
                   {field.type === "select" ? (
-                    <Field label="Options" hint="Comma-separated choices for the dropdown.">
-                      <Input
-                        value={(field.options || []).join(", ")}
-                        onChange={(e) =>
-                          updateField(field.id, {
-                            options: e.target.value
-                              .split(",")
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        placeholder="e.g. Small, Medium, Large"
-                      />
+                    <Field label="Choices" hint={(field.options || []).length ? "One choice per line." : "One choice per line. Until there is one, people type their own answer."}>
+                      <ChoicesInput value={field.options} onChange={(options) => updateField(field.id, { options })} />
                     </Field>
                   ) : null}
 

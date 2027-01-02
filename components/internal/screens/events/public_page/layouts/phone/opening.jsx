@@ -5,6 +5,7 @@ import { ChevronDown, Menu, Moon, Share2, Sun, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { linkProps } from "@/lib/events/ctas";
+import { pageText } from "@/lib/events/page_text";
 import { sectionTitle } from "@/lib/events/section_titles";
 import { shortPlace } from "@/lib/events/place";
 import { phoneTitle, splitTitle, titleFontSize } from "@/lib/events/phone_layout";
@@ -12,7 +13,7 @@ import { eventDate, eventTime } from "@/lib/events/when";
 import { FollowButton } from "@/components/internal/screens/discovery/public_follow";
 
 import { MarkedTitle } from "../../event_name";
-import { CoverImage } from "../../hero";
+import { CoverImage, VisitorTime } from "../../hero";
 import { priceLabel, useScrollSpy } from "../shared";
 import { STRIP } from "./kit";
 
@@ -177,11 +178,14 @@ export function Title({ ctx, cap, inset, className }) {
 
 export function factsOf({ event, phone }) {
   const known = phone.address === "full" ? event.address || event.city : event.city || shortPlace(event.address, event.venue);
-  const place = event.city === "Remote" ? "Online" : phone.address === "hidden" ? "" : known || "";
-  const venue = event.venue || place || "Venue to be announced";
+  const place = event.city === "Remote" ? pageText(event, "Online") : phone.address === "hidden" ? "" : known || "";
+  const venue = [event.venue, event.location?.room].filter(Boolean).join(", ") || place || pageText(event, event.type === "Online" ? "Online" : "Venue to be announced");
+  const time = eventTime(event, { zone: true });
   return {
-    date: eventDate(event, { weekday: true }) || "Date to be announced",
-    time: eventTime(event, { zone: true }),
+    date: eventDate(event, { weekday: true }) || pageText(event, "Date to be announced"),
+    time,
+    // The same time with the visitor's own under it, for places that hold more than one line.
+    times: time && <>{time}<VisitorTime event={event} className="block" /></>,
     venue,
     place: place === venue ? "" : place,
   };
@@ -201,7 +205,7 @@ export function Facts({ ctx, className }) {
   const f = factsOf(ctx);
   return (
     <div className={cn("grid gap-4 text-base leading-[22px]", ctx.phone.facts !== "stacked" && "grid-cols-2", className)}>
-      <Fact top={f.date} bottom={f.time} />
+      <Fact top={f.date} bottom={f.times} />
       <Fact top={f.venue} bottom={f.place} />
     </div>
   );
@@ -209,20 +213,20 @@ export function Facts({ ctx, className }) {
 
 // The same facts as a table, one line each.
 export function FactRows({ ctx, className }) {
-  const { cta } = ctx;
+  const { event, cta } = ctx;
   const f = factsOf(ctx);
   const rows = [
     ["Date", f.date],
-    ["Time", f.time],
+    ["Time", f.times],
     ["Venue", f.venue],
     ["City", f.place],
-    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta)],
+    ["Tickets", cta.soldOut ? cta.closedLabel : priceLabel(cta, event)],
   ].filter(([, value]) => value);
   return (
     <dl className={cn("text-base leading-[22px]", className)}>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-6 border-t border-border py-3">
-          <dt data-text="facts-details" className="shrink-0 text-text-secondary">{label}</dt>
+          <dt data-text="facts-details" className="shrink-0 text-text-secondary">{pageText(event, label)}</dt>
           <dd data-text="facts" className="min-w-0 text-right font-semibold tabular-nums text-foreground">{value}</dd>
         </div>
       ))}

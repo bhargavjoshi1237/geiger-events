@@ -11,5 +11,5 @@ export async function GET(request) {
 export async function PATCH(request) {
   const body = await readJson(request);
   return withProject(body.projectId, ({ session, organizationId }) =>
-    requireGateway(body.provider).settings.update({ session, organizationId, changes: body.changes || {} }));
+    requireGateway(body.provider).settings.update({ session, organizationId, changes: body.changes || {} }), { write: true });
 }

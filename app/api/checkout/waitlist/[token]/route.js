@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { getSaleEvent } from "@/lib/events/sale_event";
+import { memberAtCheckout } from "@/lib/memberships/at_checkout";
 import { ownReturnUrl } from "@/lib/net/return_url";
 import { adminClient } from "@/lib/supabase/admin";
-import { getEvent } from "@/lib/supabase/events";
 import { waitlistAction, waitlistView } from "@/lib/waitlist/guest";
 import { findByToken } from "@/lib/waitlist/store";
 
@@ -14,23 +15,23 @@ async function withEntry(params, label, work) {
   try {
     const { token } = await params;
     const entry = await findByToken(token);
-    const event = entry && (await getEvent(entry.event_id, { client: adminClient() }));
+    const event = entry && (await getSaleEvent(entry.event_id));
     if (!event) return reply({ ok: false, missing: true, error: "We couldn't find this place on the waitlist." }, 404);
-    return await work(entry, event);
+    return await work(entry, event, await memberAtCheckout(event));
   } catch (error) {
     console.error(`[waitlist.${label}]`, error);
     return reply({ ok: false, error: "Something went wrong. Please refresh the page and try again." }, 502);
   }
 }
 
-export const GET = (request, { params }) => withEntry(params, "view", async (entry, event) => reply(waitlistView(entry, event)));
+export const GET = (request, { params }) => withEntry(params, "view", async (entry, event, member) => reply(waitlistView(entry, event, member)));
 
 // POST { action: "hold" | "release" | "claim" | "leave", returnUrl, inPage }
 export const POST = (request, { params }) =>
-  withEntry(params, "action", async (entry, event) => {
+  withEntry(params, "action", async (entry, event, member) => {
     const body = (await request.json().catch(() => null)) || {};
     const returnUrl = ownReturnUrl(request, body.returnUrl);
     if (!returnUrl) return reply({ ok: false, error: "Invalid request." }, 400);
-    const result = await waitlistAction(entry, event, { action: body.action, returnUrl, inPage: body.inPage === true });
+    const result = await waitlistAction(entry, event, { action: body.action, returnUrl, inPage: body.inPage === true, request, member });
     return reply(result.body, result.status);
   });

@@ -1,9 +1,10 @@
 "use client";
 
 import { orderLines } from "@/lib/orders/lines";
+import { callJson } from "@/lib/messaging/post_json";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/events";
-import { getUser } from "@/lib/supabase/user";
+import { selectAll } from "@/lib/supabase/select_all";
 
 const COMMISSIONS = "affiliate_commissions";
 const PAYOUTS = "affiliate_payouts";
@@ -23,11 +24,15 @@ export function normalizeCommission(row) {
     rateModel: row.rate_model ?? "percent",
     rateValue: Number(row.rate_value ?? 0),
     amount: Number(row.amount ?? 0),
+    grossAmount: Number(row.gross_amount ?? row.amount ?? 0),
+    owedBack: Number(row.owed_back ?? 0),
+    currency: row.currency || "usd",
     state: row.state ?? "pending",
     approvedAt: row.approved_at ?? null,
     reversedAt: row.reversed_at ?? null,
     reversalReason: row.reversal_reason ?? "",
     createdAt: row.created_at ?? null,
+    eventName: row.program?.event?.name || "",
     affiliate: row.affiliates
       ? { id: row.affiliates.id, name: row.affiliates.name, email: row.affiliates.email }
       : null,
@@ -45,124 +50,35 @@ export function normalizeCommission(row) {
   };
 }
 
-export async function listCommissions(projectId, { state } = {}) {
+const SELECT = "*, affiliates(id, name, email), event_orders(id, buyer_name, buyer_email, ticket_name, quantity, total, lines:metadata->lines), program:affiliate_programs(event:events(name))";
+
+export async function listCommissions(projectId) {
   if (!projectId || !isSupabaseConfigured()) return null;
   try {
     const sb = createClient();
-    let query = sb
-      .from(COMMISSIONS)
-      .select(
-        "*, affiliates(id, name, email), event_orders(id, buyer_name, buyer_email, ticket_name, quantity, total, lines:metadata->lines)",
-      )
-      .eq("project_id", projectId)
-      .order("created_at", { ascending: false });
-    if (state && state !== "all") query = query.eq("state", state);
-    const { data, error } = await query;
-    if (error) {
-      console.error("[affiliates.commissions.list]", error.message);
-      return null;
-    }
+    const { data, error } = await selectAll(() => sb.from(COMMISSIONS).select(SELECT).eq("project_id", projectId).order("created_at", { ascending: false }).order("id"));
+    if (error) throw error;
     return (data || []).map(normalizeCommission);
   } catch (e) {
-    console.error("[affiliates.commissions.list]", e);
+    console.error("[affiliates.commissions.list]", e?.message || e);
     return null;
   }
 }
 
-export async function approveCommissions(ids) {
-  if (!ids?.length || !isSupabaseConfigured()) return false;
-  try {
-    const sb = createClient();
-    const user = await getUser();
-    const { error } = await sb
-      .from(COMMISSIONS)
-      .update({
-        state: "approved",
-        approved_at: new Date().toISOString(),
-        approved_by: user?.id ?? null,
-      })
-      .in("id", ids)
-      .eq("state", "pending");
-    if (error) {
-      console.error("[affiliates.commissions.approve]", error.message);
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("[affiliates.commissions.approve]", e);
-    return false;
+const call = (projectId, body) => callJson("/api/conference/affiliates", { body: { projectId, ...body } });
+
+// "approve", "reverse" or "restore" for a set of commissions. Resolves to { changed } or { error }.
+export async function reviewCommissions(projectId, ids, action) {
+  let changed = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const res = await call(projectId, { action, ids: ids.slice(i, i + 500) });
+    if (res.error) return res;
+    changed += res.changed;
   }
+  return { changed };
 }
 
-export async function reverseCommissions(ids, reason = "reversed") {
-  if (!ids?.length || !isSupabaseConfigured()) return false;
-  try {
-    const sb = createClient();
-    const { error } = await sb
-      .from(COMMISSIONS)
-      .update({
-        state: "reversed",
-        reversed_at: new Date().toISOString(),
-        reversal_reason: reason,
-      })
-      .in("id", ids)
-      .in("state", ["pending", "approved"]);
-    if (error) {
-      console.error("[affiliates.commissions.reverse]", error.message);
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("[affiliates.commissions.reverse]", e);
-    return false;
-  }
-}
-
-export async function attributeOrder(orderId, { ref, code } = {}) {
-  if (!orderId || !isSupabaseConfigured()) return null;
-  try {
-    const sb = createClient();
-    const { data, error } = await sb.rpc("attribute_affiliate_order", {
-      p_order_id: orderId,
-      p_ref: ref || null,
-      p_code: code || null,
-    });
-    if (error) {
-      console.error("[affiliates.attribute]", error.message);
-      return null;
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!row) return null;
-    return {
-      ok: Boolean(row.ok),
-      commissionId: row.commission_id ?? null,
-      amount: Number(row.amount ?? 0),
-      reason: row.reason ?? null,
-    };
-  } catch (e) {
-    console.error("[affiliates.attribute]", e);
-    return null;
-  }
-}
-
-export async function reverseCommissionForOrder(orderId, reason = "refunded") {
-  if (!orderId || !isSupabaseConfigured()) return false;
-  try {
-    const sb = createClient();
-    const { data, error } = await sb.rpc("reverse_affiliate_commission", {
-      p_order_id: orderId,
-      p_reason: reason,
-    });
-    if (error) {
-      console.error("[affiliates.reverseForOrder]", error.message);
-      return false;
-    }
-    return Boolean(data);
-  } catch (e) {
-    console.error("[affiliates.reverseForOrder]", e);
-    return false;
-  }
-}
+export const refreshTiers = (projectId, programId) => call(projectId, { action: "tiers", programId });
 
 export function normalizePayout(row) {
   if (!row) return null;
@@ -173,6 +89,7 @@ export function normalizePayout(row) {
     periodStart: row.period_start ?? null,
     periodEnd: row.period_end ?? null,
     amount: Number(row.amount ?? 0),
+    currency: row.currency || "usd",
     method: row.method ?? "manual",
     reference: row.reference ?? "",
     state: row.state ?? "draft",
@@ -180,7 +97,7 @@ export function normalizePayout(row) {
     notes: row.notes ?? "",
     createdAt: row.created_at ?? null,
     affiliate: row.affiliates
-      ? { id: row.affiliates.id, name: row.affiliates.name, email: row.affiliates.email }
+      ? { id: row.affiliates.id, name: row.affiliates.name, email: row.affiliates.email, payTo: row.affiliates.payout_details?.text || "" }
       : null,
   };
 }
@@ -189,104 +106,18 @@ export async function listPayouts(projectId) {
   if (!projectId || !isSupabaseConfigured()) return null;
   try {
     const sb = createClient();
-    const { data, error } = await sb
-      .from(PAYOUTS)
-      .select("*, affiliates(id, name, email)")
-      .eq("project_id", projectId)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false });
-    if (error) {
-      console.error("[affiliates.payouts.list]", error.message);
-      return null;
-    }
+    const { data, error } = await selectAll(() => sb.from(PAYOUTS).select("*, affiliates(id, name, email, payout_details)").eq("project_id", projectId).is("deleted_at", null).order("created_at", { ascending: false }).order("id"));
+    if (error) throw error;
     return (data || []).map(normalizePayout);
   } catch (e) {
-    console.error("[affiliates.payouts.list]", e);
+    console.error("[affiliates.payouts.list]", e?.message || e);
     return null;
   }
 }
 
-export async function createPayoutBatch(projectId, affiliateId, input = {}) {
-  if (!projectId || !affiliateId || !isSupabaseConfigured()) return null;
-  try {
-    const sb = createClient();
-    const user = await getUser();
+// Collects one affiliate's approved commission in one currency into a draft.
+export const createPayout = (projectId, { affiliateId, currency, method, reference }) => call(projectId, { action: "payout", affiliateId, currency, method, reference });
 
-    const { data: rows, error: readError } = await sb
-      .from(COMMISSIONS)
-      .select("id, amount")
-      .eq("project_id", projectId)
-      .eq("affiliate_id", affiliateId)
-      .eq("state", "approved");
-    if (readError) {
-      console.error("[affiliates.payouts.collect]", readError.message);
-      return null;
-    }
-    if (!rows?.length) return null;
-
-    const amount = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-    const { data: payout, error } = await sb
-      .from(PAYOUTS)
-      .insert({
-        project_id: projectId,
-        affiliate_id: affiliateId,
-        amount,
-        method: input.method || "manual",
-        reference: input.reference || "",
-        notes: input.notes || "",
-        state: "draft",
-        period_start: input.periodStart || null,
-        period_end: input.periodEnd || null,
-        created_by: user?.id ?? null,
-      })
-      .select("*, affiliates(id, name, email)")
-      .single();
-    if (error) {
-      console.error("[affiliates.payouts.create]", error.message);
-      return null;
-    }
-
-    const { error: markError } = await sb
-      .from(COMMISSIONS)
-      .update({ payout_id: payout.id, state: "paid" })
-      .in(
-        "id",
-        rows.map((r) => r.id),
-      );
-    if (markError) {
-      console.error("[affiliates.payouts.mark]", markError.message);
-      return normalizePayout(payout);
-    }
-    return normalizePayout(payout);
-  } catch (e) {
-    console.error("[affiliates.payouts.create]", e);
-    return null;
-  }
-}
-
-export async function updatePayout(id, patch) {
-  if (!id || !isSupabaseConfigured()) return null;
-  try {
-    const sb = createClient();
-    const row = {};
-    if ("state" in patch) row.state = patch.state;
-    if ("method" in patch) row.method = patch.method;
-    if ("reference" in patch) row.reference = patch.reference;
-    if ("notes" in patch) row.notes = patch.notes;
-    if (patch.state === "sent") row.sent_at = new Date().toISOString();
-    const { data, error } = await sb
-      .from(PAYOUTS)
-      .update(row)
-      .eq("id", id)
-      .select("*, affiliates(id, name, email)")
-      .single();
-    if (error) {
-      console.error("[affiliates.payouts.update]", error.message);
-      return null;
-    }
-    return normalizePayout(data);
-  } catch (e) {
-    console.error("[affiliates.payouts.update]", e);
-    return null;
-  }
-}
+// "sent", "failed" or "removed".
+export const setPayout = (projectId, id, action, email = true) => call(projectId, { action, id, email });
+export const savePayoutDetails = (projectId, id, { method, reference }) => call(projectId, { action: "details", id, method, reference });

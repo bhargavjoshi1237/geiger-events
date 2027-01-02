@@ -28,8 +28,8 @@ export const PACKAGE_MODULE = {
   singular: "Package",
   icon: Package,
   description:
-    "Reusable sponsorship tiers you sell: price, available slots, and the benefits each includes.",
-  createLabel: "Add package",
+    "The sponsorship levels you offer: price, how many you sell and what each includes. Pick a package on a sponsor and it counts as sold here. Sponsors can pay online only at events that sell their spots online; you invoice the others yourself.",
+  createLabel: "Add Package",
   searchPlaceholder: "Search packages…",
   search: (r) => `${r.name} ${r.config.tier || ""}`,
   statusMap: PACKAGE_STATUS_MAP,
@@ -41,18 +41,18 @@ export const PACKAGE_MODULE = {
     nameCol((r) => r.config.tier),
     pillCol("tier", "Tier", (r) => r.config.tier, TIER_MAP),
     moneyCol("price", "Price", (r) => r.config.price),
-    textCol("slots", "Slots", (r) => `${Number(r.config.sold) || 0} / ${Number(r.config.slots) || 0}`),
+    textCol("slots", "Slots", (r) => `${r._sold || 0} / ${Number(r.config.slots) || 0}`),
     statusCol(PACKAGE_STATUS_MAP),
   ],
   stats: (records) => [
     { label: "Packages", value: String(records.length), footer: "All Statuses" },
     { label: "Total value", value: currency(sum(records, (r) => (Number(r.config.price) || 0) * (Number(r.config.slots) || 0))), footer: "If fully sold" },
-    { label: "Slots sold", value: String(sum(records, (r) => r.config.sold)), footer: "Across packages" },
+    { label: "Slots sold", value: String(sum(records, (r) => r._sold)), footer: "Sponsors with a package" },
     { label: "Available", value: String(count(records, (r) => r.status === "Available")), footer: "On Sale" },
   ],
   defaults: {
     status: "Draft",
-    config: { tier: "Gold", price: 0, slots: 0, sold: 0, benefits: [], description: "" },
+    config: { tier: "Gold", price: 0, slots: 0, benefits: [], description: "" },
   },
   createFields: [
     nameField("Package name", "e.g. Gold Sponsor"),
@@ -70,7 +70,6 @@ export const PACKAGE_MODULE = {
           c("tier", "Tier", "select", { options: optionsFrom(TIER_VALUES) }),
           c("price", "Price", "number", { placeholder: "e.g. 10000" }),
           c("slots", "Total slots", "number", { placeholder: "e.g. 4" }),
-          c("sold", "Slots sold", "number", { placeholder: "e.g. 2" }),
         ],
       },
       {

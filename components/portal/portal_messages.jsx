@@ -93,8 +93,11 @@ function ThreadView({ threadId, onBack, onChanged }) {
   const load = () =>
     portalFetch(`/api/portal/threads/${threadId}`)
       .then((r) => r.json())
-      .then((d) => setThread(d.thread || null))
-      .catch(() => setThread(null));
+      .then((d) => (d.thread ? setThread(d.thread) : onBack()))
+      .catch(() => {
+        toast.error("Couldn't open the conversation. Try again.");
+        onBack();
+      });
 
   useEffect(() => {
     load();
@@ -191,8 +194,8 @@ function ThreadView({ threadId, onBack, onChanged }) {
   );
 }
 
-export function PortalMessages({ threads = [], loading, initialCompose, onRefresh, onConsumeCompose }) {
-  const [openId, setOpenId] = useState(null);
+export function PortalMessages({ threads = [], loading, initialCompose, initialOpenId = "", onRefresh, onConsumeCompose }) {
+  const [openId, setOpenId] = useState(initialOpenId || null);
   const [composing, setComposing] = useState(Boolean(initialCompose));
   const [lastCompose, setLastCompose] = useState(initialCompose);
 

@@ -118,6 +118,8 @@ export const VenueChart = forwardRef(function VenueChart({
   seatLabel,
   sectionLabel,
   colorBySectionId,
+  // Off where the screen puts its own names over the sections; a function answers for each section.
+  showNames = true,
   formatPrice,
   seatPitch = 1.2,
   className,
@@ -523,7 +525,8 @@ export const VenueChart = forwardRef(function VenueChart({
 
         // Names stay upright however the section is turned.
         const name = item.section.name || "";
-        if (opacity < 0.6 && fitsUpright({ width, height, rotation: item.section.rotation }, name.length * 6.4 + 4, 13)) {
+        const named = typeof showNames === "function" ? showNames(item.section) : showNames;
+        if (named && opacity < 0.6 && fitsUpright({ width, height, rotation: item.section.rotation }, name.length * 6.4 + 4, 13)) {
           children.push({
             type: "text",
             style: {
@@ -596,6 +599,7 @@ export const VenueChart = forwardRef(function VenueChart({
     seatPitch,
     palette,
     light,
+    showNames,
     storefront,
     ink,
     building,
@@ -867,7 +871,7 @@ function HoverLabel({ point, in: view, label }) {
   return (
     <div
       className="pointer-events-none absolute z-20 w-max max-w-[17rem] break-words rounded-lg border border-border bg-surface-card px-3 py-2 text-foreground shadow-md"
-      style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-${left}%, ${top < 24 ? "1.1rem" : "calc(-100% - 1.1rem)"})` }}
+      style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-${left}%, ${top < 38 ? "1.1rem" : "calc(-100% - 1.1rem)"})` }}
     >
       <p className="text-xs font-medium tabular-nums">{title}</p>
       {detail ? <p className="mt-0.5 text-xs tabular-nums text-text-secondary">{detail}</p> : null}

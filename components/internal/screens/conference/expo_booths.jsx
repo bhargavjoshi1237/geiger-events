@@ -38,6 +38,8 @@ import {
 import { assignBoothTo, boothEventActions } from "./expo/booth_actions";
 import { AssignBoothDialog } from "./expo/assign_dialog";
 import { BoothDetail } from "./expo/booth_detail";
+import { ExhibitorDialog } from "./expo/exhibitor_dialog";
+import { ExpoPageButton } from "./expo/expo_page_button";
 
 // Expo Booths: every sellable booth across the project's halls (events.hall_booths), with live per-event state when an
 // event is picked, and a full edit page per booth. Booth geometry is drawn on Floor Plan & Booths.
@@ -90,6 +92,7 @@ export function ExpoBoothsScreen({ demo = false }) {
   const [sizeFilter, setSizeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [assignTarget, setAssignTarget] = useState(null);
+  const [exhibitor, setExhibitor] = useState(null);
 
   useEffect(() => {
     if (demo) return undefined;
@@ -249,7 +252,9 @@ export function ExpoBoothsScreen({ demo = false }) {
             onSaved={() => setReloadKey((k) => k + 1)}
             onOpenPlan={openPlan}
             onAssign={setAssignTarget}
+            onExhibitor={setExhibitor}
           />
+          <ExhibitorDialog assignment={exhibitor} onOpenChange={(o) => !o && setExhibitor(null)} />
           <AssignBoothDialog
             key={assignTarget ? `${assignTarget.event.id}-${assignTarget.booth.id}` : "assign-closed"}
             target={assignTarget}
@@ -349,6 +354,7 @@ export function ExpoBoothsScreen({ demo = false }) {
                       booth: b,
                       state: boothStateOf(b.id, live),
                       onAssign: setAssignTarget,
+                      onExhibitor: setExhibitor,
                       onDone: refreshState,
                     });
                     return items.length ? [{ separator: true }, ...items] : [];
@@ -369,13 +375,16 @@ export function ExpoBoothsScreen({ demo = false }) {
         title="Expo Booths"
         description="Every booth you sell across your exhibitor halls. Pick an event to see what's sold, held or free, and assign or block booths by hand."
         actions={
-          <Button
-            variant="outline"
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-            onClick={() => openRecordInTab?.(null, HALLS_TAB)}
-          >
-            <MapIcon className="h-4 w-4" /> Floor Plans
-          </Button>
+          <>
+            {demo ? null : <ExpoPageButton />}
+            <Button
+              variant="outline"
+              className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              onClick={() => openRecordInTab?.(null, HALLS_TAB)}
+            >
+              <MapIcon className="h-4 w-4" /> Floor Plans
+            </Button>
+          </>
         }
       />
 
@@ -445,6 +454,7 @@ export function ExpoBoothsScreen({ demo = false }) {
           return ok;
         }}
       />
+      <ExhibitorDialog assignment={exhibitor} onOpenChange={(o) => !o && setExhibitor(null)} />
     </MainScreenWrapper>
   );
 }

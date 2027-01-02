@@ -21,6 +21,7 @@ import { SaveActions } from "./versions/save_actions";
 import { hasDraftCheck, withDraftCheckNav } from "./draft_check/nav";
 import { getEvent, updateEventMeta } from "@/lib/supabase/events";
 import { EventSavedContext } from "@/lib/events/use-event-config";
+import { EVENT_ACCESS_HINT, useEventAccess } from "@/lib/events/use-event-access";
 import { useWorkspace } from "../workspace/state/use_workspace";
 import { isWorkspaceSection, withWorkspaceNav } from "../workspace/nav";
 import { WorkspaceShell } from "../workspace/shell/workspace_shell";
@@ -44,6 +45,7 @@ function changedFields(form, saved) {
 export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, onDelete }) {
   const { section, setSection: setActive, openEventSection } = useWorkspaceUrl();
   const { isEnabled } = useAddons();
+  const { canEdit } = useEventAccess(event?.id);
   const workspace = useWorkspace(event?.id);
   const aiReady = useAiReady(event?.projectId);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -51,8 +53,8 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
     () => event?.pageDesign || defaultPageDesign(),
   );
   const [form, setForm] = useState(event);
-  // The checklist only exists on a draft and the builder only where AI is set up; an old link to either opens Overview.
-  const missing = (section === "draftcheck" && !hasDraftCheck(form)) || (section === "builder" && aiReady === false);
+  // The checklist only exists on a draft, and the builder only where AI is set up and the person may edit; an old link to either opens Overview.
+  const missing = (section === "draftcheck" && !hasDraftCheck(form)) || (section === "builder" && (aiReady === false || !canEdit));
   const active = missing ? "overview" : section;
   const nav = withDraftCheckNav(withWorkspaceNav(NAV_GROUPS, workspace), form);
   const [saving, setSaving] = useState(false);
@@ -220,7 +222,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
       actions={
         <>
           <EventCardViewerButton key={form.id} event={form} />
-          {aiReady ? (
+          {aiReady && canEdit ? (
             <Button variant="outline" className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground" onClick={openBuilder}>
               Build with AI
             </Button>
@@ -234,7 +236,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
-          <SaveActions event={form} unsaved={unsaved} saving={saving} onSave={save} pending={pending} onPutAside={putAside} onReload={adopt} onNavigate={setActive} />
+          <SaveActions event={form} canEdit={canEdit} unsaved={unsaved} saving={saving} onSave={save} pending={pending} onPutAside={putAside} onReload={adopt} onNavigate={setActive} />
         </>
       }
       nav={nav}
@@ -265,8 +267,11 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
       }
     >
       {({ activeItem }) => {
+        const locked = canEdit ? null : <p className="mb-5 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">{EVENT_ACCESS_HINT.edit}</p>;
         if (active === "design") {
           return (
+            <>
+            {locked}
             <PageDesignSection
               design={design}
               event={form}
@@ -277,10 +282,13 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
               onPatch={patch}
               hasPhonePage
             />
+            </>
           );
         }
         const ActiveSection = SECTIONS[active] || SECTIONS.overview;
         return (
+          <>
+          {locked}
           <ActiveSection
             event={form}
             headerItem={activeItem}
@@ -294,6 +302,7 @@ export function EventDetailScreen({ event, events, onBack, onUpdate, onSaved, on
             onViewLive={viewLive}
             onDiscard={discardDraft}
           />
+          </>
         );
       }}
     </EditorShell>

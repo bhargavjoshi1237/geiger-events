@@ -7,6 +7,8 @@ import { entryUrl, fitClass, galleryItem, videoEmbed } from "@/lib/events/galler
 import { phoneSection, showsOnPhone } from "@/lib/events/phone_design";
 import { isCondensed, phoneSequence } from "@/lib/events/phone_layout";
 import { phoneParts, spaceOf } from "@/lib/events/page_look";
+import { pageText } from "@/lib/events/page_text";
+import { pageLocale } from "@/lib/events/when";
 import { customSectionTitle, sectionTitle } from "@/lib/events/section_titles";
 import { GUIDELINE_CATEGORY_MAP } from "@/components/internal/screens/registrations/constants";
 
@@ -49,7 +51,7 @@ function titleFor(event, type, anchor, links) {
   return (
     customSectionTitle(event, type) ||
     (links || []).find((l) => l.url === `#${anchor}`)?.label ||
-    SHORT_TITLES[type] ||
+    (event.locale?.startsWith("en") === false ? "" : SHORT_TITLES[type]) ||
     sectionTitle(event, type)
   );
 }
@@ -181,9 +183,9 @@ function BeforeYouGo({ ctx, footers }) {
   const links = footers.flatMap((b) => (Array.isArray(b.props?.items) ? b.props.items : [])).filter((l) => l?.title);
   const facts = shows("goodtoknow")
     ? [
-        shown.format !== false && event.type,
+        shown.format !== false && pageText(event, event.type),
         shown.language !== false && meta.language,
-        shown.capacity !== false && event.capacity > 0 && `${sectionTitle(event, "capacity")} ${event.capacity.toLocaleString("en-US")}`,
+        shown.capacity !== false && event.capacity > 0 && `${sectionTitle(event, "capacity")} ${event.capacity.toLocaleString(pageLocale(event))}`,
       ].filter(Boolean)
     : [];
   const notes = footers.map((b) => String(b.props?.note || "").trim()).filter(Boolean);
@@ -249,6 +251,12 @@ export const hasContent = (event, type) => {
       return filled(event.guests, (g) => g?.name || g?.image);
     case "faq":
       return filled(event.faq, (f) => f?.q);
+    case "speakers":
+      return filled(event.speakers ?? event.speakerIds, Boolean);
+    case "ondemand":
+      return filled(event.videos, (v) => v?.url);
+    case "stays":
+      return filled(event.stays ?? event.stayIds, Boolean);
     case "whosgoing":
       return Number(event.sold) > 0;
     default:
@@ -256,7 +264,7 @@ export const hasContent = (event, type) => {
   }
 };
 
-const NAV_TYPES = new Set(["schedule", "guests", "location", "faq"]);
+const NAV_TYPES = new Set(["schedule", "speakers", "guests", "location", "faq"]);
 
 // How the sections below the opening are set apart from each other.
 const FRAMES = {

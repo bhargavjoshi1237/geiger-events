@@ -45,10 +45,7 @@ import {
 } from "../lib/programs";
 import { formatRate, RATE_MODEL_OPTIONS } from "../lib/constants";
 
-// Reusable program templates: a tier ladder plus rules that a new program is
-// minted from. Copy-on-create — editing a template never reaches a program
-// already built from it, which is what keeps per-event programs independent.
-
+// Tiers a new program can start from. A program keeps its own copy.
 const EMPTY_DRAFT = { name: "", description: "" };
 
 const DEFAULT_TIERS = [
@@ -115,8 +112,6 @@ export function ProgramTemplatesScreen() {
     }
   };
 
-  // Templates store their ladder as a jsonb array, so a tier edit is a whole-
-  // array write — there are no child rows to reconcile.
   const saveTiers = async (template, tiers) => {
     const previous = template.tiers;
     setRows((prev) =>
@@ -148,7 +143,7 @@ export function ProgramTemplatesScreen() {
       onClick={() => setCreateOpen(true)}
     >
       <Plus className="mr-2 h-4 w-4" />
-      New template
+      New Template
     </Button>
   );
 
@@ -156,7 +151,7 @@ export function ProgramTemplatesScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Program templates"
-        description="A saved tier ladder and rule set. Creating a program from one copies it. The program then evolves on its own."
+        description="Tiers you can start a new program from. A program keeps its own copy, so changing a template later doesn't change it."
         actions={createButton}
       />
 
@@ -214,7 +209,7 @@ export function ProgramTemplatesScreen() {
                     }
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Add tier
+                    Add Tier
                   </Button>
                   <Button
                     variant="ghost"
@@ -230,15 +225,13 @@ export function ProgramTemplatesScreen() {
             >
               {template.tiers.length === 0 ? (
                 <p className="text-sm text-text-secondary">
-                  No tiers yet. A program made from this template would pay
-                  nothing until you add one.
+                  No tiers yet. A program made from this template pays nothing
+                  until you add one.
                 </p>
               ) : (
                 <div className="space-y-3">
                   {template.tiers.map((tier, index) => (
                     <div
-                      // Ladder position is the identity here: template tiers are
-                      // plain jsonb, with no id of their own.
                       key={`${template.id}-${index}`}
                       className="grid items-end gap-3 rounded-lg border border-border bg-surface-card p-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
                     >
@@ -296,7 +289,7 @@ export function ProgramTemplatesScreen() {
                           }
                         />
                       </Field>
-                      <Field label="Sales to reach">
+                      <Field label="Orders to reach">
                         <Input
                           type="number"
                           min={0}
@@ -380,7 +373,7 @@ export function ProgramTemplatesScreen() {
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleCreate}
             >
-              Create template
+              Create Template
             </Button>
           </DialogFooter>
         </DialogContent>

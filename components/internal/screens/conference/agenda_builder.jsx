@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { AlignLeft, CalendarClock, CalendarDays, CalendarRange, Clock, LayoutGrid, LayoutList, MapPin, Mic, Pencil, Plus, Timer, Trash2, Type } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, CalendarRange, LayoutList, MapPin, Mic, Pencil, Plus, ScanLine, Trash2, UsersRound } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { EditorHeader } from "@/components/internal/shared/editor_shell";
 import {
   EmptyState,
-  Field,
   ScreenHeader,
   SearchInput,
   StatsBar,
@@ -17,22 +16,23 @@ import {
   LoadError,
   useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
-import { flagField } from "@/components/internal/shared/flag_field";
-import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsList, TabsTrigger, cn, LoadingArea } from "@geiger/ui";
+import { ActionMenu, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn, LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
-import { IconInput } from "@/components/internal/shared/icon_input";
-import { EventTimeField } from "@/components/internal/screens/events/date_time_fields";
 import { formatScheduleTime } from "@/lib/events/schedule_items";
 import { useProject } from "@/context/project-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { listEvents } from "@/lib/supabase/events";
 import { conferenceApi } from "@/lib/supabase/conference";
 import { getUser } from "@/lib/supabase/user";
-import { agendaTracks } from "@/lib/agenda/sessions";
+import { getSessionFigures } from "@/lib/supabase/agenda";
+import { agendaTracks, dayLabelFor, findConflicts, sessionCapacity, sessionDay, speakerIdsOf } from "@/lib/agenda/sessions";
 import { putBack, settle } from "@/lib/settle";
 import { formatDate, EVENT_STATUS_MAP } from "@/components/internal/screens/events/sample_data";
 import { SESSION_STATUS_MAP } from "./constants";
 import { AgendaGrid, trackStyle } from "./agenda_grid";
+import { AgendaPageCard } from "./agenda/agenda_page_card";
+import { EMPTY_SESSION, SessionDialog, sessionToDraft } from "./agenda/session_dialog";
+import { SessionPeople } from "./agenda/session_people";
 
 const STATUS_VALUES = Object.keys(SESSION_STATUS_MAP);
 
@@ -67,213 +67,7 @@ const SESSION_STATUS_FILTER_OPTIONS = [
 
 const timeLabel = (v) => formatScheduleTime(v);
 
-const EMPTY_SESSION = {
-  name: "",
-  status: "Draft",
-  day: "",
-  startTime: "",
-  endTime: "",
-  track: "",
-  room: "",
-  speaker: "",
-  description: "",
-};
-
-function GroupLabel({ children }) {
-  return (
-    <p className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
-      {children}
-    </p>
-  );
-}
-
-function durationLabel(start, end) {
-  if (!start || !end) return null;
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  const mins = eh * 60 + em - (sh * 60 + sm);
-  if (mins <= 0) return null;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
-}
-
-function SessionDialog({ open, onOpenChange, initial, isEdit, onSave }) {
-  const [draft, setDraft] = useState(EMPTY_SESSION);
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) setDraft(initial || EMPTY_SESSION);
-  }
-  const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
-
-  const submit = () => {
-    if (!draft.name.trim()) {
-      flagField("Session title", "Give the session a title first.");
-      return;
-    }
-    onSave(draft);
-    onOpenChange(false);
-  };
-
-  const duration = durationLabel(draft.startTime, draft.endTime);
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl gap-0 overflow-hidden bg-background p-0">
-        <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-5 text-left">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle text-foreground">
-            <CalendarClock className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 space-y-0.5">
-            <DialogTitle className="text-base">
-              {isEdit ? "Edit session" : "Add session"}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              One item on the running order: its time, track, room, and speaker.
-            </DialogDescription>
-          </div>
-        </DialogHeader>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <div className="max-h-[65vh] overflow-y-auto">
-            <div className="space-y-4 p-5">
-              <Field label="Session title" htmlFor="ses-title">
-                <IconInput
-                  icon={Type}
-                  id="ses-title"
-                  value={draft.name}
-                  onChange={(e) => set("name")(e.target.value)}
-                  placeholder="e.g. Keynote: The Road Ahead"
-                  autoFocus
-                />
-              </Field>
-              <Field label="Status">
-                <Tabs value={draft.status} onValueChange={set("status")}>
-                  <TabsList className="w-full">
-                    {STATUS_VALUES.map((s) => (
-                      <TabsTrigger key={s} value={s}>
-                        {s}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              </Field>
-            </div>
-
-            <div className="space-y-4 border-t border-border bg-surface-subtle/30 p-5">
-              <div className="flex items-center justify-between">
-                <GroupLabel>Schedule</GroupLabel>
-                {duration ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-card px-2 py-0.5 text-xs font-medium text-text-secondary">
-                    <Timer className="h-3 w-3" /> {duration}
-                  </span>
-                ) : null}
-              </div>
-              <Field label="Day">
-                <IconInput
-                  icon={CalendarDays}
-                  value={draft.day}
-                  onChange={(e) => set("day")(e.target.value)}
-                  placeholder="e.g. Day 1 · Tue"
-                />
-              </Field>
-              <div className="flex gap-4">
-                <Field label="Start time" className="flex-1">
-                  <EventTimeField
-                    value={draft.startTime}
-                    onChange={set("startTime")}
-                  />
-                </Field>
-                <Field label="End time" className="flex-1">
-                  <EventTimeField value={draft.endTime} onChange={set("endTime")} />
-                </Field>
-              </div>
-            </div>
-
-            <div className="space-y-4 border-t border-border p-5">
-              <GroupLabel>Placement</GroupLabel>
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="Track">
-                  <IconInput
-                    icon={LayoutGrid}
-                    value={draft.track}
-                    onChange={(e) => set("track")(e.target.value)}
-                    placeholder="e.g. Main Stage"
-                  />
-                </Field>
-                <Field label="Room">
-                  <IconInput
-                    icon={MapPin}
-                    value={draft.room}
-                    onChange={(e) => set("room")(e.target.value)}
-                    placeholder="e.g. Room 2B"
-                  />
-                </Field>
-              </div>
-              <Field label="Speaker" hint="Optional">
-                <IconInput
-                  icon={Mic}
-                  value={draft.speaker}
-                  onChange={(e) => set("speaker")(e.target.value)}
-                  placeholder="e.g. Ada Lovelace"
-                />
-              </Field>
-            </div>
-
-            <div className="space-y-3 border-t border-border bg-surface-subtle/30 p-5">
-              <Field
-                label={
-                  <span className="inline-flex items-center gap-1.5">
-                    <AlignLeft className="h-3.5 w-3.5 text-text-tertiary" /> Description
-                  </span>
-                }
-                hint="Optional"
-              >
-                <Textarea
-                  rows={3}
-                  value={draft.description}
-                  onChange={(e) => set("description")(e.target.value)}
-                  placeholder="What this session covers…"
-                />
-              </Field>
-            </div>
-          </div>
-
-          <DialogFooter className="border-t border-border bg-surface-subtle/40 px-5 py-4">
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {isEdit ? (
-                "Save Session"
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" /> Add Session
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }) {
+function AgendaBuilder({ event, sessions, speakers, onEventPatch, onBack, onCreate, onUpdate, onDelete }) {
   const [addOpen, setAddOpen] = useState(false);
   const [addDraft, setAddDraft] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -281,6 +75,23 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
   const [trackFilter, setTrackFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [view, setView] = useState("grid");
+  const [figures, setFigures] = useState(() => new Map());
+  const [figuresKey, setFiguresKey] = useState(0);
+  const [peopleOf, setPeopleOf] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    getSessionFigures(event.id).then((map) => alive && map && setFigures(map));
+    return () => {
+      alive = false;
+    };
+  }, [event.id, figuresKey]);
+
+  const conflicts = useMemo(() => findConflicts(sessions, speakers), [sessions, speakers]);
+  const speakerNames = (s) => {
+    const names = speakerIdsOf(s).map((id) => speakers.find((p) => p.id === id)?.name).filter(Boolean);
+    return names.length ? names.join(", ") : s.config.speaker;
+  };
 
   const trackIndex = useMemo(() => {
     const map = new Map(agendaTracks(sessions).map((t, i) => [t, i]));
@@ -316,17 +127,18 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
   const groups = useMemo(() => {
     const byDay = new Map();
     for (const s of visible) {
-      const key = s.config.day?.trim() || "";
+      const key = sessionDay(s);
       if (!byDay.has(key)) byDay.set(key, []);
       byDay.get(key).push(s);
     }
+    // Dates sort before names like "Day 1", and sessions without a day come last.
     const ordered = [...byDay.entries()].sort((a, b) => {
       if (a[0] === "") return 1;
       if (b[0] === "") return -1;
       return a[0].localeCompare(b[0], undefined, { numeric: true });
     });
     return ordered.map(([day, list]) => [
-      day,
+      list[0].config.day?.trim() || dayLabelFor(day) || day,
       [...list].sort((a, b) =>
         (a.config.startTime || "99:99").localeCompare(b.config.startTime || "99:99"),
       ),
@@ -338,7 +150,7 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
       { label: "Sessions", value: String(sessions.length), footer: "On the agenda" },
       {
         label: "Days",
-        value: String(new Set(sessions.map((s) => s.config.day?.trim()).filter(Boolean)).size),
+        value: String(new Set(sessions.map(sessionDay).filter(Boolean)).size),
         footer: "Scheduled",
       },
       {
@@ -347,12 +159,12 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
         footer: "Parallel tracks",
       },
       {
-        label: "Scheduled",
-        value: String(sessions.filter((s) => s.status === "Scheduled" || s.status === "Live").length),
-        footer: "Confirmed slots",
+        label: "On guests' schedules",
+        value: String([...figures.values()].reduce((n, f) => n + f.going, 0)),
+        footer: `${[...figures.values()].reduce((n, f) => n + f.attended, 0)} checked in to sessions`,
       },
     ],
-    [sessions],
+    [sessions, figures],
   );
 
   const handleReschedule = (session, patch) =>
@@ -379,6 +191,8 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
       />
 
       <StatsBar stats={stats} />
+
+      <AgendaPageCard key={event.id} event={event} onPatch={onEventPatch} hasSessions={sessions.some((s) => s.status === "Scheduled" || s.status === "Live")} />
 
       {sessions.length > 0 ? (
         <Toolbar>
@@ -442,6 +256,8 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
         <AgendaGrid
           sessions={visible}
           allSessions={sessions}
+          speakers={speakers}
+          speakerNames={speakerNames}
           onEdit={(s) => setEditing({ id: s.id, session: sessionToDraft(s) })}
           onDelete={setDeleteTarget}
           onReschedule={handleReschedule}
@@ -483,6 +299,9 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-medium text-foreground">{s.name}</p>
                         <StatusPill status={s.status} map={SESSION_STATUS_MAP} />
+                        {conflicts.ids.has(s.id) ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" /> Double-booked</span>
+                        ) : null}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
                         {s.config.track ? (
@@ -501,10 +320,19 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
                             <MapPin className="h-3 w-3" /> {s.config.room}
                           </span>
                         ) : null}
-                        {s.config.speaker ? (
+                        {speakerNames(s) ? (
                           <span className="inline-flex items-center gap-1">
-                            <Mic className="h-3 w-3" /> {s.config.speaker}
+                            <Mic className="h-3 w-3" /> {speakerNames(s)}
                           </span>
+                        ) : null}
+                        {figures.get(s.id)?.going || sessionCapacity(s.config) ? (
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <UsersRound className="h-3 w-3" /> {figures.get(s.id)?.going || 0}{sessionCapacity(s.config) ? ` of ${sessionCapacity(s.config)}` : " going"}
+                            {figures.get(s.id)?.waiting ? `, ${figures.get(s.id).waiting} waiting` : ""}
+                          </span>
+                        ) : null}
+                        {s.config.checkIn ? (
+                          <span className="inline-flex items-center gap-1 tabular-nums"><ScanLine className="h-3 w-3" /> {figures.get(s.id)?.attended || 0} checked in</span>
                         ) : null}
                       </div>
                       {s.config.description ? (
@@ -514,13 +342,14 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
                       ) : null}
                     </div>
                     <ActionMenu
-                      label={`Actions for ${s.title || "session"}`}
+                      label={`Actions for ${s.name || "session"}`}
                       items={[
                         {
                           icon: Pencil,
                           label: "Edit",
                           onSelect: () => setEditing({ id: s.id, session: sessionToDraft(s) }),
                         },
+                        { icon: UsersRound, label: "People", onSelect: () => setPeopleOf(s) },
                         { separator: true },
                         {
                           icon: Trash2,
@@ -544,12 +373,19 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
           setAddOpen(o);
           if (!o) setAddDraft(null);
         }}
+        event={event}
+        sessions={sessions}
+        speakers={speakers}
         initial={addDraft}
         onSave={onCreate}
       />
       <SessionDialog
         open={!!editing}
         onOpenChange={(o) => !o && setEditing(null)}
+        event={event}
+        sessions={sessions}
+        speakers={speakers}
+        sessionId={editing?.id}
         initial={editing?.session}
         isEdit
         onSave={(draft) => {
@@ -557,6 +393,8 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
           setEditing(null);
         }}
       />
+
+      <SessionPeople session={peopleOf} onClose={() => { setPeopleOf(null); setFiguresKey((k) => k + 1); }} />
 
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-md">
@@ -566,6 +404,7 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
               Delete{" "}
               <span className="font-medium text-foreground">{deleteTarget?.name}</span> from
               the agenda? This can&apos;t be undone.
+              {figures.get(deleteTarget?.id)?.going ? ` ${figures.get(deleteTarget.id).going} people have it on their schedule and will be told it's off.` : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -588,15 +427,12 @@ function AgendaBuilder({ event, sessions, onBack, onCreate, onUpdate, onDelete }
   );
 }
 
-function sessionToDraft(s) {
-  return { ...EMPTY_SESSION, ...s.config, name: s.name, status: s.status };
-}
-
 export function AgendaBuilderScreen() {
   const { projectId } = useProject();
   const { eventId, openEvent, closeEvent } = useWorkspaceUrl();
   const [events, setEvents] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [speakers, setSpeakers] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
@@ -610,10 +446,12 @@ export function AgendaBuilderScreen() {
     Promise.all([
       listEvents(projectId),
       conferenceApi.list(projectId, "session"),
-    ]).then(([evts, sess]) => {
+      conferenceApi.list(projectId, "speaker"),
+    ]).then(([evts, sess, people]) => {
       if (!alive) return;
       setEvents(evts ?? []);
       setSessions(sess ?? []);
+      setSpeakers(people ?? []);
       setLoadFailed(Boolean(projectId) && (!evts || !sess));
       setLoading(false);
     });
@@ -727,6 +565,8 @@ export function AgendaBuilderScreen() {
       <AgendaBuilder
         event={selectedEvent}
         sessions={eventSessions}
+        speakers={speakers}
+        onEventPatch={(patch) => setEvents((prev) => prev.map((e) => (e.id === selectedEvent.id ? { ...e, ...patch } : e)))}
         onBack={closeEvent}
         onCreate={handleCreate}
         onUpdate={handleUpdate}

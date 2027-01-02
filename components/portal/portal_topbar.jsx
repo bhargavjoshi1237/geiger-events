@@ -83,11 +83,11 @@ function AccountMenu({ member, onNavigate, onSignOut }) {
           <DropdownMenuGroup>
             <DropdownMenuItem className={itemStyle} onSelect={() => onNavigate("account")}>
               <CircleUserRound className="size-4 text-muted-foreground" />
-              <span>Account settings</span>
+              <span>Account Settings</span>
             </DropdownMenuItem>
             <DropdownMenuItem className={itemStyle} onSelect={() => onNavigate("messages")}>
               <LifeBuoy className="size-4 text-muted-foreground" />
-              <span>Contact an organiser</span>
+              <span>Contact An Organiser</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>
 
@@ -122,7 +122,7 @@ function AccountMenu({ member, onNavigate, onSignOut }) {
             onSelect={onSignOut}
           >
             <LogOut className="size-4 group-hover:text-red-600 dark:group-hover:text-red-400 group-focus:text-red-600 dark:group-focus:text-red-400" />
-            <span>Sign out</span>
+            <span>Sign Out</span>
           </DropdownMenuItem>
         </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ShieldAlert, Trash2 } from "lucide-react";
+import { Eraser, FileSearch, ShieldAlert, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -40,6 +40,7 @@ import {
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
 import { useProject } from "@/context/project-context";
+import { useRbac } from "@/context/rbac-context";
 import { listContacts } from "@/lib/supabase/contacts";
 import {
   listDataRequests,
@@ -59,6 +60,12 @@ import {
 } from "./constants";
 
 import { LogoLoading } from "@geiger/ui";
+import { DataRequestDialog } from "./data_request_dialog";
+
+// "Completed" is only offered once it can be true: erasing completes an erasure, and an export needs its download.
+const statusChoices = (r) =>
+  r.erasedAt ? [] : DATA_REQUEST_STATUS_VALUES.filter((s) => s !== r.status && (s !== "Completed" || r.type === "Rectification" || (r.type === "Export" && r.exportedAt)));
+
 const isOverdue = (r) =>
   r.status !== "Completed" &&
   r.status !== "Rejected" &&
@@ -74,6 +81,8 @@ export function DataRequestsScreen() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const { can } = useRbac();
   const [userId, setUserId] = useState(null);
   const { projectId } = useProject();
 
@@ -181,7 +190,7 @@ export function DataRequestsScreen() {
             {r.email || "—"}
           </p>
           <p className="text-xs text-text-secondary">
-            {r.contactId ? "Linked contact" : "No contact record"}
+            {r.erasedAt ? `Erased ${formatDateTime(r.erasedAt)}` : r.exportedAt ? `Downloaded ${formatDateTime(r.exportedAt)}` : r.contactId ? "Linked contact" : "No contact record"}
           </p>
         </div>
       ),
@@ -223,7 +232,15 @@ export function DataRequestsScreen() {
         <ActionMenu
           label="Request actions"
           items={[
-            ...DATA_REQUEST_STATUS_VALUES.filter((s) => s !== r.status).map((s) => ({
+            ...(r.erasedAt || r.status === "Rejected"
+              ? []
+              : [
+                  r.type === "Erasure"
+                    ? { icon: Eraser, label: "Erase their data", onSelect: () => setOpenId(r.id) }
+                    : { icon: FileSearch, label: "See their data", onSelect: () => setOpenId(r.id) },
+                  { separator: true },
+                ]),
+            ...statusChoices(r).map((s) => ({
               key: s,
               label: `Mark ${s}`,
               onSelect: () => handleStatus(r, s),
@@ -245,7 +262,7 @@ export function DataRequestsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Data Requests"
-        description="Track GDPR/CCPA export, erasure, and rectification requests to resolution. Each with a 30-day due date."
+        description="When someone asks for their data, download or erase everything this project holds about their email address. Each request is due in 30 days."
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -289,7 +306,7 @@ export function DataRequestsScreen() {
               description={
                 filtersActive
                   ? "Try a different status or search."
-                  : "Log a subject-access or erasure request to track it to completion."
+                  : "Log a request when a guest asks to see, correct or erase their data."
               }
               action={
                 filtersActive ? null : (
@@ -305,6 +322,10 @@ export function DataRequestsScreen() {
           }
         />
       )}
+
+      {openId && requests.some((r) => r.id === openId) ? (
+        <DataRequestDialog request={requests.find((r) => r.id === openId)} canErase={can("events.settings.manage")} onClose={() => setOpenId(null)} onChanged={retryLoad} />
+      ) : null}
 
       <NewRequestDialog
         open={createOpen}
@@ -376,8 +397,7 @@ function NewRequestDialog({ open, onOpenChange, onCreate }) {
         <DialogHeader>
           <DialogTitle>New data request</DialogTitle>
           <DialogDescription>
-            Log a privacy request. It&apos;s linked to a contact automatically
-            when the email matches.
+            Use the email address the person booked with. Check that they own it before you send or erase anything.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">

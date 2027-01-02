@@ -16,6 +16,7 @@ import {
   firstName,
   isUpcoming,
 } from "./portal_kit";
+import { TicketOffers } from "./ticket_offers";
 import { StatusPill } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 
@@ -92,8 +93,8 @@ function NextEventHero({ ticket, onOpenTicket }) {
   );
 }
 
-export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
-  const { orders = [], memberships = [], tickets = [] } = data || {};
+export function PortalHome({ member, data, onNavigate, onChanged, availablePlans = 0 }) {
+  const { orders = [], memberships = [], tickets = [], offers = [] } = data || {};
 
   const nextTicket = useMemo(() => {
     const upcoming = (tickets || [])
@@ -108,7 +109,7 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
     // One figure per currency: amounts in different currencies don't add up.
     const byCurrency = new Map();
     for (const o of orders || []) {
-      if (o.status === "refunded" || o.status === "cancelled" || !Number(o.total)) continue;
+      if (o.status === "refunded" || o.status === "cancelled" || o.paidFor || !Number(o.total)) continue;
       byCurrency.set(o.currency, (byCurrency.get(o.currency) || 0) + Number(o.total));
     }
     const spent = [...byCurrency].map(([currency, sum]) => money(sum, currency)).join(" + ") || money(0);
@@ -134,6 +135,8 @@ export function PortalHome({ member, data, onNavigate, availablePlans = 0 }) {
             : "You're all caught up. No upcoming events."}
         </p>
       </div>
+
+      <TicketOffers offers={offers} onChanged={onChanged} />
 
       {nextTicket ? (
         <NextEventHero ticket={nextTicket} onOpenTicket={onNavigate} />

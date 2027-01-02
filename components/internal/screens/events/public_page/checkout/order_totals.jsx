@@ -1,9 +1,13 @@
 "use client";
 
 import { earlybirdLabel } from "@/lib/events/earlybird";
+import { major } from "@/lib/events/quote";
+import { taxLabel } from "@/lib/events/tax";
 import { buildPurchasableSelections } from "@/lib/events/purchasables";
 import { restrictedNote, seatLine } from "@/lib/seating/seat_rules";
 import { cn } from "@/lib/utils";
+
+import { buildSelections } from "./order_payload";
 
 const seatDetail = (seats, sections) => [seatLine(seats, sections), restrictedNote(seats)].filter(Boolean).join(" · ");
 
@@ -33,7 +37,9 @@ function orderLines(event, checkout) {
     qty,
     lines: mixed,
     ebReduction,
-    usePurchasables,
+    offerings,
+    selections,
+    selectedSlot,
     visiblePurs,
     purSelections,
     addonUnit,
@@ -42,6 +48,8 @@ function orderLines(event, checkout) {
     groupDiscount,
     gCfg,
     donationAmount,
+    member,
+    quote,
     money,
   } = checkout;
   const credit = (n) => `−${money(n)}`;
@@ -58,23 +66,32 @@ function orderLines(event, checkout) {
   }
 
   let itemized = 0;
-  if (usePurchasables) {
-    for (const p of buildPurchasableSelections(visiblePurs, purSelections)) {
-      itemized += p.total;
+  for (const o of buildSelections(offerings, selections)) {
+    for (const choice of o.choices) {
+      itemized += choice.price;
       lines.push({
-        key: p.id,
-        label: p.name,
-        count: p.quantity * qty,
-        value: p.total > 0 ? money(p.total * qty) : "Free",
+        key: `offering-${o.offering}-${choice.label}`,
+        label: `${o.offering}: ${choice.label}`,
+        count: qty,
+        value: choice.price > 0 ? money(choice.price * qty) : "Free",
       });
     }
   }
-  // Offerings and slot surcharges have no per-item names here.
+  for (const p of buildPurchasableSelections(visiblePurs, purSelections)) {
+    itemized += p.total;
+    lines.push({
+      key: p.id,
+      label: p.name,
+      count: p.quantity * qty,
+      value: p.total > 0 ? money(p.total * qty) : "Free",
+    });
+  }
+  // What's left is the time slot's own price change.
   const rest = Math.round((addonUnit - itemized) * 100) / 100;
   if (rest !== 0) {
     lines.push({
       key: "extras",
-      label: usePurchasables ? "Time slot" : "Add-ons",
+      label: selectedSlot?.label ? `Time slot: ${selectedSlot.label}` : "Time slot",
       count: qty,
       value: rest > 0 ? money(rest * qty) : credit(-rest * qty),
       credit: rest < 0,
@@ -97,8 +114,15 @@ function orderLines(event, checkout) {
       credit: true,
     });
   }
+  const { offer, member: memberOff } = quote.reductions;
+  if (offer > 0) lines.push({ key: "quantity", label: "Quantity discount", value: credit(major(quote, offer)), credit: true });
+  if (quote.surcharge > 0) lines.push({ key: "surcharge", label: "Order size price change", value: money(major(quote, quote.surcharge)) });
+  if (memberOff > 0) lines.push({ key: "member", label: `${member.planName} member discount`, value: credit(major(quote, memberOff)), credit: true });
   if (donationAmount > 0) {
     lines.push({ key: "donation", label: "Donation", value: money(donationAmount) });
+  }
+  for (const line of quote.tax.lines) {
+    lines.push({ key: `tax-${line.id}`, label: taxLabel(line, quote.tax.inclusive), value: money(major(quote, line.amount)), muted: quote.tax.inclusive });
   }
   return lines;
 }
@@ -112,6 +136,7 @@ function Lines({ lines, className }) {
           className={cn(
             "flex items-baseline justify-between gap-3",
             line.credit && "text-emerald-600 dark:text-emerald-400",
+            line.muted && "text-text-tertiary",
           )}
         >
           <span className="min-w-0">

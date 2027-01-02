@@ -45,6 +45,7 @@ import {
 } from "./registration_drawer";
 import { EventRegistrationsDetail } from "./event_registrations";
 import { downloadCsv } from "./csv";
+import { listRegistrationAnswers } from "@/lib/supabase/guest_answers";
 
 const PAGE_EVENTS = 60;
 const PAGE_PEOPLE = 100;
@@ -161,6 +162,7 @@ export function RegistrationsScreen() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [userId, setUserId] = useState(null);
   const { projectId } = useProject();
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -266,9 +268,16 @@ export function RegistrationsScreen() {
     });
   };
 
-  const handleExportAll = () => {
+  const handleExportAll = async () => {
     if (!regs.length) {
       toast.error("No registrations to export yet.");
+      return;
+    }
+    setExporting(true);
+    const answers = await listRegistrationAnswers({ projectId, registrations: regs });
+    setExporting(false);
+    if (!answers) {
+      toast.error("Couldn't load the answers, so nothing was exported. Try again.");
       return;
     }
     downloadCsv(
@@ -279,14 +288,16 @@ export function RegistrationsScreen() {
         { header: "Status", value: (r) => r.status },
         { header: "Source", value: (r) => r.source },
         { header: "Party", value: (r) => r.partySize },
+        { header: "Joining", value: (r) => (r.attending === "online" ? "Online" : r.attending ? "In person" : "") },
         { header: "Dietary", value: (r) => r.dietary },
         { header: "Accessibility", value: (r) => r.accessibility },
+        { header: "Answers", value: (r) => answers.get(r.id) || "" },
         { header: "Registered", value: (r) => formatDateTime(r.createdAt) },
       ],
       regs,
       "registrations.csv",
     );
-    toast.success(`Exported ${regs.length} Registrations.`);
+    toast.success(`Exported ${regs.length} registrations.`);
   };
 
   const openEvent = events.find((e) => e.id === openEventId) || null;
@@ -388,6 +399,7 @@ export function RegistrationsScreen() {
             <Button
               variant="outline"
               className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+              disabled={exporting}
               onClick={handleExportAll}
             >
               <Download className="h-4 w-4" /> Export

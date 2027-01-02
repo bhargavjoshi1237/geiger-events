@@ -4,16 +4,19 @@ import {
   eventSlots,
 } from "@/lib/events/slots";
 import {
-  hasPurchasables,
   visiblePurchasables,
   purchasablesUnitTotal,
   ticketOfferings,
 } from "@/lib/events/purchasables";
 import { lineCouponIds, linesDiscount, priceLines } from "@/lib/events/line_pricing";
-import { orderLimit, orderTotal } from "@/lib/events/sale_checks";
+import { orderLimit } from "@/lib/events/sale_checks";
 import { discountBase } from "@/lib/supabase/discounts";
 import { discountAmountFor, ticketDiscountIds } from "@/lib/events/discount_rules";
-import { earlybirdEnabled, earlybirdReduction } from "@/lib/events/earlybird";
+import { buyerCurrencies, convertMinor, eventCurrency } from "@/lib/events/currencies";
+import { earlybirdEnabled, earlybirdReduction, earlybirdTakesCodes } from "@/lib/events/earlybird";
+import { planFor } from "@/lib/events/payment_plan";
+import { buildQuote, major } from "@/lib/events/quote";
+import { ticketMinimum } from "@/lib/events/ticket_rules";
 import { donationEnabled, donationConfig } from "@/lib/events/donation";
 import {
   groupPurchaseEnabled,
@@ -44,15 +47,18 @@ export function derivePricing({
   appliedDiscount,
   donationAmount,
   remaining,
+  member = null,
 }) {
   const mixed = lines?.length > 1 ? priceLines(event, lines) : null;
   const ticketIds = mixed?.lines.map((line) => line.ticketId);
   const qty = mixed ? mixed.qty : ticketQty;
 
+  // The event's own list has the price as it is right now; the page's copy of the ticket may be older.
+  const ownTicket = (event.tickets || []).find((t) => ticket?.id != null && !ticket.bundleId && String(t.id) === String(ticket.id));
   const ticketPrice =
     expoOn && boothSel?.pricing === "direct" && boothSel.boothIds?.length
       ? boothSel.price
-      : ticket?.price || 0;
+      : Number(ownTicket?.price ?? ticket?.price) || 0;
   const ticketId = ticket?.id != null ? String(ticket.id) : null;
   const isBundle = !mixed && !!ticket?.bundleId;
 
@@ -70,11 +76,8 @@ export function derivePricing({
   const selectedSlot = bookableSlots.find((s) => s.id === slotId) || null;
   const slotDelta = selectedSlot ? Number(selectedSlot.priceDelta) || 0 : 0;
 
-  const usePurchasables = hasPurchasables(event);
-
-  const offerings = usePurchasables
-    ? []
-    : ticketOfferings(event, mixed ? mixed.lines.map((line) => line.name) : [ticket?.name]);
+  // An event can have both: choices that belong to the ticket, and things to add to the order.
+  const offerings = ticketOfferings(event, mixed ? mixed.lines.map((line) => line.name) : [ticket?.name]);
 
   const offeringsUnit = offerings.reduce((sum, o) => {
     const sel = selections[o.id];
@@ -86,16 +89,14 @@ export function derivePricing({
   const purSelectedIds = Object.entries(purSelections)
     .filter(([, v]) => (typeof v === "number" ? v > 0 : !!v))
     .map(([k]) => k);
-  const visiblePurs = usePurchasables
-    ? visiblePurchasables(event, {
-        slot: selectedSlot,
-        ticketId,
-        ticketIds,
-        qty,
-        isMember: false,
-        selectedIds: purSelectedIds,
-      })
-    : [];
+  const visiblePurs = visiblePurchasables(event, {
+    slot: selectedSlot,
+    ticketId,
+    ticketIds,
+    qty,
+    isMember: Boolean(member),
+    selectedIds: purSelectedIds,
+  });
   const purUnit = purchasablesUnitTotal(visiblePurs, purSelections);
 
   const addonUnit = offeringsUnit + purUnit + slotDelta;
@@ -110,7 +111,7 @@ export function derivePricing({
     ticketCouponIds.length > 0;
   const discountAppliesTo = event.discountSettings?.appliesTo || "order";
   // A code left over from a previous ticket must not keep discounting, so it counts only while these tickets accept codes.
-  const codeOn = Boolean(appliedDiscount) && discountEnabled;
+  const codeOn = Boolean(appliedDiscount) && discountEnabled && earlybirdTakesCodes(event);
   const discountAmount = !codeOn
     ? 0
     : mixed
@@ -129,9 +130,17 @@ export function derivePricing({
   const donationOn = !isBundle && donationEnabled(event);
   const donCfg = donationConfig(event);
 
-  const total = mixed
-    ? orderTotal({ ticketSubtotal, addonUnit, qty, discount: discountAmount, donation: donationAmount, mixed: true }).total
-    : Math.max(0, (effPrice + addonUnit) * qty - discountAmount - groupDiscount) + donationAmount;
+  const quote = buildQuote(event, {
+    currency: eventCurrency(event),
+    ticketSubtotal,
+    addonUnit,
+    qty,
+    codeAmount: discountAmount,
+    groupAmount: groupDiscount,
+    donation: donationAmount,
+    member,
+  });
+  const total = major(quote, quote.total);
   const isFree = total === 0;
   const hardMax = isBundle ? 10 : orderLimit(event, ticketIds || [ticketId]);
   const availCap = ticketAvailable(event, { id: ticketId, qty: ticket?.qty }, event.ticketSold || {});
@@ -166,7 +175,6 @@ export function derivePricing({
     slotRequired,
     bookableSlots,
     selectedSlot,
-    usePurchasables,
     offerings,
     visiblePurs,
     addonUnit,
@@ -179,8 +187,12 @@ export function derivePricing({
     groupDiscount,
     donationOn,
     donCfg,
+    quote,
+    plan: isGroup ? null : planFor(event, quote.total),
+    currencies: isFree ? [] : buyerCurrencies(event).map((c) => ({ ...c, amount: convertMinor(quote.total, quote.currency, c) })),
     total,
     isFree,
+    minQty: isBundle ? 1 : ticketMinimum(ownTicket),
     maxQty,
     orderLimit: hardMax,
   };

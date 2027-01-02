@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BadgeCheck, Radio, Timer, Users, VideoOff, Megaphone } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Radio, Timer, Users, Megaphone } from "lucide-react";
 
 import { EmptyState, ScreenHeader } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { cn } from "@geiger/ui";
-import { toEmbed } from "@/lib/video-embed";
+import { RoomPlayer } from "@/components/conference_public/room_player";
 import { breakoutTimer, formatCountdown } from "@/lib/live/timer";
 import { usePresenceHeartbeat } from "@/lib/hooks/use-presence-heartbeat";
 import { portalFetch } from "@/lib/portal/portal_fetch";
@@ -16,7 +16,8 @@ import { portalFetch } from "@/lib/portal/portal_fetch";
 // every organiser-side metric rolls up from. The heartbeat fails open, so a
 // metric problem can never interrupt playback.
 
-const ROUND_POLL_MS = 5000;
+const ROUND_POLL_MS = 10000;
+const LIST_POLL_MS = 60000;
 
 const STATE_STYLES = {
   Live: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -49,35 +50,20 @@ function StatePill({ state }) {
   );
 }
 
-function Player({ url }) {
-  const embed = toEmbed(url);
-  if (embed.type === "none") {
-    return (
-      <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle text-text-secondary">
-        <VideoOff className="h-8 w-8" />
-        <p className="text-sm">The organiser hasn&apos;t added a stream yet.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-black">
-      {embed.type === "iframe" ? (
-        <iframe
-          src={embed.src}
-          title="Live room"
-          className="aspect-video w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      ) : (
-        <video src={embed.src} controls className="aspect-video w-full bg-black" />
-      )}
-    </div>
-  );
-}
-
 function RoomCard({ room, onOpen }) {
   const meta = [room.eventName, untilLabel(room.secondsUntilStart)].filter(Boolean).join(" · ");
+  if (room.needsRegistration) {
+    return (
+      <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${room.page}`} className="flex w-full flex-col gap-2 rounded-xl border border-border bg-surface-card p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-hover">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{room.name}</span>
+          <StatePill state={room.state} />
+        </span>
+        {meta ? <span className="truncate text-xs text-text-secondary">{meta}</span> : null}
+        <span className="text-xs font-medium text-foreground underline underline-offset-4">Register to join</span>
+      </a>
+    );
+  }
   return (
     <button
       type="button"
@@ -212,7 +198,7 @@ function RoomView({ room, onBack }) {
         )}
       >
         <div className="min-w-0 space-y-4">
-          <Player url={room.watchUrl || room.joinUrl} />
+          <RoomPlayer player={room.player} title={room.name} />
           {room.description ? (
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
               {room.description}
@@ -231,12 +217,18 @@ export function PortalLive() {
 
   useEffect(() => {
     let alive = true;
-    portalFetch("/api/portal/live")
-      .then((r) => (r.ok ? r.json() : { rooms: [] }))
-      .then((d) => alive && setRooms(d.rooms ?? []))
-      .catch(() => alive && setRooms([]));
+    // Rooms open and close while someone waits here; a failed refresh keeps the list as it was.
+    const pull = () => {
+      portalFetch("/api/portal/live")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && setRooms((prev) => d?.rooms ?? prev ?? []))
+        .catch(() => alive && setRooms((prev) => prev ?? []));
+    };
+    pull();
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), LIST_POLL_MS);
     return () => {
       alive = false;
+      clearInterval(timer);
     };
   }, []);
 

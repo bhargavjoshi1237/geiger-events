@@ -11,16 +11,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { sellingWith } from "@/components/internal/screens/settings/payment_settings/routing_view";
 import { SettingRow, SettingsList } from "@/components/internal/shared/screen_kit";
 import { getPaymentSettings } from "@/lib/pay/client";
+import { takesRsvp } from "@/lib/events/rsvp/rules";
 import { updateEventMeta } from "@/lib/supabase/events";
 import { MAX_HOLD_DAYS, waitlistRules } from "@/lib/waitlist/rules";
 
-function NumberBox({ label, value, onChange, max, unit }) {
+function NumberBox({ label, value, onChange, min = 1, max, unit }) {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <Input
         type="number"
         inputMode="numeric"
-        min={1}
+        min={min}
         max={max}
         value={value}
         aria-label={label}
@@ -56,11 +57,14 @@ export function WaitlistRulesDialog({ event, open, onOpenChange, onSaved }) {
   const [saving, setSaving] = useState(false);
   const set = (key) => (value) => setRules((r) => ({ ...r, [key]: value }));
   const paid = (event?.tickets || []).some((t) => Number(t.price) > 0);
+  const rsvp = takesRsvp(event);
+  // Without the email a guest can't know there's anything to claim, so they get the place straight away.
+  const claims = paid || (rsvp && rules.notify);
   const holds = useHolds(event?.projectId, paid);
 
   const save = async () => {
     // Empty or out-of-range numbers fall back to what the server would use.
-    const next = waitlistRules({ waitlistRules: rules });
+    const next = waitlistRules({ ...event, waitlistRules: rules });
     setSaving(true);
     const saved = await updateEventMeta(event.id, { waitlistRules: next });
     setSaving(false);
@@ -120,21 +124,23 @@ export function WaitlistRulesDialog({ event, open, onOpenChange, onSaved }) {
               description={
                 paid
                   ? "Offer each place that opens up to the next person in line. People with a card on hold always go first. Free tickets are booked for them."
-                  : "Book each place that opens up for the next person in line."
+                  : claims
+                    ? "Offer each place that opens up to the next person in line."
+                    : "Book each place that opens up for the next person in line."
               }
               checked={rules.autoPromote}
               onCheckedChange={set("autoPromote")}
             />
-            {paid ? (
+            {claims ? (
               <SettingRow
                 title="Time to claim"
-                description="How long an offered place is kept before it goes to the next person."
-                control={<NumberBox label="Time to claim" value={rules.claimWindowHours} onChange={set("claimWindowHours")} unit="hours" />}
+                description={`How long an offered place is kept before it goes to the next person.${rsvp ? " 0 gives it to them without asking." : ""}`}
+                control={<NumberBox label="Time to claim" value={rules.claimWindowHours} onChange={set("claimWindowHours")} min={rsvp ? 0 : 1} max={720} unit="hours" />}
               />
             ) : null}
             <SettingRow
               title="Email people you promote"
-              description="Tells them a place opened up and how to claim it."
+              description={`Tells them a place opened up and how to claim it.${rsvp ? " Without it, they get the place straight away and aren't told." : ""}`}
               checked={rules.notify}
               onCheckedChange={set("notify")}
             />

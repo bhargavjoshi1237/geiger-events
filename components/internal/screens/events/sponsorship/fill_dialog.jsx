@@ -102,6 +102,8 @@ export function FillDialog({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const fileInput = useRef(null);
+  // The payment fixes the spot, the sponsor and the amount; only the status and the note stay the team's.
+  const paid = Boolean(initial?.orderId);
 
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -157,17 +159,22 @@ export function FillDialog({
       return;
     }
     let record = (records || []).find((r) => r.id === sponsorId);
-    if (mode === "existing" && !record) {
+    if (!paid && mode === "existing" && !record) {
       flagField("Sponsor", "Pick a sponsor, or switch to adding a new one.");
       return;
     }
-    if (mode === "new" && !fresh.name.trim()) {
+    if (!paid && mode === "new" && !fresh.name.trim()) {
       flagField("Company name", "Give the new sponsor a company name.");
       return;
     }
 
     setBusy(true);
     try {
+      if (paid) {
+        const ok = await onSave({ spotId, fill: { ...initial, status, note: note.trim() } });
+        if (ok !== false) onOpenChange(false);
+        return;
+      }
       const value = Math.max(0, Number(amount) || 0);
       if (mode === "new") {
         record = await createSponsor({ projectId, fresh, amount: value, logoFile });
@@ -203,24 +210,28 @@ export function FillDialog({
         <DialogHeader>
           <DialogTitle>{initial ? "Edit sponsor in spot" : "Fill spot"}</DialogTitle>
           <DialogDescription>
-            Record a deal you&apos;ve agreed. Confirmed sponsors appear on the event page.
+            {paid
+              ? `${initial.sponsor.name || "This sponsor"} paid online, so the spot and the amount can't be changed. Refund them to free the spot.`
+              : "Record a deal you've agreed. Confirmed sponsors appear on the event page."}
           </DialogDescription>
         </DialogHeader>
 
         <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={onFile} />
 
         <div className="grid gap-4">
-          <Field label="Spot">
-            {spotOptions.length ? (
-              <OptionSelect value={spotId} onChange={setSpotId} options={spotOptions} placeholder="Choose a spot" />
-            ) : (
-              <p className="text-sm text-text-secondary">Every spot is full. Add a spot or raise a spot&apos;s quantity first.</p>
-            )}
-          </Field>
+          {paid ? null : (
+            <Field label="Spot">
+              {spotOptions.length ? (
+                <OptionSelect value={spotId} onChange={setSpotId} options={spotOptions} placeholder="Choose a spot" />
+              ) : (
+                <p className="text-sm text-text-secondary">Every spot is full. Add a spot or raise a spot&apos;s quantity first.</p>
+              )}
+            </Field>
+          )}
 
-          {recordOptions.length ? <Segmented value={mode} onChange={setMode} options={MODES} /> : null}
+          {!paid && recordOptions.length ? <Segmented value={mode} onChange={setMode} options={MODES} /> : null}
 
-          {mode === "existing" ? (
+          {paid ? null : mode === "existing" ? (
             <Field label="Sponsor" hint="From your project's Sponsors">
               <OptionSelect value={sponsorId} onChange={setSponsorId} options={recordOptions} placeholder="Choose a sponsor" />
             </Field>
@@ -276,16 +287,18 @@ export function FillDialog({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Agreed amount" htmlFor="fill-amount">
-              <Input
-                id="fill-amount"
-                type="number"
-                min="0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="e.g. 15000"
-              />
-            </Field>
+            {paid ? null : (
+              <Field label="Agreed amount" htmlFor="fill-amount">
+                <Input
+                  id="fill-amount"
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="e.g. 15000"
+                />
+              </Field>
+            )}
             <Field label="Status">
               <Segmented value={status} onChange={setStatus} options={FILL_STATUSES} />
             </Field>

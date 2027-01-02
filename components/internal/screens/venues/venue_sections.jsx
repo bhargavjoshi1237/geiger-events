@@ -63,9 +63,9 @@ import {
   AMENITIES,
   VENUE_STATUS_OPTIONS,
   VENUE_TYPE_OPTIONS,
-  VENUE_TIMEZONES,
   venueFullAddress,
 } from "./constants";
+import { TimezoneSelect } from "../events/timezone_select";
 import { SeatMapsSection } from "./seat_maps";
 import { HallMapsSection } from "./hall_maps";
 import { VenueSpacesSection } from "./venue_spaces";
@@ -295,21 +295,7 @@ function LocationSection({ venue, patch, commit }) {
               />
             </Field>
             <Field label="Timezone">
-              <Select
-                value={venue.timezone || "Europe/London"}
-                onValueChange={(v) => patch({ timezone: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {VENUE_TIMEZONES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <TimezoneSelect value={venue.timezone || "Europe/London"} onChange={(v) => patch({ timezone: v })} />
             </Field>
           </div>
         </div>

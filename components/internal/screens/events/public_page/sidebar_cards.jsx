@@ -25,23 +25,21 @@ import { Input } from "@geiger/ui/input";
 import { cn } from "@/lib/utils";
 import { accessCodesEnabled } from "@/lib/events/access_codes";
 import { eventMoney } from "@/lib/events/money";
-import { closedLabel } from "@/lib/events/sale_checks";
 import { sharePage } from "@/lib/events/share";
 import { buildEventICS, downloadICS, eventCalendarEntry } from "@/lib/portal/calendar";
 import { ticketSelectionActive } from "@/lib/events/ticket_selection";
-import { activeCtas, ctaIsExternal, buyLabelOf } from "@/lib/events/ctas";
+import { activeCtas, ctaIsExternal } from "@/lib/events/ctas";
 import { expressClicks } from "@/lib/events/express_checkout";
-import {
-  eventCountdown,
-  eventWeekday,
-} from "@/lib/events/schedule";
+import { eventCountdown } from "@/lib/events/schedule";
+import { pageText } from "@/lib/events/page_text";
 import { GUIDELINE_CATEGORY_MAP } from "@/components/internal/screens/registrations/constants";
 
+import { VisitorTime } from "./hero";
 import { MONTHS, tierAccentDot } from "./constants";
 import { SectionNoteBadge } from "./section_note";
 import { TicketBadge } from "./ticket_badge";
 import { sectionTitle } from "@/lib/events/section_titles";
-import { eventDate, eventTime } from "@/lib/events/when";
+import { eventDate, eventTime, eventWhen, pageLocale } from "@/lib/events/when";
 
 const SELECTION_FEATURES = {
   plan: { icon: Armchair, label: "Selection based on plan" },
@@ -99,7 +97,7 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
             applyAccessCode();
           }
         }}
-        placeholder="Have an access code?"
+        placeholder={event.accessCodeSettings?.promptText || pageText(event, "Have an access code?")}
         aria-label="Access code"
       />
       <Button
@@ -122,7 +120,7 @@ export function AccessCodeField({ event, gatedIds, codeInput, setCodeInput, code
   );
 }
 
-function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
+function TicketOption({ ticket, index, selected, setSelected, accent, money, t }) {
   const isActive = selected === index;
   const releaseNote = ticket.releaseNote || "";
   const releaseSoldOut =
@@ -138,7 +136,7 @@ function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
         isActive
           ? "bg-surface-card"
           : "border-border bg-transparent hover:bg-surface-card",
-        ticket.soldOut && "opacity-70",
+        (ticket.soldOut || ticket.saleNote) && "opacity-70",
       )}
     >
       <span
@@ -164,25 +162,26 @@ function TicketOption({ ticket, index, selected, setSelected, accent, money }) {
         {ticket.note ? (
           <span data-text="tickets-details" className="block text-xs text-text-secondary">{ticket.note}</span>
         ) : null}
-        {releaseNote ? (
+        {ticket.saleNote || releaseNote ? (
           <span data-text="tickets-details" className="mt-0.5 block text-[11px] font-medium text-text-tertiary">
-            {releaseNote}
+            {t(ticket.saleNote || releaseNote)}
           </span>
         ) : null}
       </span>
       <span data-text="prices" className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-        {releaseSoldOut ? "Paused" : ticket.soldOut ? "Sold Out" : ticket.price === 0 ? "Free" : money(ticket.price)}
+        {releaseSoldOut ? "Paused" : ticket.soldOut ? t("Sold Out") : ticket.price === 0 ? t("Free") : money(ticket.price)}
       </span>
     </button>
   );
 }
 
-function TicketList({ tickets, ticketGroups, selected, setSelected, accent, money }) {
-  const option = (t) => (
+function TicketList({ tickets, ticketGroups, selected, setSelected, accent, money, t }) {
+  const option = (ticket) => (
     <TicketOption
-      key={t.id || t.name}
-      ticket={t}
-      index={tickets.indexOf(t)}
+      key={ticket.id || ticket.name}
+      ticket={ticket}
+      index={tickets.indexOf(ticket)}
+      t={t}
       selected={selected}
       setSelected={setSelected}
       accent={accent}
@@ -212,6 +211,23 @@ function TicketList({ tickets, ticketGroups, selected, setSelected, accent, mone
   );
 }
 
+// Who's going, when the organizer shows it. Only guests who agreed are named.
+export function GuestListLine({ event }) {
+  const list = event.guestList;
+  if (!list || (!list.going && !list.maybe)) return null;
+  const names = Array.isArray(list.names) ? list.names : [];
+  const shown = names.slice(0, 6);
+  const others = Math.max(0, list.going - shown.length);
+  return (
+    <div className="rounded-xl border border-border bg-surface-card px-3 py-2.5 text-sm">
+      <p data-text="rows" className="font-medium text-foreground">
+        {[pageText(event, "{n} going", { n: list.going }), list.maybe ? pageText(event, "{n} maybe", { n: list.maybe }) : ""].filter(Boolean).join(", ")}
+      </p>
+      {shown.length ? <p data-text="rows-details" className="mt-0.5 text-xs text-text-secondary">{shown.join(", ")}{others ? ` and ${others.toLocaleString("en-US")} more` : ""}</p> : null}
+    </div>
+  );
+}
+
 export function RegisterCard({
   event,
   now,
@@ -228,20 +244,20 @@ export function RegisterCard({
   soldOut,
   canWait = false,
   remaining,
+  remainingLine = "",
   showRemaining,
   primaryBtnStyle,
   ctaHover,
   note,
   onCheckout,
   express = null,
+  rsvp = false,
+  buyLabel,
+  closedText,
 }) {
-  const [, m, d] = event.date.split("-").map(Number);
-  const startLine = [
-    eventWeekday(event),
-    eventTime(event, { zone: true }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const t = (text, vars) => pageText(event, text, vars);
+  const [, m, d] = String(event.date || "").split("-").map(Number);
+  const startLine = [eventWhen(event).weekday, eventTime(event, { zone: true })].filter(Boolean).join(" · ");
   const countdown = now ? eventCountdown(event, now) : null;
   const countdownUrgent =
     countdown?.tone === "live" || countdown?.tone === "soon";
@@ -278,15 +294,16 @@ export function RegisterCard({
       <div className="flex items-center gap-3 border-b border-border p-4">
         <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-card">
           <span className="text-[10px] font-semibold text-muted-foreground">
-            {MONTHS[m - 1] || "Date"}
+            {MONTHS[m - 1] || t("Date")}
           </span>
           <span className="text-lg font-bold leading-none text-foreground">{d || "–"}</span>
         </div>
         <div className="min-w-0">
           <p data-text="facts" className="text-sm font-semibold text-foreground">
-            {eventDate(event) || "Date to be announced"}
+            {eventDate(event) || t("Date to be announced")}
           </p>
           <p data-text="facts-details" className="text-xs text-text-secondary">{startLine}</p>
+          <VisitorTime event={event} text="facts-details" className="block text-xs text-text-tertiary" />
         </div>
         {countdown ? (
           <span
@@ -302,7 +319,7 @@ export function RegisterCard({
             )}
           >
             <Clock className="h-3 w-3" />
-            {countdown.label}
+            {t(countdown.label, { n: countdown.n })}
           </span>
         ) : null}
       </div>
@@ -320,6 +337,7 @@ export function RegisterCard({
           codeBusy={codeBusy}
           applyAccessCode={applyAccessCode}
         />
+        {rsvp ? <GuestListLine event={event} /> : null}
         <TicketList
           tickets={tickets}
           ticketGroups={ticketGroups}
@@ -327,6 +345,7 @@ export function RegisterCard({
           setSelected={setSelected}
           accent={accent}
           money={eventMoney(event)}
+          t={t}
         />
       </div>
 
@@ -379,12 +398,12 @@ export function RegisterCard({
             {!current ? (
               gatedIds.size ? "Enter Your Access Code" : "Tickets Aren't On Sale Yet"
             ) : canWait ? (
-              "Join Waitlist"
+              t("Join Waitlist")
             ) : soldOut ? (
-              closedLabel(event)
+              closedText
             ) : (
               <>
-                {buyLabelOf(event, current)}
+                {buyLabel}
                 <ChevronRight className="h-4 w-4" />
               </>
             )}
@@ -439,10 +458,8 @@ export function RegisterCard({
           <p data-text="tickets-details" className="flex items-center justify-center gap-1.5 text-xs text-text-secondary">
             <Ticket className="h-3.5 w-3.5" />
             {soldOut
-              ? event.status === "Ended" ? "Sales are closed" : closedLabel(event)
-              : Number.isFinite(remaining)
-                ? `${remaining.toLocaleString("en-US")} tickets remaining`
-                : "Tickets available"}
+              ? event.status === "Ended" ? "Sales are closed" : closedText
+              : Number.isFinite(remaining) ? remainingLine : t(rsvp ? "Places available" : "Tickets available")}
           </p>
         ) : null}
         <div className="flex gap-2">
@@ -467,12 +484,34 @@ export function RegisterCard({
             <Share2 className="h-4 w-4" /> {sectionTitle(event, "share")}
           </Button>
         </div>
+        <EventTerms event={event} />
       </div>
     </div>
   );
 }
 
+// The organizer's refund terms and a way to reach them, when they've been set.
+export function EventTerms({ event, className }) {
+  const terms = String(event.refundSettings?.policyText || "").trim();
+  const support = String(event.payments?.supportEmail || "").trim();
+  if (!terms && !support) return null;
+  return (
+    <div data-text="notes" className={cn("space-y-1.5 border-t border-border pt-3 text-xs text-text-secondary", className)}>
+      {terms ? (
+        <details>
+          <summary className="cursor-pointer transition-colors hover:text-foreground">{pageText(event, "Refund policy")}</summary>
+          <p className="mt-1.5 whitespace-pre-line leading-relaxed">{terms}</p>
+        </details>
+      ) : null}
+      {support ? (
+        <a href={`mailto:${support}`} className="block transition-colors hover:text-foreground">{pageText(event, "Contact the organizer")}</a>
+      ) : null}
+    </div>
+  );
+}
+
 export function GoodToKnowCard({ event, TypeIcon, language, note }) {
+  const capacity = Number(event.capacity) || 0;
   return (
     <div data-card className="rounded-2xl border border-border bg-surface-subtle p-4">
       <p data-text="cards" className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -484,15 +523,13 @@ export function GoodToKnowCard({ event, TypeIcon, language, note }) {
           <span className="flex items-center gap-2 text-text-secondary">
             <TypeIcon className="h-4 w-4" /> {sectionTitle(event, "format")}
           </span>
-          <span className="text-muted-foreground">{event.type}</span>
+          <span className="text-muted-foreground">{pageText(event, event.type)}</span>
         </div>
         <div data-part="capacity" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">
             <Gauge className="h-4 w-4" /> {sectionTitle(event, "capacity")}
           </span>
-          <span className="text-muted-foreground">
-            {event.capacity > 0 ? event.capacity.toLocaleString("en-US") : "No limit"}
-          </span>
+          <span className="text-muted-foreground">{capacity > 0 ? capacity.toLocaleString(pageLocale(event)) : pageText(event, "No limit")}</span>
         </div>
         <div data-part="language" className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-text-secondary">

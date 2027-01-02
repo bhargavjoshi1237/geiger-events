@@ -160,7 +160,7 @@ function Pass() {
           ) : null}
 
           <View style={styles.qrWrap}>
-            <TicketQr orderId={ticket.id} size={qrSize} padded={false} />
+            <TicketQr orderId={ticket.id} live={ticket.liveCode} size={qrSize} padded={false} />
           </View>
           <Text style={styles.code}>{ticket.orderCode}</Text>
           {showRefundStatus ? (

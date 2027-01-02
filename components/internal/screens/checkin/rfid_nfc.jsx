@@ -6,7 +6,6 @@ import {
   Radio,
   Download,
   Upload,
-  CheckCircle2,
   Smartphone,
   Info,
   Plus,
@@ -56,13 +55,14 @@ import {
   DialogTitle,
 } from "@geiger/ui/dialog";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
+import { ListPagination, usePagination } from "@/components/internal/shared/pagination";
 import { useProject } from "@/context/project-context";
-import { listEvents } from "@/lib/supabase/events";
+import { bindingFor, checkBadgeFile } from "@/lib/checkin/badge_file";
+import { billTotal, summarizeBills } from "@/lib/checkin/tap_bills";
+import { listPassAttendees } from "@/lib/passes/attendees";
+import { normalizeBadgeUid } from "@/lib/smart_badges/uid";
+import { listEvents, updateEventMeta } from "@/lib/supabase/events";
 import { getUser } from "@/lib/supabase/user";
-import {
-  listRegistrations,
-  listRegistrationsByEvent,
-} from "@/lib/supabase/registrations";
 import { downloadCsv } from "@/components/internal/screens/registrations/csv";
 import {
   listEntryPointsByEvent,
@@ -77,14 +77,14 @@ import {
   settleTap,
   voidTap,
   reopenTap,
-  summarizeBills,
   simulateTap,
   normalizeNfcUid,
 } from "@/lib/supabase/nfc";
 import { putBack, settle } from "@/lib/settle";
 import { CheckinSettingsScreen, RowSelect } from "./checkin_kit";
+import { AttendeePicker } from "./smart_badges/attendee_picker";
+import { WristbandFileDialog } from "./wristband_file_dialog";
 import {
-  RFID_MEDIUM_OPTIONS,
   RFID_RANGE_OPTIONS,
   RFID_RANGE_SPECS,
   NFC_BILLING_MODES,
@@ -96,18 +96,7 @@ import {
   genDeviceKey,
 } from "./constants";
 
-const ticketCode = (id) => String(id || "").replace(/-/g, "").slice(0, 8).toUpperCase();
-
-function checksum(values) {
-  let sum = 0;
-  for (const v of values) {
-    for (let i = 0; i < v.length; i++) sum = (sum + v.charCodeAt(i) * (i + 1)) % 0xffffffff;
-  }
-  return sum.toString(16).toUpperCase().padStart(6, "0").slice(-6);
-}
-
-// Explains the physical tech behind a read range so a project can quote a
-// vendor and order matching stock, without the app locking them into one.
+// What to ask a badge and a reader vendor for.
 function RangeSpecDoc({ range }) {
   const spec = RFID_RANGE_SPECS[range] || RFID_RANGE_SPECS.short;
   return (
@@ -124,20 +113,15 @@ function RangeSpecDoc({ range }) {
   );
 }
 
-// Generates a sequential badge-ID range up front, before physical stock is
-// ordered or handed out. "Order sheet" is blank IDs only (safe to send to a
-// manufacturer with no attendee PII); "reader cross-check" pairs the same IDs
-// against the registrant list in order, for import into the reader/access
-// control system once badges are handed out in that sequence.
-function RangeIdGenerator({ regs, loading }) {
+// Numbered IDs for ordering stock, and the same IDs next to the guest list in order. The first file holds no guest data.
+function RangeIdGenerator({ guests, loading }) {
   const [prefix, setPrefix] = useState("");
   const [start, setStart] = useState(1);
   const [padding, setPadding] = useState(4);
-  // Null = untouched: fall back to the registrant count (or 100 while empty),
-  // so no reset effect is needed once the list loads.
+  // Null means untouched: as many as there are guests.
   const [count, setCount] = useState(null);
 
-  const effectiveCount = count ?? regs.length ?? 100;
+  const effectiveCount = count ?? (guests.length || 100);
 
   const idAt = (i) => `${prefix}${String(Number(start) + i).padStart(Number(padding) || 0, "0")}`;
 
@@ -161,8 +145,8 @@ function RangeIdGenerator({ regs, loading }) {
       toast.error("Set how many badges to generate.");
       return;
     }
-    if (regs.length > n) {
-      toast.error(`Only ${n} badge IDs for ${regs.length} attendees. Raise the count first.`);
+    if (guests.length > n) {
+      toast.error(`Only ${n} badge IDs for ${guests.length} guests. Raise the count first.`);
       return;
     }
     downloadCsv(
@@ -172,19 +156,16 @@ function RangeIdGenerator({ regs, loading }) {
         { header: "email", value: (r) => r.email || "" },
         { header: "ticket_code", value: (r) => r.code || "" },
       ],
-      Array.from({ length: n }, (_, i) => {
-        const reg = regs[i];
-        return { badgeId: idAt(i), name: reg?.name, email: reg?.email, code: reg ? ticketCode(reg.id) : "" };
-      }),
-      "badge-id-cross-check.csv",
+      Array.from({ length: n }, (_, i) => ({ badgeId: idAt(i), name: guests[i]?.name, email: guests[i]?.email, code: guests[i]?.code })),
+      "badge-ids-with-guests.csv",
     );
-    toast.success(`Cross-check CSV exported (${n} rows, ${regs.length} matched).`);
+    toast.success(`Exported ${n} IDs, ${guests.length} with a guest.`);
   };
 
   return (
     <SectionCard
-      title="Badge ID range"
-      description="Pre-generate a numbered range so you can order stock before badges are assigned to attendees."
+      title="Numbered badge IDs"
+      description="Make a range of IDs to order stock with, before you know who gets which badge."
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="Prefix" hint="Optional.">
@@ -196,7 +177,7 @@ function RangeIdGenerator({ regs, loading }) {
         <Field label="Digits" hint="Zero-padding.">
           <Input type="number" value={padding} onChange={(e) => setPadding(e.target.value)} min={0} max={10} />
         </Field>
-        <Field label="Count" hint={`${regs.length} registered`}>
+        <Field label="Count" hint={`${guests.length} guests`}>
           <Input type="number" value={effectiveCount} onChange={(e) => setCount(e.target.value)} min={0} />
         </Field>
       </div>
@@ -217,139 +198,22 @@ function RangeIdGenerator({ regs, loading }) {
           disabled={loading}
           onClick={downloadCrossCheck}
         >
-          <Download className="h-4 w-4" /> Download Reader Cross-check
+          <Download className="h-4 w-4" /> Download With Guests
         </Button>
       </div>
       <p className="mt-3 text-xs text-text-tertiary">
-        Order sheet has no attendee data. Safe to send straight to a manufacturer. Cross-check pairs
-        each ID to a registrant in list order, for whatever import format your reader/access-control
-        system takes (most accept a plain CSV or badge-ID lookup table; check your vendor&apos;s docs for
-        the exact column names it expects).
+        The order sheet has no guest data, so it is safe to send to a manufacturer. The other file gives each guest the next ID in the list. Nothing is linked until you check that file under
+        Wristbands above, and only if your badges really carry these IDs.
       </p>
     </SectionCard>
   );
 }
 
-function RfidDataSync({ regs, loading }) {
-  const [verify, setVerify] = useState(null);
-  const fileRef = useRef(null);
-
-  const download = () => {
-    if (!regs.length) {
-      toast.error("No attendees to export yet.");
-      return;
-    }
-    downloadCsv(
-      [
-        { header: "ticket_code", value: (r) => ticketCode(r.id) },
-        { header: "name", value: (r) => r.name },
-        { header: "email", value: (r) => r.email },
-        { header: "rfid_id", value: () => "" },
-        { header: "checksum", value: (r) => checksum([ticketCode(r.id)]) },
-      ],
-      regs,
-      "rfid-attendee-map.csv",
-    );
-    toast.success("Attendee map exported.");
-  };
-
-  const onUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result || "");
-      const lines = text.split(/\r?\n/).filter(Boolean);
-      const rows = lines.slice(1);
-      const codes = rows
-        .map((l) => l.split(",")[0]?.trim())
-        .filter(Boolean);
-      setVerify({ rows: codes.length, sum: checksum(codes) });
-      toast.success(`Verified ${codes.length} rows.`);
-    };
-    reader.onerror = () => toast.error("Couldn't read that file.");
-    reader.readAsText(file);
-    e.target.value = "";
-  };
-
-  return (
-    <SectionCard
-      title="Encoding data"
-      description="Download the attendee→ID map to program devices, then upload the encoded file to verify its checksum before the event."
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="outline"
-          className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-          disabled={loading}
-          onClick={download}
-        >
-          <Download className="h-4 w-4" /> Download Attendee Map
-          <span className="ml-1 text-xs text-text-tertiary">({regs.length})</span>
-        </Button>
-        <Button
-          variant="outline"
-          className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-          onClick={() => fileRef.current?.click()}
-        >
-          <Upload className="h-4 w-4" /> Upload Encoded File
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={onUpload}
-        />
-      </div>
-      {verify ? (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4" />
-          {verify.rows} rows · checksum{" "}
-          <span className="font-mono font-medium">{verify.sum}</span>
-        </div>
-      ) : null}
-    </SectionCard>
-  );
-}
-
-// Fetches the registrant list once and feeds it to both export tools below.
-function RfidTools({ range }) {
-  const { projectId } = useProject();
-  const [regs, setRegs] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-    listRegistrations(projectId).then((rows) => {
-      if (!alive) return;
-      setRegs(rows ?? []);
-      setLoading(false);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [projectId]);
-
-  return (
-    <>
-      <RangeSpecDoc range={range} />
-      <RangeIdGenerator regs={regs} loading={loading} />
-      <RfidDataSync regs={regs} loading={loading} />
-    </>
-  );
-}
-
-// --- NFC paid entry ----------------------------------------------------------
-// Entry points are per-event scanning devices with their own price. A tap
-// (hardware -> POST /api/nfc/tap -> nfc_tap RPC) resolves the UID to an
-// attendee and files a ledger row snapshotting the point's amount — the
-// attendee lands on a pending bill for X without any till interaction.
-
+// A reader posts each tap to /api/nfc/tap; events.nfc_tap finds the guest, lets them in and notes the point's price as owed.
 const TAP_STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All taps" },
-  { value: "pending", label: "Pending" },
-  { value: "settled", label: "Settled" },
+  { value: "pending", label: "Owed" },
+  { value: "settled", label: "Paid" },
   { value: "void", label: "Void" },
   { value: "free", label: "Free" },
 ];
@@ -485,8 +349,7 @@ function PointFormDialog({ open, onClose, initial, defaultCurrency, onSave }) {
         <DialogHeader>
           <DialogTitle>{initial ? "Edit entry point" : "New entry point"}</DialogTitle>
           <DialogDescription>
-            A physical spot with a reader: a ride gate, VIP zone, bar
-            counter. Taps here bill the attendee&apos;s pending bill.
+            One spot with a reader, such as a ride, a VIP area or a bar.
           </DialogDescription>
         </DialogHeader>
         {open ? (
@@ -503,6 +366,15 @@ function PointFormDialog({ open, onClose, initial, defaultCurrency, onSave }) {
   );
 }
 
+const TAP_REFUSED = {
+  UNKNOWN_UID: "No guest is linked to this wristband yet. Link it below first.",
+  POINT_INACTIVE: "Taps are off at this event, or this point is inactive.",
+  CREDENTIAL_INACTIVE: "This wristband is disabled.",
+  TICKET_INVALID: "This guest's ticket isn't valid here.",
+  NO_REENTRY: "This guest has left, and the ticket is for a single entry.",
+};
+
+// A test tap is a real one: it lets the guest in and adds to what they owe.
 function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
   const [reveal, setReveal] = useState(false);
   const [uid, setUid] = useState("");
@@ -547,19 +419,11 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
     if (res?.ok) {
       toast.success(
         res.status === "pending"
-          ? `Billed ${formatMoney(res.amount_cents, res.currency)} to ${res.attendee?.name || "attendee"}`
+          ? `${res.attendee?.name || "The guest"} now owes ${formatMoney(res.amount_cents, res.currency)} more`
           : `Tap logged (${res.status})`,
       );
       onChanged();
-    } else {
-      toast.error(
-        res?.reason === "UNKNOWN_UID"
-          ? "Unknown wristband. Bind this UID below first."
-          : res?.reason === "POINT_INACTIVE"
-            ? "This point is inactive."
-            : "Tap failed. Check the reader key.",
-      );
-    }
+    } else toast.error(TAP_REFUSED[res?.reason] || "The tap failed. Check the reader key.");
   };
 
   return (
@@ -643,9 +507,11 @@ function EntryPointRow({ point, onEdit, onDelete, onChanged }) {
           <span className={`text-xs ${last.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}`}>
             {last.ok
               ? `${last.attendee?.name || "?"} · ${last.status}${last.status === "pending" ? ` · ${formatMoney(last.amount_cents, last.currency)}` : ""}${last.deduped ? " · replay" : ""}`
-              : `Failed: ${last.reason || "error"}`}
+              : `Refused: ${last.reason || "error"}`}
           </span>
-        ) : null}
+        ) : (
+          <span className="text-xs text-text-tertiary">Counts as a real tap: the guest is let in or charged.</span>
+        )}
       </div>
     </div>
   );
@@ -659,15 +525,17 @@ function PaidEntryManager({ defaultCurrency }) {
   const [points, setPoints] = useState([]);
   const [creds, setCreds] = useState([]);
   const [taps, setTaps] = useState([]);
-  const [regs, setRegs] = useState([]);
+  const [guests, setGuests] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [userId, setUserId] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [bindTo, setBindTo] = useState(null);
   const [bindUid, setBindUid] = useState("");
-  const [bindQuery, setBindQuery] = useState("");
-  const [bindId, setBindId] = useState("");
+  const [bindRound, setBindRound] = useState(0);
+  const [binding, setBinding] = useState(false);
+  const [fileCheck, setFileCheck] = useState(null);
   const [credSearch, setCredSearch] = useState("");
   const [tapSearch, setTapSearch] = useState("");
   const [tapStatus, setTapStatus] = useState("all");
@@ -686,23 +554,24 @@ function PaidEntryManager({ defaultCurrency }) {
       setPoints([]);
       setCreds([]);
       setTaps([]);
-      setRegs([]);
+      setGuests([]);
       return;
     }
     setRefreshing(true);
-    const [p, c, t, r] = await Promise.all([
+    const [p, c, t, people] = await Promise.all([
       listEntryPointsByEvent(id),
       listCredentialsByEvent(id),
       listTapsByEvent(id),
-      listRegistrationsByEvent(id),
+      listPassAttendees(id, projectId),
     ]);
     if (loadedRef.current !== id || requestRef.current !== n) return;
+    if (!p || !c || !t || !people) toast.error("Some of this event's wristband data didn't load. Reload the page.");
     setPoints(p ?? []);
     setCreds(c ?? []);
     setTaps(t ?? []);
-    setRegs(r ?? []);
+    setGuests((people ?? []).filter((g) => g.source === "registration" || g.source === "order"));
     setRefreshing(false);
-  }, []);
+  }, [projectId]);
 
   useEffect(() => {
     let alive = true;
@@ -726,17 +595,23 @@ function PaidEntryManager({ defaultCurrency }) {
   const loading = events === null;
   const eventList = events ?? [];
 
+  // A new round empties the guest search too.
+  const clearBinding = () => {
+    setBindTo(null);
+    setBindUid("");
+    setBindRound((n) => n + 1);
+  };
+
   const pickEvent = (id) => {
     eventIdRef.current = id;
     setEventId(id);
+    clearBinding();
     loadEventData(id);
   };
 
   const refresh = () => loadEventData(eventIdRef.current);
 
   const event = eventList.find((e) => e.id === eventId) || null;
-  const rfidOff =
-    event && event.checkinDoorKiosk && event.checkinDoorKiosk.rfid === false;
 
   const savePoint = async (patch) => {
     if (editing) {
@@ -778,132 +653,77 @@ function PaidEntryManager({ defaultCurrency }) {
     });
   };
 
-  const bindUidNow = async (explicitId) => {
-    const uid = normalizeNfcUid(bindUid);
-    if (!uid) {
-      toast.error("Enter the UID printed on the wristband or card.");
-      return;
+  const toggleEvent = async (value) => {
+    const before = event.checkinDoorKiosk;
+    const next = { ...(before || {}), rfid: value };
+    const put = (bag) => setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, checkinDoorKiosk: bag } : e)));
+    put(next);
+    if ((await updateEventMeta(event.id, { checkinDoorKiosk: next })) === false) {
+      put(before);
+      toast.error("Couldn't save. Try again.");
     }
-    const targetId = explicitId || bindId;
-    if (!targetId) {
-      toast.error("Pick the attendee this wristband belongs to.");
-      return;
-    }
-    const reg = regs.find((r) => r.id === targetId);
-    const saved = await bindCredential({
-      eventId,
-      projectId,
-      registrationId: reg?.id || null,
-      nfcUid: uid,
-      label: reg?.name || "",
-    });
-    if (!saved) {
-      toast.error("Couldn't bind that wristband.");
-      return;
-    }
-    toast.success(`Bound ${uid} to ${reg?.name || "attendee"}.`);
-    setBindUid("");
-    setBindQuery("");
-    setBindId("");
+  };
+
+  const bind = (person, uid) => bindCredential({ eventId, projectId, nfcUid: uid, ...bindingFor(person) });
+
+  const bindNow = async () => {
+    const key = normalizeBadgeUid(bindUid);
+    if (!key) return toast.error("Enter the chip ID printed on the wristband or shown by your reader.");
+    // One that is already on the list keeps its spelling, so it moves instead of being added twice.
+    const known = creds.find((c) => normalizeBadgeUid(c.nfcUid) === key);
+    setBinding(true);
+    const saved = await bind(bindTo, known?.nfcUid || key);
+    setBinding(false);
+    if (!saved) return toast.error("Couldn't link that wristband. Try again.");
+    toast.success(`Linked ${key} to ${bindTo.name}.`);
+    clearBinding();
     refresh();
   };
 
-  const importCsv = (e) => {
+  const pickFile = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const lines = String(reader.result || "").split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) {
-        toast.error("That CSV has no data rows.");
-        return;
-      }
-      const header = lines[0].split(",").map((h) => h.trim().toLowerCase());
-      const uidIdx = header.findIndex((h) => ["nfc_uid", "rfid_id", "badge_id", "uid"].includes(h));
-      const codeIdx = header.findIndex((h) => ["ticket_code", "ticketcode", "code"].includes(h));
-      const emailIdx = header.indexOf("email");
-      const nameIdx = header.indexOf("name");
-      if (uidIdx < 0) {
-        toast.error("Need an nfc_uid column (or rfid_id / badge_id).");
-        return;
-      }
-      const byCode = new Map(regs.map((r) => [ticketCode(r.id), r]));
-      const byEmail = new Map(regs.map((r) => [String(r.email || "").toLowerCase(), r]));
-      let bound = 0;
-      let skipped = 0;
-      for (const line of lines.slice(1)) {
-        const cols = line.split(",").map((c) => c.trim());
-        const uid = normalizeNfcUid(cols[uidIdx]);
-        if (!uid) {
-          skipped += 1;
-          continue;
-        }
-        let reg = null;
-        if (codeIdx >= 0 && cols[codeIdx]) reg = byCode.get(cols[codeIdx].toUpperCase()) || null;
-        if (!reg && emailIdx >= 0 && cols[emailIdx]) reg = byEmail.get(cols[emailIdx].toLowerCase()) || null;
-        if (!reg && nameIdx >= 0 && cols[nameIdx]) {
-          const q = cols[nameIdx].toLowerCase();
-          reg = regs.find((r) => String(r.name || "").toLowerCase() === q) || null;
-        }
-        if (!reg) {
-          skipped += 1;
-          continue;
-        }
-        const saved = await bindCredential({
-          eventId,
-          projectId,
-          registrationId: reg.id,
-          nfcUid: uid,
-          label: reg.name || "",
-        });
-        if (saved) bound += 1;
-        else skipped += 1;
-      }
-      toast.success(`Bound ${bound} wristband${bound === 1 ? "" : "s"}${skipped ? `, skipped ${skipped}` : ""}.`);
-      refresh();
-    };
-    reader.onerror = () => toast.error("Couldn't read that file.");
-    reader.readAsText(file);
     e.target.value = "";
+    if (!file) return;
+    const text = await file.text().catch(() => null);
+    if (text === null) return toast.error("Couldn't read that file.");
+    const result = checkBadgeFile(text, guests, creds);
+    if (result.error) return toast.error(result.error);
+    setFileCheck({ name: file.name, ...result });
   };
 
-  const tapAction = async (tap, fn, label) => {
-    setTaps((prev) => prev.map((t) => (t.id === tap.id ? { ...t, status: label } : t)));
+  const downloadGuests = () => {
+    // Wristbands linked before guests had a key of their own belong to the registration itself.
+    const uidOf = new Map(creds.filter((c) => c.active).map((c) => [c.attendeeKey || `reg:${c.registrationId}`, c.nfcUid]));
+    downloadCsv(
+      [
+        { header: "nfc_uid", value: (g) => uidOf.get(g.key) || "" },
+        { header: "ticket_code", value: (g) => g.code },
+        { header: "name", value: (g) => g.name },
+        { header: "email", value: (g) => g.email },
+      ],
+      guests,
+      "wristbands.csv",
+    );
+  };
+
+  const tapAction = async (tap, fn, status, done) => {
+    setTaps((prev) => prev.map((t) => (t.id === tap.id ? { ...t, status } : t)));
     const saved = await fn(tap.id);
-    if (!saved) {
-      toast.error("Couldn't update that charge.");
-      refresh();
-      return;
-    }
-    toast.success(`Charge ${label}.`);
+    if (saved) toast.success(done);
+    else toast.error("Couldn't update that tap. Try again.");
     refresh();
   };
 
-  const bindMatches = useMemo(() => {
-    const q = bindQuery.trim().toLowerCase();
-    if (!q) return regs.slice(0, 8);
-    return regs
-      .filter(
-        (r) =>
-          String(r.name || "").toLowerCase().includes(q) ||
-          String(r.email || "").toLowerCase().includes(q) ||
-          ticketCode(r.id).toLowerCase().includes(q.replace(/\s+/g, "")),
-      )
-      .slice(0, 8);
-  }, [regs, bindQuery]);
+  const guestById = useMemo(() => new Map(guests.map((g) => [g.id, g])), [guests]);
 
   const filteredCreds = useMemo(() => {
     const q = credSearch.trim().toLowerCase();
-    const regName = new Map(regs.map((r) => [r.id, r.name]));
     return creds.filter((c) => {
       if (!q) return true;
-      return (
-        c.nfcUid.toLowerCase().includes(q) ||
-        String(c.label || "").toLowerCase().includes(q) ||
-        String(regName.get(c.registrationId) || "").toLowerCase().includes(q)
-      );
+      const guest = guestById.get(c.registrationId || c.orderId);
+      return [c.nfcUid, c.label, guest?.name, guest?.email].some((v) => String(v || "").toLowerCase().includes(q));
     });
-  }, [creds, credSearch, regs]);
+  }, [creds, credSearch, guestById]);
 
   const pointName = useMemo(
     () => new Map(points.map((p) => [p.id, p.name])),
@@ -923,18 +743,14 @@ function PaidEntryManager({ defaultCurrency }) {
   }, [taps, tapSearch, tapStatus]);
 
   const bills = useMemo(() => summarizeBills(taps), [taps]);
-  const pendingCents = bills.reduce((s, b) => s + b.pendingCents, 0);
-  const settledCents = bills.reduce((s, b) => s + b.settledCents, 0);
-  const openBills = bills.filter((b) => b.pendingCents > 0).length;
-  const billCurrency = taps.find((t) => t.status === "pending")?.currency
-    || points[0]?.currency
-    || defaultCurrency
-    || "usd";
+  const openBills = useMemo(() => bills.filter((b) => b.pendingCents > 0), [bills]);
+  const credPager = usePagination(filteredCreds, { resetKey: `${eventId}|${credSearch}` });
+  const tapPager = usePagination(filteredTaps, { resetKey: `${eventId}|${tapSearch}|${tapStatus}` });
 
   const credColumns = [
     {
       key: "uid",
-      header: "UID",
+      header: "Chip ID",
       className: "whitespace-nowrap font-mono",
       headClassName: "whitespace-nowrap",
       render: (c) => c.nfcUid,
@@ -947,10 +763,10 @@ function PaidEntryManager({ defaultCurrency }) {
       render: (c) => (
         <div className="min-w-0">
           <p className="truncate font-medium text-foreground">
-            {regs.find((r) => r.id === c.registrationId)?.name || c.label || "—"}
+            {c.label || guestById.get(c.registrationId || c.orderId)?.name || "—"}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            {regs.find((r) => r.id === c.registrationId)?.email || ""}
+            {guestById.get(c.registrationId || c.orderId)?.email || ""}
           </p>
         </div>
       ),
@@ -977,7 +793,7 @@ function PaidEntryManager({ defaultCurrency }) {
             size="sm"
             onClick={async () => {
               const saved = await setCredentialActive(c.id, !c.active);
-              if (!saved) toast.error("Couldn't update that binding.");
+              if (!saved) toast.error("Couldn't update that wristband. Try again.");
               else refresh();
             }}
           >
@@ -986,14 +802,14 @@ function PaidEntryManager({ defaultCurrency }) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Unbind wristband"
+            aria-label="Unlink wristband"
             onClick={async () => {
               setCreds((prev) => prev.filter((x) => x.id !== c.id));
               const ok = await unbindCredential(c.id);
               if (!ok) {
-                toast.error("Couldn't unbind that wristband. Try again.");
+                toast.error("Couldn't unlink that wristband. Try again.");
                 refresh();
-              } else toast.success("Wristband unbound.");
+              } else toast.success("Wristband unlinked.");
             }}
           >
             <Unlink className="h-4 w-4" />
@@ -1054,15 +870,15 @@ function PaidEntryManager({ defaultCurrency }) {
       render: (t) =>
         t.status === "pending" ? (
           <div className="flex justify-end gap-1.5">
-            <Button variant="ghost" size="sm" onClick={() => tapAction(t, settleTap, "settled")}>
-              Settle
+            <Button variant="ghost" size="sm" onClick={() => tapAction(t, (id) => settleTap(id, userId || ""), "settled", "Marked as paid.")}>
+              Mark As Paid
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => tapAction(t, voidTap, "void")}>
+            <Button variant="ghost" size="sm" onClick={() => tapAction(t, voidTap, "void", "Tap voided.")}>
               Void
             </Button>
           </div>
         ) : t.status === "void" || t.status === "settled" ? (
-          <Button variant="ghost" size="sm" onClick={() => tapAction(t, reopenTap, "pending")}>
+          <Button variant="ghost" size="sm" onClick={() => tapAction(t, reopenTap, "pending", "Tap reopened.")}>
             Reopen
           </Button>
         ) : null,
@@ -1072,8 +888,8 @@ function PaidEntryManager({ defaultCurrency }) {
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Paid entry points"
-        description="Each point is a reader with its own price. Taps bill the attendee's pending bill, settled later at the till or desk."
+        title="Entry points"
+        description="Each point is a reader, free or with its own price. A paid tap adds to what the guest owes; you take the money at your till."
         action={
           <Button
             size="sm"
@@ -1106,15 +922,15 @@ function PaidEntryManager({ defaultCurrency }) {
               Create an event first. Entry points live on events.
             </p>
           ) : null}
-          {rfidOff ? (
-            <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                RFID / NFC entry is switched off for this event (event editor →
-                Door Sales &amp; Kiosk). Readers will still bill, but the toggle
-                signals staff that tap entry isn&apos;t expected here.
-              </span>
-            </div>
+          {event ? (
+            <SettingsList>
+              <SettingRow
+                title="Taps at this event"
+                description="When this is off, gate and payment readers refuse every tap. Session, lead and info readers belong to Smart Badges and keep working."
+                checked={event.checkinDoorKiosk?.rfid === true}
+                onCheckedChange={toggleEvent}
+              />
+            </SettingsList>
           ) : null}
           {refreshing ? (
             <div className="flex items-center gap-2 text-sm text-text-secondary">
@@ -1147,111 +963,71 @@ function PaidEntryManager({ defaultCurrency }) {
       </SectionCard>
 
       <SectionCard
-        title="Wristband bindings"
-        description="Link each NFC UID to an attendee. Unknown wristbands are rejected at the reader until bound here."
+        title="Wristbands"
+        description="Link each chip ID to a guest. A reader refuses a wristband until it is linked here."
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!eventId}
-            onClick={() => importRef.current?.click()}
-            className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
-          >
-            <Upload className="h-4 w-4" /> Import CSV
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={!guests.length} onClick={downloadGuests} className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
+              <Download className="h-4 w-4" /> Guest File
+            </Button>
+            <Button variant="outline" size="sm" disabled={!eventId || refreshing} onClick={() => importRef.current?.click()} className="border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground">
+              <Upload className="h-4 w-4" /> Check A File
+            </Button>
+          </div>
         }
       >
-        <input
-          ref={importRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={importCsv}
-        />
+        <input ref={importRef} type="file" accept=".csv,text/csv" className="hidden" onChange={pickFile} />
         <div className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-            <Input
-              value={bindQuery}
-              onChange={(e) => {
-                setBindQuery(e.target.value);
-                setBindId("");
-              }}
-              placeholder="Search attendee…"
-              className="h-10 bg-surface-card"
-              list="nfc-bind-attendees"
-              disabled={!eventId}
-            />
-            <datalist id="nfc-bind-attendees">
-              {bindMatches.map((r) => (
-                <option key={r.id} value={`${r.name} · ${r.email} · ${ticketCode(r.id)}`} />
-              ))}
-            </datalist>
+          <AttendeePicker key={`${eventId}-${bindRound}`} roster={guests} selectedKey={bindTo?.key} onSelect={setBindTo} limit={5} />
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <Input
               value={bindUid}
               onChange={(e) => setBindUid(e.target.value.toUpperCase())}
-              placeholder="NFC UID"
-              className="h-10 bg-surface-card font-mono uppercase"
-              disabled={!eventId}
+              placeholder={bindTo ? `Chip ID for ${bindTo.name}` : "Pick a guest, then enter the chip ID"}
+              aria-label="Chip ID"
+              className="h-10 bg-surface-card font-mono"
+              disabled={!bindTo}
             />
-            <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90 sm:col-span-1"
-              disabled={!eventId}
-              onClick={() => {
-                // Resolve the datalist pick ("Name · email · CODE") to a reg.
-                const q = bindQuery.trim().toLowerCase();
-                const hit =
-                  regs.find((r) => r.id === bindId) ||
-                  regs.find((r) => `${r.name} · ${r.email} · ${ticketCode(r.id)}`.toLowerCase() === q) ||
-                  (bindMatches.length === 1 ? bindMatches[0] : null);
-                if (!hit) {
-                  toast.error("Pick an attendee from the suggestions first.");
-                  return;
-                }
-                setBindId(hit.id);
-                bindUidNow(hit.id);
-              }}
-            >
-              <Link2 className="h-4 w-4" /> Bind
+            <Button className="h-10 bg-primary text-primary-foreground hover:bg-primary/90" disabled={!bindTo || !bindUid.trim() || binding} onClick={bindNow}>
+              {binding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} Link
             </Button>
           </div>
           <p className="text-xs text-text-tertiary">
-            CSV columns: <span className="font-mono">nfc_uid</span> plus one of{" "}
-            <span className="font-mono">ticket_code</span>, <span className="font-mono">email</span>, or{" "}
-            <span className="font-mono">name</span>. Re-binding a recycled wristband moves it.
+            Linking many: download the guest file, fill in the <span className="font-mono">nfc_uid</span> column (or have your printer do it), then check the file here. You see every line that doesn&apos;t fit
+            before anything is saved.
           </p>
           <Toolbar>
-            <SearchInput value={credSearch} onChange={setCredSearch} placeholder="Search bindings…" />
+            <SearchInput value={credSearch} onChange={setCredSearch} placeholder="Search wristbands…" />
           </Toolbar>
           {filteredCreds.length ? (
-            <DataTable columns={credColumns} data={filteredCreds} getRowKey={(c) => c.id} />
+            <>
+              <DataTable columns={credColumns} data={credPager.pageItems} getRowKey={(c) => c.id} />
+              <ListPagination {...credPager} itemLabel="wristbands" />
+            </>
           ) : (
             <EmptyState
               icon={Smartphone}
-              title={creds.length ? "No matches" : "No wristbands bound"}
-              description={
-                creds.length
-                  ? "Try a different search."
-                  : "Bind each wristband's UID to its attendee so taps resolve at the reader."
-              }
+              title={creds.length ? "No matches" : "No wristbands linked"}
+              description={creds.length ? "Try a different search." : "Link the first one above, or check a file."}
             />
           )}
         </div>
       </SectionCard>
 
       <SectionCard
-        title="Pending bills"
-        description="Every paid tap lands here as pending. Settle at the till or desk; void mistakes."
+        title="Unpaid taps"
+        description="Taps at paid points are a list of what guests owe. Nothing is charged here: take the money at your till, then mark the tap as paid."
       >
         <div className="space-y-4">
           <StatsBar
             stats={[
-              { label: "Pending now", value: formatMoney(pendingCents, billCurrency), footer: `${openBills} open bill${openBills === 1 ? "" : "s"}` },
-              { label: "Settled", value: formatMoney(settledCents, billCurrency), footer: "Collected" },
-              { label: "Taps", value: String(taps.length), footer: "Logged at readers" },
+              { label: "Owed now", value: billTotal(bills, "pendingCents", formatMoney, defaultCurrency), footer: `${openBills.length} open bill${openBills.length === 1 ? "" : "s"}` },
+              { label: "Marked as paid", value: billTotal(bills, "settledCents", formatMoney, defaultCurrency), footer: "Taken at your till, not by card here" },
+              { label: "Taps", value: taps.length.toLocaleString("en-US"), footer: "At every reader" },
             ]}
             columns={3}
           />
-          {bills.filter((b) => b.pendingCents > 0).length ? (
+          {openBills.length ? (
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">Open bills</p>
               <DataTable
@@ -1285,7 +1061,7 @@ function PaidEntryManager({ defaultCurrency }) {
                     render: (b) => formatMoney(b.pendingCents, b.currency),
                   },
                 ]}
-                data={bills.filter((b) => b.pendingCents > 0)}
+                data={openBills}
                 getRowKey={(b) => b.key}
               />
             </div>
@@ -1300,7 +1076,10 @@ function PaidEntryManager({ defaultCurrency }) {
             <SearchInput value={tapSearch} onChange={setTapSearch} placeholder="Search taps…" />
           </Toolbar>
           {filteredTaps.length ? (
-            <DataTable columns={tapColumns} data={filteredTaps} getRowKey={(t) => t.id} />
+            <>
+              <DataTable columns={tapColumns} data={tapPager.pageItems} getRowKey={(t) => t.id} />
+              <ListPagination {...tapPager} itemLabel="taps" />
+            </>
           ) : (
             <EmptyState
               icon={Receipt}
@@ -1314,6 +1093,10 @@ function PaidEntryManager({ defaultCurrency }) {
           )}
         </div>
       </SectionCard>
+
+      <RangeIdGenerator guests={guests} loading={refreshing} />
+
+      <WristbandFileDialog check={fileCheck} bind={bind} onClose={() => setFileCheck(null)} onDone={refresh} />
 
       <PointFormDialog
         open={dialogOpen}
@@ -1351,7 +1134,7 @@ export function RfidNfcScreen() {
   return (
     <CheckinSettingsScreen
       title="RFID / NFC"
-      description="Use RFID wristbands, cards, or NFC badges instead of QR codes for faster check-in and tracking."
+      description="Let guests in, or charge them, when they tap a wristband, card or badge on a reader."
       icon={Radio}
       feature="rfid"
       enableLabel="RFID / NFC"
@@ -1359,24 +1142,14 @@ export function RfidNfcScreen() {
     >
       {({ slice, set, enabled }) =>
         !enabled ? (
-          <SectionEmpty icon={Radio} title="RFID / NFC is off" description="Turn on RFID / NFC to configure credential types and encoding data." />
+          <SectionEmpty icon={Radio} title="RFID / NFC is off" description="Turn on RFID / NFC and save to set up readers and wristbands." />
         ) : (
           <div className="space-y-6">
-            <SectionCard title="Medium" description="What attendees carry, and how far away it reads.">
+            <SectionCard title="Defaults" description="You need your own readers and wristbands, cards or badges. A guest's phone can't be tapped as one.">
               <SettingsList>
                 <SettingRow
-                  title="Credential type"
-                  control={
-                    <RowSelect
-                      value={slice.medium}
-                      onChange={(v) => set({ medium: v })}
-                      options={RFID_MEDIUM_OPTIONS}
-                    />
-                  }
-                />
-                <SettingRow
                   title="Read range"
-                  description="Short-range is a deliberate tap; long-range reads from a distance at a gate."
+                  description="Decides what the order guide at the bottom of this page asks for."
                   control={
                     <RowSelect
                       value={slice.range}
@@ -1386,30 +1159,8 @@ export function RfidNfcScreen() {
                   }
                 />
                 <SettingRow
-                  title="Checksum verification"
-                  description="Validate the encoded file against a computed sum before the event."
-                  checked={slice.checksum}
-                  onCheckedChange={(v) => set({ checksum: v })}
-                />
-              </SettingsList>
-            </SectionCard>
-            {slice.medium === "badge" ? (
-              <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-                <Smartphone className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  Phone-as-badge tap-in is Android only, via the mobile app (Host Card Emulation). It
-                  can&apos;t be sent as a downloadable file or email attachment, and isn&apos;t supported on iOS.
-                  Keep a QR or physical fallback for iPhone attendees.
-                </span>
-              </div>
-            ) : null}
-            <SectionCard
-              title="Paid entry defaults"
-              description="Preselected when you create an entry point. Points snapshot their own price and currency, so changing this never rewrites history."
-            >
-              <SettingsList>
-                <SettingRow
-                  title="Default currency"
+                  title="Currency for new entry points"
+                  description="Each point keeps its own price and currency."
                   control={
                     <RowSelect
                       value={slice.billingCurrency || "usd"}
@@ -1421,7 +1172,7 @@ export function RfidNfcScreen() {
               </SettingsList>
             </SectionCard>
             <PaidEntryManager defaultCurrency={slice.billingCurrency || "usd"} />
-            <RfidTools range={slice.range} />
+            <RangeSpecDoc range={slice.range} />
           </div>
         )
       }

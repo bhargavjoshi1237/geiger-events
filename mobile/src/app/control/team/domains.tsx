@@ -93,12 +93,12 @@ export default function DomainsScreen() {
         <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
           <ListGroup
             title="Custom domain"
-            footer={data.customDomainAddon ? "Point a CNAME record at this target, then connect the domain on the dashboard." : "Custom domains aren't in this organisation's plan."}
+            footer={data.customDomainAddon ? "Point a CNAME record at this target, then connect the domain on the dashboard." : "Custom domains aren't available yet."}
           >
             {data.customDomainAddon ? (
               <CodeRow icon="link" label="CNAME target" value={data.cnameTarget} divider={false} />
             ) : (
-              <ListRow leading={<IconTile icon="link" size={36} tone="outline" />} title="Custom domain" subtitle="Not in your plan" divider={false} />
+              <ListRow leading={<IconTile icon="link" size={36} tone="outline" />} title="Custom domain" subtitle="Not available yet" divider={false} />
             )}
           </ListGroup>
         </Animated.View>

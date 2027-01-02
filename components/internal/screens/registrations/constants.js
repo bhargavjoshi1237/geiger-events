@@ -5,6 +5,7 @@
 // Registration status -> { label, variant, dotClass } for StatusPill / Badge.
 export const REGISTRATION_STATUS_MAP = {
   Confirmed: { label: "Confirmed", variant: "success", dotClass: "bg-emerald-400" },
+  Maybe: { label: "Maybe", variant: "neutral", dotClass: "bg-[#737373]" },
   Pending: { label: "Pending", variant: "warning", dotClass: "bg-amber-400" },
   Waitlisted: { label: "Waitlisted", variant: "purple", dotClass: "bg-violet-300" },
   "Checked-in": { label: "Checked-in", variant: "info", dotClass: "bg-sky-400" },
@@ -41,6 +42,7 @@ export { FIELD_TYPE_OPTIONS } from "@/lib/forms/fields";
 export const STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Statuses" },
   { value: "Confirmed", label: "Confirmed" },
+  { value: "Maybe", label: "Maybe" },
   { value: "Pending", label: "Pending" },
   { value: "Waitlisted", label: "Waitlisted" },
   { value: "Checked-in", label: "Checked-in" },

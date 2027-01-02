@@ -10,51 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { isDropdown } from "@/lib/forms/fields";
 import { cn } from "@/lib/utils";
 
 import { seatKey } from "./order_payload";
-
-export function RegistrationQuestions({ questions, answers, setAnswer }) {
-  return questions.map((q) => {
-    const val = answers[q.id];
-    if (q.type === "checkbox") {
-      return (
-        <label
-          key={q.id}
-          className="flex items-center gap-2.5 text-sm text-muted-foreground"
-        >
-          <Checkbox
-            checked={!!val}
-            onCheckedChange={(v) => setAnswer(q.id)(!!v)}
-          />
-          {q.label}
-          {q.required ? <span className="text-red-400">*</span> : null}
-        </label>
-      );
-    }
-    return (
-      <div key={q.id} className="space-y-1.5">
-        <label className="text-sm font-medium text-muted-foreground">
-          {q.label}
-          {q.required ? <span className="ml-1 text-red-400">*</span> : null}
-        </label>
-        {q.type === "long" ? (
-          <Textarea
-            rows={2}
-            value={val || ""}
-            onChange={(e) => setAnswer(q.id)(e.target.value)}
-          />
-        ) : (
-          <Input
-            type={q.type === "number" ? "number" : "text"}
-            value={val || ""}
-            onChange={(e) => setAnswer(q.id)(e.target.value)}
-          />
-        )}
-      </div>
-    );
-  });
-}
 
 export function DietaryInquiry({
   questions,
@@ -191,7 +150,7 @@ export function TicketQuestions({ forms, qty, labelOf, ticketAnswers, setTicketA
                     value={val || ""}
                     onChange={(e) => setTicketAnswer(seat, q.id)(e.target.value)}
                   />
-                ) : q.type === "select" ? (
+                ) : isDropdown(q) ? (
                   <Select
                     value={val || ""}
                     onValueChange={(v) => setTicketAnswer(seat, q.id)(v)}
@@ -200,7 +159,7 @@ export function TicketQuestions({ forms, qty, labelOf, ticketAnswers, setTicketA
                       <SelectValue placeholder="Select…" />
                     </SelectTrigger>
                     <SelectContent>
-                      {(q.options || []).map((opt, oi) => (
+                      {q.options.map((opt, oi) => (
                         <SelectItem key={oi} value={String(opt)}>
                           {String(opt)}
                         </SelectItem>

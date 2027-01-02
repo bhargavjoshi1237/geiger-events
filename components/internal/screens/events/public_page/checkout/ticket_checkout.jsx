@@ -24,6 +24,7 @@ import { PaymentStep } from "./payment_step";
 import { DoneStep } from "./done_step";
 import { ErrorStep } from "./error_step";
 import { ExpressStep } from "./express_step";
+import { TurnClock } from "../waiting/waiting_room_dialog";
 
 // The form steps slide sideways; a hidden pane collapses once the slide ends so the dialog takes the visible step's height.
 const SLIDES = ["details", "addons", "review", "pay"];
@@ -34,7 +35,8 @@ const slidePane = (active) =>
   );
 
 export function TicketCheckout(props) {
-  const { open, onClose, event, live, accent, daConfig } = props;
+  // `turn` is set while the event has a waiting room: this buyer may buy until it ends.
+  const { open, onClose, event, live, accent, daConfig, turn, onTurnEnd } = props;
   const checkout = useCheckout(props);
   const { step, headerLabel, disclaimerSlot } = checkout;
   const accentStyle = { backgroundColor: accent.color, color: accent.text };
@@ -121,6 +123,9 @@ export function TicketCheckout(props) {
           </div>
         </DialogHeader>
 
+        {/* Once the payment is open the buyer has bought in time, so nothing closes it under them. */}
+        {turn && !["pay", "done", "error"].includes(step) ? <TurnClock endsOn={turn.endsOn} busy={checkout.busy} onEnd={onTurnEnd} /> : null}
+
         <div
           className={`flex-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             fills ? "min-h-0 overflow-hidden" : "overflow-y-auto pt-2"
@@ -167,7 +172,7 @@ export function TicketCheckout(props) {
                     ) : id === "addons" ? (
                       <AddonsStep checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     ) : id === "review" ? (
-                      <ReviewStep event={event} checkout={checkout} accentStyle={accentStyle} />
+                      <ReviewStep event={event} checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     ) : step === "pay" ? (
                       <PaymentStep event={event} checkout={checkout} accent={accent} accentStyle={accentStyle} />
                     ) : null}

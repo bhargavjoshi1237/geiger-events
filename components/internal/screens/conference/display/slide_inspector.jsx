@@ -221,13 +221,13 @@ export function SlideInspector({ slide, sessions, eventId, onChange, onDelete })
               placeholder="Happening now"
             />
           </Field>
-          <Field label="Day" hint="Which day's sessions to read">
+          <Field label="Day" hint="Today follows the calendar: give each session its date in the Agenda Builder">
             <ScopeSelect
               value={config.day || ""}
               onChange={set("day")}
               options={days}
-              anyLabel="Every day"
-              placeholder="Every day"
+              anyLabel="Today"
+              placeholder="Today"
             />
           </Field>
           <Field label="How many to preview" hint="Sessions after the current one">
@@ -253,13 +253,13 @@ export function SlideInspector({ slide, sessions, eventId, onChange, onDelete })
               placeholder="e.g. Today's programme"
             />
           </Field>
-          <Field label="Day">
+          <Field label="Day" hint="Today follows the calendar">
             <ScopeSelect
               value={config.day || ""}
               onChange={set("day")}
               options={days}
-              anyLabel="Every day"
-              placeholder="Every day"
+              anyLabel="Today"
+              placeholder="Today"
             />
           </Field>
         </>
@@ -283,13 +283,13 @@ export function SlideInspector({ slide, sessions, eventId, onChange, onDelete })
               placeholder="Every room"
             />
           </Field>
-          <Field label="Day">
+          <Field label="Day" hint="Today follows the calendar">
             <ScopeSelect
               value={config.day || ""}
               onChange={set("day")}
               options={days}
-              anyLabel="Every day"
-              placeholder="Every day"
+              anyLabel="Today"
+              placeholder="Today"
             />
           </Field>
           <Field label="How many to list">

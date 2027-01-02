@@ -287,7 +287,7 @@ export function RecordDetail({ mod, record, onBack, onUpdate, onDelete }) {
   );
 }
 
-// `headerActions` leads the header's action row (e.g. a screen's own view switcher).
+// `headerActions` leads the header's action row (e.g. a screen's own view switcher). As a function it gets { reload }, which reads the list again.
 export function RecordsScreen({ mod, api, headerActions = null }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -328,9 +328,10 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
     };
   }, [projectId, api, mod.key, mod.usesPresence, attempt]);
 
+  const reload = () => setAttempt((n) => n + 1);
   const retry = () => {
     setLoading(true);
-    setAttempt((n) => n + 1);
+    reload();
   };
 
   const filtered = useMemo(() => {
@@ -527,7 +528,10 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
         <RecordDetail
           mod={mod}
           record={selectedRecord}
-          onBack={closeRecord}
+          onBack={() => {
+            closeRecord();
+            if (mod.reloadOnBack) reload();
+          }}
           onUpdate={handleUpdate}
           onDelete={setDeleteTarget}
         />
@@ -546,7 +550,7 @@ export function RecordsScreen({ mod, api, headerActions = null }) {
         description={mod.description}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {headerActions}
+            {typeof headerActions === "function" ? headerActions({ reload }) : headerActions}
             {mod.settingsAction ? (
               <mod.settingsAction api={api} projectId={projectId} />
             ) : null}

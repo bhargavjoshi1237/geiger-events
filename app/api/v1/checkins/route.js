@@ -1,3 +1,5 @@
+import { liveCodeStaffText } from "@/lib/checkin/live_code";
+import { scanProblem } from "@/lib/checkin/live_code_server";
 import { blockedMessage, scanQuery } from "@/lib/checkin/scan";
 import {
   ApiError,
@@ -96,6 +98,12 @@ export const POST = apiRoute("write:checkins", async ({ request, db, projectId, 
     id ? r.registration_id === id || r.order_id === id : String(r.ticket_code || "").toUpperCase() === upper,
   );
   if (!match) throw new ApiError(404, "ticket_not_found", "No ticket with that code for this event.");
+  // Refreshing codes guard the entrance; sessions take any code, because badges are scanned there.
+  const problem = session ? null : await scanProblem(db, { eventId, orderId: match.order_id, text: code }).catch((e) => {
+    console.error("[api.v1.checkins.code]", e);
+    throw new ApiError(503, "unavailable", "The API isn't available right now.");
+  });
+  if (problem) throw new ApiError(409, "ticket_code_outdated", `${liveCodeStaffText(problem)}.`);
 
   const [result, bought] = await Promise.all([
     callRpc(db, "checkin_admit", {

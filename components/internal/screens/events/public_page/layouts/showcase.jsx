@@ -17,7 +17,7 @@ import {
   priceLabel,
 } from "./shared";
 
-const WIDE = new Set(["schedule", "location", "guests", "sponsors", "whosgoing", "infographics", "columns"]);
+const WIDE = new Set(["schedule", "location", "guests", "sponsors", "whosgoing", "speakers", "ondemand", "stays", "infographics", "columns"]);
 
 export function ShowcaseLayout({ ctx }) {
   const {
@@ -75,7 +75,7 @@ export function ShowcaseLayout({ ctx }) {
                 {cta.soldOut ? cta.soldOutAction : cta.buyLabel}
               </Button>
               <span data-text="prices" className="text-sm font-medium text-text-secondary">
-                {priceLabel(cta)}
+                {priceLabel(cta, event)}
               </span>
             </div>
           </div>

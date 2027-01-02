@@ -1,121 +1,34 @@
 "use client";
 
 import React from "react";
-import { toast } from "sonner";
-import { Copy } from "lucide-react";
 
-import {
-  Field,
-  SectionCard,
-  SettingsList,
-  SettingRow,
-} from "@/components/internal/shared/screen_kit";
+import { Field, SectionCard } from "@/components/internal/shared/screen_kit";
 import { Input } from "@geiger/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
+import { Textarea } from "@geiger/ui/textarea";
+import { mergeValues, fillTags } from "@/lib/messaging/render";
 import { CampaignSettingsScreen } from "./campaigns_kit";
-import { MERGE_TAGS, TONE_OPTIONS } from "./constants";
-
-function copyTag(tag) {
-  try {
-    navigator.clipboard?.writeText(tag);
-    toast.success(`Copied ${tag}`);
-  } catch {
-    toast.error("Couldn't copy to clipboard.");
-  }
-}
+import { TagList } from "./tag_list";
 
 export function PersonalizationScreen() {
   return (
-    <CampaignSettingsScreen
-      title="Personalization"
-      description="Merge tags and defaults that make every message feel one-to-one."
-      feature="personalization"
-    >
+    <CampaignSettingsScreen title="Personalization" description="How your emails greet people, and the tags that fill in their details." feature="personalization">
       {({ slice, set }) => (
         <>
-          <SectionCard
-            title="Defaults"
-            description="Applied across campaigns unless overridden on an individual send."
-          >
+          <SectionCard title="Greeting and sign-off" description="Added to emails that have &quot;Start with your greeting&quot; turned on.">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Default greeting" hint="Use merge tags like {{first_name}}.">
-                <Input
-                  value={slice.greeting}
-                  onChange={(e) => set({ greeting: e.target.value })}
-                  placeholder="Hi {{first_name}},"
-                  className="bg-surface-card"
-                />
+              <Field label="Greeting" hint={`Someone with no name sees: ${fillTags(slice.greeting, mergeValues({ fallbackName: slice.fallbackName })) || "nothing"}`}>
+                <Input value={slice.greeting} onChange={(e) => set({ greeting: e.target.value })} placeholder="Hi {{first_name}}," className="bg-surface-card" />
               </Field>
-              <Field
-                label="Name fallback"
-                hint="Used when a contact has no first name."
-              >
-                <Input
-                  value={slice.fallbackName}
-                  onChange={(e) => set({ fallbackName: e.target.value })}
-                  placeholder="there"
-                  className="bg-surface-card"
-                />
-              </Field>
-              <Field label="Tone">
-                <Select value={slice.tone} onValueChange={(v) => set({ tone: v })}>
-                  <SelectTrigger className="bg-surface-card">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TONE_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <Field label="When there's no name" hint="Used wherever a name tag has nothing to show.">
+                <Input value={slice.fallbackName} onChange={(e) => set({ fallbackName: e.target.value })} placeholder="there" className="bg-surface-card" />
               </Field>
             </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <SettingsList>
-                <SettingRow
-                  title="Time-zone aware sending"
-                  description="Deliver at the recipient's local time where known."
-                  checked={!!slice.timezoneAware}
-                  onCheckedChange={(v) => set({ timezoneAware: v })}
-                />
-                <SettingRow
-                  title="Always include unsubscribe"
-                  description="Append the unsubscribe link to every email automatically."
-                  checked={!!slice.includeUnsubscribe}
-                  onCheckedChange={(v) => set({ includeUnsubscribe: v })}
-                />
-              </SettingsList>
-            </div>
+            <Field label="Sign-off" className="mt-4">
+              <Textarea rows={3} value={slice.signOff} onChange={(e) => set({ signOff: e.target.value })} placeholder={"See you soon,\nThe team"} className="bg-surface-card" />
+            </Field>
           </SectionCard>
-
-          <SectionCard
-            title="Merge tags"
-            description="Drop these into any subject or body. They're replaced per recipient at send time."
-          >
-            <div className="grid gap-2 sm:grid-cols-2">
-              {MERGE_TAGS.map((m) => (
-                <button
-                  key={m.tag}
-                  type="button"
-                  onClick={() => copyTag(m.tag)}
-                  className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-card px-3 py-2 text-left transition-colors hover:bg-surface-hover"
-                >
-                  <div className="min-w-0">
-                    <code className="text-sm text-foreground">{m.tag}</code>
-                    <p className="text-xs text-text-secondary">{m.label}</p>
-                  </div>
-                  <Copy className="h-4 w-4 shrink-0 text-text-tertiary transition-colors group-hover:text-muted-foreground" />
-                </button>
-              ))}
-            </div>
+          <SectionCard title="Tags" description="Each one is replaced with the person's own details when a message is sent. To show a part of an email only to some people, pick a contact tag on that block.">
+            <TagList />
           </SectionCard>
         </>
       )}

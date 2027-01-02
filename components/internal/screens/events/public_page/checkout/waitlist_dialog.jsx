@@ -24,20 +24,21 @@ export function WaitlistDialog({ open, onClose, event, ticketId, live, accent })
   const tickets = waitlistTickets(event);
   const money = eventMoney(event);
   const [picked, setPicked] = useState(null);
-  const [guest, setGuest] = useState({ name: "", email: "" });
+  const [guest, setGuest] = useState({ name: "", email: "", formCode: "" });
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
   const ticket = tickets.find((t) => t.id === (picked ?? String(ticketId ?? ""))) || tickets[0] || null;
-  const quantity = Math.min(qty, ticket?.limit || 1);
+  const quantity = Math.max(ticket?.min || 1, Math.min(qty, ticket?.limit || 1));
+  const needsCode = Boolean(event.registrationForm?.needsCode);
   const typed = (key) => (e) => setGuest((g) => ({ ...g, [key]: e.target.value }));
 
   const join = async (e) => {
     e.preventDefault();
     const request = { ...guest, ticketId: ticket?.id, quantity };
-    const problem = joinProblem(event, request);
+    const problem = joinProblem(event, request) || (needsCode && !guest.formCode.trim() ? "Enter the registration code." : "");
     setError(problem);
     if (problem) return;
     if (!live) {
@@ -96,10 +97,15 @@ export function WaitlistDialog({ open, onClose, event, ticketId, live, accent })
             <Field label="Email">
               <Input type="email" autoComplete="email" value={guest.email} onChange={typed("email")} />
             </Field>
+            {needsCode ? (
+              <Field label="Registration Code">
+                <Input autoComplete="off" value={guest.formCode} onChange={typed("formCode")} />
+              </Field>
+            ) : null}
             {ticket ? (
               <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium text-foreground">How many</span>
-                <QtyStepper qty={quantity} setQty={setQty} max={ticket.limit} accent={accent} />
+                <QtyStepper qty={quantity} setQty={setQty} min={ticket.min} max={ticket.limit} accent={accent} />
               </div>
             ) : null}
             {error ? (

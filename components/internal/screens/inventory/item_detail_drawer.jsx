@@ -41,6 +41,7 @@ import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { EmptyState, Field, StatusPill, LoadError, useLoadRetry } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
+import { useProjectCurrency } from "../orders/use_project_currency";
 import { ItemImageCard, ItemThumb } from "./item_image";
 
 import { getUser } from "@/lib/supabase/user";
@@ -202,6 +203,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
   const [form, setForm] = useState(item);
   const [saving, setSaving] = useState(false);
   const [movements, setMovements] = useState([]);
+  const code = useProjectCurrency();
   const [allocations, setAllocations] = useState([]);
   const [eventNames, setEventNames] = useState({});
   const [loading, setLoading] = useState(true);
@@ -310,7 +312,7 @@ function ItemDrawerBody({ item, items, projectId, onPatch, onAddVariant }) {
 
       <div className="grid grid-cols-2 gap-2 px-5 py-4">
         <StatLine label="On hand" value={qty(onHand)} />
-        <StatLine label="Stock value" value={currency(value)} />
+        <StatLine label="Stock value" value={currency(value, code)} />
       </div>
 
       <Tabs defaultValue="overview" className="gap-0 px-5 pb-6">

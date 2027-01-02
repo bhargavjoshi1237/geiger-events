@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
-import { isFieldVisible } from "@/lib/forms/fields";
+import { isDropdown, isFieldVisible } from "@/lib/forms/fields";
 
 // Renders organiser-built fields (lib/forms/fields.js) for a visitor to fill in; hidden show-when fields are skipped.
 export function FormFieldsInputs({ fields, values, onChange, idPrefix = "field" }) {
@@ -46,13 +46,13 @@ export function FormFieldsInputs({ fields, values, onChange, idPrefix = "field" 
               <label htmlFor={id}>{label}</label>
               {field.type === "textarea" ? (
                 <Textarea id={id} rows={3} value={value ?? ""} onChange={(e) => onChange(field.id, e.target.value)} />
-              ) : field.type === "select" ? (
+              ) : isDropdown(field) ? (
                 <Select value={value ?? ""} onValueChange={(v) => onChange(field.id, v)}>
                   <SelectTrigger id={id}>
                     <SelectValue placeholder="Choose…" />
                   </SelectTrigger>
                   <SelectContent>
-                    {(field.options || []).map((o) => (
+                    {field.options.map((o) => (
                       <SelectItem key={o} value={o}>
                         {o}
                       </SelectItem>

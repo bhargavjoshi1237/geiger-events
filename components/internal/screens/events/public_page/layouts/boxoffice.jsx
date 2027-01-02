@@ -3,6 +3,8 @@
 import { Check } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
+import { pageText } from "@/lib/events/page_text";
+import { readsEnglish } from "@/lib/events/when";
 import { cn } from "@/lib/utils";
 
 import { MarkedTitle } from "../event_name";
@@ -11,11 +13,12 @@ import { TicketBadge } from "../ticket_badge";
 import { Anchored, Shell, EventMetaLine, MetaRows } from "./shared";
 
 function TierCard({ ticket, index, ctx }) {
-  const { cta } = ctx;
+  const { cta, event } = ctx;
+  const t = (text) => pageText(event, text);
   const active = cta.selected === index;
   const free = Number(ticket.price) === 0;
   // The shared flag describes the selected ticket; every other tier answers for itself.
-  const soldOut = cta.closed || (active ? cta.soldOut : ticket.soldOut);
+  const soldOut = cta.closed || (active ? cta.soldOut : ticket.soldOut || ticket.offSale);
   const canWait = soldOut && cta.canWaitFor(ticket);
   const blocked = soldOut && !canWait;
 
@@ -33,7 +36,7 @@ function TierCard({ ticket, index, ctx }) {
         <TicketBadge ticket={ticket} />
       </div>
       <p data-text="prices" className="mt-4 text-3xl font-bold tabular-nums text-foreground">
-        {free ? "Free" : cta.money(ticket.price)}
+        {free ? t("Free") : cta.money(ticket.price)}
       </p>
       {ticket.note ? (
         <p data-text="tickets-details" className="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -55,15 +58,17 @@ function TierCard({ ticket, index, ctx }) {
         }}
       >
         {canWait ? (
-          "Join Waitlist"
+          t("Join Waitlist")
         ) : soldOut ? (
-          cta.closed ? cta.closedLabel : "Sold Out"
+          cta.closed ? cta.closedLabel : ticket.offSale ? t(ticket.saleNote) : t("Sold Out")
+        ) : cta.rsvp ? (
+          cta.buyLabel
         ) : active ? (
           <>
-            <Check className="h-4 w-4" /> {free ? "Register" : "Continue"}
+            <Check className="h-4 w-4" /> {free ? t("Register") : "Continue"}
           </>
         ) : (
-          <>{free ? "Register" : "Choose"}</>
+          <>{free ? t("Register") : "Choose"}</>
         )}
       </Button>
     </div>
@@ -88,6 +93,7 @@ export function BoxOfficeLayout({ ctx }) {
     coverStyle,
   } = ctx;
 
+  const t = (text) => pageText(event, text);
   const tiers = cta.tickets || [];
   const cols =
     tiers.length >= 4
@@ -136,18 +142,16 @@ export function BoxOfficeLayout({ ctx }) {
       <section className="border-y border-border bg-surface-subtle/40 py-12">
         <Shell width={contentWidth}>
           <h2 className="mb-6 text-lg font-semibold text-foreground">
-            {cta.soldOut ? "Tickets" : "Choose your ticket"}
+            {cta.rsvp ? t("RSVP") : cta.soldOut ? t("Tickets") : readsEnglish(event) ? "Choose your ticket" : t("Select ticket")}
           </h2>
           <div className={cn("grid gap-4", cols)}>
-            {tiers.map((t, i) => (
-              <TierCard key={t.id || t.name} ticket={t} index={i} ctx={ctx} />
+            {tiers.map((tier, i) => (
+              <TierCard key={tier.id || tier.name} ticket={tier} index={i} ctx={ctx} />
             ))}
           </div>
           {cta.showRemaining && Number.isFinite(cta.remaining) ? (
             <p data-text="tickets-details" className="mt-5 text-center text-sm text-text-secondary">
-              {cta.soldOut
-                ? cta.closedLabel
-                : `${cta.remaining.toLocaleString("en-US")} tickets remaining`}
+              {cta.soldOut ? cta.closedLabel : cta.remainingLine}
             </p>
           ) : null}
         </Shell>

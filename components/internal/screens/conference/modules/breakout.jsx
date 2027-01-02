@@ -33,8 +33,8 @@ export const BREAKOUT_MODULE = {
   singular: "Breakout room",
   icon: Network,
   description:
-    "Small-group spaces that run alongside a main session: discussions, workshops, and networking tables with their own facilitator.",
-  createLabel: "Add breakout room",
+    "Small groups that split off from a session. Place people in rooms, start the clock, and send every room a message.",
+  createLabel: "Add Breakout Room",
   searchPlaceholder: "Search rooms, topics, facilitators…",
   search: (r) => `${r.name} ${r.config.topic || ""} ${r.config.facilitator || ""} ${r.config.parentSession || ""}`,
   statusMap: BREAKOUT_STATUS_MAP,
@@ -47,7 +47,7 @@ export const BREAKOUT_MODULE = {
     pillCol("kind", "Type", (r) => r.config.kind, BREAKOUT_KIND_MAP),
     textCol("access", "Access", (r) => accessSummary(r.config.access)),
     textCol("facilitator", "Facilitator", (r) => r.config.facilitator),
-    textCol("seats", "Seats", (r) => `${r._presence?.liveNow || 0} / ${Number(r.config.capacity) || 0}`),
+    textCol("seats", "Placed", (r) => (Number(r.config.capacity) ? `${r._places || 0} / ${Number(r.config.capacity)}` : String(r._places || 0))),
     statusCol(BREAKOUT_STATUS_MAP),
   ],
   usesPresence: true,
@@ -55,11 +55,12 @@ export const BREAKOUT_MODULE = {
     const cap = sum(records, (r) => r.config.capacity);
     // Participants are measured from presence, never typed in.
     const inRooms = presenceSum(records, presence, "liveNow");
+    const placed = sum(records, (r) => r._places);
     return [
       { label: "Rooms", value: String(records.length), footer: "All Types" },
       { label: "Open", value: String(count(records, (r) => r.status === "Open")), footer: "Accepting people" },
       { label: "Participants", value: String(inRooms), footer: "In rooms now" },
-      { label: "Fill", value: pct(cap ? (inRooms / cap) * 100 : 0), footer: "Of capacity" },
+      { label: "Fill", value: pct(cap ? (placed / cap) * 100 : 0), footer: "Placed, of capacity" },
     ];
   },
   defaults: {
@@ -67,14 +68,14 @@ export const BREAKOUT_MODULE = {
     config: {
       kind: "Discussion", topic: "", facilitator: "", parentSession: "",
       parentSessionId: "", capacity: 0, duration: "", joinUrl: "",
-      autoAssign: false, assigned: [], description: "", access: DEFAULT_ACCESS,
+      autoAssign: false, description: "", access: DEFAULT_ACCESS,
     },
   },
   createFields: [
     nameField("Room Name", "e.g. Table 4: Scaling Teams"),
     c("kind", "Type", "select", { options: optionsFrom(["Discussion", "Workshop", "Networking", "Roundtable"]) }),
     c("facilitator", "Facilitator", "text", { placeholder: "Who leads the room" }),
-    c("access", "Access", "access", { hint: "Choose how attendees unlock this room." }),
+    c("access", "Who can join", "access"),
   ],
   detail: {
     depth: "rich",
@@ -101,7 +102,7 @@ export const BREAKOUT_MODULE = {
           c("facilitator", "Facilitator", "text", { placeholder: "Who leads the room" }),
           refField("parentSessionId", "Parent session", "session", {
             placeholder: "The main session this splits from",
-            hint: "Sibling rooms sharing this session are assigned and timed together.",
+            hint: "Rooms of the same session are filled and timed together, and show on that session's event.",
           }),
         ],
       },
@@ -111,26 +112,27 @@ export const BREAKOUT_MODULE = {
         icon: Users,
         desc: "How many people the room holds and how they're placed.",
         fields: [
-          c("capacity", "Capacity", "number", { placeholder: "e.g. 12" }),
-          c("autoAssign", "Auto-assign attendees", "switch", { hint: "Spread attendees across rooms automatically." }),
+          c("capacity", "Capacity", "number", { placeholder: "e.g. 12", hint: "Leave empty for no limit." }),
+          c("autoAssign", "Place people by itself", "switch", { hint: "Someone without a room who opens the Watch page goes to the emptiest room that has this on." }),
         ],
       },
       {
         key: "assign",
         label: "Rounds & roster",
         icon: ListChecks,
-        desc: "Place entitled attendees across the sibling rooms, run the round clock, and broadcast to everyone.",
+        desc: "Place people in the rooms of this session, run the clock, and write to every room.",
         render: ({ record }) => <BreakoutAssign record={record} />,
       },
-      accessSection("How attendees unlock this room: free, membership, purchase, or rental."),
+      accessSection("Who can join. Once people are placed, each sees only their own room."),
       {
         key: "notes",
         label: "Join & notes",
         icon: Wifi,
         desc: "The join link and any prep notes for the room.",
         fields: [
-          c("joinUrl", "Join link", "text", { placeholder: "https://… (room URL)" }),
-          c("description", "Notes", "textarea", { placeholder: "Prompt, format, materials…" }),
+          c("joinUrl", "Join link", "text", { placeholder: "https://…", hint: "Zoom, Google Meet and Teams links open in a new tab." }),
+          c("about", "Text for guests", "textarea", { placeholder: "The question to discuss, what to bring…" }),
+          c("description", "Team notes", "textarea", { placeholder: "Format, materials…", hint: "Guests never see this." }),
         ],
       },
     ],

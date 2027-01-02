@@ -21,8 +21,10 @@ import { changeStatus, restoreRows } from "@/lib/registrations/decide";
 import { listRegistrations } from "@/lib/supabase/registrations";
 import { listWaitlistEntries } from "@/lib/supabase/waitlist";
 import { hasRoom } from "@/lib/waitlist/rules";
+import { takesRsvp } from "@/lib/events/rsvp/rules";
 import { useProject } from "@/context/project-context";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
+import { offerState } from "@/lib/registrations/waitlist_rules";
 import { countRegs, PipelineBar } from "./pipeline";
 import { formatDate, formatDateTime, initials } from "./constants";
 import { WaitlistRulesDialog } from "./waitlist_rules_dialog";
@@ -41,13 +43,14 @@ const SORT_OPTIONS = [
 const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const NOTES = { charge_failed: "Card refused", hold_ended: "Card hold ended", released: "Let their card go" };
 
-// Where someone who picked a ticket stands, in a few words.
-function placeStatus(entry, money) {
-  if (entry?.state === "held") return `${money(entry.amount)} on hold until ${when(entry.hold_until)}`;
-  if (entry?.state === "taking") return "Charging their card";
-  if (entry?.state === "offered") return `Offered until ${when(entry.offer_until)}`;
-  if (entry?.state === "lapsed") return "Didn't claim their place";
-  return (entry?.state === "waiting" && NOTES[entry.note]) || "";
+// Where someone on the list stands, in a few words.
+function placeStatus({ entry, ...guest }, money) {
+  if (!entry) return offerState(guest) === "held" ? `Offered until ${when(guest.claimExpiresAt)}` : "";
+  if (entry.state === "held") return `${money(entry.amount)} on hold until ${when(entry.hold_until)}`;
+  if (entry.state === "taking") return "Charging their card";
+  if (entry.state === "offered") return `Offered until ${when(entry.offer_until)}`;
+  if (entry.state === "lapsed") return "Didn't claim their place";
+  return (entry.state === "waiting" && NOTES[entry.note]) || "";
 }
 
 // Places left on an event with a limit. Tickets count as sold; an event without any counts the guests it confirmed.
@@ -102,11 +105,14 @@ export function WaitlistScreen() {
         const counts = countRegs(list);
         const event = eventsById[eventId] || { id: eventId, name: "Unknown event" };
         const cap = event.capacity || 0;
+        const held = takesRsvp(event) ? list.filter((r) => offerState(r) === "held").reduce((sum, r) => sum + (Number(r.partySize) || 1), 0) : 0;
+        const open = Math.max(0, openPlaces(event, counts) - held);
         return {
           event,
           counts,
           cap,
-          open: openPlaces(event, counts),
+          held,
+          open,
           queue: list
             .filter((r) => r.status === "Waitlisted")
             .sort(
@@ -116,8 +122,8 @@ export function WaitlistScreen() {
             )
             .map((r, i) => {
               const entry = entries.get(r.id) || null;
-              // Someone who picked a ticket needs that ticket to be free; anyone else needs any open place.
-              const room = entry ? hasRoom(event, entry.ticket_id, entry.quantity) : openPlaces(event, counts) > 0;
+              // Someone who picked a ticket needs that ticket to be free; anyone else needs an open place, or the one kept for them.
+              const room = entry ? hasRoom(event, entry.ticket_id, entry.quantity) : open > 0 || offerState(r) === "held";
               return { ...r, place: i + 1, entry, canPromote: room && !["offered", "taking"].includes(entry?.state) };
             }),
         };
@@ -126,11 +132,11 @@ export function WaitlistScreen() {
       .sort((a, b) => b.queue.length - a.queue.length);
   }, [regs, eventsById, entries]);
 
-  const nextUp = (group) => group.queue.find((p) => p.canPromote) || null;
+  const nextUp = (group) => group.queue.find((p) => p.canPromote && offerState(p) !== "held") || null;
 
   const handlePromote = async (group, person) => {
     if (!person) return;
-    setRegs((prev) => prev.map((r) => (r.id === person.id ? { ...r, status: "Confirmed", waitlistPosition: null } : r)));
+    setRegs((prev) => prev.map((r) => (r.id === person.id ? { ...r, status: "Confirmed", waitlistPosition: null, claimExpiresAt: null } : r)));
     await changeStatus([person], "Confirmed", {
       notify: group.event.waitlistRules?.notify !== false,
       undo: (failed) => setRegs((prev) => restoreRows(prev, failed)),
@@ -195,6 +201,7 @@ export function WaitlistScreen() {
                 ) : (
                   <span className="text-red-600 dark:text-red-400">full</span>
                 )}
+                {openGroup.held ? ` · ${openGroup.held} held for offers` : ""}
                 {" · "}
                 {openGroup.queue.length} waiting
                 {holding ? ` · ${holding} with a card on hold` : ""}
@@ -253,12 +260,10 @@ export function WaitlistScreen() {
                       {r.name}
                     </p>
                     <p className="truncate text-xs text-text-secondary">
-                      {[r.email, r.entry ? `${r.entry.quantity} × ${r.entry.ticket_name}` : ""].filter(Boolean).join(" · ")}
+                      {[r.email, r.entry ? `${r.entry.quantity} × ${r.entry.ticket_name}` : r.partySize > 1 ? `party of ${r.partySize}` : ""].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  {placeStatus(r.entry, money) ? (
-                    <span className="shrink-0 text-xs text-text-secondary">{placeStatus(r.entry, money)}</span>
-                  ) : null}
+                  {placeStatus(r, money) ? <span className="shrink-0 text-xs text-text-secondary">{placeStatus(r, money)}</span> : null}
                   <span className="hidden items-center gap-1 text-xs text-text-tertiary sm:flex">
                     <Clock className="h-3.5 w-3.5" />
                     {formatDateTime(r.createdAt)}
@@ -364,21 +369,24 @@ export function WaitlistScreen() {
           <div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
             <div className="divide-y divide-border">
               {listShown.map((g) => (
-                <button
+                <div
                   key={g.event.id}
-                  type="button"
-                  onClick={() => {
-                    setOpenEventId(g.event.id);
-                    setDetailSearch("");
-                    setDetailLimit(PAGE_ROWS);
-                  }}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
+                  className="relative flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate font-medium text-foreground">
+                      {/* Stretched over the whole row, so Promote can sit beside it as its own button. */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenEventId(g.event.id);
+                          setDetailSearch("");
+                          setDetailLimit(PAGE_ROWS);
+                        }}
+                        className="truncate text-left font-medium text-foreground after:absolute after:inset-0"
+                      >
                         {g.event.name}
-                      </span>
+                      </button>
                       {g.event.waitlistRules?.autoPromote ? (
                         <span className="shrink-0 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                           Auto
@@ -414,16 +422,13 @@ export function WaitlistScreen() {
                   <Button
                     size="sm"
                     disabled={!nextUp(g)}
-                    className="hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePromote(g, nextUp(g));
-                    }}
+                    className="relative hidden shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 sm:inline-flex"
+                    onClick={() => handlePromote(g, nextUp(g))}
                   >
                     <ArrowUp className="h-4 w-4" /> Promote
                   </Button>
                   <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" />
-                </button>
+                </div>
               ))}
             </div>
           </div>

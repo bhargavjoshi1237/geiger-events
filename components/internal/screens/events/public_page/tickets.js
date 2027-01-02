@@ -27,6 +27,8 @@ export function buildTickets(event, resolved) {
     const groupById = new Map(
       (Array.isArray(event.tickets) ? event.tickets : []).map((t) => [t.id, t.groupId ?? null]),
     );
+    // The event's own copy carries dynamic pricing, so its price wins.
+    const priceById = new Map((Array.isArray(event.tickets) ? event.tickets : []).map((t) => [t.id, t.price]));
     const releasesById = new Map(
       (Array.isArray(event.tickets) ? event.tickets : []).map((t) => [
         t.id,
@@ -38,7 +40,7 @@ export function buildTickets(event, resolved) {
       .map((t) => ({
         id: t.id ?? null,
         name: t.name || "Ticket",
-        price: Number(t.price) || 0,
+        price: Number(priceById.get(t.id) ?? t.price) || 0,
         qty: Number(t.qty) || 0,
         note: t.description || "",
         badge: badgeOf(t),
@@ -46,9 +48,7 @@ export function buildTickets(event, resolved) {
         groupId: t.groupId ?? groupById.get(t.id) ?? null,
         // The checkout offers a code box only on a ticket that lists codes.
         discountIds: Array.isArray(t.discountIds) ? t.discountIds : [],
-        // Batched releases ride on the ticket entry; the RPC already merges
-        // them (ord.t || rules), but buildTickets must not drop them — the
-        // storefront resolves on-sale tranches from this array.
+        // The waves the checkout works out what is on sale from.
         releases: Array.isArray(t.releases) ? t.releases : releasesById.get(t.id) || [],
         rules: t.rules && typeof t.rules === "object" ? t.rules : {},
       }));

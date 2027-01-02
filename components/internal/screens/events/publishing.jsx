@@ -5,27 +5,20 @@ import { toast } from "sonner";
 import { Loader2, Globe, Link2, Lock, EyeOff, Check, Copy, LayoutGrid } from "lucide-react";
 
 import {
-  DataTable,
   EditorSectionHeader,
   Field,
   SectionCard,
   SettingsList,
   SettingRow,
-  StatusPill,
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
-import { Badge } from "@geiger/ui/badge";
 import { Input } from "@geiger/ui/input";
 import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@geiger/ui/select";
 import { publicEventUrl } from "@/lib/events/public_url";
 import { useEventConfig } from "@/lib/events/use-event-config";
+import { EVENT_ACCESS_HINT, useEventAccess } from "@/lib/events/use-event-access";
+import { flagField } from "@/components/internal/shared/flag_field";
+import { InvitedGuests } from "./invited_guests";
 
 const VISIBILITY_TO_LABEL = {
   public: "Public",
@@ -37,19 +30,19 @@ const VISIBILITY_OPTIONS = [
   {
     value: "public",
     label: "Public",
-    description: "Listed in discovery, search engines, and your organizer page.",
+    description: "Anyone can open it. It can be listed in search engines and on your Event Wall.",
     icon: Globe,
   },
   {
     value: "unlisted",
     label: "Unlisted",
-    description: "Only people with the link can find it. Not listed anywhere.",
+    description: "Anyone with the link can open it. It isn't listed, and search engines are asked to leave it out.",
     icon: Link2,
   },
   {
     value: "private",
     label: "Private",
-    description: "Invite-only. Attendees must be signed in and approved.",
+    description: "Only guests you invite, people who already have a place, and your team can open it.",
     icon: Lock,
   },
 ];
@@ -63,8 +56,17 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
     "access",
     { password: false, passwordValue: "", indexing: true, requireSignin: false },
   );
+  const { canPublish } = useEventAccess(event?.id);
   const setAccessField = (key) => (value) =>
     setAccess({ ...access, [key]: value });
+
+  const save = () => {
+    if (access.password && !String(access.passwordValue || "").trim()) {
+      flagField("Event password", "Set a password, or turn off password protection.");
+      return;
+    }
+    saveAccess(access, { successMsg: "Visibility settings saved." });
+  };
 
   const choose = (value) => {
     setVisibility(value);
@@ -80,16 +82,15 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
         action={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
-            disabled={saving}
-            onClick={() =>
-              saveAccess(access, { successMsg: "Visibility settings saved." })
-            }
+            disabled={saving || !canPublish}
+            onClick={save}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {saving ? "Saving…" : "Save"}
           </Button>
         }
       />
+      {canPublish ? null : <p className="text-sm text-text-secondary">{EVENT_ACCESS_HINT.publish}</p>}
       <div className="grid gap-3">
         {VISIBILITY_OPTIONS.map((opt) => {
           const Icon = opt.icon;
@@ -98,9 +99,10 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
             <button
               key={opt.value}
               type="button"
+              disabled={!canPublish}
               onClick={() => choose(opt.value)}
               className={cn(
-                "flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors",
+                "flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                 active
                   ? "border-border-strong bg-surface-card"
                   : "border-border bg-transparent hover:bg-surface-card",
@@ -128,16 +130,19 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
         })}
       </div>
 
+      {visibility === "private" ? <InvitedGuests event={event} canPublish={canPublish} /> : null}
+
       <SectionCard
         title="Event Wall"
-        description="Your public events hub, configured under Events → Event Wall."
+        description="Your public events page, set up under Events → Event Wall."
       >
         <SettingsList>
           <SettingRow
             icon={LayoutGrid}
             title="List on Event Wall"
-            description="Show this event on your public Event Wall page."
-            checked={!!event.isListable}
+            description={visibility === "public" ? "Show this event on your public Event Wall page." : "Only public events can be listed."}
+            checked={visibility === "public" && !!event.isListable}
+            disabled={!canPublish || visibility !== "public"}
             onCheckedChange={(v) => (onCommit || onPatch)?.({ isListable: v })}
           />
         </SettingsList>
@@ -148,16 +153,20 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
           <SettingRow
             icon={Lock}
             title="Password protect"
-            description="Require a password before the page loads."
+            description="Guests enter a password before they see the page, tickets or calendar file."
+            disabled={!canPublish}
             checked={access.password}
             onCheckedChange={setAccessField("password")}
           />
           {access.password ? (
             <div className="py-3">
-              <Field label="Event password">
+              <Field label="Event password" hint="Changing it asks everyone for the new one.">
                 <Input
                   placeholder="Set a password"
                   className="max-w-xs"
+                  disabled={!canPublish}
+                  autoComplete="off"
+                  maxLength={200}
                   value={access.passwordValue || ""}
                   onChange={(e) =>
                     setAccessField("passwordValue")(e.target.value)
@@ -169,14 +178,16 @@ export function VisibilitySection({ event, headerItem, onPatch, onCommit }) {
           <SettingRow
             icon={Globe}
             title="Allow search engine indexing"
-            description="Let Google and others list this event in results."
-            checked={access.indexing}
+            description={visibility === "public" ? "Let Google and others list this event in results." : "Only public events can be listed."}
+            disabled={!canPublish || visibility !== "public"}
+            checked={visibility === "public" && access.indexing !== false}
             onCheckedChange={setAccessField("indexing")}
           />
           <SettingRow
             icon={EyeOff}
             title="Require sign-in to register"
-            description="Attendees must have a Geiger account."
+            description="Guests confirm their email address with a code before they book or RSVP."
+            disabled={!canPublish}
             checked={access.requireSignin}
             onCheckedChange={setAccessField("requireSignin")}
           />

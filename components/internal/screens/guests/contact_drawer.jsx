@@ -60,6 +60,8 @@ import {
   listContactActivity,
   logContactActivity,
 } from "@/lib/supabase/contacts";
+import { getGuestAnswers } from "@/lib/supabase/contact_answers";
+import { Answers } from "@/components/internal/screens/orders/order_extras";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
 import {
   ACTIVITY_CHANNEL_MAP,
@@ -87,6 +89,7 @@ export function ContactDrawer({
   projectId,
   userId,
   attendedEvents = [],
+  nameOfEvent = null,
   segments = [],
   onPatch,
   onDelete,
@@ -104,6 +107,7 @@ export function ContactDrawer({
             projectId={projectId}
             userId={userId}
             attendedEvents={attendedEvents}
+            nameOfEvent={nameOfEvent}
             segments={segments}
             onPatch={onPatch}
             onDelete={onDelete}
@@ -122,6 +126,7 @@ function ContactDrawerBody({
   projectId,
   userId,
   attendedEvents,
+  nameOfEvent,
   segments,
   onPatch,
   onDelete,
@@ -194,7 +199,7 @@ function ContactDrawerBody({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TabsContent value="overview" className="m-0 p-4">
-            <OverviewTab contact={contact} onPatch={onPatch} onDirtyChange={onDirtyChange} />
+            <OverviewTab contact={contact} nameOfEvent={nameOfEvent} onPatch={onPatch} onDirtyChange={onDirtyChange} />
           </TabsContent>
           <TabsContent value="tags-notes" className="m-0 p-4">
             <TagsNotesTab contact={contact} userId={userId} onPatch={onPatch} />
@@ -206,7 +211,7 @@ function ContactDrawerBody({
             <ConsentTab contact={contact} onPatch={onPatch} />
           </TabsContent>
           <TabsContent value="events" className="m-0 p-4">
-            <EventsTab attendedEvents={attendedEvents} />
+            <EventsTab key={contact.id} attendedEvents={attendedEvents} />
           </TabsContent>
         </div>
       </Tabs>
@@ -335,7 +340,22 @@ function ContactDrawerBody({
   );
 }
 
-function OverviewTab({ contact, onPatch, onDirtyChange }) {
+// How somebody the team didn't type in got here.
+const ADDED_BY = {
+  order: "Added automatically when they booked",
+  registration: "Added automatically when they registered",
+  page: "Added automatically when they left their email on the event page",
+  workflow: "Added by a workflow",
+};
+
+function addedBy(contact, nameOfEvent) {
+  const words = ADDED_BY[contact.metadata?.source];
+  const event = nameOfEvent?.(contact.metadata?.sourceEventId);
+  return words ? `${words}${event ? `: ${event}` : ""}.` : "";
+}
+
+function OverviewTab({ contact, nameOfEvent, onPatch, onDirtyChange }) {
+  const from = addedBy(contact, nameOfEvent);
   const [draft, setDraft] = useState(contact);
   const [seed, setSeed] = useState(contact.id);
   if (contact.id !== seed) {
@@ -411,6 +431,7 @@ function OverviewTab({ contact, onPatch, onDirtyChange }) {
           Save Changes
         </Button>
       </div>
+      {from ? <p className="text-xs text-text-tertiary">{from}</p> : null}
     </div>
   );
 }
@@ -709,7 +730,7 @@ function ConsentTab({ contact, onPatch }) {
       </SettingsList>
       <p className="text-[11px] text-text-tertiary">
         {contact.consentUpdatedAt
-          ? `Last updated ${formatDateTime(contact.consentUpdatedAt)}.`
+          ? `${contact.consentEmail && contact.metadata?.consentFrom?.place === "page" ? "They signed up on an event page. " : ""}Last updated ${formatDateTime(contact.consentUpdatedAt)}.`
           : "No consent recorded yet."}
       </p>
     </div>
@@ -724,6 +745,16 @@ function EventsTab({ attendedEvents }) {
       ),
     [attendedEvents],
   );
+  const [answers, setAnswers] = useState(undefined);
+  const ids = attendedEvents.map((e) => e.registrationId).filter(Boolean).join(",");
+  useEffect(() => {
+    if (!ids) return undefined;
+    let alive = true;
+    getGuestAnswers(ids.split(",")).then((found) => alive && setAnswers(found));
+    return () => {
+      alive = false;
+    };
+  }, [ids]);
   if (!sorted.length) {
     return (
       <p className="py-6 text-center text-sm text-text-tertiary">
@@ -733,21 +764,29 @@ function EventsTab({ attendedEvents }) {
   }
   return (
     <div className="space-y-2">
-      {sorted.map((e) => (
-        <div
-          key={e.id}
-          className="flex items-center gap-3 rounded-lg border border-border bg-surface-card px-3 py-2.5"
-        >
-          <CalendarDays className="h-4 w-4 shrink-0 text-text-tertiary" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{e.name}</p>
-            <p className="text-xs text-text-secondary">{formatDate(e.date)}</p>
+      {sorted.map((e) => {
+        const said = answers?.get(e.registrationId);
+        return (
+          <div key={e.registrationId || e.id} className="rounded-lg border border-border bg-surface-card px-3 py-2.5">
+            <div className="flex items-center gap-3">
+              <CalendarDays className="h-4 w-4 shrink-0 text-text-tertiary" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{e.name}</p>
+                <p className="text-xs text-text-secondary">{formatDate(e.date)}</p>
+              </div>
+              {e.status ? (
+                <StatusPill status={e.status} map={GUEST_STATUS_MAP} />
+              ) : null}
+            </div>
+            {said?.form.length || said?.attendees.length ? (
+              <div className="mt-3 border-t border-border pt-3">
+                <Answers form={said.form} attendees={said.attendees} />
+              </div>
+            ) : null}
           </div>
-          {e.status ? (
-            <StatusPill status={e.status} map={GUEST_STATUS_MAP} />
-          ) : null}
-        </div>
-      ))}
+        );
+      })}
+      {answers === null ? <p className="text-xs text-text-tertiary">Couldn&apos;t load what they answered. Open this contact again to retry.</p> : null}
     </div>
   );
 }

@@ -14,6 +14,7 @@ export function countRegs(regs) {
   const c = {
     total: regs.length,
     Confirmed: 0,
+    Maybe: 0,
     Pending: 0,
     Waitlisted: 0,
     "Checked-in": 0,
@@ -86,6 +87,7 @@ export function CountChip({ status, value, className }) {
 export function PipelineChips({ counts, className }) {
   const items = [
     ["Confirmed", counts.Confirmed, true],
+    ["Maybe", counts.Maybe, false],
     ["Pending", counts.Pending, false],
     ["Waitlisted", counts.Waitlisted, false],
     ["Checked-in", counts["Checked-in"], false],

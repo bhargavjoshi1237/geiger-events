@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, Trash2, Users, X } from "lucide-react";
 
-import { Field } from "@/components/internal/shared/screen_kit";
+import { Field, LoadError } from "@/components/internal/shared/screen_kit";
 import { flagField } from "@/components/internal/shared/flag_field";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
@@ -31,10 +31,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@geiger/ui/select";
+import { offerState } from "@/lib/registrations/waitlist_rules";
+import { getRegistrationAnswers } from "@/lib/supabase/guest_answers";
+import { Answers } from "../orders/order_extras";
 import { SOURCE_MAP, formatDateTime, initials } from "./constants";
 
 export const STATUS_VALUES = [
   "Confirmed",
+  "Maybe",
   "Pending",
   "Waitlisted",
   "Checked-in",
@@ -63,11 +67,7 @@ export function RegistrationDrawer({
   onClose,
 }) {
   if (!reg) return null;
-  const answers =
-    reg.answers && typeof reg.answers === "object" ? reg.answers : {};
-  const answerEntries = Object.entries(answers).filter(
-    ([, v]) => v !== "" && v != null && v !== false,
-  );
+  const offer = offerState(reg);
 
   return (
     <Sheet open={!!reg} onOpenChange={(o) => !o && onClose()}>
@@ -96,10 +96,14 @@ export function RegistrationDrawer({
             </DetailItem>
             <DetailItem label="Registered" value={formatDateTime(reg.createdAt)} />
             <DetailItem label="Party size" value={String(reg.partySize)} />
+            {reg.attending ? <DetailItem label="Joining" value={reg.attending === "online" ? "Online" : "In person"} /> : null}
             {reg.phone ? <DetailItem label="Phone" value={reg.phone} /> : null}
             {reg.waitlistPosition ? (
               <DetailItem label="Waitlist #" value={String(reg.waitlistPosition)} />
             ) : null}
+            {offer ? <DetailItem label={offer === "held" ? "Can claim a place until" : "Offer ran out"} value={new Date(reg.claimExpiresAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} /> : null}
+            {reg.status === "Cancelled" && reg.response === "no" ? <DetailItem label="Answer" value="Can't go" /> : null}
+            {reg.status === "Cancelled" && reg.response === "expired" ? <DetailItem label="Answer" value="Didn't claim their place" /> : null}
           </div>
 
           <div>
@@ -150,21 +154,7 @@ export function RegistrationDrawer({
             </div>
           ) : null}
 
-          {answerEntries.length ? (
-            <div>
-              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-text-secondary">
-                Form answers
-              </p>
-              <div className="space-y-1.5">
-                {answerEntries.map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 text-sm">
-                    <span className="text-text-secondary">{k}</span>
-                    <span className="text-right text-foreground">{String(v)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <RegistrationAnswers key={reg.id} reg={reg} />
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border p-4">
@@ -198,6 +188,11 @@ export function RegistrationDrawer({
                 </Button>
               </>
             ) : null}
+            {reg.status === "Maybe" ? (
+              <Button size="sm" onClick={() => onStatusChange(reg, "Confirmed")}>
+                <Check className="h-4 w-4" /> Confirm
+              </Button>
+            ) : null}
             {reg.status === "Confirmed" ? (
               <Button
                 size="sm"
@@ -220,6 +215,29 @@ export function RegistrationDrawer({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+// What they answered: the event's questions, its form and the questions on their tickets. Dietary and accessibility needs have their own boxes.
+function RegistrationAnswers({ reg }) {
+  const [loaded, setLoaded] = useState(undefined);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    getRegistrationAnswers(reg).then((res) => alive && setLoaded(res));
+    return () => {
+      alive = false;
+    };
+  }, [reg, attempt]);
+
+  if (loaded === null) return <LoadError what="their answers" onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!loaded?.form.length && !loaded?.attendees.length) return null;
+  return (
+    <div>
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-text-secondary">Answers</p>
+      <Answers form={loaded.form} attendees={loaded.attendees} />
+    </div>
   );
 }
 

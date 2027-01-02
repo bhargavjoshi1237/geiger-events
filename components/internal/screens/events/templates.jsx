@@ -40,7 +40,6 @@ import { ActionMenu } from "@geiger/ui/action-menu";
 import { LoadingArea } from "@geiger/ui";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import {
-  EVENT_TEMPLATES,
   TEMPLATE_CATEGORY_MAP,
   newId,
 } from "./sample_data";
@@ -56,6 +55,7 @@ import { withDefaultDesign } from "@/lib/supabase/page_layouts";
 import { getUser } from "@/lib/supabase/user";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { useProject } from "@/context/project-context";
+import { useEventAccess } from "@/lib/events/use-event-access";
 import { useDefaultOrganizer } from "@/lib/events/use-default-organizer";
 import { putBack, settle } from "@/lib/settle";
 
@@ -325,7 +325,7 @@ function TemplateDialog({
 }
 
 export function TemplatesScreen() {
-  const [templates, setTemplates] = useState(EVENT_TEMPLATES);
+  const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
   const [search, setSearch] = useState("");
@@ -337,6 +337,7 @@ export function TemplatesScreen() {
   const { openEventInTab } = useWorkspaceUrl();
   const { projectId } = useProject();
   const defaultOrganizer = useDefaultOrganizer();
+  const { canEdit, canDelete } = useEventAccess();
 
   useEffect(() => {
     let alive = true;
@@ -487,6 +488,7 @@ export function TemplatesScreen() {
         actions={
           <Button
             className="bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={!canEdit}
             onClick={openCreate}
           >
             <Plus className="h-4 w-4" /> New Template
@@ -529,6 +531,7 @@ export function TemplatesScreen() {
             action={
               <Button
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
+                disabled={!canEdit}
                 onClick={openCreate}
               >
                 <Plus className="h-4 w-4" /> New Template
@@ -560,15 +563,9 @@ export function TemplatesScreen() {
                     <ActionMenu
                       label={`Actions for ${t.name}`}
                       items={[
-                        { icon: Pencil, label: "Edit", onSelect: () => openEdit(t) },
-                        { icon: Copy, label: "Duplicate", onSelect: () => handleDuplicate(t) },
-                        { separator: true },
-                        {
-                          icon: Trash2,
-                          label: "Delete",
-                          variant: "destructive",
-                          onSelect: () => setDeleteTarget(t),
-                        },
+                        { icon: Pencil, label: "Edit", disabled: !canEdit, onSelect: () => openEdit(t) },
+                        { icon: Copy, label: "Duplicate", disabled: !canEdit, onSelect: () => handleDuplicate(t) },
+                        ...(canDelete ? [{ separator: true }, { icon: Trash2, label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(t) }] : []),
                       ]}
                     />
                   </div>
@@ -587,6 +584,7 @@ export function TemplatesScreen() {
                     size="sm"
                     variant="ghost"
                     className="text-muted-foreground hover:bg-surface-active hover:text-foreground"
+                    disabled={!canEdit}
                     onClick={() => handleUse(t)}
                   >
                     Use <ArrowUpRight className="h-3.5 w-3.5" />

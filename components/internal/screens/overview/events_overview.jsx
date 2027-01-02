@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useMemo, useState } from "react";
 import { Button } from "@geiger/ui/button";
 import { Card, CardContent } from "@geiger/ui/card";
 import {
@@ -10,11 +10,9 @@ import {
   ChevronDown,
   Clock,
   FileText,
-  Flame,
   Gauge,
   RotateCcw,
   Ticket,
-  TrendingDown,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -61,20 +59,16 @@ import {
   StatsBar,
   StatusPill,
   LoadError,
-  useLoadRetry,
 } from "@/components/internal/shared/screen_kit";
 import { EVENT_STATUS_MAP } from "@/components/internal/screens/events/sample_data";
 import FilterDropdown from "./filter_dropdown";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { cn } from "@/lib/utils";
 import { useOptionalProject } from "@/context/project-context";
-import { listEvents } from "@/lib/supabase/events";
-import { listProjectOrders } from "@/lib/supabase/orders";
-import { listRegistrations } from "@/lib/supabase/registrations";
-import { listAttendanceByProject } from "@/lib/supabase/checkin";
-import { ordersWithoutRegistration } from "@/lib/events/headcount";
-import { listRefundRequests } from "@/lib/supabase/refunds";
-import { listDisputes } from "@/lib/supabase/order_disputes";
+import { useReport } from "@/components/internal/screens/analytics/report_frame";
+import { count, moneyList } from "@/lib/analytics/figures";
+import { funnel, headline, sellThrough, showedUp, summary, ticketMix, topEvents, trendChoices, trendSeries, waiting } from "@/lib/analytics/overview";
+import { loadReport } from "@/lib/supabase/analytics";
 
 // Chart inks resolve per theme through CSS vars set on WidgetShell.
 const CHART_THEME_VARS =
@@ -87,74 +81,6 @@ const CHART_COLORS = {
 };
 
 const CHART_SERIES_COLORS = ["var(--ov-ink)", "var(--ov-s2)", "var(--ov-s3)", "var(--ov-s4)", "var(--ov-s5)"];
-
-function formatCurrency(value) {
-  return `$${Math.round(value || 0).toLocaleString("en-US")}`;
-}
-
-const DEMO_WORKSPACE_SUMMARY = [
-  { label: "Events", value: "24" },
-  { label: "Upcoming", value: "6" },
-  { label: "Attendees", value: "3,420" },
-];
-
-const DEMO_STATS = [
-  { label: "Registrations", value: "1,284", delta: "+12.5%", trend: "up", footer: "VS Last Period" },
-  { label: "Ticket Revenue", value: "$24,860", delta: "+8.2%", trend: "up", footer: "VS Last Period" },
-  { label: "Check-ins", value: "962", delta: "+5.1%", trend: "up", footer: "VS Last Period" },
-  { label: "New RSVPs", value: "148", delta: "-3.4%", trend: "down", footer: "VS Last Period" },
-];
-
-const DEMO_TREND_SERIES = {
-  rsvps: [40, 62, 55, 80, 72, 96, 110, 105, 130, 148, 160, 182],
-  tickets: [20, 35, 30, 48, 52, 60, 75, 82, 90, 104, 120, 138],
-  revenue: [400, 720, 650, 980, 1100, 1450, 1600, 1820, 2100, 2480, 2750, 3120],
-};
-
-const REGISTRATION_RANGE_OPTIONS = [
-  { value: "rsvps", label: "RSVPs" },
-  { value: "tickets", label: "Tickets sold" },
-  { value: "revenue", label: "Revenue" },
-];
-
-const DEMO_TICKET_MIX = [
-  { key: "paid", label: "Paid", value: 620 },
-  { key: "free", label: "Free", value: 540 },
-  { key: "vip", label: "VIP", value: 124 },
-];
-
-const DEMO_CONVERSION_FUNNEL = [
-  { key: "views", label: "Event page views", short: "Views", value: 8420 },
-  { key: "started", label: "Registration started", short: "Started", value: 2140 },
-  { key: "completed", label: "Registration completed", short: "Completed", value: 1284 },
-  { key: "paid", label: "Tickets purchased", short: "Purchased", value: 744 },
-];
-
-const DEMO_SELL_THROUGH = { value: 78, sold: 1544, capacity: 1980 };
-const DEMO_ATTENDANCE = { value: 82, attended: 962, registered: 1173 };
-
-const DEMO_TOP_EVENTS = [
-  { id: "demo-1", name: "Summer Product Launch", status: "On Sale", revenue: 9840, sold: 312, capacity: 400, momentum: "fast" },
-  { id: "demo-2", name: "Local Music Night", status: "Sold out", revenue: 5400, sold: 300, capacity: 300, momentum: "track" },
-  { id: "demo-3", name: "Founder AMA: Live", status: "On Sale", revenue: 3120, sold: 128, capacity: 150, momentum: "fast" },
-  { id: "demo-4", name: "Design Systems Workshop", status: "Draft", revenue: 2160, sold: 54, capacity: 80, momentum: "slow" },
-  { id: "demo-5", name: "Indie Film Screening", status: "On Sale", revenue: 1480, sold: 74, capacity: 120, momentum: "slow" },
-];
-
-const MOMENTUM_META = {
-  fast: { label: "Selling fast", icon: Flame, className: "text-emerald-700 dark:text-emerald-300" },
-  track: { label: "On track", icon: TrendingUp, className: "text-sky-700 dark:text-sky-300" },
-  slow: { label: "Slow", icon: TrendingDown, className: "text-amber-700 dark:text-amber-300" },
-  upcoming: { label: "Not yet on sale", icon: Clock, className: "text-text-secondary" },
-};
-
-const DEMO_ATTENTION_ITEMS = [
-  { key: "refunds", label: "Refunds", hint: "To decide", value: "3", count: 3, cta: "Process", icon: RotateCcw, urgency: "urgent" },
-  { key: "disputes", label: "Disputes", hint: "Evidence due soon", value: "1", count: 1, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
-  { key: "waitlist", label: "Waitlist", hint: "Across 3 events", value: "12", count: 12, cta: "Review", icon: Clock, urgency: "soon" },
-  { key: "capacity", label: "Nearly full", hint: "Over 90% sold", value: "4", count: 4, cta: "Manage", icon: Gauge, urgency: "soon" },
-  { key: "drafts", label: "Drafts", hint: "Ready to go live", value: "2", count: 2, cta: "Publish", icon: FileText, urgency: "routine" },
-];
 
 const URGENCY_ORDER = ["urgent", "soon", "routine"];
 
@@ -169,109 +95,6 @@ const ATTENTION_TAB_TITLES = {
   capacity: "Capacity Limits",
   drafts: "All Events",
 };
-
-function startOfWeek(date) {
-  const d = new Date(date);
-  const day = (d.getDay() + 6) % 7;
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - day);
-  return d;
-}
-
-function buildWeeklyBuckets(weeks) {
-  const end = startOfWeek(new Date());
-  const buckets = [];
-  for (let i = weeks - 1; i >= 0; i--) {
-    const start = new Date(end);
-    start.setDate(start.getDate() - i * 7);
-    buckets.push(start);
-  }
-  return buckets;
-}
-
-function weekLabel(date) {
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function addToBucket(totals, buckets, dateStr, amount) {
-  const t = new Date(dateStr).getTime();
-  if (!Number.isFinite(t)) return;
-  for (let i = buckets.length - 1; i >= 0; i--) {
-    if (t >= buckets[i].getTime()) {
-      totals[i] += amount;
-      return;
-    }
-  }
-}
-
-function buildWeeklyTrendSeries(orders, registrations, weeks) {
-  const rsvps = weeks.map(() => 0);
-  const tickets = weeks.map(() => 0);
-  const revenue = weeks.map(() => 0);
-  for (const r of registrations) addToBucket(rsvps, weeks, r.createdAt, 1);
-  for (const o of orders) {
-    addToBucket(tickets, weeks, o.createdAt, o.quantity || 0);
-    addToBucket(revenue, weeks, o.createdAt, o.total || 0);
-  }
-  return { rsvps, tickets, revenue };
-}
-
-function filterByScope(rows, scope, key = "eventId") {
-  return scope.length ? rows.filter((r) => scope.includes(r[key])) : rows;
-}
-
-function orderAttendeeCount(rows) {
-  return rows.reduce((sum, o) => sum + (o.quantity || 0), 0);
-}
-
-function orderRevenueTotal(rows) {
-  return rows.reduce((sum, o) => sum + (o.total || 0), 0);
-}
-
-function registrationAttendeeCount(rows) {
-  return rows.reduce((sum, r) => sum + (r.partySize || 1), 0);
-}
-
-function sumInWindow(rows, dateKey, valueFn, startMs, endMs) {
-  let total = 0;
-  for (const row of rows) {
-    const t = new Date(row[dateKey]).getTime();
-    if (Number.isFinite(t) && t >= startMs && t < endMs) total += valueFn(row);
-  }
-  return total;
-}
-
-function periodDelta(current, previous) {
-  if (previous <= 0) return { delta: null, trend: "up" };
-  const pct = Math.round(((current - previous) / previous) * 100);
-  return { delta: `${pct >= 0 ? "+" : ""}${pct}%`, trend: pct >= 0 ? "up" : "down" };
-}
-
-function buildTicketMix(orders) {
-  const totals = new Map();
-  for (const o of orders) {
-    for (const { name, qty } of o.lines) totals.set(name, (totals.get(name) || 0) + qty);
-  }
-  const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted.slice(0, 5).map(([label, value]) => ({ key: label, label, value }));
-  const rest = sorted.slice(5).reduce((sum, [, v]) => sum + v, 0);
-  if (rest > 0) top.push({ key: "__other", label: "Other", value: rest });
-  return top;
-}
-
-function sellThroughPct(row) {
-  return row.capacity > 0 ? row.sold / row.capacity : 0;
-}
-
-function momentumFor(row) {
-  if (row.status === "Draft" || row.status === "Scheduled") return "upcoming";
-  const pct = sellThroughPct(row);
-  if (pct >= 0.85) return "fast";
-  if (pct >= 0.4) return "track";
-  return "slow";
-}
-
-const CONFIRMED_REGISTRATION_STATUSES = new Set(["Confirmed", "Checked-in"]);
 
 function WidgetShell({ children, className, contentClassName }) {
   return (
@@ -302,39 +125,26 @@ function WidgetHeader({ title, subtitle, action, actionClassName = "basis-12" })
   );
 }
 
-function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], registrations = [] }) {
+function RegistrationsTrendWidget({ pending, data: report }) {
   const [metric, setMetric] = useState("rsvps");
   const [eventScope, setEventScope] = useState([]);
-  const selected =
-    REGISTRATION_RANGE_OPTIONS.find((o) => o.value === metric) ||
-    REGISTRATION_RANGE_OPTIONS[0];
-
-  const weeks = useMemo(() => buildWeeklyBuckets(12), []);
-  const scopedOrders = useMemo(() => filterByScope(orders, eventScope), [orders, eventScope]);
-  const scopedRegs = useMemo(() => filterByScope(registrations, eventScope), [registrations, eventScope]);
-  const hasLiveData = scopedOrders.length > 0 || scopedRegs.length > 0;
-
-  const seriesByMetric = useMemo(() => {
-    if (demo) return DEMO_TREND_SERIES;
-    return buildWeeklyTrendSeries(scopedOrders, scopedRegs, weeks);
-  }, [demo, scopedOrders, scopedRegs, weeks]);
-
-  const series = seriesByMetric[metric] || [];
-  const data = series.map((value, i) => ({
-    label: demo ? `W${i + 1}` : weekLabel(weeks[i]),
-    value,
-  }));
-  const isRevenue = metric === "revenue";
-  const formatValue = (value) =>
-    isRevenue ? formatCurrency(value) : value.toLocaleString("en-US");
+  const events = report?.events || [];
+  const choices = trendChoices(report);
+  const selected = choices.find((o) => o.value === metric) || choices[0];
+  const series = String(selected.value);
+  const currency = series.split(":")[1];
+  const data = useMemo(() => trendSeries(report, series, eventScope), [report, series, eventScope]);
+  const hasLiveData = choices.some((c) => trendSeries(report, c.value, eventScope).some((w) => w.value > 0));
+  const formatValue = (value) => (currency ? moneyList([{ currency, value }], "value") : count(value));
+  const subtitle = `${selected.label} each week, over the last 12 weeks.`;
 
   const headerAction = (
     <div className="flex items-center gap-2">
       <EventScopeSelect events={events} selected={eventScope} onChange={setEventScope} />
       <FilterDropdown
-        value={metric}
+        value={selected.value}
         onValueChange={setMetric}
-        options={REGISTRATION_RANGE_OPTIONS}
+        options={choices}
         height="h-9"
       />
     </div>
@@ -342,20 +152,20 @@ function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], reg
 
   // While the fetch is in flight the series is all zeros, so the line sits flat
   // on the baseline and animates up when the real numbers land.
-  if (!demo && !pending && !hasLiveData) {
+  if (!pending && !hasLiveData) {
     return (
       <WidgetShell contentClassName="flex flex-col">
         <WidgetHeader
           title="Registrations Over Time"
-          subtitle={`${selected.label} across your events.`}
+          subtitle={subtitle}
           action={headerAction}
-        actionClassName="basis-[200px]"
+          actionClassName="basis-[200px]"
         />
         <div className="mt-4 flex min-h-0 flex-1 items-center justify-center">
           <EmptyState
             icon={TrendingUp}
-            title="No activity yet"
-            description="Registrations and ticket sales will show up here once people start signing up."
+            title="Nothing in the last 12 weeks"
+            description="Sign-ups and ticket sales show here by week."
           />
         </div>
       </WidgetShell>
@@ -366,7 +176,7 @@ function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], reg
     <WidgetShell contentClassName="flex flex-col">
       <WidgetHeader
         title="Registrations Over Time"
-        subtitle={`${selected.label} across your events.`}
+        subtitle={subtitle}
         action={headerAction}
         actionClassName="basis-[200px]"
       />
@@ -423,12 +233,8 @@ function RegistrationsTrendWidget({ demo, pending, events = [], orders = [], reg
   );
 }
 
-function TicketMixWidget({ demo, pending, events = [], orders = [] }) {
-  const [eventScope, setEventScope] = useState([]);
-  const mix = useMemo(() => {
-    if (demo) return DEMO_TICKET_MIX;
-    return buildTicketMix(filterByScope(orders, eventScope));
-  }, [demo, orders, eventScope]);
+function TicketMixWidget({ pending, data: report }) {
+  const mix = useMemo(() => ticketMix(report, []), [report]);
 
   const [selectedType, setSelectedType] = useState(null);
   const activeType = mix.some((item) => item.key === selectedType) ? selectedType : mix[0]?.key ?? null;
@@ -542,14 +348,8 @@ function FunnelTick({ x, y, cy, payload }) {
   );
 }
 
-function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
-  const stages = demo
-    ? DEMO_CONVERSION_FUNNEL
-    : [
-        { key: "registered", label: "Total sign-ups", short: "Registered", value: registered },
-        { key: "confirmed", label: "Confirmed / ticketed", short: "Confirmed", value: confirmed },
-        { key: "checkedin", label: "Checked in", short: "Checked-in", value: checkedIn },
-      ];
+function FunnelWidget({ data }) {
+  const stages = funnel(data);
   const top = stages[0]?.value || 0;
   const bottom = stages[stages.length - 1]?.value || 0;
   const overall = top > 0 ? Math.round((bottom / top) * 100) : 0;
@@ -563,13 +363,11 @@ function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
     share: { label: "Share of top stage", color: CHART_COLORS.primary },
   };
 
-  const subtitle = demo ? "Page view to ticket" : "Sign-up to check-in";
-
   return (
     <WidgetShell contentClassName="flex flex-col">
       <WidgetHeader
         title="Registration Funnel"
-        subtitle={subtitle}
+        subtitle="Sign-up to check-in"
         action={
           <span className="text-2xl font-bold leading-6 text-foreground dark:text-white">{overall}%</span>
         }
@@ -618,12 +416,10 @@ function ConversionFunnelWidget({ demo, registered, confirmed, checkedIn }) {
   );
 }
 
-function GaugeWidget({ title, subtitle, caption, events = [], demo, demoValue, demoFootnote, computeLive }) {
+function GaugeWidget({ title, subtitle, caption, data: report, compute }) {
   const [eventScope, setEventScope] = useState([]);
-  const { pct, footnote } = useMemo(() => {
-    if (demo) return { pct: demoValue, footnote: demoFootnote };
-    return computeLive(eventScope);
-  }, [demo, demoValue, demoFootnote, computeLive, eventScope]);
+  const events = report?.events || [];
+  const { pct, footnote } = useMemo(() => compute(report, eventScope), [compute, report, eventScope]);
 
   const clamped = Math.max(0, Math.min(100, pct));
   const endAngle = 90 - (clamped / 100) * 360;
@@ -695,45 +491,29 @@ function GaugeWidget({ title, subtitle, caption, events = [], demo, demoValue, d
 }
 
 const TOP_EVENTS_SORT_OPTIONS = [
-  { value: "revenue", label: "Revenue" },
+  { value: "revenue", label: "Net revenue" },
   { value: "sellthrough", label: "Sell-through" },
 ];
 
-function TopEventsTable({ demo, pending, events = [] }) {
+function TopEventsTable({ pending, data }) {
   const [sortBy, setSortBy] = useState("revenue");
   const [eventScope, setEventScope] = useState([]);
   const { openEventInTab } = useWorkspaceUrl();
   const projectId = useOptionalProject()?.projectId ?? null;
-  const canOpenEvent = !demo && Boolean(projectId);
+  const events = data?.events || [];
+  const several = (data?.money || []).length > 1;
 
   const openEvent = (eventId) =>
     projectId && openEventInTab(eventId, "All Events");
 
-  const rows = useMemo(() => {
-    if (demo) return DEMO_TOP_EVENTS;
-    return filterByScope(events, eventScope, "id").map((e) => ({
-      id: e.id,
-      name: e.name || "Untitled event",
-      status: e.status || "Draft",
-      revenue: e.revenue || 0,
-      sold: e.sold || 0,
-      capacity: e.capacity || 0,
-      momentum: momentumFor(e),
-    }));
-  }, [demo, events, eventScope]);
-
-  const sorted = [...rows]
-    .sort((a, b) =>
-      sortBy === "revenue" ? b.revenue - a.revenue : sellThroughPct(b) - sellThroughPct(a),
-    )
-    .slice(0, 5);
+  const sorted = useMemo(() => topEvents(data, eventScope, sortBy), [data, eventScope, sortBy]);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <WidgetHeader
-          title="Top Performing Events"
-          subtitle="Ranked by sales momentum and sell-through."
+          title="Top Events"
+          subtitle={several && sortBy === "revenue" ? "The five that earned most, ranked within each currency." : "The five that sold best."}
         />
         <div className="flex items-center gap-2">
           <EventScopeSelect
@@ -766,23 +546,20 @@ function TopEventsTable({ demo, pending, events = [] }) {
                 <TableHead>Event</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[180px]">Sell-through</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead>Momentum</TableHead>
+                <TableHead className="text-right">Net revenue</TableHead>
+                <TableHead className="text-right">Sold in 7 days</TableHead>
                 <TableHead className="text-right"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sorted.map((event) => {
-                const pct = Math.min(100, Math.round(sellThroughPct(event) * 100));
-                const meta = MOMENTUM_META[event.momentum] || MOMENTUM_META.track;
-                const MomentumIcon = meta.icon;
                 return (
                   <TableRow key={event.id} className="border-border">
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <span className="font-medium text-foreground">{event.name}</span>
                         <p className="text-xs text-text-secondary">
-                          {event.sold.toLocaleString("en-US")} / {event.capacity.toLocaleString("en-US")} seats
+                          {count(event.tickets)} {event.capacity > 0 ? `of ${count(event.capacity)} seats` : event.tickets === 1 ? "ticket" : "tickets"}
                         </p>
                       </div>
                     </TableCell>
@@ -790,27 +567,22 @@ function TopEventsTable({ demo, pending, events = [] }) {
                       <StatusPill status={event.status} map={EVENT_STATUS_MAP} />
                     </TableCell>
                     <TableCell>
-                      <div className="w-[140px] space-y-1.5">
+                      {event.pct ? <div className="w-[140px] space-y-1.5">
                         <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover">
                           <div
                             className="h-full rounded-full bg-foreground dark:bg-[#ededed]"
-                            style={{ width: `${pct}%` }}
+                            style={{ width: `${Math.min(100, event.share * 100)}%` }}
                           />
                         </div>
-                        <p className="text-xs text-text-secondary">{pct}%</p>
-                      </div>
+                        <p className="text-xs text-text-secondary">{event.pct}</p>
+                      </div> : <span className="text-xs text-text-tertiary">No capacity set</span>}
                     </TableCell>
                     <TableCell className="text-right font-semibold tabular-nums text-foreground dark:text-white">
-                      {formatCurrency(event.revenue)}
+                      {event.revenue}
                     </TableCell>
-                    <TableCell>
-                      <span className={cn("inline-flex items-center gap-1.5 font-medium", meta.className)}>
-                        <MomentumIcon className="h-3.5 w-3.5" />
-                        {meta.label}
-                      </span>
-                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-text-secondary">{count(event.week)}</TableCell>
                     <TableCell className="text-right">
-                      {canOpenEvent ? (
+                      {projectId ? (
                         <Button
                           type="button"
                           variant="ghost"
@@ -878,7 +650,7 @@ function GeneralStatsCard({ items }) {
                   </span>
                 ) : null}
               </div>
-              <span className="mt-3 text-2xl font-bold leading-none tabular-nums text-foreground dark:text-white">{item.value}</span>
+              <span className="mt-3 text-2xl font-bold leading-none tabular-nums text-foreground dark:text-white">{count(item.count)}</span>
               <span className="mt-2 text-sm font-semibold text-foreground">{item.label}</span>
               <span className="mt-0.5 text-xs text-text-secondary">{item.hint}</span>
             </RowTag>
@@ -945,171 +717,25 @@ function EventScopeSelect({ events, selected, onChange }) {
   );
 }
 
-export function EventsOverviewScreen({ demo = false }) {
-  const live = !demo;
+function attentionItems(data) {
+  const n = waiting(data);
+  return [
+    { key: "refunds", label: "Refunds", hint: "To decide", count: n.refunds, icon: RotateCcw, urgency: "urgent" },
+    { key: "disputes", label: "Disputes", hint: "Need a response", count: n.disputes, icon: AlertTriangle, urgency: "urgent" },
+    { key: "waitlist", label: "Waitlist", hint: n.waitlistEvents ? `Across ${n.waitlistEvents} event${n.waitlistEvents === 1 ? "" : "s"}` : "Nobody is waiting", count: n.waitlist, icon: Clock, urgency: "soon" },
+    { key: "capacity", label: "Nearly full", hint: "90% sold or more", count: n.capacity, icon: Gauge, urgency: "soon" },
+    { key: "drafts", label: "Drafts", hint: "Not published yet", count: n.drafts, icon: FileText, urgency: "routine" },
+  ];
+}
+
+export function EventsOverviewScreen() {
   const projectCtx = useOptionalProject();
   const projectId = projectCtx?.projectId ?? null;
-  const projectLoading = projectCtx?.loading ?? false;
+  const report = useReport(() => (projectId ? loadReport("overview", { projectId }) : Promise.resolve(undefined)), [projectId]);
+  const data = report.data;
 
-  const [events, setEvents] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [registrations, setRegistrations] = useState([]);
-  const [attendance, setAttendance] = useState([]);
-  const [refunds, setRefunds] = useState([]);
-  const [disputes, setDisputes] = useState([]);
-  const [loading, setLoading] = useState(live);
-  const { attempt, loadFailed, setLoadFailed, retryLoad } = useLoadRetry(setLoading);
-  const [asOf, setAsOf] = useState(0);
-
-  useEffect(() => {
-    if (!live || !projectId) return;
-    let alive = true;
-    Promise.all([
-      listEvents(projectId),
-      listProjectOrders(projectId),
-      listRegistrations(projectId),
-      listAttendanceByProject(projectId),
-      listRefundRequests(projectId),
-      listDisputes(projectId),
-    ]).then(([ev, ord, reg, att, rf, disp]) => {
-      if (!alive) return;
-      setEvents(ev ?? []);
-      setOrders(ord ?? []);
-      setRegistrations(reg ?? []);
-      setAttendance(att ?? []);
-      setRefunds(rf ?? []);
-      setDisputes(disp ?? []);
-      setAsOf(Date.now());
-      setLoadFailed(!ev || !ord || !reg);
-      setLoading(false);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [live, projectId, attempt, setLoadFailed]);
-
-  const extraOrders = useMemo(() => ordersWithoutRegistration(orders, registrations), [orders, registrations]);
-  const confirmedOrders = useMemo(
-    () => extraOrders.filter((o) => o.displayStatus !== "Cancelled"),
-    [extraOrders],
-  );
-  const confirmedRegistrations = useMemo(
-    () => registrations.filter((r) => CONFIRMED_REGISTRATION_STATUSES.has(r.status)),
-    [registrations],
-  );
-  const registeredAllTime = useMemo(
-    () => orderAttendeeCount(extraOrders) + registrationAttendeeCount(registrations),
-    [extraOrders, registrations],
-  );
-  const confirmedAllTime = useMemo(
-    () => orderAttendeeCount(confirmedOrders) + registrationAttendeeCount(confirmedRegistrations),
-    [confirmedOrders, confirmedRegistrations],
-  );
-  const checkedInAllTime = useMemo(
-    () => attendance.filter((a) => a.status !== "out").length,
-    [attendance],
-  );
-  const revenueAllTime = useMemo(() => orderRevenueTotal(orders), [orders]);
-
-  const liveWorkspaceSummary = useMemo(() => {
-    const today = new Date(new Date().toDateString());
-    const upcoming = events.filter((e) => e.date && new Date(e.date) >= today).length;
-    return [
-      { label: "Events", value: String(events.length) },
-      { label: "Upcoming", value: String(upcoming) },
-      { label: "Attendees", value: registeredAllTime.toLocaleString("en-US") },
-    ];
-  }, [events, registeredAllTime]);
-
-  const liveStats = useMemo(() => {
-    const now = asOf || 0;
-    const cur0 = now - 30 * 86400000;
-    const prev0 = cur0 - 30 * 86400000;
-
-    const regCur =
-      sumInWindow(extraOrders, "createdAt", (o) => o.quantity || 0, cur0, now) +
-      sumInWindow(registrations, "createdAt", (r) => r.partySize || 1, cur0, now);
-    const regPrev =
-      sumInWindow(extraOrders, "createdAt", (o) => o.quantity || 0, prev0, cur0) +
-      sumInWindow(registrations, "createdAt", (r) => r.partySize || 1, prev0, cur0);
-    const revCur = sumInWindow(orders, "createdAt", (o) => o.total || 0, cur0, now);
-    const revPrev = sumInWindow(orders, "createdAt", (o) => o.total || 0, prev0, cur0);
-    const checkinCur = sumInWindow(attendance, "checkedInAt", () => 1, cur0, now);
-    const checkinPrev = sumInWindow(attendance, "checkedInAt", () => 1, prev0, cur0);
-    const rsvpCur = sumInWindow(registrations, "createdAt", () => 1, cur0, now);
-    const rsvpPrev = sumInWindow(registrations, "createdAt", () => 1, prev0, cur0);
-
-    const regDelta = periodDelta(regCur, regPrev);
-    const revDelta = periodDelta(revCur, revPrev);
-    const checkinDelta = periodDelta(checkinCur, checkinPrev);
-    const rsvpDelta = periodDelta(rsvpCur, rsvpPrev);
-
-    return [
-      { label: "Registrations", value: registeredAllTime.toLocaleString("en-US"), delta: regDelta.delta, trend: regDelta.trend, footer: "VS Last Period" },
-      { label: "Ticket Revenue", value: formatCurrency(revenueAllTime), delta: revDelta.delta, trend: revDelta.trend, footer: "VS Last Period" },
-      { label: "Check-ins", value: checkedInAllTime.toLocaleString("en-US"), delta: checkinDelta.delta, trend: checkinDelta.trend, footer: "VS Last Period" },
-      { label: "New RSVPs", value: rsvpCur.toLocaleString("en-US"), delta: rsvpDelta.delta, trend: rsvpDelta.trend, footer: "VS Last Period" },
-    ];
-  }, [orders, extraOrders, registrations, attendance, registeredAllTime, revenueAllTime, checkedInAllTime, asOf]);
-
-  const sellThroughCompute = useCallback(
-    (scope) => {
-      const scoped = filterByScope(events, scope, "id");
-      const sold = scoped.reduce((s, e) => s + (e.sold || 0), 0);
-      const capacity = scoped.reduce((s, e) => s + (e.capacity || 0), 0);
-      const pct = capacity > 0 ? Math.round((sold / capacity) * 100) : 0;
-      return {
-        pct,
-        footnote: `${sold.toLocaleString("en-US")} of ${capacity.toLocaleString("en-US")} seats`,
-      };
-    },
-    [events],
-  );
-
-  const attendanceCompute = useCallback(
-    (scope) => {
-      const scopedOrders = filterByScope(confirmedOrders, scope);
-      const scopedRegs = filterByScope(registrations, scope).filter((r) =>
-        CONFIRMED_REGISTRATION_STATUSES.has(r.status),
-      );
-      const scopedAttendance = filterByScope(attendance, scope).filter((a) => a.status !== "out");
-      const confirmed = orderAttendeeCount(scopedOrders) + registrationAttendeeCount(scopedRegs);
-      const checkedIn = scopedAttendance.length;
-      const pct = confirmed > 0 ? Math.min(100, Math.round((checkedIn / confirmed) * 100)) : 0;
-      return {
-        pct,
-        footnote: `${checkedIn.toLocaleString("en-US")} of ${confirmed.toLocaleString("en-US")} guests`,
-      };
-    },
-    [confirmedOrders, registrations, attendance],
-  );
-
-  const liveAttentionItems = useMemo(() => {
-    const refundRequests = refunds.filter((r) => r.status === "Requested");
-    const waitlisted = registrations.filter((r) => r.status === "Waitlisted");
-    const waitlistedEvents = new Set(waitlisted.map((r) => r.eventId)).size;
-    const nearCapacity = events.filter((e) => e.capacity > 0 && e.sold / e.capacity >= 0.9);
-    const drafts = events.filter((e) => e.status === "Draft");
-    const openDisputes = disputes.filter((d) => d.status === "Needs response");
-    return [
-      { key: "refunds", label: "Refunds", hint: "To decide", value: String(refundRequests.length), count: refundRequests.length, cta: "Process", icon: RotateCcw, urgency: "urgent" },
-      { key: "disputes", label: "Disputes", hint: "Evidence due soon", value: String(openDisputes.length), count: openDisputes.length, cta: "Respond", icon: AlertTriangle, urgency: "urgent" },
-      { key: "waitlist", label: "Waitlist", hint: waitlistedEvents ? `Across ${waitlistedEvents} event${waitlistedEvents === 1 ? "" : "s"}` : "None pending", value: String(waitlisted.length), count: waitlisted.length, cta: "Review", icon: Clock, urgency: "soon" },
-      { key: "capacity", label: "Nearly full", hint: "Over 90% sold", value: String(nearCapacity.length), count: nearCapacity.length, cta: "Manage", icon: Gauge, urgency: "soon" },
-      { key: "drafts", label: "Drafts", hint: "Ready to go live", value: String(drafts.length), count: drafts.length, cta: "Publish", icon: FileText, urgency: "routine" },
-    ];
-  }, [refunds, registrations, events, disputes]);
-
-  const workspaceSummary = demo ? DEMO_WORKSPACE_SUMMARY : liveWorkspaceSummary;
-  const statsData = demo ? DEMO_STATS : liveStats;
-  const attentionItems = demo ? DEMO_ATTENTION_ITEMS : liveAttentionItems;
-
-  // No skeleton: the page lays out immediately with every figure at zero and
-  // fills in once the fetch lands. Widgets that would otherwise state "nothing
-  // here" get told the data is still in flight so they don't jump to a verdict.
-  // With no project there is nothing to wait for, so those empty states are the
-  // honest answer rather than a permanent hold on zeros.
-  const pending = live && (projectLoading || (Boolean(projectId) && (loading || loadFailed)));
+  // The page lays out at once with zeros and fills in; widgets are told while figures are still on their way.
+  const pending = Boolean(projectCtx?.loading) || (Boolean(projectId) && !data);
 
   return (
     <MainScreenWrapper>
@@ -1126,8 +752,8 @@ export function EventsOverviewScreen({ demo = false }) {
           </div>
           <div className="w-full md:w-auto">
             <div className="flex w-full md:w-auto md:gap-0">
-              {workspaceSummary.map((stat, i) => {
-                const last = i === workspaceSummary.length - 1;
+              {summary(data).map((stat, i, all) => {
+                const last = i === all.length - 1;
                 return (
                   <div
                     key={stat.label}
@@ -1155,57 +781,39 @@ export function EventsOverviewScreen({ demo = false }) {
         </div>
       </div>
 
-      {loadFailed ? <LoadError what="your figures" onRetry={retryLoad} /> : null}
+      {report.failed ? <LoadError what="your figures" onRetry={report.retry} /> : null}
 
-      <StatsBar stats={statsData} />
+      <StatsBar stats={headline(data)} />
+      {data?.test ? (
+        <p className="text-xs text-text-tertiary">
+          Includes {count(data.test)} {data.test === 1 ? "order" : "orders"} paid with a test card or in demo mode.
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2 h-[360px]">
-          <RegistrationsTrendWidget demo={demo} pending={pending} events={events} orders={orders} registrations={registrations} />
+        <div className="h-[360px] lg:col-span-2">
+          <RegistrationsTrendWidget pending={pending} data={data} />
         </div>
         <div className="h-[360px]">
-          <TicketMixWidget demo={demo} pending={pending} events={events} orders={orders} />
+          <TicketMixWidget pending={pending} data={data} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="h-[300px]">
-          <ConversionFunnelWidget
-            demo={demo}
-            registered={registeredAllTime}
-            confirmed={confirmedAllTime}
-            checkedIn={checkedInAllTime}
-          />
+          <FunnelWidget data={data} />
         </div>
         <div className="h-[300px]">
-          <GaugeWidget
-            title="Sell-Through Rate"
-            subtitle="Seats sold vs. capacity."
-            caption="Sold"
-            events={events}
-            demo={demo}
-            demoValue={DEMO_SELL_THROUGH.value}
-            demoFootnote={`${DEMO_SELL_THROUGH.sold.toLocaleString("en-US")} of ${DEMO_SELL_THROUGH.capacity.toLocaleString("en-US")} seats`}
-            computeLive={sellThroughCompute}
-          />
+          <GaugeWidget title="Sell-Through Rate" subtitle="Tickets sold against capacity." caption="Sold" data={data} compute={sellThrough} />
         </div>
         <div className="h-[300px]">
-          <GaugeWidget
-            title="Attendance Rate"
-            subtitle="Checked in vs. registered."
-            caption="Checked In"
-            events={events}
-            demo={demo}
-            demoValue={DEMO_ATTENDANCE.value}
-            demoFootnote={`${DEMO_ATTENDANCE.attended.toLocaleString("en-US")} of ${DEMO_ATTENDANCE.registered.toLocaleString("en-US")} guests`}
-            computeLive={attendanceCompute}
-          />
+          <GaugeWidget title="Attendance Rate" subtitle="At events that have opened their doors." caption="Checked In" data={data} compute={showedUp} />
         </div>
       </div>
 
-      <TopEventsTable demo={demo} pending={pending} events={events} />
+      <TopEventsTable pending={pending} data={data} />
 
-      <GeneralStatsCard items={attentionItems} />
+      <GeneralStatsCard items={attentionItems(data)} />
     </MainScreenWrapper>
   );
 }

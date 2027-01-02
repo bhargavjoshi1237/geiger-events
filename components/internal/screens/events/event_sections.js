@@ -14,6 +14,7 @@ import {
   Package,
   CalendarClock,
   ShoppingBag,
+  Percent,
   Receipt,
   ShieldAlert,
   Coins,
@@ -53,11 +54,13 @@ import {
   Gem,
   MessageSquareWarning,
   Layers,
+  Hourglass,
   Inbox,
   LayoutTemplate,
   Zap,
   ShieldCheck,
   History,
+  BedDouble,
 } from "lucide-react";
 
 import {
@@ -67,21 +70,20 @@ import {
 import {
   CoverMediaSection,
   RichDescriptionsSection,
-  CustomQuestionsSection,
 } from "./content_media";
+import { CustomQuestionsSection } from "./custom_questions";
 import {
   LocationTimeSection,
   MapDirectionsSection,
   TimezoneSupportSection,
 } from "./location_time";
 import { VisibilitySection, CustomUrlSection } from "./publishing";
-import {
-  AddToCalendarSection,
-  EmbeddableWidgetSection,
-  SeoSharingSection,
-  LocalizationSection,
-  HybridModeSection,
-} from "./distribution";
+import { AddToCalendarSection } from "./distribution";
+import { EmbeddableWidgetSection } from "./event_embed";
+import { HybridModeSection } from "./event_hybrid";
+import { LocalizationSection } from "./event_languages";
+import { SeoSharingSection } from "./event_seo";
+import { EventStaysSection } from "./event_stays";
 import { RecurringEventsSection } from "./recurring_clone";
 import { HighlightsSection, FaqSection, OnDemandVideoSection } from "./event_content";
 import { InfographicsSection } from "./infographics";
@@ -101,6 +103,7 @@ import { EventExpoSection } from "./event_expo";
 import { EventGroupSection } from "./event_group";
 import { EventBundlesSection } from "./event_bundles";
 import { EventReleasesSection } from "./event_releases";
+import { EventWaitingRoomSection } from "./event_waiting_room";
 import { PaymentsSection } from "./payments";
 import { RsvpOptionsSection } from "./rsvp";
 import { CoHostsAdminsSection } from "./people";
@@ -295,6 +298,13 @@ export const NAV_GROUPS = [
         desc: "Guidelines shown on your event page, plus the post-purchase request opt-in.",
         ownHeader: true,
       },
+      {
+        key: "stays",
+        label: "Housing & Travel",
+        icon: BedDouble,
+        desc: "Hotels and travel options guests see on this event's page.",
+        ownHeader: true,
+      },
     ],
   },
   {
@@ -312,6 +322,13 @@ export const NAV_GROUPS = [
         label: "Payments",
         icon: CreditCard,
         desc: "The currency buyers pay in, and what they see on their card statement.",
+        ownHeader: true,
+      },
+      {
+        key: "discounts",
+        label: "Discounts",
+        icon: Percent,
+        desc: "Codes buyers can type at checkout, and which of this event's tickets take them.",
         ownHeader: true,
       },
       {
@@ -456,6 +473,13 @@ export const NAV_GROUPS = [
         ownHeader: true,
       },
       {
+        key: "waitingroom",
+        label: "Waiting Room",
+        icon: Hourglass,
+        desc: "Line buyers up when a popular event goes on sale, and let them in a few at a time.",
+        ownHeader: true,
+      },
+      {
         key: "memberships",
         label: "Memberships",
         icon: BadgeCheck,
@@ -498,7 +522,7 @@ export const NAV_GROUPS = [
         key: "resale",
         label: "Anti-scalping & Resale",
         icon: ShieldAlert,
-        desc: "Rules that curb scalping. Name locks, ID checks, transfer policy, and resale caps.",
+        desc: "Rules on names, ID checks, transfers and how many one buyer can take.",
         ownHeader: true,
       },
     ],
@@ -510,7 +534,7 @@ export const NAV_GROUPS = [
         key: "currency",
         label: "Multi-currency",
         icon: Coins,
-        desc: "Currencies buyers can pay in, with their conversion rates and settlement accounts.",
+        desc: "Other currencies buyers can choose to pay in, with their rates.",
         ownHeader: true,
       },
     ],
@@ -652,7 +676,7 @@ export const NAV_GROUPS = [
         key: "seo",
         label: "SEO & Sharing",
         icon: Share2,
-        desc: "How your event looks in search results and social shares.",
+        desc: "How your event looks in search results and when its link is shared.",
       },
       {
         key: "calendar",
@@ -664,13 +688,13 @@ export const NAV_GROUPS = [
         key: "embed",
         label: "Embeddable Widget",
         icon: Code,
-        desc: "Sell tickets and collect RSVPs from your own website.",
+        desc: "Show this event on your own website, with a button to the event page where guests book.",
       },
       {
         key: "localization",
         label: "Localization",
         icon: Languages,
-        desc: "Translate your event page and emails for a wider audience.",
+        desc: "Let guests read the event page in their own language.",
         ownHeader: true,
       },
     ],
@@ -682,7 +706,7 @@ export const NAV_GROUPS = [
         key: "team",
         label: "Co-hosts & Admins",
         icon: UserCog,
-        desc: "Invite teammates and assign roles to help run this event.",
+        desc: "Invite people to help run this event. Co-hosts are named on the event page.",
         ownHeader: true,
       },
     ],
@@ -708,7 +732,7 @@ export const NAV_GROUPS = [
         key: "hybrid",
         label: "Hybrid Mode",
         icon: Video,
-        desc: "Run in-person and online at once.",
+        desc: "Whether guests come in person, join online, or either.",
         ownHeader: true,
       },
       {
@@ -745,6 +769,7 @@ export const SECTIONS = {
   location: LocationTimeSection,
   map: MapDirectionsSection,
   guidelines: GuidelinesSection,
+  stays: EventStaysSection,
   tickets: EventTicketsSection,
   offerings: OfferingsSection,
   packages: EventPackagesSection,
@@ -765,6 +790,7 @@ export const SECTIONS = {
   group: EventGroupSection,
   bundles: EventBundlesSection,
   releases: EventReleasesSection,
+  waitingroom: EventWaitingRoomSection,
   payments: PaymentsSection,
   orders: EventOrdersSection,
   invoices: EventInvoicesSection,

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Eye, FileText, Receipt } from "lucide-react";
+import { Eye, FileText, Mail, Receipt } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -26,7 +26,7 @@ import FilterDropdown from "@/components/internal/screens/overview/filter_dropdo
 import { useProject } from "@/context/project-context";
 import { listEvents } from "@/lib/supabase/events";
 import { listProjectOrders } from "@/lib/supabase/orders";
-import { addOrderEvent, resendReceipt } from "@/lib/supabase/order_events";
+import { openInvoice, sendReceipt } from "@/lib/supabase/order_events";
 
 import { OrderDetailDrawer } from "./order_detail_drawer";
 import {
@@ -34,10 +34,12 @@ import {
   RECEIPT_STATUS_FILTER_OPTIONS,
   currency,
   formatDate,
-  orderRef,
+  totals,
 } from "./constants";
+import { useOrderSettings } from "./use_order_settings";
 
 export function BillingReceiptsScreen() {
+  const { ref } = useOrderSettings();
   const { projectId } = useProject();
   const [orders, setOrders] = useState([]);
   const [eventNames, setEventNames] = useState({});
@@ -83,14 +85,14 @@ export function BillingReceiptsScreen() {
       if (eventId !== "all" && o.eventId !== eventId) return false;
       if (
         q &&
-        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${orderRef(o.id)}`
+        !`${o.name} ${o.email} ${eventNames[o.eventId] || ""} ${ref(o.id)}`
           .toLowerCase()
           .includes(q)
       )
         return false;
       return true;
     });
-  }, [documents, search, status, eventId, eventNames]);
+  }, [documents, search, status, eventId, eventNames, ref]);
 
   // Every active filter joins the reset key, so changing one drops back to page 1.
   const pager = usePagination(filtered, {
@@ -98,10 +100,9 @@ export function BillingReceiptsScreen() {
   });
 
   const stats = useMemo(() => {
-    const billed = documents.reduce((s, o) => s + o.total, 0);
     return [
       { label: "Receipts", value: String(documents.length), footer: "One per order" },
-      { label: "Billed", value: currency(billed), footer: "Across all receipts" },
+      { label: "Billed", value: totals(documents, (o) => o.total), footer: "Across all receipts" },
       { label: "Buyers", value: String(new Set(documents.map((o) => o.email)).size), footer: "Unique emails" },
     ];
   }, [documents]);
@@ -111,21 +112,28 @@ export function BillingReceiptsScreen() {
     [openId, orders],
   );
 
-  const sendReceipt = async (o) => {
-    const res = await resendReceipt(o);
-    if (res.ok) toast.success(`Receipt sent to ${o.email}.`);
-    else toast.error(res.error || "Couldn't send the receipt.");
+  const send = (o, kind) => {
+    const what = kind === "invoice" ? "Invoice" : "Receipt";
+    toast.promise(
+      sendReceipt(o, kind).then((res) => {
+        if (!res.ok) throw new Error(res.error || `Couldn't send the ${what.toLowerCase()}.`);
+        return res;
+      }),
+      { loading: `Sending ${what.toLowerCase()}…`, success: (res) => `${what} sent to ${res.to}.`, error: (e) => e.message },
+    );
   };
 
-  const recordInvoice = async (o) => {
-    const ok = await addOrderEvent({
-      orderId: o.id,
-      projectId: o.projectId,
-      type: "invoice_generated",
-      summary: `Invoice recorded for ${orderRef(o.id)}`,
-    });
-    if (ok) toast.success("Invoice noted on the order's timeline.");
-    else toast.error("Couldn't note the invoice.");
+  // The tab opens first, as browsers block one opened after a wait.
+  const viewInvoice = async (o) => {
+    const tab = window.open("", "_blank");
+    const res = await openInvoice(o.id);
+    if (res.ok && tab) {
+      tab.opener = null;
+      tab.location = res.invoiceUrl;
+      return;
+    }
+    tab?.close();
+    toast.error(res.ok ? "Your browser blocked the new tab. Allow pop-ups and try again." : res.error || "Couldn't open the invoice.");
   };
 
   const columns = [
@@ -138,7 +146,7 @@ export function BillingReceiptsScreen() {
             <Receipt className="h-4 w-4" />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="font-medium text-foreground">{orderRef(o.id)}</span>
+            <span className="font-medium text-foreground">{ref(o.id)}</span>
             <span className="text-xs text-text-secondary">
               {o.name || "Unnamed"} · {o.email || "—"}
             </span>
@@ -174,7 +182,7 @@ export function BillingReceiptsScreen() {
       header: "Amount",
       align: "right",
       className: "text-right font-semibold tabular-nums text-foreground dark:text-white",
-      render: (o) => currency(o.total),
+      render: (o) => currency(o.total, o.currency),
     },
     {
       key: "actions",
@@ -186,9 +194,10 @@ export function BillingReceiptsScreen() {
           label="Receipt actions"
           items={[
             { icon: Eye, label: "View order", onSelect: () => setOpenId(o.id) },
-            { icon: Receipt, label: "Resend receipt", onSelect: () => sendReceipt(o) },
+            { icon: Receipt, label: "Email receipt", disabled: !o.email, onSelect: () => send(o, "receipt") },
             { separator: true },
-            { icon: FileText, label: "Record invoice", onSelect: () => recordInvoice(o) },
+            { icon: FileText, label: "Open invoice", disabled: !(o.total > 0), onSelect: () => viewInvoice(o) },
+            { icon: Mail, label: "Email invoice", disabled: !(o.total > 0) || !o.email, onSelect: () => send(o, "invoice") },
           ]}
         />
       ),
@@ -199,7 +208,7 @@ export function BillingReceiptsScreen() {
     <MainScreenWrapper>
       <ScreenHeader
         title="Billing & Receipts"
-        description="Receipts and invoices for every order. Resend a receipt or generate a VAT invoice on request."
+        description="Receipts and invoices for every order. Email a receipt, or open and send a numbered invoice. Your business details come from Invoices & Receipts."
       />
 
       <StatsBar stats={stats} columns={3} />

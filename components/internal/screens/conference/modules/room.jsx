@@ -23,7 +23,7 @@ import {
   optionsFrom,
 } from "@/components/internal/shared/records/builders";
 import { ROOM_KIND_MAP, ROOM_STATUS_MAP } from "../constants";
-import { scheduleLabel, presenceSum, accessSection } from "./shared";
+import { scheduleLabel, presenceSum, accessSection, liveNow } from "./shared";
 
 // --------------------------------------------------------- Livestream Rooms ---
 export const ROOM_MODULE = {
@@ -32,8 +32,8 @@ export const ROOM_MODULE = {
   singular: "Room",
   icon: Radio,
   description:
-    "Where sessions stream from: an on-site room, a digital broadcast, or both. Track capacity, the stream source, and the watch link.",
-  createLabel: "Add room",
+    "Live streams people watch on the event's Watch page. Link a room to an event, add the watch link, and it opens 15 minutes before the start.",
+  createLabel: "Add Room",
   searchPlaceholder: "Search rooms, locations, providers…",
   search: (r) => `${r.name} ${r.config.location || ""} ${r.config.streamProvider || ""}`,
   statusMap: ROOM_STATUS_MAP,
@@ -52,7 +52,7 @@ export const ROOM_MODULE = {
   usesPresence: true,
   stats: (records, { presence = {} } = {}) => [
     { label: "Rooms", value: String(records.length), footer: "On-site & digital" },
-    { label: "Live now", value: String(count(records, (r) => r.status === "Live")), footer: "Streaming" },
+    { label: "Live now", value: String(count(records, liveNow)), footer: "Streaming" },
     { label: "Watching", value: String(presenceSum(records, presence, "liveNow")), footer: "Attendees in rooms" },
     { label: "Unique viewers", value: String(presenceSum(records, presence, "uniqueViewers")), footer: "All time" },
   ],
@@ -68,7 +68,7 @@ export const ROOM_MODULE = {
     nameField("Room Name", "e.g. Main Stage"),
     c("kind", "Type", "select", { options: optionsFrom(["Digital", "On-site", "Hybrid"]) }),
     c("capacity", "Capacity", "number", { placeholder: "e.g. 500" }),
-    c("access", "Access", "access", { hint: "Choose how attendees unlock this room." }),
+    c("access", "Who can watch", "access"),
   ],
   detail: {
     depth: "rich",
@@ -83,7 +83,7 @@ export const ROOM_MODULE = {
           nameField("Room Name"),
           statusField(ROOM_STATUS_MAP),
           c("kind", "Type", "select", { options: optionsFrom(["Digital", "On-site", "Hybrid"]) }),
-          c("capacity", "Capacity", "number", { placeholder: "e.g. 500" }),
+          c("capacity", "Capacity", "number", { placeholder: "e.g. 500", hint: "For your own planning. It doesn't stop anyone from watching." }),
           dateTimeField("startsAt", "Starts at", { hint: "Attendees can open the room 15 minutes before this." }),
           dateTimeField("endsAt", "Ends at", { hint: "Leave empty to keep the room open until you end it." }),
         ],
@@ -95,12 +95,12 @@ export const ROOM_MODULE = {
         desc: "Go live, end the room, and watch who's in it.",
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
-      accessSection("How attendees unlock this room: free, membership, purchase, or rental."),
+      accessSection("Who can watch this room."),
       {
         key: "event",
         label: "Event",
         icon: CalendarDays,
-        desc: "Link this room to its event.",
+        desc: "The room shows up on this event's Watch page.",
         render: ({ record, commit }) => (
           <EventLinkField record={record} commit={commit} />
         ),
@@ -118,12 +118,13 @@ export const ROOM_MODULE = {
         key: "stream",
         label: "Stream",
         icon: Wifi,
-        desc: "The broadcast source and the public watch link.",
+        desc: "Where people watch, and notes for your team.",
         fields: [
           c("streamProvider", "Provider", "text", { placeholder: "e.g. YouTube Live, Zoom, RTMP" }),
-          c("streamUrl", "Stream / ingest URL", "text", { placeholder: "rtmp://… or the studio link" }),
-          c("watchUrl", "Watch link", "text", { placeholder: "https://… (what attendees open)" }),
-          c("description", "Notes", "textarea", { placeholder: "AV setup, backup stream, moderator…" }),
+          c("streamUrl", "Studio link", "text", { placeholder: "rtmp://… or the studio link", hint: "For your team. Guests never see it." }),
+          c("watchUrl", "Watch link", "text", { placeholder: "https://…", hint: "YouTube, Vimeo or a video file plays in the page. Zoom, Google Meet and Teams open in a new tab." }),
+          c("about", "Text for guests", "textarea", { placeholder: "What people will see in this room…" }),
+          c("description", "Team notes", "textarea", { placeholder: "AV setup, backup stream, moderator…", hint: "Guests never see this." }),
         ],
       },
     ],

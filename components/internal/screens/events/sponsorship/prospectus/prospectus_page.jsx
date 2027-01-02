@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -16,18 +16,29 @@ import { Badge } from "@geiger/ui/badge";
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
 import { ctaHref } from "@/lib/events/ctas";
+import { eventCurrency } from "@/lib/events/currencies";
 import {
   formatSpotPrice,
   hasContactMethod,
+  isBuyable,
   listedSpots,
   normalizeSponsorshipPage,
   whatsappHref,
 } from "@/lib/events/sponsorship";
 import { formatDate } from "../../sample_data";
 import { usePageTheme } from "../../public_page/use_page_theme";
+import { SponsorBuyForm } from "./buy_form";
 import { SponsorInterestForm } from "./interest_form";
+import { SponsorPaymentCancelled, SponsorPurchaseStatus } from "./purchase_status";
 
 const FORM_ID = "register-interest";
+const BUY_ID = "buy-sponsorship";
+
+// The page is built without its query string, so what Stripe sent the buyer back with is read in the browser.
+const noChange = () => () => {};
+const useQuery = () => new URLSearchParams(useSyncExternalStore(noChange, () => window.location.search, () => ""));
+
+const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 function Unavailable({ eventId }) {
   return (
@@ -56,8 +67,9 @@ function Unavailable({ eventId }) {
   );
 }
 
-function SpotCard({ spot, showPrice, canRequest, onRequest, buttonStyle }) {
+function SpotCard({ spot, currency, showPrice, canRequest, onRequest, onBuy, buttonStyle }) {
   const taken = spot.left <= 0;
+  const canBuy = Boolean(onBuy) && !taken;
   return (
     <div className={cn("flex flex-col rounded-2xl border border-border bg-surface-subtle", taken && "opacity-70")}>
       <div className="space-y-2 border-b border-border p-5">
@@ -67,7 +79,7 @@ function SpotCard({ spot, showPrice, canRequest, onRequest, buttonStyle }) {
             <Badge variant="neutral">{spot.tier}</Badge>
           ) : null}
         </div>
-        <p className="text-xl font-bold text-foreground">{showPrice ? formatSpotPrice(spot) : "On request"}</p>
+        <p className="text-xl font-bold text-foreground">{showPrice ? formatSpotPrice(spot, currency) : "On request"}</p>
         <p className="text-xs text-text-secondary">
           {taken ? "Taken" : spot.quantity > 1 ? `${spot.left} of ${spot.quantity} available` : "Available"}
         </p>
@@ -87,11 +99,27 @@ function SpotCard({ spot, showPrice, canRequest, onRequest, buttonStyle }) {
         ) : null}
       </div>
 
-      {canRequest ? (
-        <div className="p-5 pt-0">
-          <Button disabled={taken} style={taken ? undefined : buttonStyle} onClick={() => onRequest(spot)} className="w-full hover:opacity-90">
-            {taken ? "Taken" : "Request This Spot"}
-          </Button>
+      {canRequest || onBuy ? (
+        <div className="grid gap-2 p-5 pt-0">
+          {canBuy ? (
+            <Button style={buttonStyle} onClick={() => onBuy(spot)} className="w-full hover:opacity-90">
+              Buy
+            </Button>
+          ) : null}
+          {canBuy && canRequest ? (
+            <Button
+              variant="outline"
+              onClick={() => onRequest(spot)}
+              className="w-full border-border bg-transparent text-muted-foreground hover:bg-surface-active hover:text-foreground"
+            >
+              Request This Spot
+            </Button>
+          ) : null}
+          {canBuy ? null : (
+            <Button disabled={taken} style={taken ? undefined : buttonStyle} onClick={() => onRequest(spot)} className="w-full hover:opacity-90">
+              {taken ? "Taken" : "Request This Spot"}
+            </Button>
+          )}
         </div>
       ) : null}
     </div>
@@ -142,6 +170,14 @@ export function SponsorProspectusPage({ event }) {
   const page = normalizeSponsorshipPage(event?.sponsorshipPage);
   const spots = listedSpots(event);
   const [spotId, setSpotId] = useState(null);
+  const [buyingId, setBuyingId] = useState(null);
+  const query = useQuery();
+  const bought = query.get("bought");
+  const cancelled = query.has("cancelled");
+
+  useEffect(() => {
+    if (buyingId) scrollToId(BUY_ID);
+  }, [buyingId]);
 
   const { themed, fontClass, wrapperStyle, contentWidth, coverClass, coverStyle, primaryBtnStyle } = usePageTheme({
     design: event?.pageDesign,
@@ -152,16 +188,25 @@ export function SponsorProspectusPage({ event }) {
 
   const showContact = hasContactMethod(page);
   const canRequest = page.formEnabled || !!page.contactEmail;
+  const currency = eventCurrency(event);
+  const sells = spots.some((spot) => isBuyable(page, spot));
+  const buying = spots.find((spot) => spot.id === buyingId && spot.left > 0 && isBuyable(page, spot)) || null;
 
   // With the form on, requesting preselects the spot there; without it, the request becomes an email.
   const request = (spot) => {
     if (page.formEnabled) {
       setSpotId(spot.id);
-      document.getElementById(FORM_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToId(FORM_ID);
       return;
     }
     const subject = encodeURIComponent(`Sponsoring ${event.name}: ${spot.name}`);
     window.location.href = `mailto:${page.contactEmail}?subject=${subject}`;
+  };
+
+  // A new choice scrolls once its form is on the page; the same one again finds it there already.
+  const buy = (spot) => {
+    if (spot.id === buyingId) scrollToId(BUY_ID);
+    setBuyingId(spot.id);
   };
 
   return (
@@ -187,6 +232,12 @@ export function SponsorProspectusPage({ event }) {
         </div>
       </div>
 
+      {bought || cancelled ? (
+        <div className="mx-auto px-4 pt-8 sm:px-6" style={{ maxWidth: contentWidth }}>
+          {bought ? <SponsorPurchaseStatus event={event} orderId={bought} /> : <SponsorPaymentCancelled />}
+        </div>
+      ) : null}
+
       {page.intro ? (
         <div className="mx-auto px-4 py-12 sm:px-6" style={{ maxWidth: contentWidth }}>
           <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-text-secondary">{page.intro}</p>
@@ -196,19 +247,31 @@ export function SponsorProspectusPage({ event }) {
       {spots.length ? (
         <div className={cn("py-12", themed ? "" : "bg-surface-subtle/40")}>
           <div className="mx-auto px-4 sm:px-6" style={{ maxWidth: contentWidth }}>
-            <h2 className="mb-6 text-lg font-semibold text-foreground">Sponsorship opportunities</h2>
+            <h2 className="text-lg font-semibold text-foreground">Sponsorship opportunities</h2>
+            <p className="mb-6 mt-1 text-sm text-text-secondary">
+              {sells
+                ? `Pay online for any package with a Buy button.${canRequest ? " For the others, or if you have questions first, ask the organiser." : ""}`
+                : "You don't pay on this page. The organiser agrees the details with you, then invoices you."}
+            </p>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {spots.map((spot) => (
                 <SpotCard
                   key={spot.id}
                   spot={spot}
+                  currency={currency}
                   showPrice={page.showPrices}
                   canRequest={canRequest}
                   onRequest={request}
+                  onBuy={isBuyable(page, spot) ? buy : null}
                   buttonStyle={primaryBtnStyle}
                 />
               ))}
             </div>
+            {buying ? (
+              <div id={BUY_ID} className="mt-6 scroll-mt-6">
+                <SponsorBuyForm key={buying.id} event={event} page={page} spot={buying} currency={currency} onCancel={() => setBuyingId(null)} buttonStyle={primaryBtnStyle} />
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

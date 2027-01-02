@@ -7,6 +7,7 @@ import { BadgeCheck, Check, CalendarClock, Loader2, Sparkles } from "lucide-reac
 import { EmptyState, StatusPill, ScreenHeader } from "@/components/internal/shared/screen_kit";
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { Button } from "@geiger/ui/button";
+import { MemberRenewal } from "@/components/internal/screens/memberships/renewal_actions";
 import { Card, money, fmtDate, useCountdown, SectionTitle } from "./portal_kit";
 
 const MEMBER_STATUS = {
@@ -17,13 +18,13 @@ const MEMBER_STATUS = {
 
 const periodSuffix = (p) => (p && p !== "one-time" ? `/${p === "monthly" ? "mo" : p === "yearly" ? "yr" : p}` : "");
 
-function RenewsIn({ dateStr }) {
+function TimeLeft({ dateStr, label }) {
   const p = useCountdown(dateStr);
   if (!p || p.done) return null;
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-xs text-muted-foreground">
       <CalendarClock className="h-3.5 w-3.5" />
-      Renews in {p.days} {p.days === 1 ? "day" : "days"}
+      {label} in {p.days} {p.days === 1 ? "day" : "days"}
     </span>
   );
 }
@@ -52,7 +53,9 @@ function Included({ items }) {
   );
 }
 
-function HeldCard({ m }) {
+function HeldCard({ m, onChanged }) {
+  // Only a membership that charges the card again renews; any other one ends.
+  const label = m.autoRenew ? "Renews" : "Ends";
   return (
     <Card className="overflow-hidden">
       {m.posterUrl ? (
@@ -69,8 +72,8 @@ function HeldCard({ m }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">{m.planName}</p>
           <p className="mt-0.5 text-xs text-text-secondary">
-            {money(m.price)}
-            {periodSuffix(m.billingPeriod)}
+            {m.price > 0 ? money(m.price, m.currency) : "Free"}
+            {m.price > 0 ? periodSuffix(m.billingPeriod) : ""}
             {m.discountPercent ? ` · ${m.discountPercent}% member discount` : ""}
           </p>
         </div>
@@ -95,10 +98,11 @@ function HeldCard({ m }) {
       <Included items={m.included} />
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
-        {m.startedAt ? <span>Since {fmtDate(m.startedAt)}</span> : null}
-        {m.expiresAt ? <span>· Renews {fmtDate(m.expiresAt)}</span> : null}
-        {m.status === "Active" ? <RenewsIn dateStr={m.expiresAt} /> : null}
+        {m.startedAt ? <span>{new Date(m.startedAt) > new Date() ? "Starts" : "Since"} {fmtDate(m.startedAt)}</span> : null}
+        {m.expiresAt ? <span>· {m.status === "Active" ? label : "Ended"} {fmtDate(m.expiresAt)}</span> : null}
+        {m.status === "Active" && m.expiresAt ? <TimeLeft dateStr={m.expiresAt} label={label} /> : null}
       </div>
+      {m.status === "Active" ? <MemberRenewal membershipId={m.id} onChanged={onChanged} /> : null}
     </Card>
   );
 }
@@ -109,8 +113,10 @@ function PlanCard({ plan, paymentsEnabled, busy, onBuy }) {
   const label = plan.held
     ? "Current plan"
     : free
-      ? "Join for free"
-      : `Join: ${money(plan.price)}${periodSuffix(plan.billingPeriod)}`;
+      ? plan.renewable
+        ? "Renew For Free"
+        : "Join For Free"
+      : `${plan.renewable ? "Renew" : "Join"} For ${money(plan.price, plan.currency)}${periodSuffix(plan.billingPeriod)}`;
 
   return (
     <Card className="flex flex-col overflow-hidden">
@@ -129,7 +135,7 @@ function PlanCard({ plan, paymentsEnabled, busy, onBuy }) {
           <p className="text-sm font-semibold text-foreground">{plan.name}</p>
           <p className="mt-0.5 text-sm text-text-secondary">
             <span className="text-base font-semibold text-foreground">
-              {free ? "Free" : money(plan.price)}
+              {free ? "Free" : money(plan.price, plan.currency)}
             </span>
             {!free ? (
               <span className="text-xs text-text-tertiary">{periodSuffix(plan.billingPeriod)}</span>
@@ -185,6 +191,7 @@ export function PortalMemberships({
   paymentsEnabled = false,
   busyPlanId = null,
   onBuy,
+  onChanged,
 }) {
   const available = (plans || []).filter((p) => !p.held);
   const held = memberships || [];
@@ -200,7 +207,7 @@ export function PortalMemberships({
           <SectionTitle>Your memberships</SectionTitle>
           <div className="space-y-3">
             {held.map((m) => (
-              <HeldCard key={m.id} m={m} />
+              <HeldCard key={m.id} m={m} onChanged={onChanged} />
             ))}
           </div>
         </section>

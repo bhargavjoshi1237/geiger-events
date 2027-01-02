@@ -78,7 +78,7 @@ export function SplitLayout({ ctx }) {
                 {cta.soldOut ? cta.soldOutAction : cta.buyLabel}
               </Button>
               <span data-text="prices" className="text-sm font-medium text-text-secondary">
-                {priceLabel(cta)}
+                {priceLabel(cta, event)}
               </span>
             </div>
           </div>

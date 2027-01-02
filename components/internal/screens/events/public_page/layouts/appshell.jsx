@@ -5,9 +5,9 @@ import { Ticket } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { cn } from "@/lib/utils";
-import { eventWhen } from "@/lib/events/when";
+import { whenLine } from "@/lib/events/when";
 
-import { venueLine } from "../hero";
+import { VisitorTime, venueLine } from "../hero";
 import {
   Anchored,
   blockAnchor,
@@ -59,8 +59,9 @@ export function AppShellLayout({ ctx }) {
             {event.name}
           </p>
           <p data-text="facts" className="text-xs text-text-secondary">
-            {eventWhen(event)}
+            {whenLine(event)}
           </p>
+          <VisitorTime event={event} text="facts-details" className="block text-xs text-text-tertiary" />
           <p data-text="facts-details" className="text-xs text-text-tertiary">{venueLine(event)}</p>
         </div>
 
@@ -78,7 +79,7 @@ export function AppShellLayout({ ctx }) {
           {cta.soldOut ? cta.soldOutAction : cta.buyLabel}
         </Button>
         <p data-text="prices" className="mt-2 text-center text-xs text-text-secondary">
-          {priceLabel(cta)}
+          {priceLabel(cta, event)}
         </p>
 
         <nav className="mt-6 hidden border-t border-border pt-4 lg:block">

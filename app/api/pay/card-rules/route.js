@@ -23,7 +23,7 @@ export async function GET(request) {
       projectCardRules(projectId),
       eventCardRules(eventId),
       projectPayments(projectId),
-      canManage(session, organizationId),
+      canManage(session, organizationId, projectId),
     ]);
     return { rules, eventRules, cardProvider, canManage: manage };
   });
@@ -33,7 +33,7 @@ export async function GET(request) {
 export async function PUT(request) {
   const { projectId, eventId = null, rules = null } = await readJson(request);
   return withProject(projectId, async ({ session, user, organizationId }) => {
-    await requireOwner(session, organizationId, "Only organization owners can change card rules.");
+    await requireOwner(session, organizationId, projectId, "Only organization owners can change card rules.");
     if (!rules && !eventId) throw new PayError("invalid_request", "Missing the card rules to save.");
     const problem = rules ? cardRulesProblem(rules) : "";
     if (problem) throw new PayError("invalid_request", problem);
@@ -44,5 +44,5 @@ export async function PUT(request) {
       await saveProjectCardRules(projectId, rules, user.id);
     }
     return { saved: true };
-  });
+  }, { write: true });
 }

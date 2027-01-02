@@ -6,6 +6,7 @@ import { CalendarClock, ChevronDown, History, Loader2 } from "lucide-react";
 
 import { Button } from "@geiger/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@geiger/ui/dropdown-menu";
+import { EVENT_ACCESS_HINT } from "@/lib/events/use-event-access";
 import { saveVersion } from "@/lib/supabase/event_versions";
 import { NameDialog } from "./name_dialog";
 import { useVersionView } from "./use_version_view";
@@ -18,7 +19,7 @@ const ASK = {
 
 // Save Changes, with the ways to save that leave the live event alone.
 // `pending()` gives what is typed but not saved, and `onPutAside()` takes that off the form once a version holds it. It answers true when something had to stay.
-export function SaveActions({ event, unsaved, saving, onSave, pending, onPutAside, onReload, onNavigate }) {
+export function SaveActions({ event, canEdit = true, unsaved, saving, onSave, pending, onPutAside, onReload, onNavigate }) {
   const [asking, setAsking] = useState(null);
   const finish = () => {
     versionsChanged();
@@ -42,13 +43,13 @@ export function SaveActions({ event, unsaved, saving, onSave, pending, onPutAsid
   return (
     <>
       <div className="flex">
-        <Button className="rounded-r-none bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving} onClick={onSave}>
+        <Button className="rounded-r-none bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving || !canEdit} title={canEdit ? undefined : EVENT_ACCESS_HINT.edit} onClick={onSave}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Save Changes
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon" className="w-8 rounded-l-none border-l border-primary-foreground/20 bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving} aria-label="More ways to save">
+            <Button size="icon" className="w-8 rounded-l-none border-l border-primary-foreground/20 bg-primary text-primary-foreground hover:bg-primary/90" disabled={saving || !canEdit} aria-label="More ways to save">
               <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
