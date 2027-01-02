@@ -45,19 +45,19 @@ const LENSES: Record<OpsCampaignLens, { title: string; icon: IconName; lede: str
     title: "Newsletters",
     icon: "mail",
     lede: "Broadcast email updates — announcements, recaps and regular sends.",
-    empty: "Write newsletters on the dashboard; send or schedule them from here.",
+    empty: "Write newsletters on the dashboard. Sending isn't available yet.",
   },
   invites: {
     title: "Email Invites",
     icon: "send",
     lede: "Invite contacts to an event by email with a personal RSVP link.",
-    empty: "Compose invites on the dashboard; send or schedule them from here.",
+    empty: "Compose invites on the dashboard. Sending isn't available yet.",
   },
   reminders: {
     title: "Automated Reminders",
     icon: "bell",
     lede: "Scheduled reminders that go out before an event, on any channel.",
-    empty: "Set up reminders on the dashboard; manage when they go out from here.",
+    empty: "Set up reminders on the dashboard. Sending isn't available yet.",
   },
 };
 

@@ -12,13 +12,16 @@ async function stored(db, projectId) {
   return row?.config ?? null;
 }
 
-// GET — which of this project's emails may go out, grouped as on the dashboard's Email tab.
+// The automatic guest emails come with a database update of their own.
+const guestEmails = async (db) => !(await db.from("guest_emails").select("id").limit(1)).error;
+
+// GET: which of this project's emails may go out, grouped as on the dashboard's Email tab.
 export async function GET(request, { params }) {
   const { projectId } = await params;
   return withControl(request, async (ctx) => {
     const access = await projectPermissions(ctx, projectId, [TEAM_KEYS.view, TEAM_KEYS.manage]);
     requireAllowed(access, TEAM_KEYS.view, "Your role can't see notification settings.");
-    return { ...notificationsView(await stored(access.db, projectId)), canManage: access.allowed(TEAM_KEYS.manage) };
+    return { ...notificationsView(await stored(access.db, projectId), { guestEmails: await guestEmails(access.db) }), canManage: access.allowed(TEAM_KEYS.manage) };
   });
 }
 
@@ -34,6 +37,6 @@ export async function PATCH(request, { params }) {
       await access.db.from("ticketing_settings").upsert({ project_id: projectId, module: NOTIFICATIONS_MODULE, config: next }, { onConflict: "project_id,module" }),
       "team.notificationsSave",
     );
-    return { ...notificationsView(next), canManage: true };
+    return { ...notificationsView(next, { guestEmails: await guestEmails(access.db) }), canManage: true };
   });
 }

@@ -9,9 +9,7 @@ import { CAMPAIGN_STATUS, CHANNEL_ICON, CHANNEL_LABEL, campaignMoment, campaignW
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Field } from "@/components/ui/Field";
 import { IconTile } from "@/components/ui/IconTile";
-import { Input } from "@/components/ui/Input";
 import { ListGroup } from "@/components/ui/ListGroup";
 import { Pill } from "@/components/ui/Pill";
 import { Readout } from "@/components/ui/Readout";
@@ -29,20 +27,11 @@ import { createStyles } from "@/theme/theme";
 import { spacing, type } from "@/theme/tokens";
 import type { OpsCampaign, OpsCampaignDetail } from "@/types/control_ops";
 
-type Action = "send" | "schedule" | "unschedule" | "draft";
+type Action = "unschedule" | "draft";
 
-const STAMP = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/;
 const stagger = (i: number) => Math.min(i, 8) * 50;
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
 const num = (n: number) => n.toLocaleString("en-US");
-
-// "YYYY-MM-DD HH:MM" in the phone's time zone → ISO, or null when it isn't a real moment.
-function stampToIso(text: string): string | null {
-  const m = STAMP.exec(text.trim());
-  if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
 
 export default function CampaignScreen() {
   const styles = useStyles();
@@ -50,34 +39,22 @@ export default function CampaignScreen() {
   const toast = useToast();
   const detail = useControlQuery<OpsCampaignDetail>(`/api/control/ops/campaigns/${id}`);
   const [confirm, setConfirm] = useState<Action | null>(null);
-  const [scheduling, setScheduling] = useState(false);
-  const [stamp, setStamp] = useState("");
   const [busy, setBusy] = useState(false);
   const data = detail.data;
   const moment = data ? campaignMoment(data.campaign) : null;
 
-  const run = async (action: Action, scheduledAt?: string) => {
+  const run = async (action: Action) => {
     setBusy(true);
-    const res = await controlApi<OpsCampaignDetail>(`/api/control/ops/campaigns/${id}/status`, { method: "POST", body: { action, scheduledAt } });
+    const res = await controlApi<OpsCampaignDetail>(`/api/control/ops/campaigns/${id}/status`, { method: "POST", body: { action } });
     setBusy(false);
     if (!res.ok) {
       errorFeedback();
       return toast.error(res.error);
     }
     successFeedback();
-    toast.success(
-      action === "send" ? "Marked as sent." : action === "schedule" ? "Scheduled." : action === "unschedule" ? "Unscheduled." : "Back to draft.",
-    );
+    toast.success(action === "unschedule" ? "Unscheduled." : "Back to draft.");
     setConfirm(null);
-    setScheduling(false);
     detail.setData(res.data);
-  };
-
-  const schedule = () => {
-    const iso = stampToIso(stamp);
-    if (!iso) return toast.error("Use YYYY-MM-DD HH:MM, for example 2026-12-01 09:00.");
-    if (Date.parse(iso) <= Date.now()) return toast.error("Pick a time in the future.");
-    void run("schedule", iso);
   };
 
   let body: React.ReactNode;
@@ -147,16 +124,13 @@ export default function CampaignScreen() {
         ) : null}
 
         <Animated.View entering={FadeInDown.delay(stagger(step++)).springify()}>
-          <SectionTitle variant="kicker">{c.status === "draft" ? "Send it" : c.status === "scheduled" ? "Before it goes out" : "Make changes"}</SectionTitle>
+          <SectionTitle variant="kicker">{c.status === "draft" ? "Sending" : "Make changes"}</SectionTitle>
           <View style={styles.actions}>
             {c.status === "draft" ? (
-              <>
-                <Button title="Send now" icon="send" onPress={() => setConfirm("send")} fullWidth />
-                <Button title="Schedule for later" icon="calendar-clock" variant="secondary" onPress={() => setScheduling(true)} fullWidth />
-              </>
+              <Text style={styles.sheetText}>Sending isn't available yet.</Text>
             ) : c.status === "scheduled" ? (
               <>
-                <Button title="Mark as sent" icon="send" onPress={() => setConfirm("send")} fullWidth />
+                <Text style={styles.sheetText}>Sending isn't available yet, so this won't go out at its time.</Text>
                 <Button title="Unschedule" icon="undo-2" variant="secondary" onPress={() => void run("unschedule")} loading={busy} fullWidth />
               </>
             ) : (
@@ -173,18 +147,6 @@ export default function CampaignScreen() {
     <Screen scroll backdrop={moment ? <CoverWash numeral={moment.slice(8, 10)} /> : undefined} header={<ScreenHeader title="Campaign" />}>
       {body}
 
-      <Sheet visible={confirm === "send"} onClose={() => setConfirm(null)} title="Send this campaign?">
-        <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>
-            {`This marks it sent to about ${num(data?.estimate ?? 0)} ${pluralize(data?.estimate ?? 0, "contact", "contacts")} — the same as Send now on the dashboard. It can't be unsent.`}
-          </Text>
-          <View style={styles.sheetActions}>
-            <Button title="Cancel" variant="ghost" onPress={() => setConfirm(null)} />
-            <Button title="Send" onPress={() => void run("send")} loading={busy} />
-          </View>
-        </View>
-      </Sheet>
-
       <Sheet visible={confirm === "draft"} onClose={() => setConfirm(null)} title="Back to draft?">
         <View style={styles.sheetBody}>
           <Text style={styles.sheetText}>Its status returns to Draft so it can be changed and sent again. Its figures are kept.</Text>
@@ -195,17 +157,6 @@ export default function CampaignScreen() {
         </View>
       </Sheet>
 
-      <Sheet visible={scheduling} onClose={() => setScheduling(false)} title="Schedule for later">
-        <View style={styles.sheetBody}>
-          <Field label="Send at" hint="Your local time, as YYYY-MM-DD HH:MM.">
-            <Input value={stamp} onChangeText={setStamp} placeholder="2026-12-01 09:00" keyboardType="numbers-and-punctuation" autoFocus />
-          </Field>
-          <View style={styles.sheetActions}>
-            <Button title="Cancel" variant="ghost" onPress={() => setScheduling(false)} />
-            <Button title="Schedule" onPress={schedule} loading={busy} />
-          </View>
-        </View>
-      </Sheet>
     </Screen>
   );
 }

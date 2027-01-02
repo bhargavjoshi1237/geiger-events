@@ -26,6 +26,7 @@ import { Badge } from "@geiger/ui/badge";
 import { LoadingArea } from "@geiger/ui";
 import { listEvents } from "@/lib/supabase/events";
 import { changeStatus, restoreRows } from "@/lib/registrations/decide";
+import { useGuestEmails } from "@/lib/supabase/guest_emails";
 import { listRegistrations } from "@/lib/supabase/registrations";
 import { getUser } from "@/lib/supabase/user";
 import { useProject } from "@/context/project-context";
@@ -464,6 +465,7 @@ function ApproveAllDialog({ target, onCancel, onConfirm }) {
 }
 
 function DeclineDialog({ target, onCancel, onConfirm }) {
+  const emailed = useGuestEmails();
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-md bg-background">
@@ -473,8 +475,9 @@ function DeclineDialog({ target, onCancel, onConfirm }) {
             {target?.group ? `${target.group.length} registrations` : target?.name}
           </DialogTitle>
           <DialogDescription>
-            They won&apos;t be able to book. No email is sent, so let them know
-            yourself if they&apos;re waiting to hear.
+            {emailed
+              ? "They won't be able to book. They get an email about it, unless you switched that email off in Settings."
+              : "They won't be able to book. No email is sent, so let them know yourself if they're waiting to hear."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

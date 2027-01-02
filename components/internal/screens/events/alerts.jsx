@@ -49,6 +49,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useEventConfig } from "@/lib/events/use-event-config";
+import { useGuestEmails } from "@/lib/supabase/guest_emails";
 import { AudienceField } from "@/components/internal/shared/audience/audience_field";
 import { normalizeSpec, isEmptyFilters, describeSpec } from "@/lib/audience/resolve";
 
@@ -72,7 +73,7 @@ const TRIGGERS = {
     param: "offset",
     milestone: "registration closes",
     direction: "before",
-    defaults: { offsetValue: 5, offsetUnit: "Days" },
+    defaults: { offsetValue: 5, offsetUnit: "days" },
     clause: (r) => `${offsetLabel(r)} Before Registration Closes`,
   },
   before_sales_open: {
@@ -236,6 +237,7 @@ function draftForTrigger(trigger, prev) {
 
 export function AlertsSection({ event, headerItem }) {
   const [alerts, , saveAlerts] = useEventConfig(event, "alerts", []);
+  const sends = useGuestEmails();
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -278,6 +280,8 @@ export function AlertsSection({ event, headerItem }) {
           </Button>
         }
       />
+
+      {sends === false ? <p className="text-sm text-text-secondary">Alert emails aren&apos;t sent yet. What you set up here is saved.</p> : null}
 
       {alerts.length ? (
         <div className="space-y-2">
