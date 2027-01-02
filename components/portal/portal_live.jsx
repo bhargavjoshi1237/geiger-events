@@ -10,6 +10,8 @@ import { RoomPlayer } from "@/components/conference_public/room_player";
 import { breakoutTimer, formatCountdown } from "@/lib/live/timer";
 import { usePresenceHeartbeat } from "@/lib/hooks/use-presence-heartbeat";
 import { portalFetch } from "@/lib/portal/portal_fetch";
+import { ForSale } from "./for_sale";
+import { fmtDateTime } from "./portal_kit";
 
 // The member's Live tab — the rooms their entitlements unlock, and the room view
 // itself. Opening a room starts a presence heartbeat: one write every 30s that
@@ -84,7 +86,7 @@ function RoomCard({ room, onOpen }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-text-tertiary">
         {room.planName ? (
           <span className="inline-flex items-center gap-1">
-            <BadgeCheck className="h-3 w-3" /> {room.planName}
+            <BadgeCheck className="h-3 w-3" /> {room.planName}{room.planName === "Rented" ? ` until ${fmtDateTime(room.expiresAt)}` : ""}
           </span>
         ) : null}
         {room.liveNow ? (
@@ -267,6 +269,7 @@ export function PortalLive() {
           description="When a room you have access to is scheduled or goes live, it'll show up here."
         />
       )}
+      {loading ? null : <ForSale live />}
     </MainScreenWrapper>
   );
 }

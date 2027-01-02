@@ -24,8 +24,9 @@ import {
   c,
   refField,
 } from "@/components/internal/shared/records/builders";
+import { accessSummary } from "@/components/internal/shared/records/access_control";
 import { RECORDING_STATUS_MAP } from "../constants";
-import { accessSection, mediaSection, presenceSum } from "./shared";
+import { accessSection, mediaSection, presenceSum, salesSection } from "./shared";
 
 // ------------------------------------------------------ Recordings & Replay ---
 export const RECORDING_MODULE = {
@@ -43,6 +44,7 @@ export const RECORDING_MODULE = {
   columns: [
     nameCol((r) => [r.config.session, r.config.speaker].filter(Boolean).join(" · ")),
     textCol("duration", "Duration", (r) => r.config.duration),
+    textCol("access", "Access", (r) => (r.config.public ? "Anyone" : accessSummary(r.config.access))),
     textCol("viewers", "Viewers", (r) => (r._presence?.uniqueViewers || 0).toLocaleString("en-US")),
     textCol("shared", "Sharing", (r) => (r.config.public ? "Public link" : "Private")),
     statusCol(RECORDING_STATUS_MAP),
@@ -93,7 +95,8 @@ export const RECORDING_MODULE = {
         desc: "The link the video plays from.",
         render: ({ record, commit }) => <RecordingVideoField record={record} commit={commit} />,
       },
-      accessSection("Who can watch it on the event's Watch page. A public page is open to anyone with the link."),
+      accessSection("Who can watch it on the event's Watch page. A public page is open to anyone with the link, so turn that off under Sharing to sell it."),
+      salesSection,
       {
         key: "events",
         label: "Events",

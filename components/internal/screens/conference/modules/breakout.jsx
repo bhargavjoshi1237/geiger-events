@@ -45,7 +45,7 @@ export const BREAKOUT_MODULE = {
   columns: [
     nameCol((r) => r.config.topic),
     pillCol("kind", "Type", (r) => r.config.kind, BREAKOUT_KIND_MAP),
-    textCol("access", "Access", (r) => accessSummary(r.config.access)),
+    textCol("access", "Access", (r) => accessSummary(r.config.access, { sell: false })),
     textCol("facilitator", "Facilitator", (r) => r.config.facilitator),
     textCol("seats", "Placed", (r) => (Number(r.config.capacity) ? `${r._places || 0} / ${Number(r.config.capacity)}` : String(r._places || 0))),
     statusCol(BREAKOUT_STATUS_MAP),
@@ -75,7 +75,7 @@ export const BREAKOUT_MODULE = {
     nameField("Room Name", "e.g. Table 4: Scaling Teams"),
     c("kind", "Type", "select", { options: optionsFrom(["Discussion", "Workshop", "Networking", "Roundtable"]) }),
     c("facilitator", "Facilitator", "text", { placeholder: "Who leads the room" }),
-    c("access", "Who can join", "access"),
+    c("access", "Who can join", "access", { sell: false }),
   ],
   detail: {
     depth: "rich",
@@ -123,7 +123,7 @@ export const BREAKOUT_MODULE = {
         desc: "Place people in the rooms of this session, run the clock, and write to every room.",
         render: ({ record }) => <BreakoutAssign record={record} />,
       },
-      accessSection("Who can join. Once people are placed, each sees only their own room."),
+      accessSection("Who can join. Once people are placed, each sees only their own room.", { sell: false }),
       {
         key: "notes",
         label: "Join & notes",

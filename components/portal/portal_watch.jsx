@@ -15,7 +15,8 @@ import {
 } from "@geiger/ui/dialog";
 import { RoomPlayer } from "@/components/conference_public/room_player";
 import { usePresenceHeartbeat } from "@/lib/hooks/use-presence-heartbeat";
-import { fmtDate } from "./portal_kit";
+import { ForSale } from "./for_sale";
+import { fmtDate, fmtDateTime } from "./portal_kit";
 import { LogoLoading } from "@geiger/ui";
 
 // Everything the member can watch, with what opened it and when that access ends. The video stays at the organizer's own link.
@@ -27,6 +28,7 @@ function Player({ item }) {
 }
 
 function accessLabel(item) {
+  if (item.planName === "Rented") return `Until ${fmtDateTime(item.expiresAt)}`;
   return item.expiresAt ? `Access until ${fmtDate(item.expiresAt)}` : "Permanent access";
 }
 
@@ -133,6 +135,7 @@ export function PortalWatch({ items = [], loading = false }) {
           description="Recordings from events you have a ticket for, or that your membership includes, show up here."
         />
       )}
+      {loading ? null : <ForSale />}
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className="max-w-3xl bg-background">

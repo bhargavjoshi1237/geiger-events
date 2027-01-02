@@ -8,8 +8,10 @@ import { Button, LogoLoading, cn } from "@geiger/ui";
 import { EmailSignIn } from "@/components/internal/screens/events/public_page/access/email_sign_in";
 import { EmptyState } from "@/components/internal/shared/screen_kit";
 import { breakoutTimer, formatCountdown } from "@/lib/live/timer";
+import { untilText } from "@/lib/live/room_sales";
 import { callJson } from "@/lib/messaging/post_json";
 import { outline } from "./parts";
+import { RoomOffers } from "./room_offers";
 import { RoomPlayer } from "./room_player";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -70,11 +72,50 @@ function OpenRoom({ eventId, item, onBack }) {
   );
 }
 
+const TRIES = 15;
+const SETTLED = {
+  returned: "We couldn't use your payment, because it's no longer available or you already had it. Your money is on its way back to you in full.",
+  refunded: "This payment was refunded, so it's closed for you again.",
+  late: "Your payment is still being confirmed. Please don't pay again. We'll email you as soon as it's ready, and it opens on this page.",
+};
+
+// Waits for a payment to be confirmed after the buyer comes back from paying, then hands over what they bought.
+function useReturn(eventId, purchase, onDone) {
+  const [note, setNote] = useState(purchase ? "waiting" : "");
+  const { id, sessionId } = purchase || {};
+  useEffect(() => {
+    if (!id) return undefined;
+    let alive = true;
+    let timer = null;
+    const ask = async (attempt) => {
+      const res = await callJson(`/e/${eventId}/watch/room`, { body: { action: "paid", id, sessionId } });
+      if (!alive) return;
+      if (res.status === "done") {
+        setNote("");
+        // Reloading the page later shouldn't ask about this payment again.
+        window.history.replaceState(null, "", window.location.pathname);
+        return onDone(res);
+      }
+      if (res.status && res.status !== "waiting") return setNote(res.status);
+      if (attempt >= TRIES) return setNote("late");
+      timer = setTimeout(() => ask(attempt + 1), 3000);
+    };
+    ask(1);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [eventId, id, sessionId, onDone]);
+  return note;
+}
+
 // Everything online at one event: live rooms, webinars to register for, breakout rooms, broadcasts and recordings.
-export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, guest, email }) {
+export function PublicWatch({ eventId, initial, videos, startRoom, purchase = null, signedIn, guest, email }) {
   const [data, setData] = useState({ items: initial, signedIn, guest, email });
   const [openId, setOpenId] = useState(startRoom);
   const [asking, setAsking] = useState(false);
+  // What someone wanted to buy before they signed in: { id, kind }.
+  const [wanted, setWanted] = useState(null);
   const [busy, setBusy] = useState("");
   const inBrowser = useInBrowser();
   const { items } = data;
@@ -100,25 +141,52 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
     setData(res);
     toast.success(action === "leave" ? "You're no longer registered." : "You're registered. Come back here when it starts.");
   };
+  const received = useCallback((res) => {
+    setData(res);
+    setOpenId(res.roomId);
+    const item = res.items.find((i) => i.id === res.roomId);
+    toast.success(item?.need === "" && item.open ? "Payment received. You can watch now." : "Payment received. Come back to this page when it starts.");
+  }, []);
+  const note = useReturn(eventId, purchase, received);
   // The form sits at the top of the page.
-  const signIn = () => {
+  const signIn = (want = null) => {
+    setWanted(want);
     setAsking(true);
     window.scrollTo({ top: 0 });
+  };
+  const pay = async (item, kind) => {
+    if (!data.signedIn) return signIn({ id: item.id, kind });
+    setBusy(`${item.id}:${kind}`);
+    const res = await callJson(`/e/${eventId}/watch/room`, { body: { roomId: item.id, action: kind, shown: item.sale[kind].amount } });
+    if (res.url) return window.location.assign(res.url);
+    setBusy("");
+    toast.error(res.error);
+    refresh();
   };
   const done = async () => {
     const res = await refresh();
     if (res.error) return toast.error(res.error);
     setAsking(false);
-    toast.success(res.guest ? "You're signed in." : `Signed in as ${res.email}. That address has no ticket or registration for this event.`);
+    setWanted(null);
+    const item = wanted && res.items.find((i) => i.id === wanted.id);
+    if (item) return toast.success(item.need === "buy" ? `You're signed in. Press ${wanted.kind === "rent" ? "Rent" : "Buy"} to go on.` : "You're signed in, and you already have access to this.");
+    toast.success(res.guest || res.items.some((i) => i.owned) ? "You're signed in." : `Signed in as ${res.email}. That address has no ticket or registration for this event.`);
   };
   const groups = useMemo(() => [["Live and coming up", items.filter((i) => !["On demand", "Replay"].includes(i.state))], ["Watch any time", items.filter((i) => ["On demand", "Replay"].includes(i.state))]].filter(([, list]) => list.length), [items]);
 
   if (open) return <OpenRoom key={open.id} eventId={eventId} item={open} onBack={() => setOpenId("")} />;
+  const sold = items.some((i) => i.need === "buy");
   return (
     <div className="space-y-8">
-      {!data.signedIn && items.some((i) => i.need === "sign_in") ? (
+      {note ? (
+        <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-surface-subtle p-4 text-sm text-foreground">
+          {note === "waiting" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : null}
+          <p>{SETTLED[note] || "Confirming your payment. This takes a few seconds."}</p>
+        </div>
+      ) : null}
+      {!data.signedIn && (sold || items.some((i) => i.need === "sign_in")) ? (
         <div className="space-y-3 rounded-xl border border-border bg-surface-subtle p-4">
-          <p className="text-sm text-foreground">Some of this is only for people with a ticket or registration.</p>
+          <p className="text-sm text-foreground">{wanted ? "Sign in first, so we know who it's for. You'll use this address to watch." : sold ? "Have a ticket or a membership, or paid already? Sign in with the address you used." : "Some of this is only for people with a ticket or registration."}</p>
           {asking ? <EmailSignIn eventId={eventId} onDone={done} /> : <Button className="h-11 sm:h-9" onClick={() => setAsking(true)}>Sign In With Your Email</Button>}
         </div>
       ) : null}
@@ -140,10 +208,11 @@ export function PublicWatch({ eventId, initial, videos, startRoom, signedIn, gue
                     {i.state === "Live" ? <span className="h-1.5 w-1.5 rounded-full bg-foreground motion-safe:animate-pulse" aria-hidden /> : null}
                     {SPOKEN[i.state] || i.state}
                     {i.watching ? <span className="inline-flex items-center gap-1 font-normal text-text-secondary"><Users className="h-3 w-3" /> {i.watching}</span> : null}
-                    {i.need === "register" && i.left !== null ? <span className="font-normal text-text-secondary">{i.left ? `${i.left} places left` : "Full"}</span> : null}
+                    {i.owned?.until && inBrowser ? <span className="font-normal text-text-secondary">Rented until {untilText(i.owned.until)}</span> : null}
+                    {["register", "buy"].includes(i.need) && i.left !== null && (i.left || i.full) ? <span className="font-normal text-text-secondary">{i.left ? `${i.left} places left` : "Full"}</span> : null}
                   </p>
                 </div>
-                <Action item={i} busy={busy === i.id} onOpen={() => setOpenId(i.id)} onSignIn={signIn} onRegister={(action) => register(i, action)} />
+                {i.need === "buy" ? (i.full ? null : <RoomOffers sale={i.sale} busy={busy.startsWith(`${i.id}:`) ? busy.slice(i.id.length + 1) : ""} disabled={Boolean(busy)} onPay={(kind) => pay(i, kind)} />) : <Action item={i} busy={busy === i.id} onOpen={() => setOpenId(i.id)} onSignIn={() => signIn()} onRegister={(action) => register(i, action)} />}
               </li>
             ))}
           </ul>

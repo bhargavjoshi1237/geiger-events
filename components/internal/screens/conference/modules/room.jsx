@@ -23,7 +23,7 @@ import {
   optionsFrom,
 } from "@/components/internal/shared/records/builders";
 import { ROOM_KIND_MAP, ROOM_STATUS_MAP } from "../constants";
-import { scheduleLabel, presenceSum, accessSection, liveNow } from "./shared";
+import { scheduleLabel, presenceSum, accessSection, liveNow, salesSection } from "./shared";
 
 // --------------------------------------------------------- Livestream Rooms ---
 export const ROOM_MODULE = {
@@ -96,6 +96,7 @@ export const ROOM_MODULE = {
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
       accessSection("Who can watch this room."),
+      salesSection,
       {
         key: "event",
         label: "Event",

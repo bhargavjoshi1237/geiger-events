@@ -289,6 +289,8 @@ function FieldInput({ field, value, onValue, values, control }) {
       return (
         <AccessControlField
           projectId={values?.projectId}
+          eventId={values?.config?.eventId || values?.config?.eventIds?.[0] || ""}
+          sell={field.sell !== false}
           value={value}
           onChange={onValue}
         />

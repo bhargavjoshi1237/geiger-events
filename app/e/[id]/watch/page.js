@@ -12,7 +12,10 @@ export const metadata = { title: "Watch online", robots: { index: false, follow:
 export default async function WatchPage({ params, searchParams }) {
   await connection();
   const { id } = await params;
-  const room = String((await searchParams)?.room || "");
+  const asked = (await searchParams) || {};
+  const room = String(asked.room || "");
+  // Set when someone comes back from paying for one room or film.
+  const purchase = asked.bought ? { id: String(asked.bought), sessionId: String(asked.session_id || "") } : null;
   const back = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/e/${id}`;
   const loaded = await watchVisitor(null, id).then(async (visitor) => ({ visitor, watch: visitor.found && visitor.open ? await loadWatch(visitor) : null })).catch((error) => {
     console.error("[e.watch]", error);
@@ -25,7 +28,7 @@ export default async function WatchPage({ params, searchParams }) {
   const { event } = visitor;
   return (
     <PublicShell event={{ name: event.name, when: eventWhen(event), where: eventWhere(event), href: back }} title="Watch online" notice={visitor.staff ? "You're on this event's team, so every room opens for you, even before it starts." : ""}>
-      <PublicWatch eventId={event.id} initial={watch.items} videos={watch.videos} startRoom={room} signedIn={visitor.emails.length > 0} guest={visitor.guest} email={visitor.email} />
+      <PublicWatch eventId={event.id} initial={watch.items} videos={watch.videos} startRoom={room} purchase={purchase} signedIn={visitor.emails.length > 0} guest={visitor.guest} email={visitor.email} />
     </PublicShell>
   );
 }

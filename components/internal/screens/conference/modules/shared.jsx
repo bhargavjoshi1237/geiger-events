@@ -1,12 +1,13 @@
 "use client";
 
-import { Image as ImageIcon, ClipboardCheck } from "lucide-react";
+import { Image as ImageIcon, ClipboardCheck, Receipt } from "lucide-react";
 
 import { CoverImageCard } from "@/components/internal/shared/records/record_fields";
 import { uploadConferenceImage } from "@/lib/supabase/storage";
 import { c } from "@/components/internal/shared/records/builders";
 import { resolveRoomState } from "@/lib/live/state";
 import { TIER_MAP } from "../constants";
+import { RoomSales } from "../room_sales";
 
 // Pieces every Conference module draws on. The generic column/stat/filter/field
 // factories are shared suite-wide (records/builders.jsx); what lives here is
@@ -67,11 +68,20 @@ export const liveNow = (r) => {
 export const presenceSum = (records, presence, key) =>
   records.reduce((s, r) => s + (presence[r.id]?.[key] || 0), 0);
 
-// The access section every gated module shares.
-export const accessSection = (desc) => ({
+// The access section every gated module shares. `sell: false` is for rooms that can't be sold on their own.
+export const accessSection = (desc, { sell = true } = {}) => ({
   key: "access",
   label: "Access",
   icon: ClipboardCheck,
   desc,
-  fields: [c("access", "Who gets in", "access")],
+  fields: [c("access", "Who gets in", "access", { sell })],
 });
+
+// Who bought or rented one room or recording on its own.
+export const salesSection = {
+  key: "sales",
+  label: "Sales",
+  icon: Receipt,
+  desc: "People who bought or rented this on its own.",
+  render: ({ record }) => <RoomSales record={record} />,
+};

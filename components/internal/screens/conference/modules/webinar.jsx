@@ -35,6 +35,7 @@ import {
   scheduleLabel,
   presenceSum,
   accessSection,
+  salesSection,
 } from "./shared";
 
 // ----------------------------------------------------------- Webinar Rooms ---
@@ -116,6 +117,7 @@ export const WEBINAR_MODULE = {
         render: ({ record, commit }) => <LiveControl record={record} commit={commit} />,
       },
       accessSection("Who can register for and join this webinar."),
+      salesSection,
       {
         key: "registration",
         label: "Registration",

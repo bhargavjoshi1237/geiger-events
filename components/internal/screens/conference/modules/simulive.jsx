@@ -29,7 +29,7 @@ import {
   optionsFrom,
 } from "@/components/internal/shared/records/builders";
 import { SIMULIVE_MODE_MAP, SIMULIVE_STATUS_MAP } from "../constants";
-import { mediaSection, scheduleLabel, presenceSum } from "./shared";
+import { mediaSection, scheduleLabel, presenceSum, salesSection } from "./shared";
 
 // ------------------------------------------------------ Simulive & On-demand ---
 export const SIMULIVE_MODULE = {
@@ -115,6 +115,7 @@ export const SIMULIVE_MODULE = {
           c("captionsOn", "Start with captions on", "switch", { hint: "For YouTube videos that have captions. For video files, add captions under Captions & Transcription." }),
         ],
       },
+      salesSection,
       {
         key: "event",
         label: "Event",
