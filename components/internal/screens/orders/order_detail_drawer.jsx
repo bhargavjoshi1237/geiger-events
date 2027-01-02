@@ -587,6 +587,7 @@ function OrderDrawerBody({ order, eventName, onRefunded, onCancelled, onReissued
                       </div>
                     ))}
                   </div>
+                  <p className="mt-2 text-xs text-text-tertiary">Refunding everything paid cancels the order and stops the payments still to come.</p>
                 </div>
               ) : null}
 

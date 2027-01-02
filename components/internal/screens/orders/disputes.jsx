@@ -328,7 +328,7 @@ export function DisputesScreen() {
       render: (d) => (
         <span className="flex flex-col gap-1 text-sm text-text-secondary">
           {d.reason || "—"}
-          <span className="text-xs text-text-tertiary">{d.stripeId ? "From Stripe" : "Logged by hand"}</span>
+          <span className="text-xs text-text-tertiary">{d.provider ? `From ${d.provider}` : d.stripeId ? "From Stripe" : "Logged by hand"}</span>
         </span>
       ),
     },
