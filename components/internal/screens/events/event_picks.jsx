@@ -60,18 +60,22 @@ export function useEventPicks(shown, canPick) {
 export const PICKING_ROWS =
   "select-none [&_tr:has([data-picked])]:bg-surface-active [&_tr:has([data-locked])]:cursor-not-allowed [&_tr:has([data-locked])]:opacity-50";
 
+// Same box as the filters it sits beside.
 export function PickButton({ picks }) {
   return (
     <Button
-      variant="ghost"
+      variant="outline"
+      size="icon"
+      aria-label="Edit Several"
+      title="Edit Several"
       aria-pressed={picks.on}
       onClick={picks.on ? picks.stop : picks.start}
       className={cn(
-        "h-9 shrink-0 rounded-lg px-3 text-xs font-medium text-text-secondary hover:text-foreground",
-        picks.on && "bg-surface-active text-foreground",
+        "rounded-lg border-border bg-surface-card text-text-secondary hover:bg-surface-subtle hover:text-foreground",
+        picks.on && "border-border-strong bg-surface-active text-foreground hover:bg-surface-active",
       )}
     >
-      <ListChecks className="h-3.5 w-3.5" /> Edit Several
+      <ListChecks className="h-3.5 w-3.5" />
     </Button>
   );
 }
