@@ -132,7 +132,6 @@ export function ScheduleSection({ event, headerItem, onPatch }) {
     });
   
   const updateItem = (index, item) => {
-    const previous = items[index];
     saveItems(
       items.map((it, i) => (i === index ? { ...it, ...item } : it)),
       { successMsg: "Schedule item updated." },

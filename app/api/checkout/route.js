@@ -367,7 +367,7 @@ export async function POST(request) {
 
   let discountAmount = 0;
   let applied = null;
-  if (discountCode && !bundleId && earlybirdTakesCodes(event)) {
+  if (discountCode && !bundleId && earlybirdTakesCodes(event) && event.discountSettings?.enabled !== false) {
     const appliesTo = event.discountSettings?.appliesTo || "order";
     const base = discountBase({ price: effUnit, qty, addonUnit: addons }, appliesTo);
     // The database's own amount is charged, so Stripe takes exactly what buy_ticket records.

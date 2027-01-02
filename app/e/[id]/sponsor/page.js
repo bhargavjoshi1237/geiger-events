@@ -1,4 +1,3 @@
-import { findEventById } from "@/components/internal/screens/events/sample_data";
 import { normalizeEvent } from "@/lib/supabase/events";
 import { fetchEventRow } from "@/lib/events/fetch_event_row";
 import { eventMetadata } from "@/lib/events/page_meta";
@@ -20,5 +19,5 @@ export async function generateMetadata({ params }) {
 export default async function SponsorProspectusRoute({ params }) {
   const { id } = await params;
   const row = await fetchEventRow(id);
-  return <SponsorClient id={id} initialEvent={(row && normalizeEvent(row)) || findEventById(id) || null} />;
+  return <SponsorClient id={id} initialEvent={(row && normalizeEvent(row)) || null} />;
 }

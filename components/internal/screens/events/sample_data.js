@@ -88,10 +88,6 @@ export function slugify(value) {
     .replace(/^-+|-+$/g, "");
 }
 
-export function findEventById() {
-  return null;
-}
-
 export const TEMPLATE_CATEGORY_MAP = {
   Community: { label: "Community", variant: "neutral" },
   Music: { label: "Music", variant: "purple" },

@@ -14,7 +14,6 @@ import {
 
 import { Button } from "@geiger/ui/button";
 import { LogoLoading } from "@geiger/ui";
-import { findEventById } from "@/components/internal/screens/events/sample_data";
 import {
   EventPublicPageContent,
 } from "@/components/internal/screens/events/event_public_page";
@@ -48,7 +47,7 @@ const LOAD_TIMEOUT_MS = 12000;
 // `shared` is a page opened through a preview link, before the event or this version of it is live.
 export default function PublishedEventPage({ id, initialEvent = null, shared = false }) {
   // Server data first, then bundled sample data, then the live table.
-  const [event, setEvent] = useState(() => initialEvent || findEventById(id));
+  const [event, setEvent] = useState(initialEvent || null);
   const [loading, setLoading] = useState(() => !initialEvent);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

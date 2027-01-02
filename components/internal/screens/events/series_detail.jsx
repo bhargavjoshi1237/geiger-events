@@ -53,6 +53,8 @@ import { datesToCreate, seriesRule } from "@/lib/events/recurrence";
 import { publicSeriesUrl } from "@/lib/events/series_url";
 import { useEventAccess } from "@/lib/events/use-event-access";
 import { postJson } from "@/lib/messaging/post_json";
+import { uploadWallImage } from "@/lib/supabase/storage";
+import { ImageField } from "../checkin/badge/image_field";
 import {
   EVENT_STATUS_MAP,
   SERIES_CADENCE_OPTIONS,
@@ -184,6 +186,7 @@ export function SeriesDetailScreen({
               series={series}
               members={members}
               onPatchSeries={onPatchSeries}
+              onMergeSettings={onMergeSettings}
             />
           )}
           {active === "events" && (
@@ -222,7 +225,42 @@ export function SeriesDetailScreen({
   );
 }
 
-function OverviewTab({ series, members, onPatchSeries }) {
+function SeriesPicture({ series, onMergeSettings }) {
+  const saved = series.settings?.coverUrl || "";
+  const [draft, setDraft] = useState(null);
+
+  const keep = (next) => {
+    const coverUrl = next.trim();
+    if (coverUrl && !/^https:\/\//i.test(coverUrl)) {
+      toast.error("Use a picture address that starts with https://.");
+      return;
+    }
+    setDraft(null);
+    if (coverUrl !== saved) onMergeSettings({ coverUrl });
+  };
+
+  const upload = async (file) => {
+    const image = await uploadWallImage(series.projectId, file);
+    if (image?.url) keep(image.url);
+    else toast.error("Couldn't upload that image.");
+  };
+
+  return (
+    <div className="space-y-2" onBlur={() => draft !== null && keep(draft)}>
+      <ImageField
+        label="Picture"
+        value={draft ?? saved}
+        onChange={(next) => (next ? setDraft(next) : keep(""))}
+        onUpload={upload}
+      />
+      <p className="text-xs text-text-tertiary">
+        Shown on the public follow page. Without one, the page uses the next event&apos;s cover.
+      </p>
+    </div>
+  );
+}
+
+function OverviewTab({ series, members, onPatchSeries, onMergeSettings }) {
   const [name, setName] = useState(series.name);
   const [description, setDescription] = useState(series.description);
 
@@ -271,6 +309,7 @@ function OverviewTab({ series, members, onPatchSeries }) {
               placeholder="What ties these events together?"
             />
           </Field>
+          <SeriesPicture series={series} onMergeSettings={onMergeSettings} />
         </div>
       </SectionCard>
     </div>

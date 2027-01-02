@@ -1,4 +1,3 @@
-import { findEventById } from "@/components/internal/screens/events/sample_data";
 import { normalizeEvent } from "@/lib/supabase/events";
 import { fetchEventRow } from "@/lib/events/fetch_event_row";
 import { eventMetadata, eventStructuredData } from "@/lib/events/page_meta";
@@ -14,7 +13,7 @@ export async function generateStaticParams() {
 // The same read as the page's, so Next answers both from one request.
 async function loadEvent(id) {
   const row = await fetchEventRow(id);
-  return { row, event: (row && normalizeEvent(row)) || findEventById(id) };
+  return { row, event: (row && normalizeEvent(row)) || null };
 }
 
 export async function generateMetadata({ params }) {

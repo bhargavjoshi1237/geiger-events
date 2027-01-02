@@ -1,4 +1,3 @@
-import { findEventById } from "@/components/internal/screens/events/sample_data";
 import { fetchEventRow } from "@/lib/events/fetch_event_row";
 import { eventMetadata } from "@/lib/events/page_meta";
 import { normalizeEvent } from "@/lib/supabase/events";
@@ -20,5 +19,5 @@ export async function generateMetadata({ params }) {
 export default async function PublishedPackagesPage({ params }) {
   const { id } = await params;
   const row = await fetchEventRow(id);
-  return <PackagesClient id={id} initialEvent={(row && normalizeEvent(row)) || findEventById(id) || null} />;
+  return <PackagesClient id={id} initialEvent={(row && normalizeEvent(row)) || null} />;
 }
