@@ -3,7 +3,7 @@
 -- The guest hears when the team answers their message. Triggers queue one row per piece of news; the app's "notices.send" job sends it.
 -- * notice_key is unique, so nothing is told twice. Several things in a short time become one notice.
 -- * Nothing is queued for what happened before this.
--- Depends on: events.registrations, events.portal_threads, events.portal_thread_messages, events.inventory_items, events.member_blocked, events.queue_guest_email.
+-- Depends on: events.registrations, events.portal_threads, events.portal_thread_messages, events.inventory_items, events.member_blocked.
 
 -- 1. The queue ------------------------------------------------------------------
 create table if not exists events.notices (
@@ -164,48 +164,13 @@ create trigger inventory_items_notice after update of on_hand on events.inventor
   for each row when (new.reorder_point > 0 and old.on_hand > new.reorder_point and new.on_hand <= new.reorder_point and new.active and new.deleted_at is null)
   execute function events.notice_on_stock();
 
--- 3. The app's own copy first --------------------------------------------------------
--- Same as before, except that the request and waitlist emails wait two minutes, so one the app sends itself is never sent again from here.
-create or replace function events.guest_email_on_registration()
-returns trigger language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_kind text;
-  v_date date;
-  v_from text := case when tg_op = 'UPDATE' then old.status end;
-begin
-  begin
-    if new.deleted_at is not null or new.status is not distinct from v_from then return null; end if;
-    if tg_op = 'INSERT' and new.source = 'Import' then return null; end if;
-    v_kind := case
-      when new.status = 'Confirmed' and v_from in ('Pending', 'Waitlisted') then 'registration_approved'
-      when new.status = 'Confirmed' and v_from is null then 'registration_confirmed'
-      when new.status = 'Pending' and v_from is null then 'registration_pending'
-      when new.status = 'Declined' and v_from in ('Pending', 'Waitlisted') then 'registration_declined'
-      when new.status = 'Waitlisted' then 'waitlist_joined'
-    end;
-    if v_kind is null then return null; end if;
-    select e.event_date into v_date from events.events e where e.id = new.event_id and e.deleted_at is null;
-    if not found or coalesce(v_date, current_date) < current_date then return null; end if;
-    perform events.queue_guest_email(new.project_id, new.event_id, v_kind, new.email,
-      'registration:' || new.id::text || ':' || new.status,
-      jsonb_build_object('registrationId', new.id, 'previous', v_from),
-      now() + case v_kind when 'registration_approved' then interval '5 minutes' when 'registration_declined' then interval '0' else interval '2 minutes' end);
-  exception when others then
-    raise warning '[guest_emails] registration skipped: %', sqlerrm;
-  end;
-  return null;
-end;
-$$;
-
--- 4. Who may call what ------------------------------------------------------------------
+-- 3. Who may call what ------------------------------------------------------------------
 revoke all on function events.queue_notice(uuid, uuid, text, uuid, text, jsonb, interval, interval) from public, anon, authenticated;
 revoke all on function events.claim_notices(integer, integer) from public, anon, authenticated;
 revoke all on function events.notice_people(uuid, uuid) from public, anon, authenticated;
 revoke all on function events.notice_on_registration() from public, anon, authenticated;
 revoke all on function events.notice_on_thread_message() from public, anon, authenticated;
 revoke all on function events.notice_on_stock() from public, anon, authenticated;
-revoke all on function events.guest_email_on_registration() from public, anon, authenticated;
 grant execute on function events.claim_notices(integer, integer) to service_role;
 grant execute on function events.notice_people(uuid, uuid) to service_role;
 
@@ -222,5 +187,4 @@ drop function if exists events.notice_people(uuid, uuid);
 drop function if exists events.claim_notices(integer, integer);
 drop function if exists events.queue_notice(uuid, uuid, text, uuid, text, jsonb, interval, interval);
 drop table if exists events.notices;
--- The two-minute wait in guest_email_on_registration() stays: it's harmless on its own.
 notify pgrst, 'reload schema';

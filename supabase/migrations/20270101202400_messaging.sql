@@ -396,9 +396,26 @@ grant execute on function events.message_opt_in(uuid) to service_role;
 grant execute on function events.message_event(text, text, timestamptz, boolean, text) to service_role;
 grant execute on function events.allow_public_hit(text, integer, integer) to service_role;
 
+-- The registrations and orders behind a batch of addresses, however the guest capitalised theirs.
+create or replace function events.guest_email_context(p_event_ids uuid[], p_emails text[])
+returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'registrations', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'event_id', r.event_id, 'name', r.name, 'email', r.email, 'status', r.status,
+        'waitlist_position', r.waitlist_position, 'deleted_at', r.deleted_at, 'created_at', r.created_at) order by r.created_at desc), '[]'::jsonb)
+      from events.registrations r where r.event_id = any (p_event_ids) and lower(btrim(r.email)) = any (p_emails)),
+    'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'event_id', o.event_id, 'buyer_name', o.buyer_name, 'buyer_email', o.buyer_email,
+        'ticket_name', o.ticket_name, 'total', o.total, 'status', o.status, 'cancelled_at', o.cancelled_at, 'created_at', o.created_at) order by o.created_at desc), '[]'::jsonb)
+      from events.event_orders o where o.event_id = any (p_event_ids) and lower(btrim(o.buyer_email)) = any (p_emails)));
+$$;
+revoke all on function events.guest_email_context(uuid[], text[]) from public, anon, authenticated;
+grant execute on function events.guest_email_context(uuid[], text[]) to service_role;
+
 notify pgrst, 'reload schema';
 
 -- @down
+drop function if exists events.guest_email_context(uuid[], text[]);
 drop trigger if exists campaigns_guard on events.campaigns;
 drop function if exists events.campaigns_guard();
 drop function if exists events.allow_public_hit(text, integer, integer);

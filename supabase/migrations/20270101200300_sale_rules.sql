@@ -10,8 +10,11 @@ alter table events.event_orders add column if not exists stock_returned_at times
 alter table events.event_orders add column if not exists keep_places boolean not null default false;
 -- Until when a place offered to a waiting guest is theirs; buy_ticket leaves it alone.
 alter table events.registrations add column if not exists claim_expires_at timestamptz;
--- Orders whose places 20261231160000 already gave back.
+-- Orders whose places 20261231160000 already gave back. The triggers stay out of it: nothing happened to these orders, and the checks they
+-- leave waiting until the end would stop the index further down.
+alter table events.event_orders disable trigger user;
 update events.event_orders set stock_returned_at = coalesce(cancelled_at, updated_at, now()) where metadata ? 'placesFreed' and stock_returned_at is null;
+alter table events.event_orders enable trigger user;
 
 create or replace function events.order_closed(p_status text, p_cancelled timestamptz, p_total numeric, p_refunded numeric)
 returns boolean language sql immutable set search_path = '' as $$

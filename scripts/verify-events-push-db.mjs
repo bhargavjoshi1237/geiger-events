@@ -61,7 +61,9 @@ const migration = await readFile(new URL("../supabase/migrations/20261122100000_
 await db.exec(migration.split("-- @up")[1].split("-- @down")[0]);
 
 const member = async (email) => (await one("insert into events.portal_members(email, name) values ($1, $2) returning id", [email, email.split("@")[0]])).id;
-const rows = async (type) => all("select * from events_push.notifications where type = $1 order by created_at, id", [type]);
+// Rows written in the same instant share a created_at, so the test numbers them.
+await db.exec("alter table events_push.notifications add column seq bigserial");
+const rows = async (type) => all("select * from events_push.notifications where type = $1 order by seq", [type]);
 const today = new Date();
 const inDays = (n) => new Date(today.getTime() + n * 86400000).toISOString().slice(0, 10);
 

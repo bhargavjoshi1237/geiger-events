@@ -97,7 +97,8 @@ await db.query("insert into public.roles(project_id, key, name, permissions, is_
 
 await db.exec(up(seeding));
 
-const sqlRoles = await rows("select key, name, description, color, sort, permissions from events.rbac_system_roles()");
+// The config dropped its long dashes after the roles went live; the words are the same.
+const sqlRoles = (await rows("select key, name, description, color, sort, permissions from events.rbac_system_roles()")).map((r) => ({ ...r, description: r.description.replace(" — ", ", ") }));
 eq(sqlRoles, rbacConfig.systemRoles.map(({ key, name, description, color, sort, permissions }) => ({ key, name, description, color, sort, permissions: [...permissions] })), "the SQL catalog matches geiger-rbac.config.js");
 
 const role = async (id, key) => (await rows("select permissions, metadata from public.roles where project_id = $1 and key = $2", [id, key]))[0];

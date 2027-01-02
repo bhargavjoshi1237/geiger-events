@@ -1,8 +1,11 @@
 -- @up
 -- One schedule for all background work: pg_cron calls /api/internal/jobs every minute and lib/jobs/registry.js decides what is due.
 -- * claim_job lets one caller at a time run a job and only when its gap has passed, so a double or late call is harmless.
--- * Replaces the two guest email schedules from 20270101200000; both are jobs in the registry now.
--- * Uses events.call_scheduled_route() and its two Vault entries (events_app_url, events_cron_secret). Until they exist every call is a no-op.
+-- * pg_cron wakes the app through pg_net. The address and secret come from Supabase Vault; until both exist every run is a no-op:
+--     select vault.create_secret('<CRON_SECRET>', 'events_cron_secret');
+--     select vault.create_secret('https://<app host>/events', 'events_app_url');
+--   Use the app's own host, not geiger.studio: the suite sign-in gate would redirect the call.
+-- Depends on: pg_cron, pg_net and supabase_vault for the schedule (skipped with a notice where pg_cron is missing).
 
 create table if not exists events.job_state (
   key text primary key,
@@ -53,17 +56,37 @@ revoke all on function events.finish_job(text, boolean, text, integer, jsonb) fr
 grant execute on function events.claim_job(text, integer, integer) to service_role;
 grant execute on function events.finish_job(text, boolean, text, integer, jsonb) to service_role;
 
-do $$
+-- POSTs one app route with the scheduler's bearer secret; null when the vault entries aren't set yet.
+create or replace function events.call_scheduled_route(p_path text)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
 declare
-  v_job text;
+  v_url text;
+  v_secret text;
+begin
+  select max(s.decrypted_secret) filter (where s.name = 'events_app_url'),
+         max(s.decrypted_secret) filter (where s.name = 'events_cron_secret')
+    into v_url, v_secret
+    from vault.decrypted_secrets s
+   where s.name in ('events_app_url', 'events_cron_secret');
+  if coalesce(btrim(v_url), '') = '' or coalesce(btrim(v_secret), '') = '' then return null; end if;
+  return net.http_post(
+    url := rtrim(btrim(v_url), '/') || p_path,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || btrim(v_secret)),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 55000
+  );
+end;
+$$;
+revoke all on function events.call_scheduled_route(text) from public, anon, authenticated, service_role;
+
+do $$
 begin
   if to_regprocedure('cron.schedule(text, text, text)') is null then
     raise notice 'pg_cron is not installed: the events job schedule was not created';
     return;
   end if;
-  for v_job in select jobname from cron.job where jobname in ('events-guest-emails', 'events-guest-emails-plan') loop
-    perform cron.unschedule(v_job);
-  end loop;
   perform cron.schedule('events-jobs', '* * * * *', $job$select events.call_scheduled_route('/api/internal/jobs')$job$);
   perform cron.schedule('events-cron-log-trim', '41 3 * * *',
     $job$delete from cron.job_run_details d using cron.job j where j.jobid = d.jobid and j.jobname like 'events-%' and d.end_time < now() - interval '3 days'$job$);
@@ -81,16 +104,11 @@ begin
     for v_job in select jobname from cron.job where jobname in ('events-jobs', 'events-cron-log-trim') loop
       perform cron.unschedule(v_job);
     end loop;
-    if to_regprocedure('events.call_scheduled_route(text)') is not null then
-      perform cron.schedule('events-guest-emails', '* * * * *',
-        $job$select events.call_scheduled_route('/api/internal/guest-emails') where exists (select 1 from events.guest_emails where status in ('queued', 'sending') and send_after <= now())$job$);
-      perform cron.schedule('events-guest-emails-plan', '*/10 * * * *',
-        $job$select events.call_scheduled_route('/api/internal/guest-emails/plan')$job$);
-    end if;
   end if;
 end;
 $$;
 drop function if exists events.finish_job(text, boolean, text, integer, jsonb);
 drop function if exists events.claim_job(text, integer, integer);
+drop function if exists events.call_scheduled_route(text);
 drop table if exists events.job_state;
 notify pgrst, 'reload schema';

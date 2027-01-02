@@ -89,7 +89,7 @@ assert.deepEqual(await save(reused, { metadata: { draftCheck: null } }, { metada
 // The assistant's own code against the real function: change, repeat, undo, and nothing left behind but the checklist.
 const rowsOf = async (table) => (await db.query(`select to_jsonb(t) as row from events.${table} t`)).rows.map(({ row }) => row);
 const agentDb = async () => {
-  const tables = { events: await rowsOf("events"), agent_changes: await rowsOf("agent_changes") };
+  const tables = { events: await rowsOf("events"), agent_changes: await rowsOf("agent_changes"), ticketing_records: [], conference_records: [] };
   return {
     from: (table) => select(tables[table]),
     rpc: async (_name, args) => ({ data: await save(args.p_event, args.p_seen, args.p_next, args.p_change, args.p_undone), error: null }),

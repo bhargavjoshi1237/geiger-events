@@ -1,6 +1,6 @@
 -- @up
 -- Privacy requests also cover the conference tools: places in sessions and rooms, certificates, personal pages, reviewers, speakers, authors, partners, their files and sponsorship payments.
--- Needs 20270101211500, 050001 to 050003, 050006, 050010 and 050011.
+-- Needs 20270101211500 and the agenda, conference, live room, review and sponsorship files before this one.
 
 -- 1. Files to remove from storage ---------------------------------------------------------------
 -- The database can't reach storage, so a job deletes these and then clears the row. A path ending in a slash means everything in that folder.

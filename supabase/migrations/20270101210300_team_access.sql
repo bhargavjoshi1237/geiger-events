@@ -573,7 +573,7 @@ begin
   if new.role = 'Owner' and new.user_id is distinct from v_event.created_by and (tg_op = 'INSERT' or old.role is distinct from 'Owner') then
     raise exception 'Only the person who created the event can be its owner.' using errcode = '42501';
   end if;
-  if new.role not in ('Owner', 'Admin', 'Co-host', 'Check-in staff', 'Viewer') then
+  if (tg_op = 'INSERT' or new.role is distinct from old.role) and new.role not in ('Owner', 'Admin', 'Co-host', 'Check-in staff', 'Viewer') then
     raise exception 'Unknown event role.' using errcode = '22023';
   end if;
   -- A new address belongs to a new person, so the old account loses the place.
@@ -598,7 +598,7 @@ create or replace function events.my_shared_projects()
 returns table (id uuid, name text, slug text, organization_id uuid, created_by uuid, access text, event_ids uuid[])
 language sql stable security definer set search_path = ''
 as $$
-  select p.id, p.name, p.slug, p.organization_id, p.created_by,
+  select p.id, p.name, to_jsonb(p)->>'slug', p.organization_id, p.created_by,
          case when events.external_member(p.id, auth.uid()) then 'member' else 'event' end,
          coalesce((select array_agg(t.event_id order by t.created_at) from events.event_team_members t
             where t.project_id = p.id and t.user_id = auth.uid() and t.deleted_at is null and events.event_team_role(t.event_id) is not null), '{}'::uuid[])

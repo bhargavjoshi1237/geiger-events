@@ -1,13 +1,10 @@
+-- RELEASE ORDER: held back on purpose, so it's the last file. Nothing else needs it; from the moment it runs, guests get these emails.
 -- @up
 -- Emails guests rely on: registration decisions, waitlist, event changes and cancellations, order and refund news, reminders and alerts.
--- Triggers queue one row per message; the app's /api/internal/guest-emails route writes and sends it.
+-- Triggers queue one row per message; the "guest_emails.send" and "guest_emails.plan" jobs in lib/jobs/registry.js send and plan them.
 -- * dedupe_key is unique, so a retry or a second trigger never queues the same message twice.
 -- * Nothing is queued for changes made before this migration.
--- * pg_cron wakes the app through pg_net. The address and secret come from Supabase Vault; until both exist every run is a no-op:
---     select vault.create_secret('<CRON_SECRET>', 'events_cron_secret');
---     select vault.create_secret('https://<app host>/events', 'events_app_url');
---   Use the app's own host, not geiger.studio: the suite sign-in gate would redirect the call.
--- Depends on: pg_cron, pg_net and supabase_vault for the schedule (skipped with a notice where pg_cron is missing).
+-- Depends on: events.events, events.registrations, events.event_orders, events.refund_requests, events.order_refunds and the schedule from 20270101202100.
 
 -- 1. The queue ----------------------------------------------------------------
 create table if not exists events.guest_emails (
@@ -89,20 +86,6 @@ begin
 end;
 $$;
 
--- The registrations and orders behind a batch of addresses, however the guest capitalised theirs.
-create or replace function events.guest_email_context(p_event_ids uuid[], p_emails text[])
-returns jsonb
-language sql stable security definer set search_path = ''
-as $$
-  select jsonb_build_object(
-    'registrations', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'event_id', r.event_id, 'name', r.name, 'email', r.email, 'status', r.status,
-        'waitlist_position', r.waitlist_position, 'deleted_at', r.deleted_at, 'created_at', r.created_at) order by r.created_at desc), '[]'::jsonb)
-      from events.registrations r where r.event_id = any (p_event_ids) and lower(btrim(r.email)) = any (p_emails)),
-    'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'event_id', o.event_id, 'buyer_name', o.buyer_name, 'buyer_email', o.buyer_email,
-        'ticket_name', o.ticket_name, 'total', o.total, 'status', o.status, 'cancelled_at', o.cancelled_at, 'created_at', o.created_at) order by o.created_at desc), '[]'::jsonb)
-      from events.event_orders o where o.event_id = any (p_event_ids) and lower(btrim(o.buyer_email)) = any (p_emails)));
-$$;
-
 -- One reminder per guest for the event's current date; p_due is the moment it became due.
 create or replace function events.queue_event_reminders(p_event_id uuid, p_due timestamptz)
 returns integer
@@ -145,11 +128,11 @@ begin
     if v_kind is null then return null; end if;
     select e.event_date into v_date from events.events e where e.id = new.event_id and e.deleted_at is null;
     if not found or coalesce(v_date, current_date) < current_date then return null; end if;
-    -- A new sign-up waits for the ticket email that covers it; an approval waits for the one the dashboard sends itself.
+    -- The app sends its own copy of most of these; the wait lets it mark the queued one as handled.
     perform events.queue_guest_email(new.project_id, new.event_id, v_kind, new.email,
       'registration:' || new.id::text || ':' || new.status,
       jsonb_build_object('registrationId', new.id, 'previous', v_from),
-      now() + case v_kind when 'registration_confirmed' then interval '2 minutes' when 'registration_approved' then interval '5 minutes' else interval '0' end);
+      now() + case v_kind when 'registration_approved' then interval '5 minutes' when 'registration_declined' then interval '0' else interval '2 minutes' end);
   exception when others then
     raise warning '[guest_emails] registration skipped: %', sqlerrm;
   end;
@@ -275,7 +258,6 @@ create trigger events_guest_email after update on events.events
 revoke all on function events.queue_guest_email(uuid, uuid, text, text, text, jsonb, timestamptz) from public, anon, authenticated;
 revoke all on function events.event_guest_addresses(uuid, boolean) from public, anon, authenticated;
 revoke all on function events.claim_guest_emails(integer, integer) from public, anon, authenticated;
-revoke all on function events.guest_email_context(uuid[], text[]) from public, anon, authenticated;
 revoke all on function events.queue_event_reminders(uuid, timestamptz) from public, anon, authenticated;
 revoke all on function events.guest_email_on_registration() from public, anon, authenticated;
 revoke all on function events.guest_email_on_order() from public, anon, authenticated;
@@ -286,61 +268,10 @@ grant execute on function events.queue_guest_email(uuid, uuid, text, text, text,
 grant execute on function events.event_guest_addresses(uuid, boolean) to service_role;
 grant execute on function events.claim_guest_emails(integer, integer) to service_role;
 grant execute on function events.queue_event_reminders(uuid, timestamptz) to service_role;
-grant execute on function events.guest_email_context(uuid[], text[]) to service_role;
-
--- 4. The schedule -------------------------------------------------------------
--- POSTs one app route with the scheduler's bearer secret; null when the vault entries aren't set yet.
-create or replace function events.call_scheduled_route(p_path text)
-returns bigint
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_url text;
-  v_secret text;
-begin
-  select max(s.decrypted_secret) filter (where s.name = 'events_app_url'),
-         max(s.decrypted_secret) filter (where s.name = 'events_cron_secret')
-    into v_url, v_secret
-    from vault.decrypted_secrets s
-   where s.name in ('events_app_url', 'events_cron_secret');
-  if coalesce(btrim(v_url), '') = '' or coalesce(btrim(v_secret), '') = '' then return null; end if;
-  return net.http_post(
-    url := rtrim(btrim(v_url), '/') || p_path,
-    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || btrim(v_secret)),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 55000
-  );
-end;
-$$;
-revoke all on function events.call_scheduled_route(text) from public, anon, authenticated, service_role;
-
-do $$
-begin
-  if to_regprocedure('cron.schedule(text, text, text)') is null then
-    raise notice 'pg_cron is not installed: the guest email jobs were not created';
-    return;
-  end if;
-  perform cron.schedule('events-guest-emails', '* * * * *',
-    $job$select events.call_scheduled_route('/api/internal/guest-emails') where exists (select 1 from events.guest_emails where status in ('queued', 'sending') and send_after <= now())$job$);
-  perform cron.schedule('events-guest-emails-plan', '*/10 * * * *',
-    $job$select events.call_scheduled_route('/api/internal/guest-emails/plan')$job$);
-end;
-$$;
 
 notify pgrst, 'reload schema';
 
 -- @down
-do $$
-declare
-  v_job text;
-begin
-  if to_regclass('cron.job') is null then return; end if;
-  for v_job in select jobname from cron.job where jobname in ('events-guest-emails', 'events-guest-emails-plan') loop
-    perform cron.unschedule(v_job);
-  end loop;
-end;
-$$;
-drop function if exists events.call_scheduled_route(text);
 drop trigger if exists events_guest_email on events.events;
 drop trigger if exists order_refunds_guest_email on events.order_refunds;
 drop trigger if exists refund_requests_guest_email on events.refund_requests;
@@ -352,7 +283,6 @@ drop function if exists events.guest_email_on_refund_request();
 drop function if exists events.guest_email_on_order();
 drop function if exists events.guest_email_on_registration();
 drop function if exists events.queue_event_reminders(uuid, timestamptz);
-drop function if exists events.guest_email_context(uuid[], text[]);
 drop function if exists events.claim_guest_emails(integer, integer);
 drop function if exists events.event_guest_addresses(uuid, boolean);
 drop function if exists events.queue_guest_email(uuid, uuid, text, text, text, jsonb, timestamptz);
