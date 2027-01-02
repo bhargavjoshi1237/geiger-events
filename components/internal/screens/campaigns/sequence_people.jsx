@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/internal/shared/use_confirm";
 import FilterDropdown from "@/components/internal/screens/overview/filter_dropdown";
 import { Button } from "@geiger/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@geiger/ui/dialog";
+import { SENDING_ON } from "@/lib/campaigns/sending";
 import { callJson } from "@/lib/messaging/post_json";
 import { listEnrolments, PAGE_SIZE } from "@/lib/supabase/message_sends";
 import { AudienceFields, AudiencePreview } from "./audience_fields";
@@ -102,7 +103,7 @@ export function SequencePeople({ sequence, steps, dateBased, running, setup, seg
         <FilterDropdown value={status} height="h-9" onValueChange={(v) => { setStatus(v); setPage(0); }} options={[{ value: "all", label: "Everyone" }, ...Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))]} />
         <div className="flex items-center gap-2">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(0); }} placeholder="Search people…" />
-          {!dateBased ? <Button variant="outline" disabled={!running} title={running ? undefined : "Switch the sequence on first"} onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add People</Button> : null}
+          {!dateBased ? <Button variant="outline" disabled={!SENDING_ON || !running} title={running ? undefined : "Switch the sequence on first"} onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add People</Button> : null}
         </div>
       </Toolbar>
       {!list ? <LoadingArea panel label="Loading people" /> : list.failed ? <LoadError what="the people in this sequence" onRetry={() => setTick((t) => t + 1)} /> : (

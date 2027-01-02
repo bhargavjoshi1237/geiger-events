@@ -195,7 +195,8 @@ export const LENS = {
     noun: "reminder",
     description: "Reminders that go out by themselves before an event, and move with it if the date changes.",
     banner:
-      "Guests with a ticket already get one reminder by email the day before. Its switch is in Settings → Notifications. Add reminders here for anything on top of that.",
+      "Guests with a ticket already get one reminder by email the day before. Its switch is in Settings → Notifications.",
+    bannerMore: "Add reminders here for anything on top of that.",
   },
   "Push Notifications": {
     channel: "push",

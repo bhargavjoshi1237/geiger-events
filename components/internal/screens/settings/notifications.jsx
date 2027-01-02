@@ -41,7 +41,9 @@ import {
   defaultNotificationConfig,
   notificationsInGroup,
 } from "@/lib/email/catalog";
+import { SENDING_ON } from "@/lib/campaigns/sending";
 import { retryPush, sendTestPush } from "@/lib/push/client";
+import { useGuestEmails } from "@/lib/supabase/guest_emails";
 import { getSetting, upsertSetting } from "@/lib/supabase/ticketing_settings";
 
 import PushTab from "./push/push_tab";
@@ -78,6 +80,8 @@ function setType(config, key, value) {
   return { types: { ...(config.types || {}), [key]: value } };
 }
 
+const isLive = (notification, guestEmails) => notification.live && (!notification.queued || guestEmails === true) && (!notification.bulk || SENDING_ON);
+
 // "Live" = a send site exists today; "Planned" = declared and stored, but nothing fires it yet.
 function StatusBadge({ live }) {
   return (
@@ -95,12 +99,13 @@ function StatusBadge({ live }) {
 }
 
 function NotificationRow({ notification, config, set, disabled }) {
+  const guestEmails = useGuestEmails();
   return (
     <SettingRow
       title={
         <span className="flex flex-wrap items-center gap-2">
           {notification.label}
-          <StatusBadge live={notification.live} />
+          <StatusBadge live={isLive(notification, guestEmails)} />
         </span>
       }
       description={`${notification.audience} · ${notification.description}`}
@@ -120,14 +125,15 @@ function NotificationRow({ notification, config, set, disabled }) {
 
 // The Delivery section: the master switch plus a read-out of what it governs.
 function DeliverySection({ config, set }) {
+  const guestEmails = useGuestEmails();
   const counts = useMemo(() => {
     const on = EMAIL_NOTIFICATIONS.filter((n) => isOn(config, n.key));
     return {
       on: on.length,
       total: EMAIL_NOTIFICATIONS.length,
-      live: EMAIL_NOTIFICATIONS.filter((n) => n.live).length,
+      live: EMAIL_NOTIFICATIONS.filter((n) => isLive(n, guestEmails)).length,
     };
-  }, [config]);
+  }, [config, guestEmails]);
 
   const paused = config.enabled === false;
 

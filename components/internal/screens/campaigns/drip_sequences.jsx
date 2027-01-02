@@ -13,6 +13,7 @@ import { ActionMenu } from "@geiger/ui/action-menu";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
+import { SENDING_ON } from "@/lib/campaigns/sending";
 import { toBlocks } from "@/lib/messaging/render";
 import { defaultSequenceConfig, SEQUENCE_TRIGGERS, sequenceProblems } from "@/lib/sequences/check";
 import { createAsset, listAssets, softDeleteAsset, updateAsset } from "@/lib/supabase/campaigns";
@@ -20,6 +21,7 @@ import { messageStats, sequenceStats, sumStats } from "@/lib/supabase/message_se
 import { listSegments } from "@/lib/supabase/segments";
 import { putBack, settle } from "@/lib/settle";
 import { EventSelect } from "./audience_fields";
+import { SendingOff } from "./campaigns_kit";
 import { CHANNEL_OPTIONS } from "./constants";
 import { EmailComposer, EmailPreview } from "./message_composer";
 import { SequencePeople } from "./sequence_people";
@@ -167,7 +169,7 @@ function SequenceEditor({ sequence, setup, segments, templates, stats, onBack, o
       badges={<StatusPill status={sequence.active ? "on" : "off"} map={STATUS} />}
       actions={
         <>
-          <Button variant="outline" disabled={Boolean(busy)} onClick={toggle}>{busy === "switch" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {sequence.active ? "Switch Off" : "Switch On"}</Button>
+          <Button variant="outline" disabled={Boolean(busy) || (!SENDING_ON && !sequence.active)} onClick={toggle}>{busy === "switch" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {sequence.active ? "Switch Off" : "Switch On"}</Button>
           <Button disabled={Boolean(busy) || editKey === savedKey} onClick={() => save()}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save</Button>
         </>
       }
@@ -182,6 +184,7 @@ function SequenceEditor({ sequence, setup, segments, templates, stats, onBack, o
     >
       {({ active }) => (
         <div className="space-y-6">
+          <SendingOff />
           {problems.length && ["start", "steps"].includes(active) ? (
             <div className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">
               <p className="font-medium text-foreground">{sequence.active ? "On hold until this is fixed" : "Before you can switch this on"}</p>
@@ -271,6 +274,7 @@ export function DripSequencesScreen() {
   return (
     <MainScreenWrapper>
       <ScreenHeader title="Drip Sequences" description="A series of messages that goes out by itself, each a set time after the last or around an event's date." actions={<Button onClick={() => create()}><Plus className="h-4 w-4" /> New Sequence</Button>} />
+      <SendingOff />
       {loadFailed ? <LoadError what="your sequences" onRetry={retryLoad} /> : loading ? (
         <div className="flex justify-center rounded-xl border border-border bg-surface-subtle py-16"><LogoLoading size={40} label="Loading sequences" /></div>
       ) : (

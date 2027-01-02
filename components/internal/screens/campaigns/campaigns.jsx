@@ -46,11 +46,14 @@ import {
   softDeleteCampaign,
   listAssets,
 } from "@/lib/supabase/campaigns";
+import { SENDING_ON } from "@/lib/campaigns/sending";
+import { useGuestEmails } from "@/lib/supabase/guest_emails";
 import { listSegments } from "@/lib/supabase/segments";
 import { messageStats, sumStats } from "@/lib/supabase/message_sends";
 import { GUEST_GROUP_OPTIONS } from "@/lib/messaging/people";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
 import { putBack, settle } from "@/lib/settle";
+import { SendingOff } from "./campaigns_kit";
 import {
   CAMPAIGN_STATUS_MAP,
   CHANNEL_FILTER_OPTIONS,
@@ -174,8 +177,9 @@ const neverSent = (c) => c.status === "sent" && !c.expandedAt;
 function scheduleLine(c) {
   if (neverSent(c)) return "Nobody received this";
   if (c.status === "sent") return c.sentAt ? `Finished ${formatDateTime(c.sentAt)}` : "Finished";
-  if (c.status === "sending") return "Going out now";
+  if (!SENDING_ON && ["sending", "scheduled"].includes(c.status)) return "Waiting";
   if (c.status === "scheduled" && c.scheduledAt) return `Goes out ${formatDateTime(c.scheduledAt)}`;
+  if (c.status === "sending") return "Going out now";
   if (c.status === "paused") return c.error || "Paused";
   return "Not sent yet";
 }
@@ -191,6 +195,7 @@ function ChannelBadge({ channel }) {
 }
 
 export function CampaignsScreen({ preset }) {
+  const guestEmails = useGuestEmails();
   const setup = useMessagingSetup();
   const { setTab } = useWorkspaceUrl();
   const { projectId } = setup;
@@ -493,10 +498,11 @@ export function CampaignsScreen({ preset }) {
         }
       />
 
-      {preset?.banner ? (
+      <SendingOff />
+      {preset?.banner && guestEmails ? (
         <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-tertiary" />
-          <p className="text-sm text-text-secondary">{preset.banner}</p>
+          <p className="text-sm text-text-secondary">{preset.banner}{SENDING_ON ? ` ${preset.bannerMore}` : ""}</p>
         </div>
       ) : null}
       {preset?.texting && setup.texting && !setup.texting.connected ? (

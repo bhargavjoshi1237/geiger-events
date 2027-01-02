@@ -12,9 +12,11 @@ import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
 import { campaignProblems } from "@/lib/campaigns/check";
+import { SENDING_ON } from "@/lib/campaigns/sending";
 import { toBlocks } from "@/lib/messaging/render";
 import { campaignAction } from "@/lib/supabase/campaigns";
 import { AudienceFields, useAudiencePreview } from "./audience_fields";
+import { SendingOff } from "./campaigns_kit";
 import { AB_METRIC_OPTIONS, CAMPAIGN_STATUS_MAP, CHANNEL_MAP, TYPE_MAP, defaultAb, defaultContent, formatDateTime } from "./constants";
 import { EmailComposer, EmailPreview, TaggedInput } from "./message_composer";
 import { ResultsPanel } from "./results_panel";
@@ -116,12 +118,12 @@ export function CampaignEditor({ campaign, setup, segments, templates, onBack, o
     <>
       {!readOnly ? (
         <>
-          {isEmail ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => saveThen("test", {}, (res) => `Test sent to ${res.test.to}.`)}>{icon("test", Eye)} Send Me A Test</Button> : null}
+          {isEmail ? <Button variant="outline" disabled={!SENDING_ON || Boolean(busy)} onClick={() => saveThen("test", {}, (res) => `Test sent to ${res.test.to}.`)}>{icon("test", Eye)} Send Me A Test</Button> : null}
           <Button variant="outline" disabled={Boolean(busy) || !dirty} onClick={async () => { setBusy("save"); await save(); setBusy(""); }}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save Draft</Button>
           {draft.schedule.mode === "now" ? (
-            <Button disabled={Boolean(busy)} onClick={send}>{icon("send", Send)} Send Now</Button>
+            <Button disabled={!SENDING_ON || Boolean(busy)} onClick={send}>{icon("send", Send)} Send Now</Button>
           ) : (
-            <Button disabled={Boolean(busy)} onClick={() => saveThen("schedule", { schedule: draft.schedule }, "Scheduled.")}>{icon("schedule", CalendarClock)} Schedule</Button>
+            <Button disabled={!SENDING_ON || Boolean(busy)} onClick={() => saveThen("schedule", { schedule: draft.schedule }, "Scheduled.")}>{icon("schedule", CalendarClock)} Schedule</Button>
           )}
         </>
       ) : null}
@@ -129,12 +131,12 @@ export function CampaignEditor({ campaign, setup, segments, templates, onBack, o
       {status === "sending" ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("pause", {}, "Paused.")}>{icon("pause", Pause)} Pause</Button> : null}
       {status === "paused" && campaign.expandedAt ? (
         <>
-          <Button variant="outline" disabled={Boolean(busy)} onClick={async () => { if (await confirm({ title: "Stop this campaign?", description: "People who are still waiting won't get it. This can't be undone.", action: "Stop It", destructive: true })) act("stop", {}, "Stopped."); }}>{icon("stop", Square)} Stop</Button>
-          <Button disabled={Boolean(busy)} onClick={() => act("resume", {}, "It's going out again.")}>{icon("resume", Play)} Resume</Button>
+          <Button variant="outline" disabled={!SENDING_ON || Boolean(busy)} onClick={async () => { if (await confirm({ title: "Stop this campaign?", description: "People who are still waiting won't get it. This can't be undone.", action: "Stop It", destructive: true })) act("stop", {}, "Stopped."); }}>{icon("stop", Square)} Stop</Button>
+          <Button disabled={!SENDING_ON || Boolean(busy)} onClick={() => act("resume", {}, "It's going out again.")}>{icon("resume", Play)} Resume</Button>
         </>
       ) : null}
       {(status === "paused" && !campaign.expandedAt) || neverSent ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("draft", {}, "Back to a draft.")}>{icon("draft", Undo2)} Back To Draft</Button> : null}
-      {status === "sent" && isEmail && campaign.metrics?.failed ? <Button variant="outline" disabled={Boolean(busy)} onClick={() => act("retry", {}, "Trying the failed ones again.")}>{icon("retry", Send)} Retry Failed</Button> : null}
+      {status === "sent" && isEmail && campaign.metrics?.failed ? <Button variant="outline" disabled={!SENDING_ON || Boolean(busy)} onClick={() => act("retry", {}, "Trying the failed ones again.")}>{icon("retry", Send)} Retry Failed</Button> : null}
     </>
   );
 
@@ -166,7 +168,7 @@ export function CampaignEditor({ campaign, setup, segments, templates, onBack, o
             <StatusPill status={neverSent ? "draft" : status} map={neverSent ? { draft: { label: "Never sent", variant: "outline", dotClass: "bg-zinc-500" } } : CAMPAIGN_STATUS_MAP} />
             <Badge variant="neutral"><ChannelIcon className="h-3 w-3" /> {CHANNEL_MAP[channel]?.label || channel}</Badge>
             <Badge variant="neutral">{TYPE_MAP[type]?.label || type}</Badge>
-            {status === "scheduled" && campaign.scheduledAt ? <span className="text-xs text-text-tertiary">Goes out {formatDateTime(campaign.scheduledAt)}{describeSchedule(campaign.schedule) ? `, ${describeSchedule(campaign.schedule)}` : ""}</span> : null}
+            {SENDING_ON && status === "scheduled" && campaign.scheduledAt ? <span className="text-xs text-text-tertiary">Goes out {formatDateTime(campaign.scheduledAt)}{describeSchedule(campaign.schedule) ? `, ${describeSchedule(campaign.schedule)}` : ""}</span> : null}
             {status === "sent" && campaign.sentAt && !neverSent ? <span className="text-xs text-text-tertiary">Finished {formatDateTime(campaign.sentAt)}</span> : null}
           </>
         }
@@ -177,7 +179,8 @@ export function CampaignEditor({ campaign, setup, segments, templates, onBack, o
       >
         {({ active }) => (
           <div className="space-y-6">
-            {neverSent ? <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">This was marked as sent before Geiger Events could send campaigns. Nobody received it. Move it back to draft to send it for real.</p> : null}
+            <SendingOff />
+            {neverSent ? <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">This was marked as sent before Geiger Events could send campaigns. Nobody received it.{SENDING_ON ? " Move it back to draft to send it for real." : " Move it back to draft to change it."}</p> : null}
             {campaign.error ? <p role="status" className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-foreground">{campaign.error}</p> : null}
             {!readOnly && active !== "preview" ? <Problems items={problems} /> : null}
 

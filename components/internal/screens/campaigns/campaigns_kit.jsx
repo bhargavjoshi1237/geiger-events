@@ -13,14 +13,17 @@ import {
   updateCampaignSettings,
 } from "@/lib/supabase/campaigns";
 import { useUnsavedGuard } from "@/components/internal/shared/use_confirm";
+import { SENDING_OFF, SENDING_ON } from "@/lib/campaigns/sending";
 import { withSettingsDefaults } from "./constants";
 
 import { LogoLoading } from "@geiger/ui";
-// Shared scaffold for the Campaigns settings screens (Deliverability,
-// Personalization). Loads the project's campaign_settings row, hands the merged
-// feature slice + a `set(patch)` updater to a render-prop body, and persists the
-// whole slice on Save through the shallow-merge RPC — mirroring checkin_kit's
-// CheckinSettingsScreen so the two areas behave alike.
+
+// Said on every screen that would otherwise send.
+export function SendingOff() {
+  return SENDING_ON ? null : <p role="status" className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-text-secondary">{SENDING_OFF}</p>;
+}
+
+// The Campaigns settings screens: loads the project's settings, hands one part of them to the body, and saves it.
 export function CampaignSettingsScreen({ title, description, feature, children }) {
   const { projectId } = useProject();
   const [loading, setLoading] = useState(true);
