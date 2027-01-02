@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { callerKey, underLimit } from "@/lib/net/public_limit";
 import { adminClient } from "@/lib/supabase/admin";
 
 export async function POST(request) {
@@ -9,6 +10,9 @@ export async function POST(request) {
   }
   const sb = adminClient();
   if (!sb) return NextResponse.json({ exists: false, hasPassword: false });
+  if (!(await underLimit(sb, `portal-lookup:${callerKey(request)}`, 60, 600))) {
+    return NextResponse.json({ error: "Too many tries. Wait ten minutes and try again." }, { status: 429 });
+  }
   const { data } = await sb
     .from("portal_members")
     .select("id, password_hash")

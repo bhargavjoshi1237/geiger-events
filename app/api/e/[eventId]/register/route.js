@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 
 import { noteVisitor } from "@/lib/advertising/attribution";
+import { checkStaffCode } from "@/lib/checkin/staff_code_check";
 import { isNotificationEnabled } from "@/lib/email/notifications";
 import { hashToken } from "@/lib/events/page_access/cookie";
 import { REFUSALS } from "@/lib/events/page_access/refusals";
@@ -44,15 +45,14 @@ export async function GET(request, { params }) {
 }
 
 // True only for a live kiosk code at an event whose kiosk may register guests; any other code makes the caller an ordinary visitor. A check that fails throws, which refuses the request.
-async function fromKiosk(sb, eventId, { source, staffCode }) {
+async function fromKiosk(sb, request, eventId, { source, staffCode }) {
   if (source !== "Kiosk" || typeof staffCode !== "string" || !staffCode) return false;
-  const [role, rules] = await Promise.all([
-    sb.rpc("checkin_validate_code", { p_event: eventId, p_code: staffCode, p_type: "kiosk" }),
+  const [{ role }, rules] = await Promise.all([
+    checkStaffCode(sb, request, { eventId, code: staffCode, type: "kiosk" }),
     sb.rpc("door_rules", { p_event: eventId }),
   ]);
-  const failed = role.error || rules.error;
-  if (failed) throw new Error(`kiosk check: ${failed.message}`);
-  return Boolean(role.data) && rules.data?.kiosk?.on === true && rules.data.kiosk.register === true;
+  if (rules.error) throw new Error(`kiosk check: ${rules.error.message}`);
+  return Boolean(role) && rules.data?.kiosk?.on === true && rules.data.kiosk.register === true;
 }
 
 // Files a guest's answer, or changes it when `token` is the link from their email.
@@ -68,7 +68,7 @@ export async function POST(request, { params }) {
   try {
     const who = callerKey(request);
     // A kiosk signs in many people from one address, so its staff code is checked before the limit counts.
-    const kiosk = await fromKiosk(sb, eventId, body);
+    const kiosk = await fromKiosk(sb, request, eventId, body);
     if (!kiosk && !(await underLimit(sb, `event-register:${eventId}:${who}`, 20, TEN_MINUTES))) return json({ ok: false, error: "Too many tries. Wait ten minutes and try again." }, 429);
 
     const registrationId = body.token ? readRsvpToken(body.token) : null;
@@ -84,14 +84,15 @@ export async function POST(request, { params }) {
     const rsvp = takesRsvp(event);
     const labelled = body.labelled === true && !existing;
     const read = readAnswer(event, labelled ? { ...body, answers: answersByQuestion(event, body) } : body, { keepEmail: Boolean(existing) || kiosk, atDoor: kiosk });
-    if (read.problem) return json({ ok: false, code: "invalid", error: read.problem }, 400);
     const answer = read.value;
-    const email = existing?.email || answer.email;
+    const email = existing?.email || answer?.email || String(body.email || "").trim().slice(0, 254);
 
     const refusal = await bookingRefusal(request, eventId, { email, kind: rsvp ? "rsvp" : "register", ownLink: Boolean(existing) || kiosk });
     // Giving a place back is welcome after the deadline too.
-    const givingBack = existing && answer.response === "no" && refusal && refusal.code !== "missing" && refusal.code !== "ended";
+    const givingBack = existing && answer?.response === "no" && refusal && refusal.code !== "missing" && refusal.code !== "ended";
     if (refusal && !givingBack) return refuse(refusal);
+    // What's wrong with an answer names the form's questions, so only somebody who may see the page hears it.
+    if (read.problem) return json({ ok: false, code: "invalid", error: read.problem }, 400);
     if (!existing && !kiosk) {
       if (event.registrationForm?.needsCode && !(await underLimit(sb, `event-form-code:${eventId}:${who}`, 10, TEN_MINUTES))) return json({ ok: false, error: "Too many tries. Wait ten minutes and try again." }, 429);
       const wrong = await formCodeProblem(sb, event, body.formCode);

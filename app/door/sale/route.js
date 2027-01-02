@@ -4,6 +4,7 @@ import { sendNewOrderTickets } from "@/lib/checkout/complete";
 import { fulfillPayment } from "@/lib/checkout/fulfill";
 import { cleanBuyer, closedAtDoor, DOOR_METHODS, doorMenu, doorMethods, doorRecord, doorSaleProblem, paidOrder, priceDoorOrder, recordedOrder, stockProblem } from "@/lib/checkin/door_order";
 import { placeProblems } from "@/lib/checkin/door_places";
+import { checkStaffCode } from "@/lib/checkin/staff_code_check";
 import { eventCurrency } from "@/lib/events/currencies";
 import { getSaleEvent } from "@/lib/events/sale_event";
 import { guestBaseUrl } from "@/lib/guest_emails/runner";
@@ -187,8 +188,8 @@ export async function POST(request) {
 
   try {
     if (!(await allowHit(sb, limitKey("door", callerKey(request)), 600, 60))) return fail("Too many requests. Wait a minute and try again.", 429);
-    const { data: role, error } = await sb.rpc("checkin_validate_code", { p_event: eventId, p_code: String(body.code).slice(0, 64), p_type: null });
-    if (error) throw new Error(`checkin_validate_code: ${error.message}`);
+    const { role, busy } = await checkStaffCode(sb, request, { eventId, code: body.code });
+    if (busy) return fail("Too many wrong codes. Wait ten minutes and try again.", 429);
     const kiosk = role?.type === "kiosk";
     if (!kiosk && !(role?.type === "staff" && role.permissions?.canSell === true)) return fail("This access code can't sell tickets.", 403);
 

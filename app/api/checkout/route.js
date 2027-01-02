@@ -23,6 +23,7 @@ import { eventSlots, slotBookingRequired } from "@/lib/events/slots";
 import { ticketRulesProblem } from "@/lib/events/ticket_rules";
 import { finishTurn, lineHash, mayBuyNow } from "@/lib/events/waiting_room_server";
 import { memberAtCheckout } from "@/lib/memberships/at_checkout";
+import { callerKey, underLimit } from "@/lib/net/public_limit";
 import { ownReturnUrl } from "@/lib/net/return_url";
 import { recordAffiliateSale } from "@/lib/orders/affiliate";
 import { buyerLimitProblem } from "@/lib/orders/buyer_limit";
@@ -439,6 +440,10 @@ export async function POST(request) {
   };
 
   if (total <= 0) {
+    // No payment slows these down. The limit is wide, because many phones can share one network address.
+    if (!(await underLimit(adminClient(), `free-order:${eventId}:${callerKey(request)}`, 100, 600))) {
+      return NextResponse.json({ error: "Too many orders from this network. Please try again in ten minutes." }, { status: 429 });
+    }
     if (!email) return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
     return bookFreeOrder({
       event,

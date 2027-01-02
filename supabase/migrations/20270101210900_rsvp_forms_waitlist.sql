@@ -569,9 +569,11 @@ begin
       v_out := v_out || jsonb_build_object('attendance', jsonb_build_object('inPerson', events.attendance_left(p_event, 'in-person'), 'online', events.attendance_left(p_event, 'online')));
     end if;
   end if;
-  -- Co-hosts are named on the page; the rest of the team isn't.
+  -- Co-hosts are named on the page; the rest of the team isn't. Names typed in before teams had accounts stay until a co-host has one.
   v_out := v_out || jsonb_build_object('team', coalesce((select jsonb_agg(jsonb_build_object('name', t.name, 'role', 'Co-host', 'avatarUrl', t.avatar_url) order by t.created_at)
-      from events.event_team_members t where t.event_id = p_event.id and t.deleted_at is null and lower(t.status) = 'active' and t.role = 'Co-host' and btrim(coalesce(t.name, '')) <> ''), '[]'::jsonb));
+      from events.event_team_members t where t.event_id = p_event.id and t.deleted_at is null and lower(t.status) = 'active' and t.role = 'Co-host' and btrim(coalesce(t.name, '')) <> ''),
+    (select jsonb_agg(jsonb_build_object('name', o.value->'name', 'role', o.value->'role', 'avatarUrl', o.value->'avatarUrl') order by o.ordinality)
+      from jsonb_array_elements(case when jsonb_typeof(p_event.metadata->'team') = 'array' then p_event.metadata->'team' else '[]'::jsonb end) with ordinality o where jsonb_typeof(o.value) = 'object'), '[]'::jsonb));
   -- Records the organizer attached, in the order they were attached; anything private on them stays behind.
   v_out := v_out || jsonb_build_object('speakers', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'title', c.config->>'title', 'company', c.config->>'company',
         'bio', c.config->>'bio', 'photo', c.cover_url, 'website', c.config->>'website', 'linkedin', c.config->>'linkedin', 'twitter', c.config->>'twitter') order by a.ord)

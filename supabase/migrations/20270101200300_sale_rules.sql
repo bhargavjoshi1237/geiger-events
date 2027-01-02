@@ -244,7 +244,7 @@ begin
   select coalesce(sum(coalesce(
       (select sum((l.val->>'qty')::integer) from jsonb_array_elements(case when jsonb_typeof(o.metadata->'lines') = 'array' then o.metadata->'lines' else '[]'::jsonb end) l(val)
         where l.val->>'ticketId' = p_ticket_id),
-      (o.metadata->'group'->>'size')::integer, o.quantity)), 0) into v_seated
+      o.quantity)), 0) into v_seated
     from events.event_orders o
     where o.stock_returned_at is null and o.id in (
       select a.order_id from events.seat_assignments a

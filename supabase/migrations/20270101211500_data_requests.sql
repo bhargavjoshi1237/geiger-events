@@ -15,7 +15,8 @@ begin
       v_text := p_value #>> '{}';
       if lower(btrim(v_text)) = p_email or lower(btrim(v_text)) = any (p_names) then return '"Erased"'::jsonb; end if;
       if position(p_email in lower(v_text)) > 0 then
-        return to_jsonb(regexp_replace(v_text, regexp_replace(p_email, '([.^$*+?()\[\]{}\\|-])', '\\\1', 'g'), 'Erased', 'gi'));
+        -- Only the whole address: ann@x.com is also the end of joann@x.com.
+        return to_jsonb(regexp_replace(v_text, '(?<![[:alnum:]._%+-])' || regexp_replace(p_email, '([.^$*+?()\[\]{}\\|-])', '\\\1', 'g') || '(?![[:alnum:]-]|\.[[:alnum:]])', 'Erased', 'gi'));
       end if;
       return p_value;
     when 'array' then

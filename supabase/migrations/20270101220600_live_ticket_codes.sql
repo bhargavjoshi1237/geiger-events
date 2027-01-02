@@ -74,7 +74,7 @@ $$;
 create or replace function events.door_setup(p_event uuid, p_role jsonb)
 returns jsonb
 language sql stable security definer set search_path = ''
-as $$ select (x.rules - 'catalog') || jsonb_build_object('scope', events.door_scope(x.rules, p_role), 'liveKey', events.live_code_key(p_event)) from (select events.door_rules(p_event) as rules) x; $$;
+as $$ select (x.rules - 'catalog') || jsonb_build_object('scope', events.door_scope(x.rules, p_role), 'liveKey', case when p_role ->> 'type' = 'kiosk' or p_role #>> '{permissions,canScan}' = 'true' then events.live_code_key(p_event) end) from (select events.door_rules(p_event) as rules) x; $$;
 notify pgrst, 'reload schema';
 
 -- @down

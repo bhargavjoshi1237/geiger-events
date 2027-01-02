@@ -667,6 +667,10 @@ begin
   if v_role is null then
     raise exception 'INVALID_CODE' using errcode = 'check_violation';
   end if;
+  -- An issue desk has its own search, so its code doesn't open the door's.
+  if v_role ->> 'type' = 'issue' then
+    raise exception 'INVALID_CODE' using errcode = 'check_violation';
+  end if;
   -- A kiosk stands in public: it needs a real part of a name and never shows an address.
   if v_role ->> 'type' = 'kiosk' and length(v_query) < 3 then return; end if;
   return query
@@ -725,7 +729,7 @@ declare
   v_kept jsonb;
 begin
   v_role := events.checkin_validate_code(p_event, p_code);
-  if v_role is null then
+  if v_role is null or v_role ->> 'type' = 'issue' then
     raise exception 'INVALID_CODE' using errcode = 'check_violation';
   end if;
   select * into v_event from events.events where id = p_event and deleted_at is null;
@@ -819,7 +823,7 @@ begin
     tickets as (
       select jsonb_build_object(
         'id', r.id, 'kind', 'registration',
-        'name', coalesce(r.name, ''), 'email', coalesce(r.email, ''),
+        'name', coalesce(r.name, ''), 'email', case when v_role ->> 'type' = 'kiosk' then '' else coalesce(r.email, '') end,
         'code', upper(substring(replace(r.id::text, '-', ''), 1, 8)), 'ticket', '',
         'party', greatest(1, coalesce(r.party_size, 1)), 'status', coalesce(r.status, ''),
         'admissible', coalesce(r.status, '') in ('Confirmed', 'Checked-in'),
@@ -836,7 +840,7 @@ begin
       union all
       select jsonb_build_object(
         'id', o.id, 'kind', 'order',
-        'name', coalesce(o.buyer_name, ''), 'email', coalesce(o.buyer_email, ''),
+        'name', coalesce(o.buyer_name, ''), 'email', case when v_role ->> 'type' = 'kiosk' then '' else coalesce(o.buyer_email, '') end,
         'code', upper(substring(replace(o.id::text, '-', ''), 1, 8)), 'ticket', coalesce(o.ticket_name, ''),
         'party', greatest(1, coalesce(o.quantity, 1)),
         'status', case

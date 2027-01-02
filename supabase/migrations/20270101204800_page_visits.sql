@@ -39,6 +39,7 @@ create index if not exists page_visits_project_idx on events.page_visits (projec
 create index if not exists page_visits_visitor_idx on events.page_visits (event_id, visitor, last_seen_at desc);
 create index if not exists page_visits_buyer_idx on events.page_visits (event_id, payment_at desc) where buyer_key is not null;
 create index if not exists page_visits_order_idx on events.page_visits (order_id) where order_id is not null;
+create index if not exists page_visits_registration_idx on events.page_visits (registration_id) where registration_id is not null;
 alter table events.page_visits enable row level security;
 revoke all on events.page_visits from public, anon, authenticated;
 grant all on events.page_visits to service_role;

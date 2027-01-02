@@ -493,6 +493,7 @@ do $$
 declare
   v_row record;
   v_tbl text;
+  v_own text;
 begin
   for v_row in
     select * from (values
@@ -518,12 +519,15 @@ begin
     execute format('create policy %I on events.%I for select to authenticated using (event_id is not null and events.event_team_allows(event_id, %L))', v_row.tbl || '_event_team_read', v_row.tbl, v_row.read_key);
     if v_row.write_key is not null then
       execute format('drop policy if exists %I on events.%I', v_row.tbl || '_event_team_write', v_row.tbl);
-      execute format('create policy %I on events.%I for all to authenticated using (event_id is not null and events.event_team_allows(event_id, %L)) with check (event_id is not null and events.event_team_allows(event_id, %L))',
+      -- A row written through an event belongs to that event's own project.
+      v_own := case when exists (select 1 from information_schema.columns c where c.table_schema = 'events' and c.table_name = v_row.tbl and c.column_name = 'project_id')
+        then ' and project_id = (select e.project_id from events.events e where e.id = event_id)' else '' end;
+      execute format('create policy %I on events.%I for all to authenticated using (event_id is not null and events.event_team_allows(event_id, %L)) with check (event_id is not null and events.event_team_allows(event_id, %L)' || v_own || ')',
         v_row.tbl || '_event_team_write', v_row.tbl, v_row.write_key, v_row.write_key);
     end if;
   end loop;
   -- The same limit for a teammate who only works on certain events.
-  foreach v_tbl in array array['registrations', 'event_orders', 'dietary_requests', 'order_refunds', 'refund_requests', 'sponsor_enquiries', 'package_enquiries', 'order_installments', 'ticket_transfers', 'order_invoices'] loop
+  foreach v_tbl in array array['registrations', 'event_orders', 'dietary_requests', 'checkin_attendance', 'ticket_question_answers', 'order_refunds', 'refund_requests', 'sponsor_enquiries', 'package_enquiries', 'order_installments', 'ticket_transfers', 'order_invoices'] loop
     if to_regclass('events.' || v_tbl) is null then continue; end if;
     if not exists (select 1 from information_schema.columns c where c.table_schema = 'events' and c.table_name = v_tbl and c.column_name = 'project_id') then continue; end if;
     execute format('drop policy if exists %I on events.%I', v_tbl || '_event_scope', v_tbl);
@@ -706,7 +710,11 @@ begin
     return old;
   end if;
 
-  if new.project_id is distinct from old.project_id and not events.rbac_allows('events.event.edit', new.project_id) then
+  -- Who made an event never changes, and only somebody who may edit in both projects can move it.
+  new.created_by := old.created_by;
+  if new.project_id is distinct from old.project_id and not (
+       events.can_access_project(old.project_id) and events.rbac_allows('events.event.edit', old.project_id, 'event', old.id)
+       and events.can_access_project(new.project_id) and events.rbac_allows('events.event.edit', new.project_id)) then
     raise exception 'You can''t move an event to that project.' using errcode = '42501';
   end if;
   if new.deleted_at is distinct from old.deleted_at and not events.event_allows(old.id, 'events.event.delete') then

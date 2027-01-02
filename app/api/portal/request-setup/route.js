@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { callerKey, underLimit } from "@/lib/net/public_limit";
 import { adminClient } from "@/lib/supabase/admin";
 import { randomToken } from "@/lib/portal/session";
 import { sendNotificationEmail } from "@/lib/email/notifications";
@@ -18,6 +19,7 @@ export async function POST(request) {
     .eq("email", clean)
     .maybeSingle();
   if (!member) return generic;
+  if (!(await underLimit(sb, `portal-setup:${callerKey(request)}`, 20, 600)) || !(await underLimit(sb, `portal-setup-to:${member.id}`, 5, 3600))) return generic;
 
   const { token, tokenHash } = randomToken();
   const expires = new Date(Date.now() + 3600000).toISOString();

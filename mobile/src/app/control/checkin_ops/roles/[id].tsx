@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -41,7 +42,8 @@ const ABILITIES: { key: "canScan" | "canSell" | "canOverride"; icon: IconName; t
 ];
 
 // Six digits, like the dashboard's generator, so staff can type it on any keypad.
-const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
+// Ten digits, as the dashboard makes them.
+const newCode = () => Array.from(Crypto.getRandomBytes(10), (b) => b % 10).join("");
 const stagger = (i: number) => Math.min(i, 8) * 50;
 
 export default function StaffRoleScreen() {

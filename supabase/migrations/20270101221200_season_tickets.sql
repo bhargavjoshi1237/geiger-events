@@ -184,6 +184,20 @@ begin
 end;
 $$;
 
+-- A transfer or a new code gives an order a new id; the season's list follows, as refunds find their payment through it.
+create or replace function events.carry_season_order()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update events.season_orders s set order_ids = array_replace(s.order_ids, old.id, new.id)
+    where s.project_id = old.project_id and old.id = any (s.order_ids);
+  return null;
+end;
+$$;
+revoke all on function events.carry_season_order() from public, anon, authenticated;
+drop trigger if exists event_orders_carry_season on events.event_orders;
+create trigger event_orders_carry_season after update of id on events.event_orders
+  for each row when (old.id is distinct from new.id) execute function events.carry_season_order();
+
 revoke all on function events.season_taken(uuid[], text) from public, anon, authenticated;
 revoke all on function events.hold_season_seats(uuid[], uuid[], text, integer) from public, anon, authenticated;
 revoke all on function events.release_season_seats(uuid[], text) from public, anon, authenticated;
@@ -195,6 +209,8 @@ grant execute on function events.book_season_order(uuid, text, text) to service_
 
 -- @down
 -- Orders already booked stay as they are; only the season they came from is forgotten.
+drop trigger if exists event_orders_carry_season on events.event_orders;
+drop function if exists events.carry_season_order();
 drop function if exists events.book_season_order(uuid, text, text);
 drop function if exists events.release_season_seats(uuid[], text);
 drop function if exists events.hold_season_seats(uuid[], uuid[], text, integer);
