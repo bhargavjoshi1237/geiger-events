@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarPlus, CircleCheck, Copy, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import {
@@ -21,7 +21,6 @@ import {
 } from "@/components/internal/shared/screen_kit";
 import { Button } from "@geiger/ui/button";
 import { Badge } from "@geiger/ui/badge";
-import { Checkbox } from "@geiger/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -58,9 +57,9 @@ import { putBack, settle } from "@/lib/settle";
 import { leaveStart } from "@/lib/ai_builder/handoff";
 import { useAiReady } from "./ai_builder/use_ai_status";
 import { CreateEventDialog } from "./create_event/create_event_dialog";
-import { MAX_BULK_EVENTS } from "@/lib/events/bulk_edit";
 import { BulkEditDialog } from "./bulk_edit_dialog";
 import { EventDetailScreen } from "./event_detail";
+import { PICKING_ROWS, PickBar, PickButton, PickMark, useEventPicks } from "./event_picks";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "all", label: "All Statuses" },
@@ -99,7 +98,6 @@ export function AllEventsScreen() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createStart, setCreateStart] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [selected, setSelected] = useState(() => new Set());
   const [bulkIds, setBulkIds] = useState(null);
   const { eventId, openEvent, openEventSection, closeEvent } = useWorkspaceUrl();
   const { projectId } = useProject();
@@ -146,16 +144,8 @@ export function AllEventsScreen() {
   const pager = usePagination(filtered, { resetKey: `${search}|${status}|${type}` });
 
   const editable = (e) => can("events.event.edit", { scopeId: e.id }) || can("events.event.publish", { scopeId: e.id });
-  // Only what the filters still show counts as chosen, so nothing out of sight gets edited.
-  const chosen = filtered.filter((e) => selected.has(e.id) && editable(e));
-  const pageRows = pager.pageItems.filter(editable);
-  const pageChosen = pageRows.filter((e) => selected.has(e.id)).length;
-  const choose = (rows, on) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const e of rows) if (on) next.add(e.id); else next.delete(e.id);
-      return next;
-    });
+  const picks = useEventPicks(filtered, editable);
+  const severalToEdit = events.filter(editable).length > 1;
 
   const stats = useMemo(() => {
     const live = events.filter((e) =>
@@ -274,41 +264,23 @@ export function AllEventsScreen() {
     }
   };
 
-  const selectColumn = {
-    key: "select",
-    headClassName: "w-10 pr-0",
-    className: "w-10 pr-0",
-    header: (
-      <Checkbox
-        aria-label="Select every event on this page"
-        checked={pageChosen > 0 && pageChosen === pageRows.length ? true : pageChosen ? "indeterminate" : false}
-        onCheckedChange={() => choose(pageRows, pageChosen < pageRows.length)}
-      />
-    ),
-    render: (e) =>
-      editable(e) ? (
-        <Checkbox
-          aria-label={`Select ${e.name}`}
-          checked={selected.has(e.id)}
-          onClick={(ev) => ev.stopPropagation()}
-          onCheckedChange={(on) => choose([e], on === true)}
-        />
-      ) : null,
-  };
-
   const columns = [
-    ...(pageRows.length ? [selectColumn] : []),
     {
       key: "name",
       header: "Event",
+      // The shared cell drops its right padding around a checkbox; the tick here sits before the name, so keep it.
+      className: "[&:has([role=checkbox])]:pr-4",
       render: (e) => (
-        <div className="flex flex-col gap-1">
-          <span className="font-medium text-foreground">{e.name}</span>
-          <span className="text-xs text-text-secondary">
-            {[formatDate(e.date), e.time, [e.venue, e.city !== "Remote" && e.city].filter(Boolean).join(", ")]
-              .filter(Boolean)
-              .join(" · ") || "No date yet"}
-          </span>
+        <div className="flex items-center">
+          <PickMark picks={picks} event={e} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-medium text-foreground">{e.name}</span>
+            <span className="text-xs text-text-secondary">
+              {[formatDate(e.date), e.time, [e.venue, e.city !== "Remote" && e.city].filter(Boolean).join(", ")]
+                .filter(Boolean)
+                .join(" · ") || "No date yet"}
+            </span>
+          </div>
         </div>
       ),
     },
@@ -362,6 +334,7 @@ export function AllEventsScreen() {
             { icon: Pencil, label: can("events.event.edit", { scopeId: e.id }) ? "Edit" : "Open", onSelect: () => openEvent(e.id) },
             ...(canCreate ? [{ icon: Copy, label: "Duplicate", onSelect: () => openCreate({ way: "reuse", eventId: e.id }) }] : []),
             { icon: ExternalLink, label: "View page", onSelect: () => handleViewPage(e) },
+            ...(severalToEdit && editable(e) ? [{ icon: CircleCheck, label: picks.has(e) ? "Unselect" : "Select", onSelect: () => picks.toggle(e) }] : []),
             ...(can("events.event.delete", { scopeId: e.id })
               ? [{ separator: true }, { icon: Trash2, label: "Delete", variant: "destructive", onSelect: () => setDeleteTarget(e) }]
               : []),
@@ -420,6 +393,7 @@ export function AllEventsScreen() {
             options={TYPE_FILTER_OPTIONS}
             height="h-9"
           />
+          {severalToEdit || picks.on ? <PickButton picks={picks} /> : null}
         </div>
         <SearchInput
           value={search}
@@ -438,7 +412,9 @@ export function AllEventsScreen() {
             columns={columns}
             data={pager.pageItems}
             getRowKey={(e) => e.id}
-            onRowClick={(e) => openEvent(e.id)}
+            onRowClick={(e) => (picks.on ? picks.toggle(e) : openEvent(e.id))}
+            rowAction={(e) => (!picks.on ? "Open" : !editable(e) ? "Can't edit" : picks.has(e) ? "Unselect" : "Select")}
+            className={picks.on ? PICKING_ROWS : undefined}
             empty={
               <div className="rounded-xl border border-border bg-surface-subtle">
                 <EmptyState
@@ -468,41 +444,17 @@ export function AllEventsScreen() {
             }
           />
           <ListPagination {...pager} itemLabel="events" />
-          {chosen.length ? (
-            <div
-              role="region"
-              aria-label="Selected events"
-              className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full items-center gap-2 rounded-[10px] border border-border bg-surface-dialog py-1.5 pl-3.5 pr-1.5 shadow-xl"
-            >
-              <span className="mr-2 text-sm font-medium text-foreground">
-                {chosen.length} selected
-              </span>
-              <Button
-                size="sm"
-                disabled={chosen.length > MAX_BULK_EVENTS}
-                title={chosen.length > MAX_BULK_EVENTS ? `Edit up to ${MAX_BULK_EVENTS} events at a time` : undefined}
-                onClick={() => setBulkIds(chosen.map((e) => e.id))}
-              >
-                <Pencil className="h-3.5 w-3.5" /> Edit Together
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 shrink-0 text-muted-foreground"
-                aria-label="Clear selection"
-                onClick={() => setSelected(new Set())}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          ) : null}
+          {picks.on ? <PickBar picks={picks} onEdit={() => setBulkIds(picks.chosen.map((e) => e.id))} /> : null}
         </div>
       )}
 
       {bulkIds ? (
         <BulkEditDialog
           ids={bulkIds}
-          onClose={() => setBulkIds(null)}
+          onClose={(saved) => {
+            setBulkIds(null);
+            if (saved === true) picks.stop();
+          }}
           onSaved={(rows) => {
             const saved = new Map(rows.map((e) => [e.id, e]));
             setEvents((prev) => prev.map((e) => saved.get(e.id) || e));

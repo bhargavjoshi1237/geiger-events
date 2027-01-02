@@ -85,8 +85,8 @@ export function SettingRow({ title, control, checked, onCheckedChange, disabled,
   return <BaseSettingRow {...props} title={title} control={nameControl(control === undefined ? own : control, title)} />;
 }
 
-// Data table whose clickable rows also open from the keyboard: a hidden button leads the first cell.
-export function DataTable({ columns, onRowClick, rowLabel, ...props }) {
+// Data table whose clickable rows also open from the keyboard: a hidden button leads the first cell. `rowAction(row)` names what a click does when it isn't opening.
+export function DataTable({ columns, onRowClick, rowLabel, rowAction, ...props }) {
   const cols = useMemo(
     () =>
       columns.map((col, i) => {
@@ -106,14 +106,14 @@ export function DataTable({ columns, onRowClick, rowLabel, ...props }) {
                   onRowClick(row);
                 }}
               >
-                Open {rowLabel?.(row) || row.name || row.title || "row"}
+                {rowAction?.(row) || "Open"} {rowLabel?.(row) || row.name || row.title || "row"}
               </button>
               {col.render ? col.render(row) : row[col.key]}
             </>
           ),
         };
       }),
-    [columns, onRowClick, rowLabel],
+    [columns, onRowClick, rowLabel, rowAction],
   );
   return <BaseDataTable {...props} columns={cols} onRowClick={onRowClick} />;
 }

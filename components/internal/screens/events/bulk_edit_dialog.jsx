@@ -142,7 +142,7 @@ function Notes({ kind, rows }) {
   );
 }
 
-// One change across the chosen events, shown event by event before anything is saved. `onSaved` gets the events as they are now.
+// One change across the chosen events, shown event by event before anything is saved. `onSaved` gets the events as they are now; `onClose` gets true once something was saved.
 export function BulkEditDialog({ ids, onClose, onSaved }) {
   const { can } = useRbac();
   const [fresh, setFresh] = useState(null);
@@ -206,7 +206,7 @@ export function BulkEditDialog({ ids, onClose, onSaved }) {
       const name = ready.find((r) => r.event.id === first.id)?.event.name || "An event";
       toast.error(`"${name}" ${WHY[first.status] || WHY.failed}${missed.length > 1 ? `, and ${missed.length - 1} more weren't changed` : ""}.`);
     }
-    return onClose();
+    return onClose(saved.length > 0);
   };
 
   return (
